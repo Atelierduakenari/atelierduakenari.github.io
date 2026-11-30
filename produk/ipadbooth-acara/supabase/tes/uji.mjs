@@ -73,6 +73,9 @@ test('r2-sign GET: hanya kode bagikan yang cocok untuk semua file, hanya service
   assert.equal(await lihat('acara-a', 'salahsalahsalahsalah', [KEY]), false)
   assert.equal(await lihat('acara-a', SHARE, [KEY, KEY.replace('0d6f', '9999')]), false)
   assert.equal(await lihat('acara-a', SHARE, []), false)
+  assert.equal(await lihat('acara-a', code, [KEY]), true)            // kode perangkat aktif: slideshow semua tablet
+  assert.equal(await lihat('acara-b', code, [KEY]), false)           // kode perangkat acara lain
+  assert.equal(await lihat('acara-a', code, ['events/acara-a/qr-digicam/2027-02-14/x.jpg']), false)
   assert.match(await err(as(null, 'select booth_boleh_lihat($1,$2,$3)', ['acara-a', SHARE, [KEY]])), /permission denied/)
 })
 

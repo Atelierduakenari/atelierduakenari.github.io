@@ -1,4 +1,4 @@
-﻿# iPadBooth Acara · status (30 Nov 2026)
+# iPadBooth Acara · status (30 Nov 2026)
 
 Aplikasi: `uji/` (satu aplikasi untuk mode uji & mode acara). `index.html` membuka `uji/`.
 
@@ -11,13 +11,12 @@ Aplikasi: `uji/` (satu aplikasi untuk mode uji & mode acara). `index.html` membu
 - 93 keliling (kamera belakang, 1 foto, hitung 2, ketuk layar untuk mulai) · 94 stand · 95 bingkai ikut tema + motif → pola
 - 96 hitung mundur besar · 97 QR tamu · 99 kamera depan/belakang + kamera HP lain · 101 8 gaya cetak
 - 102 video gerak berbingkai · 103 bingkai PNG pemilik dari `events.config.booth.frames` (kiosk) · 104 satu tangan · 105 tinjau & ulangi
-- 106 galeri + sembunyikan · 107 slideshow TV (dari alat ini) · 109 cahaya redup (cerahkan otomatis + layar jadi lampu untuk selfie)
+- 106 galeri + sembunyikan · 107/111 slideshow TV: mode acara = foto semua tablet dari server (booth_gallery + r2-sign get dengan kode perangkat), tanpa sinyal = foto alat ini · 109 cahaya redup (cerahkan otomatis + layar jadi lampu untuk selfie)
 - 110 penghitung jam sewa · 113 cetak 4x6 (AirPrint) · 114 kirim link ke WhatsApp tamu · 121 statistik di galeri
 - 122 JPEG 0,86 · 123 pengingat baterai (bila browser memberi data) · 125 poster kenangan otomatis
 
 ## Belum
-- 103 editor bingkai tanpa coding di halaman pemilik (kiosk sudah membaca `booth.frames`; perlu tempat unggah PNG pemilik)
-- 107/111 slideshow semua tablet dari server: butuh r2-sign GET dengan kode perangkat (diminta ke chat utama)
+- 103 MENUNGGU: unggah bingkai PNG pemilik (r2-sign dengan login pemilik, dikerjakan chat utama setelah Supabase live). Kiosk sudah membaca `booth.frames`.
 - 112 stiker per motif · 115 kulit lembut · 116 ganti latar · 117 mode grup · 118 tag nama dari QR undangan · 119 penanda momen · 124 bingkai VIP
 - A19 dua bahasa · A20–24 (log, dasbor, cek kesehatan, ekspor, cadangan) milik halaman pemilik bersama
 

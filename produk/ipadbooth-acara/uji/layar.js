@@ -297,16 +297,31 @@ async function bukaGaleri(){
   $("mulai-slide").disabled=!tampil;$("buat-poster").disabled=!tampil;
   layar("l-galeri");
 }
-const SL={timer:null,i:0,daftar:[],url:null};
+/* Slideshow TV (FITUR 107/111): mode acara + ada sinyal = foto SEMUA tablet acara dari server
+   (booth_gallery → r2-sign get dengan kode perangkat), diperbarui tiap menit; selain itu foto alat ini. */
+const SL={timer:null,segar:null,i:0,daftar:[],url:null};
+async function daftarServer(){
+  const rows=await KR.rpc("booth_gallery",{p_slug:ACR.pasang.slug,p_code:ACR.pasang.code,p_since:null});
+  const files=rows.filter(r=>r.kind==="foto").map(r=>r.r2_key).slice(0,200);if(!files.length)return [];
+  const r=await fetch(CFG.r2SignUrl,{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.supabaseKey,Authorization:"Bearer "+CFG.supabaseKey},
+    body:JSON.stringify({mode:"get",slug:ACR.pasang.slug,product:"ipadbooth-acara",key:ACR.pasang.code,files})});
+  if(!r.ok)throw new Error("r2-sign "+r.status);
+  const {urls}=await r.json();return files.map(f=>({url:urls[f]})).filter(x=>x.url);
+}
+async function isiSlide(){
+  if(ACR.pasang&&navigator.onLine)try{const d=await daftarServer();if(d.length){SL.daftar=d;return}}catch(e){}
+  SL.daftar=(await fotoAcara()).filter(f=>!f.sembunyi);
+}
 async function mulaiSlide(){
-  SL.daftar=(await fotoAcara()).filter(f=>!f.sembunyi);if(!SL.daftar.length)return;
+  await isiSlide();if(!SL.daftar.length)return;
   SL.i=0;$("slide-nama").textContent=S.tema.config.title;layar("");$("l-slide").hidden=false;
   try{await document.documentElement.requestFullscreen()}catch(e){}
-  const ganti=()=>{const im=$("slide-img"),f=SL.daftar[SL.i++%SL.daftar.length];im.classList.add("pudar");
-    setTimeout(()=>{if(SL.url)URL.revokeObjectURL(SL.url);SL.url=URL.createObjectURL(f.blob);im.src=SL.url;im.classList.remove("pudar")},400)};
-  ganti();SL.timer=setInterval(ganti,5000);
+  const ganti=()=>{if(!SL.daftar.length)return;const im=$("slide-img"),f=SL.daftar[SL.i++%SL.daftar.length];im.classList.add("pudar");
+    setTimeout(()=>{if(SL.url){URL.revokeObjectURL(SL.url);SL.url=null}
+      if(f.url)im.src=f.url;else{SL.url=URL.createObjectURL(f.blob);im.src=SL.url}im.classList.remove("pudar")},400)};
+  ganti();SL.timer=setInterval(ganti,5000);SL.segar=setInterval(isiSlide,60000);
 }
-function tutupSlide(){clearInterval(SL.timer);SL.timer=null;$("l-slide").hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});bukaGaleri()}
+function tutupSlide(){clearInterval(SL.timer);clearInterval(SL.segar);SL.timer=SL.segar=null;$("l-slide").hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});bukaGaleri()}
 
 /* Poster kenangan otomatis (FITUR 125): hingga 12 foto tampil dalam satu kertas 4x6 bertema acara. */
 async function posterKenangan(){
