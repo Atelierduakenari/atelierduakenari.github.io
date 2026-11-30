@@ -149,3 +149,12 @@ grant execute on function public.kirim_umpan_balik(text,text,int,text,text,jsonb
 revoke all on function public.delivery_cover(text), public.open_delivery(text,text), public.set_delivery_pin(uuid,text) from public;
 grant execute on function public.delivery_cover(text), public.open_delivery(text,text) to anon, authenticated;
 grant execute on function public.set_delivery_pin(uuid,text) to authenticated, service_role;
+
+-- Skrip laptop pemilik (serah_terima.py) memakai kunci secret = peran service_role.
+-- Di project Supabase baru, tabel buatan SQL Editor tidak otomatis bisa dibaca service_role.
+-- service_role tetap hanya ada di laptop pemilik dan Edge Function, tidak pernah di website.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to service_role;
+alter default privileges in schema public grant usage, select on sequences to service_role;
