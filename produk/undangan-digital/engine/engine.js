@@ -30,7 +30,7 @@
     wish: (b) => rpc('submit_wish', { p_slug: slug, p_code: code || null, p_name: b.name, p_text: b.text, p_anon: b.anon, p_trap: b.trap }),
     wishes: () => rpc('get_wishes', { p_slug: slug }),
     like: (id) => rpc('like_wish', { p_slug: slug, p_wish: id }),
-    giftConfirm: (b) => rpc('submit_gift', { p_slug: slug, p_code: code || null, p_name: b.name, p_via: b.via, p_note: b.note }),
+    giftConfirm: (b) => rpc('submit_gift', { p_slug: slug, p_code: code || null, p_name: b.name, p_via: b.via, p_note: b.note, p_trap: b.trap }),
   } : {
     async event() {
       const r = await fetch(`../events/${slug}.json`, { cache: 'no-store' });
@@ -54,7 +54,7 @@
     },
     async wishes() { return [...store.get(`wish:${slug}`, []), ...(ev.demo_wishes || []).map((w, i) => ({ id: `d${i}`, ...w }))]; },
     async like() { await wait(200); },
-    async giftConfirm(b) { await wait(500); store.set(`hadiah:${slug}`, [...store.get(`hadiah:${slug}`, []), { ...b, at: new Date().toISOString() }]); },
+    async giftConfirm(b) { await wait(500); if (b.trap) return; store.set(`hadiah:${slug}`, [...store.get(`hadiah:${slug}`, []), { ...b, at: new Date().toISOString() }]); },
   };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -160,7 +160,7 @@
       if (!name) { err.textContent = 'Tulis nama Anda dulu.'; err.hidden = false; $('#gift-name').focus(); return; }
       btn.disabled = true; btn.textContent = 'Mengirim…';
       try {
-        await api.giftConfirm({ name, via: f.via.value, note: f.note.value.trim() });
+        await api.giftConfirm({ name, via: f.via.value, note: f.note.value.trim(), trap: $('#gift-web').value });
         ok.textContent = 'Terima kasih! Kabar Anda sudah kami terima.'; ok.hidden = false; f.note.value = '';
       } catch { err.textContent = 'Gagal terkirim. Periksa sinyal lalu coba lagi.'; err.hidden = false; }
       btn.disabled = false; btn.textContent = 'Konfirmasi sudah kirim hadiah';
