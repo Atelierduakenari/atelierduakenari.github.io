@@ -1,6 +1,6 @@
 # Serah Terima Kenangan · Atelier Dua Kenari
 
-"Kado penutup" untuk pengantin: satu halaman berisi film ucapan, buku tamu, album foto, pesan suara, poster, dan kartu terima kasih. Semua file juga diarsipkan ke Google Drive.
+"Kado penutup" untuk pengantin: satu halaman berisi film ucapan, wawancara tamu, buku tamu, album foto, pesan suara, poster, dan kartu terima kasih. Semua file juga diarsipkan ke Google Drive.
 
 Status: **mockup + skrip sudah jadi dan lolos uji tanpa internet.** Belum dicoba dengan R2, Google Drive, dan Supabase sungguhan, karena kuncinya belum dipasang.
 
@@ -73,7 +73,7 @@ Pemilik cukup menjalankan file gabungan `supabase/JALANKAN-PERTAMA.sql` di Supab
 ```powershell
 python skrip\uji_acara.py
 ```
-Uji ini memakai satu acara contoh lengkap, dengan R2, Drive, dan database tiruan. Yang diperiksa: arsip lengkap, foto yang disembunyikan tidak ikut, aman diulang, bisa lanjut setelah terputus, pengingat, dan penghapusan aman. Hasil 30 Nov 2026: **30/30 lolos**.
+Uji ini memakai satu acara contoh lengkap, dengan R2, Drive, dan database tiruan. Yang diperiksa: arsip lengkap, foto yang disembunyikan tidak ikut, aman diulang, bisa lanjut setelah terputus, pengingat, dan penghapusan aman. Hasil 30 Nov 2026: **32/32 lolos**.
 
 ```powershell
 python skrip\uji_film.py
@@ -83,14 +83,14 @@ Uji ini memakai 50 klip campuran: tegak/miring, iPhone (HEVC, 60 fps, metadata p
 ## Keamanan & privasi
 
 - Halaman dibuka dengan link rahasia + PIN 6 angka. Setelah 5 kali salah, halaman terkunci 15 menit. Di database hanya tersimpan hash PIN.
-- File yang **disembunyikan pemilik atau diminta hapus oleh tamu** (di Booth, Digicam, Telepon, dan Buku Tamu) **tidak ikut diarsipkan**, dan ikut terhapus dari R2. Foto penelepon (Telepon) ikut pesannya: diarsip di folder Pesan Suara, dan ikut terhapus kalau pesannya dihapus.
+- File yang **disembunyikan pemilik atau diminta hapus oleh tamu** (di Booth, Wawancara Tamu, Digicam, Telepon, dan Buku Tamu) **tidak ikut diarsipkan**, dan ikut terhapus dari R2. Foto penelepon (Telepon) ikut pesannya: diarsip di folder Pesan Suara, dan ikut terhapus kalau pesannya dihapus.
 - Folder Drive acara dibagikan "siapa pun yang punya link". Link-nya hanya muncul setelah PIN dimasukkan, kecuali link folder Album Foto yang memang untuk tamu (lewat kartu terima kasih).
 - Service key Supabase, kunci R2, dan token Google hanya ada di laptop pemilik.
 
 ## Satu ekosistem
 
 - Acara, tamu, dan tema diambil dari Undangan Digital. Config yang dipakai juga `undangan-digital/config.js`.
-- File acara di R2: `events/<slug>/<produk>/...`. Skrip mengenali `ipadbooth`, `qr-digicam`, `telepon-pesan-suara`, dan `buku-tamu-digital`.
+- File acara di R2: `events/<slug>/<produk>/...`. Skrip mengenali `ipadbooth`, `qr-digicam`, `telepon-pesan-suara`, dan `buku-tamu-digital`. Video Wawancara Tamu (folder `ipadbooth-acara`) dikenali dari tabel `booth_interviews` dan masuk folder Drive "Wawancara Tamu". Film wawancara dibuat kalau paket punya tambahan `film-wawancara`. Pertanyaan muncul sebagai kartu sebelum jawaban-jawabannya. Pesan suara "dari jauh" diberi label itu di nama file dan di halaman.
 - Halaman ini punya tombol menuju flipbook dan poster milik Buku Tamu Digital.
 
 ## Belum ada

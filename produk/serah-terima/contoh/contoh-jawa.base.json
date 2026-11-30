@@ -1,6 +1,10 @@
 {
  "_catatan": "CONTOH. Bahan untuk buat-contoh.py. Acara, nama, tema diambil dari undangan-digital/events/contoh-jawa.json (satu sumber acara). Tamu & ucapan tambahan di sini karangan untuk mockup.",
  "pin": "123456",
+ "paket": {"undangan-digital": {"pilihan": "personal"}, "buku-tamu-digital": {"pilihan": "lengkap"},
+           "ipadbooth-acara": {"pilihan": "lengkap", "tambahan": ["video"]}, "qr-digicam": {"pilihan": "lengkap"},
+           "telepon-pesan-suara": {"pilihan": "satu", "tambahan": ["film-suara", "pesan-jauh"]},
+           "wawancara-tamu": {"pilihan": "keliling", "tambahan": ["film-wawancara"]}},
  "contoh_tamu": ["Keluarga Hasan", "Bapak Rudi & Keluarga", "Tante Maya", "Dimas & Laras", "Teman Kantor Sekar", "Om Bambang", "Nadia", "Rizky & Putri", "Keluarga Besar Wisnu", "Sahabat SMA", "Bu Ratna", "Arif"],
  "contoh_ucapan": [
   { "name": "Tante Maya", "text": "Selamat menempuh hidup baru. Semoga selalu saling menjaga dan saling sabar." },
