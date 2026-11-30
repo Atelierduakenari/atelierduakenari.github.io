@@ -2,8 +2,13 @@
 Run from the repo root: python supabase/gabung.py   (then: node supabase/uji.mjs)"""
 import json
 import pathlib
+import subprocess
 
 root = pathlib.Path(__file__).resolve().parent.parent
+
+def committed(p):
+    # Read the committed version, so half-finished edits of other sessions never reach the bundle.
+    return subprocess.run(['git', 'show', f'HEAD:{p}'], cwd=root, capture_output=True, check=True).stdout.decode('utf-8-sig')
 PARTS = [  # order matters: core tables first, shared devices next, then products
     ('Undangan Digital: events, guests, rsvps, wishes', 'produk/undangan-digital/supabase/schema.sql'),
     ('Perangkat acara bersama (event_devices)', 'produk/bersama/supabase/perangkat.sql'),
@@ -16,15 +21,17 @@ PARTS = [  # order matters: core tables first, shared devices next, then product
 out = ['-- ATELIER DUA KENARI · jalankan di SQL Editor project Supabase "dua-kenari". Aman diulang.',
        '-- File ini DIBUAT OTOMATIS oleh supabase/gabung.py dari SQL tiap produk. Jangan diedit langsung.', '']
 for title, p in PARTS:
-    out += [f'-- ===================== {title} ({p})', (root / p).read_text(encoding='utf-8-sig'), '']
+    out += [f'-- ===================== {title} ({p})', committed(p), '']
 out.append('-- ===================== Acara CONTOH untuk uji coba (boleh dihapus kapan saja)')
-PRESET = json.loads((root / 'produk/bersama/tema-preset.json').read_text(encoding='utf-8'))
+PRESET = json.loads(committed('produk/bersama/tema-preset.json'))
 # Sample events get every service at its fullest option so each product can be tried in Supabase.
 PAKET_CONTOH = {'undangan-digital': {'pilihan': 'personal'}, 'telepon-pesan-suara': {'pilihan': 'gagang'},
                 'ipadbooth-acara': {'pilihan': 'keliling-stand', 'jam': 3}, 'qr-digicam': {'pilihan': 'album-tv'},
                 'buku-tamu-digital': {'pilihan': 'polaroid'}, 'serah-terima': {'pilihan': 'standar'}}
-for f in sorted((root / 'produk/undangan-digital/events').glob('contoh-*.json')):
-    ev = json.loads(f.read_text(encoding='utf-8-sig'))
+contoh = subprocess.run(['git', 'ls-tree', '--name-only', 'HEAD', 'produk/undangan-digital/events/'], cwd=root,
+                        capture_output=True, check=True, text=True).stdout.split()
+for f in sorted(pathlib.PurePosixPath(x) for x in contoh if pathlib.PurePosixPath(x).name.startswith('contoh-')):
+    ev = json.loads(committed(str(f)))
     slug, style = f.stem, ev.pop('style')
     guests = ev.pop('demo_guests', {})
     ev.pop('demo_wishes', None)
