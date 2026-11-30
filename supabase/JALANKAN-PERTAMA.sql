@@ -308,13 +308,18 @@ begin
 end $$;
 
 -- ---------- Pemeriksa untuk r2-sign mode GET (dipanggil dengan service_role) ----------
--- true hanya bila SEMUA file di p_files adalah foto acara p_slug yang masih tampil dan kode bagikannya = p_key.
+-- true hanya bila SEMUA file di p_files adalah foto acara p_slug yang masih tampil, dan p_key adalah:
+--  * kode bagikan foto itu (tamu dari QR), atau
+--  * kode perangkat aktif acara itu (slideshow semua tablet, FITUR 107/111).
 create or replace function public.booth_boleh_lihat(p_slug text, p_key text, p_files text[])
 returns boolean language sql stable security definer set search_path = public as $$
+  with f as (select distinct x from unnest(p_files) x),
+       perangkat as (select exists (select 1 from booth__device(p_slug, p_key)) as ok)
   select coalesce(array_length(p_files, 1), 0) between 1 and 200
-     and (select count(distinct p.r2_key) from booth_photos p join events e on e.id = p.event_id
-          where e.slug = p_slug and p.status = 'tampil' and p.share_hash = booth__sha(p_key)
-            and p.r2_key = any(p_files)) = (select count(distinct f) from unnest(p_files) f);
+     and not exists (select 1 from f where x not like 'events/' || p_slug || '/ipadbooth-acara/%' or x like '%..%')
+     and (select count(distinct p.r2_key) from booth_photos p join events e on e.id = p.event_id, perangkat
+          where e.slug = p_slug and p.status = 'tampil' and p.r2_key in (select x from f)
+            and (perangkat.ok or p.share_hash = booth__sha(p_key))) = (select count(*) from f);
 $$;
 
 revoke all on function public.booth__sha(text), public.booth__device(text,text) from public, anon, authenticated;
