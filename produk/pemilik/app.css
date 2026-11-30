@@ -9,7 +9,7 @@ h1 { font-size: 1.9rem; } h2 { font-size: 1.4rem; } h3 { font-size: 1.1rem; marg
 main { max-width: 960px; margin: 0 auto; padding: 1rem 16px 4rem; }
 .top { display: flex; justify-content: space-between; align-items: center; padding: .75rem 16px; border-bottom: 1px solid var(--garis); }
 .merek { display: flex; gap: .6rem; align-items: center; font-family: 'DM Serif Display', serif; color: var(--marun); font-size: 1.1rem; }
-.merek em { font-style: italic; color: #9A7A33; }
+.merek em { font-style: italic; color: #7A5E22; }
 .dk { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--marun); color: var(--krem); font-size: 1rem; }
 .status { color: var(--pudar); }
 .kartu { background: #fff; border: 1px solid var(--garis); border-radius: 14px; padding: 1.25rem; margin-top: 1rem; }

@@ -146,6 +146,15 @@
         ],
         "createdAt": "2026-11-30T08:37:35.741042Z",
         "reason": "claude: background is var(--tema-bg) from the event theme; cream is only the brand fallback"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/pemilik/index.html"
+        ],
+        "createdAt": "2026-11-30T11:32:21.745870Z",
+        "reason": "claude: owner dashboard uses Dua Kenari brand cream from produk/KONVENSI.md"
       }
     ]
   }
