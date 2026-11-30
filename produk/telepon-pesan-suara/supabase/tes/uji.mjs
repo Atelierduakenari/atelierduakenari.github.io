@@ -169,3 +169,35 @@ test('foto penelepon: hanya tablet acara, hanya pesan bertoken cocok, tidak bisa
   assert.equal(await one('svc', `select audio_boleh_lihat('acara-a', $1, $2)`, [tok, [foto]]), true)
   assert.equal(await one('svc', `select audio_boleh_lihat('acara-a', $1, $2)`, [tok, [foto2]]), false)
 })
+
+test('pesan dari jauh: hanya bila tambahan dibeli, file harus dari tiket kode tamu itu, maks 2 per tamu, jebakan bot', async () => {
+  const J = (n) => `events/acara-a/telepon-pesan-suara/2027-09-11/aaaaaaaa-bbbb-4ccc-8ddd-00000000009${n}.weba`
+  const tiket = (c, k) => one('svc', `select audio_jauh_tiket_baru('acara-a', $1, $2)`, [c, k])
+  const kirim = (id, tok, k, extra = {}) => one(null,
+    `select register_audio_jauh('acara-a', $1, $2, $3, $4, $5, 'audio/webm;codecs=opus', $6, $7)`,
+    [extra.code ?? 'K7X2', id, tok, k, extra.dur ?? 20, extra.name ?? 'ketikan', extra.web ?? null])
+  const id = (n) => `77777777-2222-4333-8444-55555555555${n}`, tok = (n) => `tokenJauhTamu${n}xxxxxxxx`
+  assert.equal(await tiket('k7x2', J(1)), false)                                       // tambahan belum dibeli
+  assert.match(await err(as(null, `select audio_jauh_tiket_baru('acara-a', 'k7x2', 'x')`)), /permission denied/)
+  await as(O, `update events set config = config || '{"paket":{"telepon-pesan-suara":{"pilihan":"gagang","tambahan":["pesan-jauh"]}}}' where slug = 'acara-a'`)
+  assert.equal(await tiket('salah1', J(1)), false)                                     // kode tamu salah
+  assert.equal(await tiket('k7x2', key('acara-b', 1)), false)                          // folder acara lain
+  for (const n of [1, 2, 3]) assert.equal(await tiket('k7x2', J(n)), true)
+  assert.equal(await tiket('k7x2', J(4)), false)                                       // >3 tiket dalam 10 menit
+  assert.match(await err(kirim(id(1), tok(1), J(9))), /Lokasi file/)                   // file tanpa tiket
+  assert.match(await err(kirim(id(1), tok(1), J(1), { code: 'salah1' })), /tidak berlaku/)
+  assert.match(await err(kirim(id(1), tok(1), J(1), { dur: 70 })), /Durasi/)
+  assert.equal(await kirim(id(5), tok(5), J(1), { web: 'http://spam' }), 'ready')       // bot: pura-pura berhasil
+  assert.equal(await one(O, `select count(*)::int from audio_messages where id = $1`, [id(5)]), 0)
+  assert.equal(await kirim(id(1), tok(1), J(1)), 'ready')
+  assert.equal(await kirim(id(1), tok(1), J(1)), 'ready')                              // kirim ulang aman
+  const row = (await as(O, `select guest_name, sumber, status from audio_messages where id = $1`, [id(1)]))[0]
+  assert.deepEqual(row, { guest_name: 'Tante Rina', sumber: 'jauh', status: 'ready' })  // nama resmi dari undangan
+  assert.match(await err(kirim(id(2), tok(2), J(1))), /sudah dipakai|duplicate/)         // file yang sama untuk pesan lain
+  assert.equal(await kirim(id(2), tok(2), J(2)), 'ready')
+  assert.match(await err(kirim(id(3), tok(3), J(3))), /Batas pesan/)                    // maks 2 per kode tamu
+  assert.equal((await one(null, `select get_my_message($1)`, [tok(1)])).status, 'ada')
+  const m = (await one(null, `select audio_inbox('acara-a', $1)`, [listen])).messages.find((x) => x.id === id(1))
+  assert.equal(m.sumber, 'jauh')
+  assert.equal(await one(O, `select sumber from audio_messages where id = $1`, [M1]), 'telepon')  // bawaan
+})

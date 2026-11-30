@@ -29,6 +29,19 @@ alter table public.audio_messages add column if not exists phone text check (pho
 alter table public.audio_messages add column if not exists untuk text not null default 'pengantin' check (untuk in ('pengantin','orangtua'));
 -- Tambahan berbayar 'foto-penelepon': kamera depan tablet memotret tamu saat mulai merekam (izin di layar tamu).
 alter table public.audio_messages add column if not exists photo_r2_key text unique;
+-- Tambahan 'pesan-jauh': tamu yang tidak datang merekam dari undangan digital (jauh/?e=&u=). 'telepon' = tablet di acara.
+alter table public.audio_messages add column if not exists sumber text not null default 'telepon' check (sumber in ('telepon','jauh'));
+
+-- Tiket unggah pesan-jauh: r2-sign mencatat setiap file yang ia izinkan untuk satu kode tamu. register_audio_jauh hanya
+-- menerima file dari tiket milik kode tamu itu, jadi kode tamu tidak bisa mencatat file orang lain.
+create table if not exists public.audio_jauh_tiket (
+  id bigint generated always as identity primary key,
+  event_id uuid not null references public.events(id) on delete cascade,
+  guest_id uuid not null references public.guests(id) on delete cascade,
+  r2_key text not null unique,
+  at timestamptz not null default now()
+);
+create index if not exists audio_jauh_tiket_guest on public.audio_jauh_tiket(guest_id, at);
 
 -- Kunci dengar pengantin (link rahasia "kotak surat suara"). Hanya hash yang disimpan.
 create table if not exists public.audio_listen_keys (
@@ -52,7 +65,9 @@ create index if not exists audio_log_event_time on public.audio_log(event_id, at
 alter table public.audio_messages    enable row level security;
 alter table public.audio_listen_keys enable row level security;
 alter table public.audio_log         enable row level security;
-revoke all on public.audio_messages, public.audio_listen_keys, public.audio_log from anon;
+alter table public.audio_jauh_tiket  enable row level security;
+revoke all on public.audio_messages, public.audio_listen_keys, public.audio_log, public.audio_jauh_tiket from anon;
+revoke insert, update, delete on public.audio_jauh_tiket from authenticated;  -- hanya ditulis fungsi di bawah
 
 -- Pemilik acara: dengarkan, sembunyikan (status = 'hidden'), atau hapus pesan acaranya sendiri.
 drop policy if exists owner_audio_messages on public.audio_messages;
@@ -61,6 +76,10 @@ create policy owner_audio_messages on public.audio_messages for all to authentic
   with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
 drop policy if exists owner_audio_listen_keys on public.audio_listen_keys;
 create policy owner_audio_listen_keys on public.audio_listen_keys for select to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+
+drop policy if exists owner_audio_jauh_tiket on public.audio_jauh_tiket;
+create policy owner_audio_jauh_tiket on public.audio_jauh_tiket for select to authenticated
   using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
 
 drop policy if exists owner_audio_log on public.audio_log;
@@ -175,6 +194,62 @@ begin
   return true;
 end $$;
 
+-- ---------- Pesan dari jauh (tambahan 'pesan-jauh'): tanpa kode perangkat, kuncinya kode tamu undangan ----------
+-- guest_id bila acara live, tambahan 'pesan-jauh' dibeli, dan kode tamu ada di acara itu; selain itu null.
+create or replace function public.audio__jauh_ok(p_slug text, p_guest_code text)
+returns uuid language sql stable security definer set search_path = public as $$
+  select g.id from events e join guests g on g.event_id = e.id
+  where e.slug = p_slug and e.status = 'live' and g.code = lower(coalesce(p_guest_code, ''))
+    and coalesce(e.config->'paket'->'telepon-pesan-suara'->'tambahan', '[]'::jsonb) ? 'pesan-jauh';
+$$;
+
+-- Dipanggil r2-sign (service role) SEBELUM memberi URL unggah. false = tolak (403).
+-- Batas: 6 tiket per kode tamu, 3 per 10 menit, 1000 per acara (tiket = izin unggah, termasuk yang batal dipakai).
+create or replace function public.audio_jauh_tiket_baru(p_slug text, p_guest_code text, p_r2_key text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare v_guest uuid := audio__jauh_ok(p_slug, p_guest_code); v_event uuid;
+begin
+  if v_guest is null or not coalesce(audio__key_ok(p_slug, p_r2_key), false) then return false; end if;
+  select event_id into v_event from guests where id = v_guest;
+  if (select count(*) from audio_jauh_tiket where guest_id = v_guest) >= 6
+     or (select count(*) from audio_jauh_tiket where guest_id = v_guest and at > now() - interval '10 minutes') >= 3
+     or (select count(*) from audio_jauh_tiket where event_id = v_event) >= 1000 then
+    return false;
+  end if;
+  insert into audio_jauh_tiket(event_id, guest_id, r2_key) values (v_event, v_guest, p_r2_key) on conflict (r2_key) do nothing;
+  return found;
+end $$;
+
+-- Catat pesan dari jauh. p_website = jebakan bot (kolom tersembunyi): terisi → pura-pura berhasil, tidak disimpan.
+-- Maksimal 2 pesan per kode tamu dan 500 per acara (hanya id baru; kirim ulang id yang sama aman).
+create or replace function public.register_audio_jauh(
+  p_slug text, p_guest_code text, p_id uuid, p_token text, p_r2_key text, p_duration numeric, p_mime text,
+  p_guest_name text default null, p_website text default null)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare v_guest uuid; v_event uuid; v_gname text; v_max numeric; v_status text;
+begin
+  if nullif(btrim(coalesce(p_website, '')), '') is not null then return 'ready'; end if;
+  v_guest := audio__jauh_ok(p_slug, p_guest_code);
+  if v_guest is null then raise exception 'Link undangan tidak berlaku untuk pesan suara'; end if;
+  select g.event_id, g.name, coalesce((e.config->'audio_guestbook'->>'max_seconds')::numeric, 60)
+    into v_event, v_gname, v_max from guests g join events e on e.id = g.event_id where g.id = v_guest;
+  if char_length(coalesce(p_token, '')) not between 16 and 40 then raise exception 'Token dengar ulang tidak valid'; end if;
+  if not exists (select 1 from audio_jauh_tiket where r2_key = p_r2_key and guest_id = v_guest) then raise exception 'Lokasi file tidak valid'; end if;
+  if coalesce(p_duration, 0) <= 0 or p_duration > v_max + 3 then raise exception 'Durasi pesan tidak valid'; end if;
+  if not exists (select 1 from audio_messages where id = p_id) then
+    if (select count(*) from audio_messages where guest_id = v_guest and sumber = 'jauh') >= 2 then raise exception 'Batas pesan untuk undangan ini sudah tercapai'; end if;
+    if (select count(*) from audio_messages where event_id = v_event and sumber = 'jauh') >= 500 then raise exception 'Terlalu banyak pesan'; end if;
+  end if;
+  insert into audio_messages(id, event_id, guest_id, guest_name, r2_key, duration, mime, share_hash, status, recorded_at, sumber)
+  values (p_id, v_event, v_guest, left(nullif(btrim(coalesce(v_gname, p_guest_name, '')), ''), 60), p_r2_key, round(p_duration, 1), p_mime,
+          audio__sha(p_token), 'ready', now(), 'jauh')
+  on conflict (id) do update set status = audio_messages.status
+    where audio_messages.event_id = excluded.event_id and audio_messages.share_hash = excluded.share_hash and audio_messages.sumber = 'jauh'
+  returning status into v_status;
+  if v_status is null then raise exception 'Id pesan sudah dipakai'; end if;
+  return v_status;
+end $$;
+
 -- ---------- Tamu: halaman dengar ulang (dari QR) ----------
 -- 'dikirim' = belum terunggah (atau token salah; sengaja tidak dibedakan). Hanya pesan milik token itu.
 create or replace function public.get_my_message(p_token text)
@@ -235,7 +310,7 @@ begin
   return (select jsonb_build_object('names', e.config->'names', 'style', e.style, 'theme', coalesce(e.config->'theme', '{}'::jsonb), 'kredit', e.config->'kredit',
            'messages', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'guest_name', m.guest_name, 'r2_key', m.r2_key,
                                    'mime', m.mime, 'duration', m.duration, 'recorded_at', m.recorded_at,
-                                   'phone', m.phone, 'untuk', m.untuk, 'photo_r2_key', m.photo_r2_key) order by m.recorded_at)
+                                   'phone', m.phone, 'untuk', m.untuk, 'photo_r2_key', m.photo_r2_key, 'sumber', m.sumber) order by m.recorded_at)
                                  from audio_messages m where m.event_id = v_event and m.status = 'ready'), '[]'::jsonb))
           from events e where e.id = v_event);
 end $$;
@@ -262,6 +337,8 @@ $$;
 -- ---------- Hak akses fungsi ----------
 revoke all on function public.audio__sha(text), public.audio__key_ok(text,text), public.audio__photo_key_ok(text,text),
   public.register_audio_photo(text,text,uuid,text,text),
+  public.audio__jauh_ok(text,text), public.audio_jauh_tiket_baru(text,text,text),
+  public.register_audio_jauh(text,text,uuid,text,text,numeric,text,text,text),
   public.audio__event_by_key(text,text), public.audio_boleh_lihat(text,text,text[]),
   public.audio_new_listen_key(text),
   public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz,text,text),
@@ -270,7 +347,9 @@ revoke all on function public.audio__sha(text), public.audio__key_ok(text,text),
   from public, anon, authenticated;
 grant execute on function public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz,text,text),
   public.register_audio_photo(text,text,uuid,text,text),
+  public.register_audio_jauh(text,text,uuid,text,text,numeric,text,text,text),
   public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
   public.audio_device_ok(text,text) to anon, authenticated;
 grant execute on function public.audio_new_listen_key(text) to authenticated;
 grant execute on function public.audio_boleh_lihat(text,text,text[]) to service_role;   -- hanya r2-sign
+grant execute on function public.audio_jauh_tiket_baru(text,text,text) to service_role; -- hanya r2-sign (jalur PUT kode tamu)
