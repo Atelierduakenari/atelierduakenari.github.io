@@ -31,6 +31,9 @@ function temaDariAcara(cfg){
   const fJudul=namaFont(b.font)||namaFont(th.font_display),fIsi=namaFont(th.font_body);
   const paper=hex(w.paper)||hex(th.card)||hex(th.bg)||"#FBF6EC",ink=hex(w.ink)||hex(th.fg)||"#2E2A26",accent=hex(w.accent)||hex(th.accent)||"#D2A955";
   const layouts=(Array.isArray(b.layouts)?b.layouts:[]).filter(l=>GAYA_ACARA.includes(l));
+  // Pola monogram inisial pengantin, sama persis dengan undangan (bersama/tema.js). booth.monogram === false = tanpa.
+  const T=g.DK_TEMA,mono=b.monogram!==false&&T&&T.pola&&T.inisial(cfg.names).length
+    ?T.pola({huruf:T.inisial(cfg.names),bingkai:th.bingkai,warna:ink,alpha:0.12}).replace(/^url\("|"\)$/g,""):null;
   const frames={};for(const l of GAYA_ACARA){const u=urlBingkai(b.frames&&b.frames[l]);if(u)frames[l]=u}
   return {
     templat,
@@ -38,7 +41,7 @@ function temaDariAcara(cfg){
       fontDisplay:fJudul?`"${fJudul}",Georgia,serif`:null,fontBody:fIsi?`"${fIsi}",system-ui,sans-serif`:null,
       title:String(b.title!=null?b.title:pasangan).slice(0,60),
       subtitle:String(b.subtitle!=null?b.subtitle:(cfg.date?tglAcara(cfg.date,cfg.timezone):"")).slice(0,60),
-      showLogo:false,filter:b.filter||"galeri",merek:b.hide_brand!==true},
+      showLogo:false,filter:b.filter||"galeri",merek:b.hide_brand!==true,monogram:mono},
     layouts:layouts.length?layouts:GAYA_ACARA.slice(),
     frames,
     ui:{bg:hex(th.bg)||"#2E2A26",fg:hex(th.fg)||"#FBF6EC",accent,fontDisplay:fJudul,fontBody:fIsi}

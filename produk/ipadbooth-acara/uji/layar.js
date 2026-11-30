@@ -111,6 +111,12 @@ async function siapFont(){
   try{await Promise.all(f.flatMap(n=>[document.fonts.load(`400 40px "${n}"`),document.fonts.load(`600 40px "${n}"`)]))}catch(e){}
 }
 // Bingkai PNG unggahan pemilik per gaya (events.config.booth.frames). Gagal dimuat = tanpa bingkai, booth tetap jalan.
+// Ubin monogram dari tema acara (data SVG), dimuat sekali per acara. Gagal = tanpa monogram.
+async function monogramImg(){
+  const u=S.tema.config.monogram;if(!u)return null;
+  if(S.monoUrl!==u){S.monoUrl=u;S.monoImg=await KO.muatGambar(u).catch(()=>null)}
+  return S.monoImg;
+}
 async function bingkaiPng(layout){
   const u=S.tema.frames[layout];if(!u)return null;
   if(!(layout in S.overlay))S.overlay[layout]=await KO.muatGambar(u).catch(()=>null);
@@ -221,7 +227,7 @@ async function mulai(){
     $("ke").textContent="Merangkai…";
     await siapFont();
     const atur=Object.assign({filter:warnaAktif()},gelap?{brightness:1.25,contrast:1.06,saturation:1.04}:{});
-    const o={layout:S.gaya,shots,config:S.tema.config,mirror:S.mirror,tanggal:true,lang:"id",waktu:new Date(),atur,overlay:await bingkaiPng(S.gaya)};
+    const o={layout:S.gaya,shots,config:S.tema.config,mirror:S.mirror,tanggal:true,lang:"id",waktu:new Date(),atur,overlay:await bingkaiPng(S.gaya),monogram:await monogramImg()};
     const cv=KO.rangkai(o);
     const blob=await KO.keJpeg(cv,0.86); // 0.86: hemat kuota, tetap tajam untuk cetak 4x6 (FITUR 122)
     S.hasil={blob,cv,o,video:null,mentah:S.videoMentah};S.videoMentah=null;

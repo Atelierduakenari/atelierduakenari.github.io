@@ -262,6 +262,8 @@ function biasa(o){
   if(c.pattern==="fret"){polaFret(x,c,L.margin*0.25,L.w,L.margin*0.5)}
   if(c.pattern==="garis")polaGaris(x,c,L);
   if(c.pattern==="sudut")polaSudut(x,c,L);
+  if(o.monogram){const tw=o.monogram.width*2,th=o.monogram.height*2; // ubin monogram, terlihat di tepi & kaki bingkai
+    for(let yy=0;yy<L.h;yy+=th)for(let xx=0;xx<L.w;xx+=tw)x.drawImage(o.monogram,xx,yy,tw,th)}
   L.slots.forEach((s,i)=>{
     const src=o.shots[i];
     const sw=Math.round(s.w*sk),sh=Math.round(s.h*sk);

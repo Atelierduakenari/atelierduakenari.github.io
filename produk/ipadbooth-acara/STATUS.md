@@ -39,3 +39,4 @@ Belum diuji di iPad/HP sungguhan dan di Supabase/R2 sungguhan.
 - Booth: pilihan warna di bawah gaya (pratinjau CSS di kamera + vinyet), diingat per acara; bisa diganti di layar tinjau tanpa foto ulang. Bawaan acara: `events.config.booth.filter`.
 - Video gerak: warna lewat ctx.filter (Chrome); Safari tanpa warna.
 - Acara contoh tanpa paket booth tetap memakai paket contoh supaya bisa dicoba.
+- Pola monogram inisial pengantin (DK_TEMA.pola, sama dengan undangan) samar di latar bingkai cetak; `config.booth.monogram === false` mematikan.
