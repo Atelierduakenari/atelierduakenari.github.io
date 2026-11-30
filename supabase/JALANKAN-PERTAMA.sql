@@ -1048,6 +1048,9 @@ create table if not exists public.audio_messages (
   created_at timestamptz not null default now()
 );
 create index if not exists audio_messages_event_time on public.audio_messages(event_id, recorded_at);
+-- Tingkat Lanjut: beberapa telepon per acara (no. 84) dan kotak terpisah untuk orang tua mempelai (no. 87).
+alter table public.audio_messages add column if not exists phone text check (phone is null or char_length(phone) between 1 and 40);
+alter table public.audio_messages add column if not exists untuk text not null default 'pengantin' check (untuk in ('pengantin','orangtua'));
 
 -- Kunci dengar pengantin (link rahasia "kotak surat suara"). Hanya hash yang disimpan.
 create table if not exists public.audio_listen_keys (
@@ -1129,10 +1132,11 @@ $$;
 --   1) tanpa r2_key  → status 'pending' (QR sudah berlaku, halaman tamu: "sedang dikirim")
 --   2) dengan r2_key → status 'ready'
 -- Idempoten: mengirim ulang data yang sama tidak membuat baris ganda.
+drop function if exists public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz);  -- versi lama (10 parameter)
 create or replace function public.register_audio(
   p_slug text, p_device_code text, p_id uuid, p_token text, p_r2_key text,
   p_duration numeric, p_mime text, p_guest_code text default null, p_guest_name text default null,
-  p_recorded_at timestamptz default null)
+  p_recorded_at timestamptz default null, p_phone text default null, p_untuk text default 'pengantin')
 returns text language plpgsql security definer set search_path = public, extensions as $$
 declare v_event uuid; v_guest uuid; v_gname text; v_name text; v_status text;
 begin
@@ -1155,10 +1159,12 @@ begin
     end if;
   end if;
 
-  insert into audio_messages(id, event_id, guest_id, guest_name, r2_key, duration, mime, share_hash, status, recorded_at)
+  insert into audio_messages(id, event_id, guest_id, guest_name, r2_key, duration, mime, share_hash, status, recorded_at, phone, untuk)
   values (p_id, v_event, v_guest, v_name, p_r2_key, round(p_duration, 1), p_mime, audio__sha(p_token),
           case when p_r2_key is null then 'pending' else 'ready' end,
-          least(coalesce(p_recorded_at, now()), now()))
+          least(coalesce(p_recorded_at, now()), now()),
+          left(nullif(btrim(coalesce(p_phone, '')), ''), 40),
+          case when p_untuk = 'orangtua' then 'orangtua' else 'pengantin' end)
   on conflict (id) do update
     set r2_key = coalesce(audio_messages.r2_key, excluded.r2_key),
         status = case when audio_messages.status = 'pending' and excluded.r2_key is not null then 'ready' else audio_messages.status end
@@ -1227,7 +1233,8 @@ begin
   insert into audio_log(event_id, action) values (v_event, 'kotak_dibuka');
   return (select jsonb_build_object('names', e.config->'names', 'style', e.style, 'theme', coalesce(e.config->'theme', '{}'::jsonb), 'kredit', e.config->'kredit',
            'messages', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'guest_name', m.guest_name, 'r2_key', m.r2_key,
-                                   'mime', m.mime, 'duration', m.duration, 'recorded_at', m.recorded_at) order by m.recorded_at)
+                                   'mime', m.mime, 'duration', m.duration, 'recorded_at', m.recorded_at,
+                                   'phone', m.phone, 'untuk', m.untuk) order by m.recorded_at)
                                  from audio_messages m where m.event_id = v_event and m.status = 'ready'), '[]'::jsonb))
           from events e where e.id = v_event);
 end $$;
@@ -1255,11 +1262,11 @@ $$;
 revoke all on function public.audio__sha(text), public.audio__key_ok(text,text),
   public.audio__event_by_key(text,text), public.audio_boleh_lihat(text,text,text[]),
   public.audio_new_listen_key(text),
-  public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz),
+  public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz,text,text),
   public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
   public.audio_device_ok(text,text)
   from public, anon, authenticated;
-grant execute on function public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz),
+grant execute on function public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz,text,text),
   public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
   public.audio_device_ok(text,text) to anon, authenticated;
 grant execute on function public.audio_new_listen_key(text) to authenticated;
