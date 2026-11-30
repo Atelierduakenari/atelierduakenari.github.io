@@ -36,8 +36,8 @@ before(async () => {
   await db.exec(f('produk/qr-digicam/supabase/digicam.sql'))
   await db.exec(f('produk/qr-digicam/supabase/digicam.sql')) // aman dijalankan ulang
   await db.query(`insert into auth.users(id, email) values ($1, 'o@x.test'), ($2, 'x@x.test')`, [O, X])
-  await as(O, `insert into events(slug, style, status, config) values ('acara-a', 'pixel', 'live', '{"digicam":{"shots":3}}'), ('acara-draft', 'pixel', 'draft', '{}')`)
-  await as(X, `insert into events(slug, style, status, config) values ('acara-b', 'jawa', 'live', '{"digicam":{"approval":true}}')`)
+  await as(O, `insert into events(slug, style, status, config) values ('acara-a', 'pixel', 'live', '{"digicam":{"shots":3},"paket":{"qr-digicam":{"pilihan":"album-tv"}}}'), ('acara-draft', 'pixel', 'draft', '{}'), ('acara-album', 'minimal', 'live', '{"paket":{"qr-digicam":{"pilihan":"album"}}}'), ('acara-tanpa', 'minimal', 'live', '{}')`)
+  await as(X, `insert into events(slug, style, status, config) values ('acara-b', 'jawa', 'live', '{"digicam":{"approval":true},"paket":{"qr-digicam":{"pilihan":"album-tv"}}}')`)
   code = await one(O, `select device_new('acara-a', 'QR meja')`)
   codeB = await one(X, `select device_new('acara-b', 'QR meja')`)
 })
@@ -110,4 +110,14 @@ test('r2-sign: URL lihat hanya untuk foto acara ini yang sedang tampil, dengan k
   assert.equal(await lihat(code, [key(20, 'acara-b')]), false, 'foto acara lain')
   assert.equal(await lihat(code, []), false)
   assert.match(await err(as(null, `select digicam_boleh_lihat('acara-a', '${code}', array['x'])`)), /permission denied/)
+})
+
+test('paket: tanpa qr-digicam kamera mati; paket album tanpa slideshow TV', async () => {
+  const cTanpa = await one(O, `select device_new('acara-tanpa', 'QR meja')`)
+  const cAlbum = await one(O, `select device_new('acara-album', 'QR meja')`)
+  assert.match(await err(reg(S1, 30, cTanpa, 'acara-tanpa')), /belum aktif/)
+  assert.deepEqual(await reg(S1, 31, cAlbum, 'acara-album'), { used: 1, shots: 24 })
+  assert.equal(await show(null, 'acara-album'), null, 'paket album: TV tidak aktif')
+  const ok = await db.transaction(async (tx) => { await tx.exec('set local role service_role'); return (await tx.query('select digicam_boleh_lihat($1,$2,$3) as ok', ['acara-album', cAlbum, [key(31, 'acara-album')]])).rows[0].ok })
+  assert.equal(ok, true, 'album acara tetap bisa dilihat')
 })

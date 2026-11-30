@@ -103,6 +103,12 @@
     fx.font = `${Math.round(foot * 0.17)}px ${th.getPropertyValue('--font-body')}`;
     fx.globalAlpha = 0.65;
     fx.fillText(eventDate(), f.width / 2, H + pad + foot * 0.8);
+    // ornamen kecil sesuai motif undangan, warna aksen tema
+    fx.globalAlpha = 1; fx.fillStyle = th.getPropertyValue('--accent').trim() || '#5E1C26';
+    const motif = document.documentElement.dataset.motif, cy = H + pad + foot * 0.16, u = Math.max(4, Math.round(W * 0.008));
+    if (motif === 'pixel') for (let i = -2; i <= 2; i++) fx.fillRect(f.width / 2 + i * u * 2.5 - u / 2, cy - u / 2, u, u);
+    else if (motif === 'jawa') { fx.translate(f.width / 2, cy); fx.rotate(Math.PI / 4); fx.fillRect(-u, -u, u * 2, u * 2); fx.setTransform(1, 0, 0, 1, 0, 0); }
+    else fx.fillRect(f.width / 2 - u * 6, cy, u * 12, Math.max(1, u / 3));
     return f;
   }
 
@@ -212,30 +218,22 @@
   const eventTitle = () => (ev.names || []).join(' & ') || ev.label || 'Acara';
   const eventDate = () => ev.date ? new Date(ev.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ev.timezone || undefined }) : '';
 
-  // Tema = gaya undangan (theme.css milik Undangan Digital) + warna/huruf klien dari config.theme,
-  // sama seperti Buku Tamu Digital, supaya satu acara terlihat seragam di semua layanan.
+  // Satu acara = satu tema (KONVENSI): events.config.theme lewat produk/bersama/tema.js, sama di semua layanan.
+  // motif = gaya undangan acara ini (pixel, jawa, minimal, ...) untuk ornamen kecil di CSS ([data-motif]).
   const U = '../undangan-digital/';
-  const load = (tag, attrs) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), attrs); el.onload = ok; el.onerror = no; document.head.appendChild(el); });
   async function applyTheme() {
-    const style = /^[a-z0-9-]+$/.test(ev.style || '') ? ev.style : 'minimal', s = document.body.style, t = ev.theme || {};
-    document.body.classList.add(`theme-${style}`);
-    const fonts = [];
-    if (window.DK_FONTS) fonts.push(window.DK_FONTS[style]); // versi mockup satu file: tema sudah ikut di dalam halaman
-    else {
-      await load('link', { rel: 'stylesheet', href: `${U}themes/${style}/theme.css` }).catch(() => {});
-      window.UNDANGAN_THEME = null;
-      await load('script', { src: `${U}themes/${style}/theme.js` }).catch(() => {});
-      fonts.push(window.UNDANGAN_THEME?.fonts);
-    }
-    for (const k of ['bg', 'fg', 'accent', 'card', 'muted', 'on-accent']) if (/^#[0-9a-f]{3,8}$/i.test(t[k.replace('-', '_')] || '')) s.setProperty(`--${k}`, t[k.replace('-', '_')]);
-    for (const [k, v] of [['font_display', '--font-display'], ['font_body', '--font-body']]) {
-      if (!/^[A-Za-z0-9 ]{2,40}$/.test(t[k] || '')) continue;
-      fonts.push(`https://fonts.googleapis.com/css2?family=${t[k].trim().replace(/ /g, '+')}:wght@400;600&display=swap`);
-      s.setProperty(v, `'${t[k]}', ${k === 'font_display' ? 'serif' : 'system-ui, sans-serif'}`);
-    }
-    await Promise.race([Promise.all(fonts.filter(Boolean).map((href) => load('link', { rel: 'stylesheet', href }).catch(() => {}))), new Promise((r) => setTimeout(r, 2500))]);
-    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#f3ede2';
+    const t = window.DK_TEMA.terapkan({ motif: ev.style, ...(ev.theme || {}) });
+    // Teks di atas warna aksen: gelap atau terang, mana yang terbaca.
+    const n = parseInt((t.accent.length === 4 ? t.accent.replace(/\w/g, (c) => c + c) : t.accent).slice(1, 7), 16);
+    const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    document.documentElement.style.setProperty('--on-accent', lum > 0.6 ? '#1b1a19' : '#ffffff');
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = t.bg;
+    await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 2500))]);
   }
+
+  // Paket (KONVENSI): kamera aktif hanya bila acara membeli qr-digicam; slideshow TV hanya untuk 'album-tv'.
+  // Acara CONTOH belum punya events.config.paket, jadi dianggap 'album-tv' supaya semua fitur bisa dicoba.
+  const paket = () => ev.paket?.['qr-digicam']?.pilihan || (ev.is_sample ? 'album-tv' : null);
 
   function setFramed(on) { framed = on; $('#frame-btn').setAttribute('aria-pressed', on); }
 
@@ -252,6 +250,11 @@
     } catch { show('error'); return; }
 
     await applyTheme();
+    if (!['album', 'album-tv'].includes(paket())) {
+      $('#error h1').textContent = 'Kamera acara belum aktif';
+      $('#error p').textContent = 'Layanan kamera belum termasuk paket acara ini. Hubungi panitia acara.';
+      show('error'); return;
+    }
     if (TEST) { // mockup: pilih contoh acara untuk melihat kamera mengikuti tema tiap undangan
       const pick = $('#contoh-pick');
       pick.value = slug;

@@ -9,6 +9,8 @@
 --  * Pengaturan per acara di events.config.digicam: { "shots": 24, "approval": false }.
 --      shots    = jatah jepretan per sesi tamu (1–99, bawaan 24)
 --      approval = true: foto baru tampil di TV/album setelah disetujui pemilik/pengantin
+--  * Paket (KONVENSI): aktif hanya bila events.config.paket."qr-digicam".pilihan = 'album' atau 'album-tv'.
+--    Slideshow TV (get_slideshow) hanya untuk 'album-tv'.
 --  * Tamu (anon) tidak menyentuh tabel; hanya fungsi di bawah. Pemilik (login) mengelola foto acaranya lewat RLS.
 
 create extension if not exists pgcrypto;
@@ -46,6 +48,10 @@ create trigger digicam_photos_shown before update of approved, hidden on public.
   for each row execute function public.digicam__shown();
 
 -- ---------- Bantuan internal ----------
+create or replace function public.digicam__paket(p_config jsonb) returns text language sql immutable as $$
+  select case when p_config #>> '{paket,qr-digicam,pilihan}' in ('album', 'album-tv') then p_config #>> '{paket,qr-digicam,pilihan}' end
+$$;
+
 create or replace function public.digicam__session(p text) returns text language sql immutable
 set search_path = public, extensions as $$ select encode(digest(coalesce(p, ''), 'sha256'), 'hex') $$;
 
@@ -65,6 +71,7 @@ begin
   v_id := substring(p_r2_key from '([0-9a-f-]{36})\.[a-z]+$')::uuid;
 
   select config into v_cfg from events where id = v_event;
+  if digicam__paket(v_cfg) is null then raise exception 'Kamera acara belum aktif untuk acara ini'; end if;
   v_shots := greatest(1, least(99, coalesce((v_cfg #>> '{digicam,shots}')::int, 24)));
   v_approval := coalesce((v_cfg #>> '{digicam,approval}')::boolean, false);
   v_sess := digicam__session(p_session);
@@ -94,7 +101,7 @@ end $$;
 -- supaya TV bisa membuangnya dari antrean. null bila acara tidak ditemukan / tidak live.
 create or replace function public.get_slideshow(p_slug text, p_since timestamptz default null)
 returns jsonb language sql stable security definer set search_path = public as $$
-  with ev as (select id from events where slug = p_slug and status = 'live')
+  with ev as (select id from events where slug = p_slug and status = 'live' and digicam__paket(config) = 'album-tv')
   select case when not exists (select 1 from ev) then null else jsonb_build_object(
     'now', now(),
     'items', coalesce((select jsonb_agg(p order by p.at) from (
@@ -112,7 +119,7 @@ $$;
 -- Dipakai slideshow TV dan album acara. Hanya service_role.
 create or replace function public.digicam_boleh_lihat(p_slug text, p_key text, p_files text[])
 returns boolean language sql stable security definer set search_path = public, extensions as $$
-  with ev as (select device_event(p_slug, p_key) as id)
+  with ev as (select e.id from events e where e.id = device_event(p_slug, p_key) and digicam__paket(e.config) is not null)
   select (select id from ev) is not null
      and coalesce(cardinality(p_files), 0) between 1 and 200
      and not exists (
@@ -122,7 +129,7 @@ returns boolean language sql stable security definer set search_path = public, e
 $$;
 
 -- Supabase memberi anon hak execute secara bawaan, jadi dicabut dulu lalu diberi seperlunya.
-revoke all on function public.digicam__session(text), public.digicam__shown(), public.register_photo(text,text,text,text),
+revoke all on function public.digicam__session(text), public.digicam__shown(), public.digicam__paket(jsonb), public.register_photo(text,text,text,text),
   public.get_slideshow(text,timestamptz), public.digicam_boleh_lihat(text,text,text[]) from public, anon, authenticated;
 grant execute on function public.register_photo(text,text,text,text), public.get_slideshow(text,timestamptz) to anon, authenticated;
 grant execute on function public.digicam_boleh_lihat(text,text,text[]) to service_role;   -- untuk Edge Function r2-sign
