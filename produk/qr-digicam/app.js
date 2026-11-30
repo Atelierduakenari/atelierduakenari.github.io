@@ -13,6 +13,7 @@
   const set = (k, v) => { try { store.setItem(`digicam:${slug}:${k}`, v); } catch {} };
 
   const code = (q.get('k') || '').trim();
+  const meja = (q.get('meja') || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40); // label meja dari QR, mis. &meja=7
   const CFG = window.UNDANGAN_CONFIG || {};
   const LIVE = !TEST && !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
   const Rol = window.DigicamRol;
@@ -139,7 +140,8 @@
       // kedip hitam seperti rana menutup
       const bl = $('#blink'); bl.hidden = true; void bl.offsetWidth; bl.hidden = false; setTimeout(() => (bl.hidden = true), 220);
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
-      if (!TEST) await Rol.tambah({ slug, code, sesi, blob }); // tersimpan di HP dulu, unggah menyusul
+      const misi = $('#misi').hidden ? '' : misiList[misiIdx];
+      if (!TEST) await Rol.tambah({ slug, code, sesi, blob, meja, misi }); // tersimpan di HP dulu, unggah menyusul
       const url = URL.createObjectURL(blob);
       album.unshift(url);
       used = Math.max(used + 1, album.length);

@@ -36,6 +36,7 @@ before(async () => {
   await db.exec(f('produk/qr-digicam/supabase/digicam.sql'))
   await db.exec(f('produk/qr-digicam/supabase/digicam.sql')) // aman dijalankan ulang
   await db.query(`insert into auth.users(id, email) values ($1, 'o@x.test'), ($2, 'x@x.test')`, [O, X])
+  await db.query(`insert into pemilik(user_id) values ($1) on conflict do nothing`, [X]) // dua pemilik Atelier, acara masing-masing
   await as(O, `insert into events(slug, style, status, config) values ('acara-a', 'pixel', 'live', '{"digicam":{"shots":3},"paket":{"qr-digicam":{"pilihan":"album-tv"}}}'), ('acara-draft', 'pixel', 'draft', '{}'), ('acara-album', 'minimal', 'live', '{"paket":{"qr-digicam":{"pilihan":"album"}}}'), ('acara-tanpa', 'minimal', 'live', '{}')`)
   await as(X, `insert into events(slug, style, status, config) values ('acara-b', 'jawa', 'live', '{"digicam":{"approval":true},"paket":{"qr-digicam":{"pilihan":"album-tv"}}}')`)
   code = await one(O, `select device_new('acara-a', 'QR meja')`)
@@ -152,4 +153,13 @@ test('kode moderasi: pengantin melihat semua foto, sembunyikan/setujui tercatat 
   const lihat = await db.transaction(async (tx) => { await tx.exec('set local role service_role'); return (await tx.query('select digicam_boleh_lihat($1,$2,$3) as ok', ['acara-a', k, [key(2)]])).rows[0].ok })
   assert.equal(lihat, true, 'kode moderasi boleh melihat foto yang disembunyikan')
   assert.match(await err(as(null, 'select * from digicam_log')), /permission denied/)
+})
+
+test('label meja & misi tersimpan, dibersihkan, dan argumen lama (4) tetap jalan', async () => {
+  const S3 = 'sesi-tamu-tiga-00003'
+  await one(null, 'select register_photo($1,$2,$3,$4,$5,$6)', ['acara-b', codeB, S3, key(301, 'acara-b'), '  Meja 7\n', 'Foto bersama mempelai'])
+  await one(null, 'select register_photo($1,$2,$3,$4,$5,$6)', ['acara-b', codeB, S3, key(302, 'acara-b'), 'x'.repeat(80), '   '])
+  await reg(S3, 303, codeB, 'acara-b')
+  const rows = await as(X, `select r2_key, table_label, mission from digicam_photos where guest_session = '${(await import('node:crypto')).createHash('sha256').update(S3).digest('hex')}' order by r2_key`)
+  assert.deepEqual(rows.map((r) => [r.table_label, r.mission]), [['Meja 7', 'Foto bersama mempelai'], ['x'.repeat(40), null], [null, null]])
 })

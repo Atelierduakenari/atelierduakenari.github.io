@@ -16,7 +16,8 @@
   // ---------- data ----------
   function dataContoh() {
     const items = Array.from({ length: 18 }, (_, i) => ({ id: `c${i}`, r2_key: `c${i}`, at: Date.now() - i * 600e3,
-      hidden: i === 4, approved: i !== 2 && i !== 7, minta_hapus: i === 11 }));
+      hidden: i === 4, approved: i !== 2 && i !== 7, minta_hapus: i === 11,
+      meja: i % 3 ? String(1 + (i % 8)) : null, misi: i % 4 === 1 ? 'Foto bersama mempelai' : null }));
     items[11].hidden = true;
     return { approval: false, paket: D.paket(ev), items, log: [{ action: 'sembunyikan', actor: 'tamu', at: Date.now() - 900e3 }] };
   }
@@ -51,9 +52,10 @@
       const [cls, label] = status(x), el = document.createElement('article');
       el.className = 'item' + (x.hidden ? ' dim' : '');
       el.innerHTML = `<button class="foto" aria-label="Perbesar foto"><img alt="" loading="lazy"></button>
-        <span class="tag ${cls}"></span><div class="acts"></div>`;
+        <span class="tag ${cls}"></span><span class="label"></span><div class="acts"></div>`;
       el.querySelector('img').src = urls[x.r2_key] || '';
       el.querySelector('.tag').textContent = `${label} · ${waktu(x.at)}`;
+      el.querySelector('.label').textContent = [x.meja && `Meja ${x.meja.replace(/^meja\s*/i, '')}`, x.misi].filter(Boolean).join(' · ');
       el.querySelector('.foto').onclick = () => { $('#lb-img').src = urls[x.r2_key]; $('#lightbox').hidden = false; $('#lb-close').focus(); };
       const acts = el.querySelector('.acts'), tombol = (t, a, main) => { const b = document.createElement('button'); b.className = 'act' + (main ? ' main' : ''); b.textContent = t; b.onclick = () => jalan(x.id, a); acts.append(b); };
       if (!x.approved && !x.hidden) tombol('Setujui', 'approve', true);

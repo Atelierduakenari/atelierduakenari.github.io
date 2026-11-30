@@ -26,7 +26,7 @@ window.DigicamRol = (() => {
     const r = await fetch(`${cfg.url}/rest/v1/rpc/${fn}`, { method: 'POST',
       headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
     const d = await r.json().catch(() => null);
-    if (!r.ok) throw Object.assign(new Error(d?.message || `RPC ${r.status}`), { tetap: r.status === 400 });
+    if (!r.ok) throw Object.assign(new Error(d?.message || `RPC ${r.status}`), { tetap: r.status === 400, status: r.status });
     return d;
   }
 
@@ -42,7 +42,11 @@ window.DigicamRol = (() => {
       if (!p.ok) throw new Error(`R2 ${p.status}`);
       rec.r2_key = key; await taruh(rec); // file sudah di R2: jangan unggah ulang bila langkah berikut gagal
     }
-    const hasil = await rpc('register_photo', { p_slug: rec.slug, p_code: rec.code, p_session: rec.sesi, p_r2_key: rec.r2_key });
+    const dasar = { p_slug: rec.slug, p_code: rec.code, p_session: rec.sesi, p_r2_key: rec.r2_key };
+    const label = { ...(rec.meja ? { p_table: rec.meja } : {}), ...(rec.misi ? { p_mission: rec.misi } : {}) };
+    // shortcut: database lama tanpa p_table/p_mission menjawab 404 → kirim ulang tanpa label; hapus setelah digicam.sql baru live di semua project.
+    const hasil = await rpc('register_photo', { ...dasar, ...label })
+      .catch((e) => (e.status === 404 && Object.keys(label).length ? rpc('register_photo', dasar) : Promise.reject(e)));
     rec.terkirim = Date.now(); delete rec.galat; await taruh(rec);
     return hasil;
   }

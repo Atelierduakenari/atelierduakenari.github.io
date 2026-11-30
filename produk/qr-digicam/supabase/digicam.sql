@@ -26,6 +26,8 @@ create table if not exists public.digicam_photos (
   shown_at timestamptz not null default now()            -- kapan foto mulai boleh tampil (diperbarui saat disetujui)
 );
 alter table public.digicam_photos add column if not exists delete_requested_at timestamptz;  -- tamu minta hapus (UU PDP)
+alter table public.digicam_photos add column if not exists table_label text check (char_length(table_label) <= 40);  -- meja dari QR (&meja=)
+alter table public.digicam_photos add column if not exists mission text check (char_length(mission) <= 120);        -- misi foto saat dijepret
 create index if not exists digicam_photos_event_time on public.digicam_photos(event_id, shown_at desc);
 create index if not exists digicam_photos_session on public.digicam_photos(event_id, guest_session);
 
@@ -98,7 +100,10 @@ set search_path = public, extensions as $$ select encode(digest(coalesce(p, ''),
 
 -- ---------- Tamu ----------
 -- Catat satu jepretan setelah filenya masuk R2. Mengembalikan hitungan jatah sesi ini: {"used": 3, "shots": 24}.
-create or replace function public.register_photo(p_slug text, p_code text, p_session text, p_r2_key text)
+-- p_table / p_mission opsional (label meja dari QR, misi foto). Versi 4 argumen lama dibuang supaya tidak ambigu.
+drop function if exists public.register_photo(text, text, text, text);
+create or replace function public.register_photo(p_slug text, p_code text, p_session text, p_r2_key text,
+  p_table text default null, p_mission text default null)
 returns jsonb language plpgsql volatile security definer set search_path = public, extensions as $$
 declare
   v_event uuid := device_event(p_slug, p_code);
@@ -126,8 +131,10 @@ begin
     -- Batas kasar per acara, menahan penyalahgunaan QR yang tersebar.
     select count(*) into v_total from digicam_photos where event_id = v_event;
     if v_total >= 20000 then raise exception 'Album acara penuh'; end if;
-    insert into digicam_photos(id, event_id, guest_session, r2_key, approved)
-    values (v_id, v_event, v_sess, p_r2_key, not v_approval)
+    insert into digicam_photos(id, event_id, guest_session, r2_key, approved, table_label, mission)
+    values (v_id, v_event, v_sess, p_r2_key, not v_approval,
+            nullif(left(btrim(regexp_replace(coalesce(p_table, ''), '[[:cntrl:]]', '', 'g')), 40), ''),
+            nullif(left(btrim(regexp_replace(coalesce(p_mission, ''), '[[:cntrl:]]', '', 'g')), 120), ''))
     on conflict (r2_key) do nothing;
   elsif not exists (select 1 from digicam_photos where r2_key = p_r2_key and event_id = v_event and guest_session = v_sess) then
     raise exception 'Lokasi file tidak valid';
@@ -201,7 +208,7 @@ begin
     'approval', (select coalesce((config #>> '{digicam,approval}')::boolean, false) from events where id = v_event),
     'paket', (select digicam__paket(config) from events where id = v_event),
     'items', coalesce((select jsonb_agg(x order by x.at desc) from (
-      select id, r2_key, created_at as at, hidden, approved, delete_requested_at is not null as minta_hapus
+      select id, r2_key, created_at as at, hidden, approved, delete_requested_at is not null as minta_hapus, table_label as meja, mission as misi
       from digicam_photos where event_id = v_event order by created_at desc limit 5000) x), '[]'),
     'log', coalesce((select jsonb_agg(l order by l.at desc) from (
       select photo_id, action, actor, at from digicam_log where event_id = v_event order by at desc limit 50) l), '[]'));
@@ -250,7 +257,7 @@ returns boolean language sql stable security definer set search_path = public, e
 $$;
 
 -- Supabase memberi anon hak execute secara bawaan, jadi dicabut dulu lalu diberi seperlunya.
-revoke all on function public.digicam__session(text), public.digicam__shown(), public.digicam__paket(jsonb), public.register_photo(text,text,text,text),
+revoke all on function public.digicam__session(text), public.digicam__shown(), public.digicam__paket(jsonb), public.register_photo(text,text,text,text,text,text),
   public.get_slideshow(text,timestamptz), public.digicam_boleh_lihat(text,text,text[]),
   public.digicam_minta_hapus(text,text,text), public.digicam__catat(), public.digicam_new_key(text), public.digicam__event_by_key(text,text),
   public.digicam_mod_list(text,text), public.digicam_mod_set(text,text,uuid,text), public.digicam_mod_approval(text,text,boolean)
@@ -258,6 +265,6 @@ revoke all on function public.digicam__session(text), public.digicam__shown(), p
 grant execute on function public.digicam_new_key(text) to authenticated;
 grant execute on function public.digicam_mod_list(text,text), public.digicam_mod_set(text,text,uuid,text),
   public.digicam_mod_approval(text,text,boolean) to anon, authenticated;
-grant execute on function public.register_photo(text,text,text,text), public.get_slideshow(text,timestamptz),
+grant execute on function public.register_photo(text,text,text,text,text,text), public.get_slideshow(text,timestamptz),
   public.digicam_minta_hapus(text,text,text) to anon, authenticated;
 grant execute on function public.digicam_boleh_lihat(text,text,text[]) to service_role;   -- untuk Edge Function r2-sign

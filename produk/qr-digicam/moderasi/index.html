@@ -31,6 +31,8 @@
   .tag { font-size: 12px; font-weight: 600; min-height: 16px; }
   .tag.warn::before, .tag.bad::before, .tag.ok::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--ok); }
   .tag.warn::before { background: #e0a030; } .tag.bad::before { background: #e05a4f; } /* warna di titik, teks tetap kontras di tema terang/gelap */
+  .label { font-size: 12px; line-height: 1.35; min-height: 0; }
+  .label:empty { display: none; }
   .acts { display: flex; gap: 6px; flex-wrap: wrap; }
   .act { flex: 1; padding: 6px 8px; font-size: 13px; border-radius: 8px; }
   .act.main { background: var(--accent); color: var(--bg); border-color: var(--accent); }
