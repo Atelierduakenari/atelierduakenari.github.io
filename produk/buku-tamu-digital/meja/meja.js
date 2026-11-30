@@ -1,0 +1,225 @@
+// Meja Penerima Tamu (paket "The Welcome Table", pilihan buku-tamu-digital = "meja-tamu").
+// Alamat: meja/?e=<slug>&d=<kode perangkat>. Cari/pindai tamu undangan atau tambah tamu tanpa undangan, catat jumlah orang
+// dan hadiahnya (jenis, foto, catatan, nominal bila klien mau). Setiap kunjungan disimpan dulu di tablet (IndexedDB) lalu dikirim.
+(async () => {
+  const $ = (s) => document.querySelector(s);
+  let ev;
+  if (!BT.device) {
+    $('#loading').hidden = true; $('#login').hidden = false;
+    try { await BT.event(); await BT.look(true); } catch {}
+    $('#login').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = $('#dev').value.replace(/[^a-z0-9]/gi, '');
+      if (d) location.search = new URLSearchParams({ e: BT.slug, d, ...(new URLSearchParams(location.search).get('demo') ? { demo: '1' } : {}) }).toString();
+    });
+    return;
+  }
+  try { ev = await BT.event(); await BT.look(true); }
+  catch { $('#loading').hidden = true; $('#failed').hidden = false; return; }
+  if (!BT.paket().meja) return BT.blocked('Paket acara ini belum termasuk Meja Penerima Tamu.');
+  document.title = `Meja Tamu · ${BT.names()}`;
+  $('#names').textContent = BT.names();
+  $('#contoh').hidden = !ev.is_sample;
+  $('#loading').hidden = true; $('#main').hidden = false;
+
+  const NOMINAL = BT.meja.nominal();
+  const JENIS = { amplop: 'Amplop', kado: 'Kado', transfer: 'Transfer', lainnya: 'Lainnya' };
+  const uuid = () => crypto.randomUUID?.() || '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
+  const net = (x) => x instanceof TypeError || !navigator.onLine;
+  const show = (id) => ['#s-cari', '#s-tamu', '#s-ok'].forEach((s) => { $(s).hidden = s !== id; });
+  const fail = (el, m) => { $(el).textContent = m || ''; $(el).hidden = !m; };
+  const pesan = (x) => /perangkat/.test(x.message) ? 'Kode perangkat salah. Hubungi kru Dua Kenari.'
+    : /tamu tidak/i.test(x.message) ? 'Kode tamu tidak ditemukan. Coba cari dengan nama.'
+    : /paket/.test(x.message) ? 'Paket acara ini belum termasuk Meja Penerima Tamu.' : 'Belum tersimpan. Coba lagi.';
+
+  // ---------- catatan tablet ini: kunjungan yang sudah dicatat (untuk angka di atas & "baru tercatat") ----------
+  const LOG = `meja-log:${BT.slug}`;
+  const log = () => BT.store.get(LOG, {});
+  function catatLokal(v, nama) {
+    const l = log(), r = l[v.id] || { id: v.id, code: v.code || null, n: 0 };
+    Object.assign(r, { nama: nama || r.nama || v.nama || `Kode ${v.code}`, pax: v.pax, at: new Date().toISOString(), asal: v.asal || null });
+    r.n += v.hadiah.length;
+    l[v.id] = r; BT.store.set(LOG, l); angka();
+  }
+  function angka() {
+    const l = Object.values(log());
+    $('#n-tamu').textContent = l.length;
+    $('#n-orang').textContent = l.reduce((a, r) => a + (r.pax || 1), 0);
+    $('#n-hadiah').textContent = l.reduce((a, r) => a + r.n, 0);
+    const baru = l.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
+    $('#baru').innerHTML = baru.map((r) => `<li><button type="button" data-id="${r.id}"><span>${BT.esc(r.nama)}</span>
+      <span class="tag">${r.pax} orang · ${r.n ? `${r.n} hadiah` : 'tanpa hadiah'}</span></button></li>`).join('')
+      || '<li class="muted">Belum ada tamu. Cari nama tamu atau tambah tamu tanpa undangan.</li>';
+  }
+  angka();
+  $('#baru').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-id]'); if (!b) return;
+    const r = log()[b.dataset.id];
+    buka({ id: r.id, code: r.code, nama: r.nama, asal: r.asal, pax: r.pax, lama: r.n });
+  });
+
+  // ---------- cari / kode / pindai ----------
+  let t;
+  $('#q').addEventListener('input', () => {
+    clearTimeout(t);
+    t = setTimeout(async () => {
+      fail('#err');
+      const q = $('#q').value;
+      try {
+        const r = await BT.checkin.search(q);
+        $('#hasil').innerHTML = r.map((g) => `<li><button type="button" data-code="${BT.esc(g.code)}" data-name="${BT.esc(g.name)}"><span>${BT.esc(g.name)}</span>${g.checked_in ? '<span class="tag">sudah hadir · tambah hadiah</span>' : ''}</button></li>`).join('')
+          || (q.trim().length >= 2 ? '<li class="muted">Nama tidak ditemukan. Coba sebagian nama, pakai kode undangan, atau tambah sebagai tamu tanpa undangan.</li>' : '');
+      } catch (x) { fail('#err', net(x) ? 'Pencarian butuh sinyal. Tamu tetap bisa dicatat lewat “Tamu tanpa undangan”.' : pesan(x)); }
+    }, 250);
+  });
+  const dariKode = (code, nama) => {
+    code = String(code).toLowerCase().trim();
+    const lama = Object.values(log()).find((r) => r.code === code);
+    buka(lama ? { id: lama.id, code, nama: lama.nama, pax: lama.pax, lama: lama.n } : { id: uuid(), code, nama: nama || ev.demo_guests?.[code] || null, pax: 1, lama: 0 });
+  };
+  $('#hasil').addEventListener('click', (e) => { const b = e.target.closest('button[data-code]'); if (b) dariKode(b.dataset.code, b.dataset.name); });
+  $('#kode-form').addEventListener('submit', (e) => { e.preventDefault(); const c = $('#kode').value.trim(); if (c) dariKode(c); });
+  $('#walkin').onclick = () => buka({ id: uuid(), code: null, nama: '', asal: null, pax: 1, lama: 0 });
+
+  if ('BarcodeDetector' in window) {
+    $('#scan-btn').hidden = false;
+    let stream, timer;
+    const stop = () => { clearInterval(timer); stream?.getTracks().forEach((x) => x.stop()); stream = null; $('#scan').hidden = true; $('#scan-btn').textContent = 'Pindai QR undangan'; };
+    $('#scan-btn').onclick = async () => {
+      if (stream) return stop();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        $('#video').srcObject = stream; $('#scan').hidden = false; $('#scan-btn').textContent = 'Tutup kamera';
+        const det = new BarcodeDetector({ formats: ['qr_code'] });
+        timer = setInterval(async () => {
+          const [hit] = await det.detect($('#video')).catch(() => []);
+          if (!hit) return;
+          let code = hit.rawValue.trim();   // QR undangan berisi link (…?e=slug&u=kode) atau kode saja
+          try { code = new URL(code).searchParams.get('u') || code; } catch {}
+          stop(); dariKode(code);
+        }, 400);
+      } catch { stop(); fail('#err', 'Kamera belum bisa dibuka. Cari dengan nama atau ketik kodenya.'); }
+    };
+  }
+
+  // ---------- form tamu ----------
+  let cur;
+  function buka(v) {
+    cur = v; fail('#t-err'); fail('#err');
+    const walk = !v.code;
+    $('#t-jenis').textContent = walk ? 'Tamu tanpa undangan' : v.lama || Object.values(log()).some((r) => r.id === v.id) ? 'Sudah hadir · tambah hadiah' : 'Tamu undangan';
+    $('#t-nama').textContent = walk ? '' : v.nama || `Kode ${v.code}`;
+    $('#t-nama').hidden = walk;
+    $('#t-nama-wrap').hidden = !walk; $('#t-asal-wrap').hidden = !walk;
+    $('#t-nama-in').value = walk ? v.nama || '' : '';
+    pilihAsal(v.asal);
+    setPax(v.pax || 1);
+    $('#t-hadiah-lama').textContent = v.lama ? `(${v.lama} sudah tercatat)` : '';
+    $('#hadiah-list').innerHTML = '';
+    show('#s-tamu');
+    (walk && !v.nama ? $('#t-nama-in') : $('#pax-plus')).focus();
+  }
+  function pilihAsal(a) { cur.asal = a || null; document.querySelectorAll('[data-asal]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.asal === cur.asal))); }
+  document.querySelectorAll('[data-asal]').forEach((b) => { b.onclick = () => pilihAsal(cur.asal === b.dataset.asal ? null : b.dataset.asal); });
+  function setPax(n) { cur.pax = Math.min(50, Math.max(1, n)); $('#pax').textContent = cur.pax; $('#pax-min').disabled = cur.pax <= 1; }
+  $('#pax-min').onclick = () => setPax(cur.pax - 1);
+  $('#pax-plus').onclick = () => setPax(cur.pax + 1);
+  $('#batal').onclick = kembali;
+
+  // Hadiah: setiap kartu menyimpan fotonya sendiri (sudah diperkecil) di properti _blob.
+  document.querySelectorAll('[data-jenis]').forEach((b) => { b.onclick = () => tambahHadiah(b.dataset.jenis); });
+  function tambahHadiah(jenis) {
+    const li = $('#tpl-hadiah').content.firstElementChild.cloneNode(true);
+    li.dataset.jenis = jenis; li.dataset.id = uuid();
+    li.querySelector('.mj-h-jenis').textContent = JENIS[jenis];
+    const nom = li.querySelector('.mj-h-nominal');
+    nom.hidden = !NOMINAL || jenis === 'kado';
+    nom.addEventListener('input', () => { const d = nom.value.replace(/\D/g, '').slice(0, 12); nom.value = d ? `Rp ${Number(d).toLocaleString('id-ID')}` : ''; });
+    li.querySelector('.mj-h-x').onclick = () => { li.remove(); };
+    const file = li.querySelector('input[type=file]'), lbl = li.querySelector('.mj-foto');
+    file.addEventListener('change', async () => {
+      const f = file.files?.[0]; if (!f) return;
+      try {
+        li._blob = await kecilkan(f);
+        let img = lbl.querySelector('img'); if (!img) { img = document.createElement('img'); img.alt = `Foto ${JENIS[jenis].toLowerCase()}`; lbl.appendChild(img); }
+        if (img.src) URL.revokeObjectURL(img.src);
+        img.src = URL.createObjectURL(li._blob); lbl.querySelector('.mj-foto-kosong').hidden = true;
+      } catch { fail('#t-err', 'Foto belum bisa dibaca. Coba ambil lagi.'); }
+    });
+    $('#hadiah-list').appendChild(li);
+    li.querySelector('.mj-h-catatan').focus({ preventScroll: true });
+    li.scrollIntoView({ block: 'nearest', behavior: BT.reduce ? 'auto' : 'smooth' });
+  }
+  // Foto kamera tablet bisa 5-12 MB; diperkecil ke sisi terpanjang 1600 px JPEG supaya cepat terkirim di sinyal gedung.
+  async function kecilkan(f) {
+    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * s), height: Math.round(bmp.height * s) });
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
+    return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no()), 'image/jpeg', 0.82));
+  }
+
+  $('#s-tamu').addEventListener('submit', async (e) => {
+    e.preventDefault(); fail('#t-err');
+    if (!cur.code) {
+      cur.nama = $('#t-nama-in').value.trim();
+      if (!cur.nama) { fail('#t-err', 'Tulis nama tamu dulu.'); $('#t-nama-in').focus(); return; }
+    }
+    const hadiah = [...$('#hadiah-list').children].map((li) => {
+      const n = li.querySelector('.mj-h-nominal').value.replace(/\D/g, '');
+      return { id: li.dataset.id, jenis: li.dataset.jenis, blob: li._blob || null, catatan: li.querySelector('.mj-h-catatan').value.trim() || null,
+        nominal: NOMINAL && n ? Number(n) : null };
+    });
+    const v = { id: cur.id, code: cur.code, nama: cur.nama, asal: cur.asal, pax: cur.pax, hadiah, t: Date.now() };
+    $('#simpan').disabled = true;
+    let nama = cur.nama, offline = false;
+    try {
+      await BT.meja.antre.simpan(v);
+      const r = await BT.meja.kirim(v);
+      await BT.meja.antre.selesai(v); nama = r?.name || nama;
+    } catch (x) {
+      if (!net(x)) { await BT.meja.antre.selesai(v).catch(() => {}); fail('#t-err', pesan(x)); $('#simpan').disabled = false; return; }
+      offline = true;
+    }
+    $('#simpan').disabled = false;
+    catatLokal(v, nama);
+    selesai(nama || `Kode ${cur.code}`, v, offline);
+    antrean();
+  });
+
+  function selesai(nama, v, offline) {
+    $('#ok-h').textContent = `${nama} tercatat`;
+    $('#ok-p').textContent = `${v.pax} orang${v.hadiah.length ? ` · ${v.hadiah.length} hadiah` : ''}${offline ? ' · tersimpan di tablet, terkirim otomatis saat sinyal kembali' : ''}`;
+    show('#s-ok'); $('#s-ok').focus();
+    setTimeout(kembali, 2200);
+  }
+  function kembali() {
+    show('#s-cari'); $('#q').value = ''; $('#kode').value = ''; $('#hasil').innerHTML = ''; fail('#err');
+    $('#hadiah-list').querySelectorAll('img').forEach((i) => URL.revokeObjectURL(i.src));
+    $('#q').focus();
+  }
+
+  // ---------- antrean offline ----------
+  let kirimJalan = false;
+  async function flush() {
+    if (kirimJalan || !navigator.onLine) return; kirimJalan = true;
+    try {
+      for (const v of await BT.meja.antre.list()) {
+        if (v.gagal) continue;
+        try { const r = await BT.meja.kirim(v); await BT.meja.antre.selesai(v); if (r?.name) { const l = log(); if (l[v.id]) { l[v.id].nama = r.name; BT.store.set(LOG, l); } } }
+        catch (x) { if (net(x)) break; v.gagal = pesan(x); await BT.meja.antre.simpan(v); }
+      }
+    } finally { kirimJalan = false; antrean(); angka(); }
+  }
+  async function antrean() {
+    const l = await BT.meja.antre.list(), gagal = l.filter((v) => v.gagal).length, tunggu = l.length - gagal;
+    const el = $('#antre');
+    el.hidden = !l.length; el.classList.toggle('gagal', !!gagal);
+    el.textContent = [tunggu && `${tunggu} tamu menunggu sinyal untuk dikirim. Data aman di tablet ini.`,
+      gagal && `${gagal} kiriman ditolak server. Hubungi kru Dua Kenari, jangan hapus data tablet.`].filter(Boolean).join(' ');
+  }
+  addEventListener('online', flush); setInterval(flush, 20000); antrean(); flush();
+
+  BT.kiosk();   // layar penuh, tidak mati, keluar dengan kode perangkat
+  $('#q').focus();
+})();

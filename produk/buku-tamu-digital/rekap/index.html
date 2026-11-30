@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Rekap Tamu &amp; Hadiah</title>
+<link rel="stylesheet" href="../bersama/dasar.css">
+<style>
+  .rk{max-width:980px;margin:0 auto;padding:24px 18px 48px;display:grid;gap:18px}
+  .rk h1{margin:0;font:400 clamp(30px,6vw,44px)/1.1 var(--font-display)}
+  .rk-sum{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+  .rk-sum div{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:10px 16px;min-width:92px}
+  .rk-sum dt{font:600 12px var(--font-body);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .rk-sum dd{margin:2px 0 0;font:700 22px var(--font-body);font-variant-numeric:tabular-nums}
+  .rk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .rk-bar .grow{flex:1}
+  .rk-bar input{min-height:48px;min-width:200px}
+  .rk-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .rk-row{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:grid;gap:8px}
+  .rk-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:baseline}
+  .rk-nama{font:600 19px var(--font-body);margin:0}
+  .rk-meta{color:var(--muted);font-size:14px}
+  .rk-gifts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .rk-gift{display:flex;gap:10px;align-items:center}
+  .rk-gift a{flex:0 0 auto;line-height:0}
+  .rk-gift img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+  .rk-jenis{font-weight:600;text-transform:capitalize}
+  .rk-none{color:var(--muted);font-size:15px;margin:0}
+  .rk-print{display:none}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media print{
+    @page{size:A4;margin:14mm}
+    body{background:#fff!important;color:#000!important}
+    .rk-bar,.credit,.contoh,.rk-list{display:none!important}
+    .rk{padding:0;max-width:none}
+    .rk-print{display:table;width:100%;border-collapse:collapse;font:10pt/1.35 var(--font-body)}
+    .rk-print th,.rk-print td{border:0.5pt solid #999;padding:4pt 6pt;text-align:left;vertical-align:top}
+    .rk-print th{background:#eee}
+    .rk-print tr{break-inside:avoid}
+    .rk-print .ck{width:16mm;text-align:center}
+    .rk-sum div{border-color:#999}
+  }
+</style>
+<script src="../../undangan-digital/config.js" defer></script>
+<script src="../../bersama/tema.js" defer></script>
+<script src="../bersama/contoh.js" defer></script>
+<script src="../bersama/data.js" defer></script>
+<script src="rekap.js" defer></script>
+</head>
+<body class="bt-page">
+<div id="loading" class="state" role="status">Memuat rekap…</div>
+<div id="failed" class="state" role="alert" hidden><p>Acara tidak ditemukan.</p></div>
+<form id="login" class="login form" hidden>
+  <h1>Rekap tamu &amp; hadiah</h1>
+  <p class="muted">Masukkan kode moderasi dari tim Dua Kenari.</p>
+  <div class="field"><label for="code">Kode moderasi</label><input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
+  <p class="err" id="login-err" role="alert" hidden></p>
+  <button class="btn btn-primary" type="submit">Buka</button>
+</form>
+
+<main class="rk" id="main" hidden>
+  <div><p class="kicker">Rekap tamu &amp; hadiah · pribadi</p><h1 id="names"></h1></div>
+  <dl class="rk-sum" id="sum"></dl>
+  <div class="rk-bar">
+    <label class="sr" for="cari">Cari nama</label><input id="cari" type="search" placeholder="Cari nama tamu" autocomplete="off">
+    <div class="seg-tabs" role="group" aria-label="Urutkan" style="margin:0;min-width:220px">
+      <button type="button" data-urut="waktu" aria-pressed="true">Urut waktu</button><button type="button" data-urut="nama" aria-pressed="false">Urut nama</button>
+    </div>
+    <span class="grow"></span>
+    <button class="btn" type="button" id="csv">Unduh CSV</button>
+    <button class="btn btn-primary" type="button" id="pdf">Cetak / PDF</button>
+  </div>
+  <ul class="rk-list" id="list"></ul>
+  <table class="rk-print" id="print"><thead><tr><th>Nama</th><th>Orang</th><th>Hadiah</th><th class="ck">Terima kasih</th></tr></thead><tbody></tbody></table>
+  <p class="muted" style="margin:0;font-size:14px">Data ini pribadi untuk pengantin. Jangan dibagikan ke grup atau media sosial.</p>
+  <footer class="credit"><span class="dk">dk</span> dibuat oleh dua kenari</footer>
+</main>
+<span class="contoh" id="contoh" hidden>CONTOH</span>
+</body>
+</html>

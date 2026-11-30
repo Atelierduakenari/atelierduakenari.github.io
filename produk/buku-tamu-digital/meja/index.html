@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Meja Penerima Tamu</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../bersama/dasar.css">
+<link rel="stylesheet" href="meja.css">
+<script src="../../undangan-digital/config.js" defer></script>
+<script src="../../bersama/tema.js" defer></script>
+<script src="../bersama/contoh.js" defer></script>
+<script src="../bersama/data.js" defer></script>
+<script src="meja.js" defer></script>
+</head>
+<body class="bt-page">
+<div id="loading" class="state" role="status">Menyiapkan meja penerima tamu…</div>
+<div id="failed" class="state" role="alert" hidden><p>Acara tidak ditemukan. Periksa link tablet dari tim Dua Kenari.</p></div>
+
+<form id="login" class="login form" hidden>
+  <h1>Meja penerima tamu</h1>
+  <p class="muted">Masukkan kode perangkat dari tim Dua Kenari.</p>
+  <div class="field"><label for="dev">Kode perangkat</label><input id="dev" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
+  <button class="btn btn-primary" type="submit">Mulai</button>
+</form>
+
+<div class="mj" id="main" hidden>
+  <header class="mj-top">
+    <div><p class="kicker">Meja penerima tamu</p><h1 id="names"></h1></div>
+    <dl class="mj-stat" aria-live="polite">
+      <div><dt>Tamu</dt><dd id="n-tamu">0</dd></div>
+      <div><dt>Orang</dt><dd id="n-orang">0</dd></div>
+      <div><dt>Hadiah</dt><dd id="n-hadiah">0</dd></div>
+    </dl>
+  </header>
+  <p class="mj-antre" id="antre" role="status" hidden></p>
+
+  <!-- 1. cari / pindai / tamu tanpa undangan -->
+  <section id="s-cari" class="mj-cari">
+    <div class="field big"><label for="q">Cari nama tamu undangan</label><input id="q" type="search" autocomplete="off" placeholder="mis. Rahman"></div>
+    <ul class="mj-hasil" id="hasil" aria-live="polite"></ul>
+    <div class="mj-aksi">
+      <button class="btn" type="button" id="scan-btn" hidden>Pindai QR undangan</button>
+      <form id="kode-form" class="mj-kode"><label class="sr" for="kode">Kode di undangan</label><input id="kode" placeholder="Kode di undangan" autocomplete="off" autocapitalize="none" maxlength="16"><button class="btn" type="submit">Pakai kode</button></form>
+      <button class="btn btn-primary" type="button" id="walkin">+ Tamu tanpa undangan</button>
+    </div>
+    <div class="scan" id="scan" hidden><video id="video" playsinline muted autoplay></video></div>
+    <p class="err" id="err" role="alert" hidden></p>
+    <section class="mj-baru" aria-labelledby="baru-h">
+      <h2 id="baru-h">Baru tercatat di tablet ini</h2>
+      <ul id="baru"></ul>
+    </section>
+  </section>
+
+  <!-- 2. tamu + jumlah orang + hadiah -->
+  <form id="s-tamu" class="mj-tamu" hidden novalidate>
+    <div class="mj-tamu-head">
+      <p class="kicker" id="t-jenis">Tamu undangan</p>
+      <h2 id="t-nama"></h2>
+      <div class="field" id="t-nama-wrap" hidden><label for="t-nama-in">Nama tamu</label><input id="t-nama-in" maxlength="80" autocomplete="off"></div>
+      <div id="t-asal-wrap" hidden>
+        <p class="lbl" id="asal-l">Asal</p>
+        <div class="mj-pil" role="radiogroup" aria-labelledby="asal-l" id="t-asal">
+          <button type="button" role="radio" data-asal="keluarga">Keluarga</button><button type="button" role="radio" data-asal="kantor">Kantor</button>
+          <button type="button" role="radio" data-asal="teman">Teman</button><button type="button" role="radio" data-asal="lainnya">Lainnya</button>
+        </div>
+      </div>
+    </div>
+    <div class="mj-pax">
+      <p class="lbl" id="pax-l">Jumlah orang</p>
+      <div class="mj-step" role="group" aria-labelledby="pax-l">
+        <button type="button" id="pax-min" aria-label="Kurangi">−</button><output id="pax" aria-live="polite">1</output><button type="button" id="pax-plus" aria-label="Tambah">+</button>
+      </div>
+    </div>
+    <div class="mj-hadiah">
+      <p class="lbl">Hadiah <span class="muted" id="t-hadiah-lama"></span></p>
+      <div class="mj-pil" id="tambah-hadiah">
+        <button type="button" data-jenis="amplop">+ Amplop</button><button type="button" data-jenis="kado">+ Kado</button>
+        <button type="button" data-jenis="transfer">+ Transfer</button><button type="button" data-jenis="lainnya">+ Lainnya</button>
+      </div>
+      <ul id="hadiah-list" class="mj-hadiah-list"></ul>
+    </div>
+    <p class="err" id="t-err" role="alert" hidden></p>
+    <div class="mj-simpan">
+      <button class="btn" type="button" id="batal">Batal</button>
+      <button class="btn btn-primary" type="submit" id="simpan">Simpan</button>
+    </div>
+  </form>
+
+  <section id="s-ok" class="mj-ok" hidden tabindex="-1" aria-live="assertive">
+    <p class="done-mark" aria-hidden="true">✓</p>
+    <h2 id="ok-h"></h2>
+    <p class="muted" id="ok-p"></p>
+  </section>
+  <footer class="credit"><span class="dk">dk</span> dibuat oleh dua kenari</footer>
+</div>
+
+<template id="tpl-hadiah">
+  <li class="mj-h">
+    <div class="mj-h-top"><strong class="mj-h-jenis"></strong><button type="button" class="mj-h-x" aria-label="Hapus hadiah ini">×</button></div>
+    <div class="mj-h-isi">
+      <label class="mj-foto"><input type="file" accept="image/*" capture="environment" hidden><span class="mj-foto-kosong">Foto hadiah</span></label>
+      <div class="mj-h-teks">
+        <input class="mj-h-catatan" maxlength="300" placeholder="Catatan, mis. amplop putih bertuliskan nama" aria-label="Catatan hadiah">
+        <input class="mj-h-nominal" inputmode="numeric" placeholder="Nominal (opsional)" aria-label="Nominal dalam rupiah, opsional" hidden>
+      </div>
+    </div>
+  </li>
+</template>
+<span class="contoh" id="contoh" hidden>CONTOH</span>
+</body>
+</html>

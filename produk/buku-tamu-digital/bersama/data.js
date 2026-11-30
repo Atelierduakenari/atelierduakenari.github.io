@@ -78,6 +78,14 @@ window.BT = (() => {
   })();
   const blobUrl = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
 
+  // Unggah JPEG ke R2 lewat r2-sign (kode perangkat). Hasil: kunci file untuk dicatat di database.
+  async function upload(blob) {
+    const up = await edge({ mode: 'put', code: device, ext: 'jpg', size: blob.size });
+    const r = await fetch(up.url, { method: 'PUT', headers: { 'content-type': up.headers['content-type'] }, body: blob });
+    if (!r.ok) throw new Error(`Unggah gagal (${r.status})`);
+    return up.key;
+  }
+
   // ---------- acara ----------
   let ev;
   async function event() {
@@ -153,7 +161,7 @@ window.BT = (() => {
   // ---------- DEMO store ----------
   const K = { mine: `gb:${slug}`, inv: `wish:${slug}`, hidden: `gb-hidden:${slug}`, ok: `gb-ok:${slug}`, appr: `gb-approval:${slug}`,
     cap: `gb-capsule:${slug}`, chk: `gb-checkin:${slug}`, entHidden: `gb-ent-hidden:${slug}`,
-    star: `gb-star:${slug}`, req: `gb-req:${slug}`, log: `gb-log:${slug}` };
+    star: `gb-star:${slug}`, req: `gb-req:${slug}`, log: `gb-log:${slug}`, meja: `gb-meja:${slug}` };
   // Sama dengan gb_kasar() di guestbook.sql (versi demo).
   const KASAR = /(^|[^a-z])(anjing|anjir|anjay|bangsat|bajingan|brengsek|kontol|memek|ngentot|entot|jancok|jancuk|cuk|asu|goblok|goblog|tolol|bego|idiot|babi|tai|taik|kampret|keparat|setan|sialan|pelacur|lonte|perek|fuck|shit|bitch)([^a-z]|$)/;
   const kasar = (w) => KASAR.test(`${w.name || ''} ${w.text}`.toLowerCase());
@@ -195,9 +203,9 @@ window.BT = (() => {
     // (katalog: produk/bersama/paket.json). Tanpa paket = layanan tidak aktif, kecuali acara CONTOH (semua menyala).
     paket() {
       const p = ev?.paket?.['buku-tamu-digital'];
-      if (!p) return ev?.is_sample ? { aktif: true, polaroid: true, kapsul: true, cetak: true, checkin: true, contoh: true } : { aktif: false };
+      if (!p) return ev?.is_sample ? { aktif: true, polaroid: true, kapsul: true, cetak: true, checkin: true, meja: true, contoh: true } : { aktif: false };
       const t = Array.isArray(p.tambahan) ? p.tambahan : [];
-      return { aktif: true, pilihan: p.pilihan, polaroid: p.pilihan === 'polaroid', kapsul: t.includes('kapsul'), cetak: t.includes('cetak-buku'), checkin: t.includes('checkin') };
+      return { aktif: true, pilihan: p.pilihan, polaroid: p.pilihan === 'polaroid', meja: p.pilihan === 'meja-tamu', kapsul: t.includes('kapsul'), cetak: t.includes('cetak-buku'), checkin: t.includes('checkin') };
     },
     // Tampilkan pesan "tidak termasuk paket" di elemen #failed lalu berhenti.
     blocked(msg) { const f = document.querySelector('#failed'); document.querySelector('#loading').hidden = true; if (f) { f.querySelector('p').textContent = msg; f.hidden = false; } },
@@ -284,12 +292,7 @@ window.BT = (() => {
     // Polaroid: unggah gambar jadi (JPEG) lalu catat di database. Gagal jaringan = TypeError (antre & coba lagi).
     photo: {
       async add(blob, name, kind = 'polaroid') {
-        if (live) {
-          const up = await edge({ mode: 'put', code: device, ext: 'jpg', size: blob.size });
-          const r = await fetch(up.url, { method: 'PUT', headers: { 'content-type': up.headers['content-type'] }, body: blob });
-          if (!r.ok) throw new Error(`Unggah gagal (${r.status})`);
-          return rpc('gb_entry_add', { p_slug: slug, p_device: device, p_guest: name, p_r2_key: up.key, p_kind: kind });
-        }
+        if (live) return rpc('gb_entry_add', { p_slug: slug, p_device: device, p_guest: name, p_r2_key: await upload(blob), p_kind: kind });
         demoDevice(); await wait(500);
         const id = `p-${Date.now().toString(36)}`;
         await idb.set(`foto:${slug}:${id}`, { id, name, kind, at: new Date().toISOString(), data: await blobUrl(blob) });
@@ -361,7 +364,7 @@ window.BT = (() => {
       async search(q) {
         if (live) return rpc('gb_guest_search', { p_slug: slug, p_device: device, p_q: q });
         demoDevice();
-        const done = store.get(K.chk, []).map((c) => c.code), t = q.trim().toLowerCase();
+        const done = [...store.get(K.chk, []).map((c) => c.code), ...api.meja.demoHadir()], t = q.trim().toLowerCase();
         return t.length < 2 ? [] : Object.entries(ev.demo_guests || {}).filter(([, n]) => n.toLowerCase().includes(t)).slice(0, 10)
           .map(([code, name]) => ({ code, name, checked_in: done.includes(code) }));
       },
@@ -374,6 +377,56 @@ window.BT = (() => {
         if (list.some((x) => x.code === c)) return { name, first: false };
         list.push({ id: `c-${Date.now().toString(36)}`, code: c, name, at: new Date().toISOString() }); store.set(K.chk, list.slice(-1000));
         return { name, first: true };
+      },
+    },
+
+    // Meja Penerima Tamu (pilihan "meja-tamu"): kedatangan + jumlah orang + hadiah. Data hadiah pribadi.
+    // Satu kunjungan = { id, code | nama+asal, pax, hadiah: [{ id, jenis, blob?, catatan, nominal }] }, disimpan dulu di
+    // IndexedDB lalu dikirim berurutan (kirim ulang aman: id dibuat tablet). DEMO: localStorage + IndexedDB perangkat ini.
+    meja: {
+      nominal() { return ev?.guestbook?.catat_nominal === true || (!live && !!ev?.is_sample); },
+      async kirim(v) {
+        if (live) {
+          const c = await rpc('gb_meja_catat', { p_slug: slug, p_device: device, p_id: v.id, p_code: v.code || null, p_nama: v.code ? null : v.nama, p_asal: v.code ? null : v.asal || null, p_pax: v.pax });
+          for (const h of v.hadiah) {
+            if (h.blob && !h.r2_key) { h.r2_key = await upload(h.blob); delete h.blob; await api.meja.antre.simpan(v); }
+            await rpc('gb_meja_hadiah', { p_slug: slug, p_device: device, p_id: h.id, p_checkin: c.id, p_jenis: h.jenis, p_r2_key: h.r2_key || null, p_catatan: h.catatan || null, p_nominal: h.nominal ?? null });
+          }
+          return c;
+        }
+        demoDevice(); await wait(300);
+        if (v.code) { const n = (ev.demo_guests || {})[v.code]; if (!n) throw new Error('Kode tamu tidak ditemukan'); v.nama = n; }
+        const l = store.get(K.meja, []);
+        let t = v.code ? l.find((x) => x.code === v.code) : l.find((x) => x.id === v.id);
+        if (!t) { t = { id: v.id, code: v.code || null, nama: v.nama, asal: v.code ? null : v.asal || null, undangan: !!v.code, at: new Date().toISOString(), hadiah: [] }; l.push(t); }
+        t.pax = v.pax;
+        for (const h of v.hadiah) if (!t.hadiah.some((x) => x.id === h.id)) {
+          if (h.blob) await idb.set(`meja-foto:${slug}:${h.id}`, await blobUrl(h.blob));
+          t.hadiah.push({ id: h.id, jenis: h.jenis, r2_key: h.blob ? `demo:${h.id}` : null, catatan: h.catatan || null, nominal: h.nominal ?? null, at: new Date().toISOString() });
+        }
+        store.set(K.meja, l.slice(-2000));
+        return { id: t.id, name: t.nama };
+      },
+      // Tamu undangan yang sudah tercatat (DEMO) supaya pencarian menandai "sudah hadir".
+      demoHadir() { return store.get(K.meja, []).filter((x) => x.code).map((x) => x.code); },
+      antre: {
+        simpan: (v) => idb.set(`antre-meja:${slug}:${v.id}`, v),
+        list: async () => { const ks = await idb.keys(`antre-meja:${slug}:`); return (await Promise.all(ks.map((k) => idb.get(k)))).filter(Boolean).sort((a, b) => a.t - b.t); },
+        selesai: (v) => idb.del(`antre-meja:${slug}:${v.id}`),
+      },
+      // Rekap untuk pengantin (kode moderasi). Foto hadiah diberi link lihat sementara.
+      async rekap() {
+        let r;
+        if (live) r = await rpc('gb_meja_rekap', { p_slug: slug, p_key: key });
+        else {
+          if (key !== 'demo') throw new Error('Kode moderasi salah');
+          await event();
+          r = { catat_nominal: api.meja.nominal(), tamu: JSON.parse(JSON.stringify(store.get(K.meja, []))) };
+          for (const t of r.tamu) for (const h of t.hadiah) if (h.r2_key?.startsWith('demo:')) h.url = await idb.get(`meja-foto:${slug}:${h.id}`);
+        }
+        const foto = r.tamu.flatMap((t) => t.hadiah).filter((h) => h.r2_key);
+        await api.media(foto).catch(() => {});
+        return r;
       },
     },
 

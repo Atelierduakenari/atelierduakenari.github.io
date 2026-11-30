@@ -40,12 +40,14 @@
     $('#open-polaroid').href = BT.url('polaroid', BT.live ? {} : { d: 'demo' });
     $('#open-checkin').href = BT.url('checkin', BT.live ? {} : { d: 'demo' });
     $('#open-gambar').href = BT.url('gambar', BT.live ? {} : { d: 'demo' });
+    $('#open-meja').href = BT.url('meja', BT.live ? {} : { d: 'demo' });
+    $('#open-rekap').href = BT.url('rekap', { k: BT.key });
     $('#open-capsule').href = BT.url('kapsul', { k: BT.key });
   };
   mode.addEventListener('change', links); links();
   // Hanya fitur yang termasuk paket acara yang ditampilkan.
   const pk = BT.paket();
-  $('#open-polaroid').hidden = !pk.polaroid; $('#open-gambar').hidden = !pk.polaroid; $('#open-checkin').hidden = !pk.checkin;
+  $('#open-polaroid').hidden = !pk.polaroid; $('#open-gambar').hidden = !pk.polaroid; $('#open-checkin').hidden = !pk.checkin; $('#open-meja').hidden = !pk.meja; $('#open-rekap').hidden = !pk.meja;
   $('#capsule-card').hidden = !pk.kapsul;
   document.querySelector('[data-f="photos"]').hidden = !pk.polaroid;
   $('#paket-info').textContent = pk.contoh ? 'Acara CONTOH: semua fitur menyala.'

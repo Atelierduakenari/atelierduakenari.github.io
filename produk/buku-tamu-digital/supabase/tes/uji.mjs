@@ -29,6 +29,7 @@ before(async () => {
   await db.exec(f('../../../bersama/supabase/perangkat.sql'))
   await db.exec(f('../guestbook.sql'))
   await db.query(`insert into auth.users(id, email) values ($1, 'o@x.test'), ($2, 'x@x.test')`, [O, X])
+  await db.query('insert into pemilik(user_id) values ($1) on conflict do nothing', [X])   // akun pertama otomatis pemilik; X juga pemilik (acara lain)
   const pk = '{"paket":{"buku-tamu-digital":{"pilihan":"polaroid","tambahan":["kapsul","checkin"]}}}'
   await as(O, `insert into events(slug, style, status, config) values ('acara-a', 'pixel', 'live', $1), ('acara-draft', 'pixel', 'draft', $1), ('acara-tanpa-paket', 'pixel', 'live', '{}')`, [pk])
   await as(X, `insert into events(slug, style, status, config) values ('acara-b', 'pixel', 'live', $1)`, [pk])
@@ -222,4 +223,54 @@ test('176: gambar tamu hanya dari tablet berkode perangkat, jenisnya tercatat', 
   await as(null, 'select gb_entry_add($1, $2, $3, $4, $5)', ['acara-a', dev, 'Ani', k, 'gambar'])
   const m = await one(null, 'select gb_mod_list($1, $2)', ['acara-a', key])
   assert.ok(m.entries.some((e) => e.kind === 'gambar' && e.name === 'Ani'))
+})
+
+test('meja penerima tamu: check-in undangan & tanpa undangan, hadiah pribadi, rekap pengantin', async () => {
+  const id = () => crypto.randomUUID()
+  const catat = (a) => one(null, 'select gb_meja_catat($1,$2,$3,$4,$5,$6,$7)', ['acara-a', dev, a.id ?? null, a.code ?? null, a.nama ?? null, a.asal ?? null, a.pax ?? 1])
+  const hadiah = (a) => one(null, 'select gb_meja_hadiah($1,$2,$3,$4,$5,$6,$7,$8)', ['acara-a', dev, a.id, a.checkin, a.jenis, a.r2 ?? null, a.catatan ?? null, a.nominal ?? null])
+  assert.match(await err(catat({ id: id(), nama: 'Budi' })), /Tidak termasuk paket/)
+  await as(O, `update events set config = config || '{"paket":{"buku-tamu-digital":{"pilihan":"meja-tamu"}}}' where slug = 'acara-a'`)
+  const ev = await one(O, `select id from events where slug = 'acara-a'`)
+  await as(O, `insert into guests(event_id, code, name) values ($1, 'mj01', 'Keluarga Rahman') on conflict do nothing`, [ev])
+  assert.match(await err(one(null, 'select gb_meja_catat($1,$2,$3,null,$4,null,1)', ['acara-a', 'salahsalah', id(), 'Budi'])), /Kode perangkat salah/)
+
+  const cid = id()
+  const a = await catat({ id: cid, code: 'MJ01', pax: 4 })
+  assert.equal(a.name, 'Keluarga Rahman'); assert.equal(a.first, true)
+  const ulang = await catat({ id: id(), code: 'mj01', pax: 5 })
+  assert.equal(ulang.id, a.id, 'tamu undangan tidak dobel'); assert.equal(ulang.first, false)
+  assert.equal((await (await one(null, 'select array_agg(code) from gb_guest_search($1,$2,$3)', ['acara-a', dev, 'rahm']))).length, 1)
+
+  const wid = id()
+  const w = await catat({ id: wid, nama: 'Pak Joko', asal: 'kantor', pax: 2 })
+  assert.equal(w.id, wid)
+  assert.equal((await catat({ id: wid, nama: 'Pak Joko', asal: 'kantor', pax: 3 })).first, false, 'kirim ulang antrean')
+  assert.match(await err(catat({ id: id(), nama: 'X', asal: 'musuh' })), /Asal tidak valid/)
+
+  const g1 = id()
+  await hadiah({ id: g1, checkin: a.id, jenis: 'amplop', catatan: 'amplop putih', nominal: 500000, r2: 'events/acara-a/buku-tamu-digital/2027-02-14/hadiah-1.jpg' })
+  await hadiah({ id: g1, checkin: a.id, jenis: 'amplop' })   // kirim ulang: tidak dobel
+  await hadiah({ id: id(), checkin: wid, jenis: 'kado', catatan: 'kotak biru' })
+  assert.match(await err(hadiah({ id: id(), checkin: a.id, jenis: 'emas' })), /Jenis tidak valid/)
+  assert.match(await err(hadiah({ id: id(), checkin: a.id, jenis: 'kado', r2: 'events/acara-b/buku-tamu-digital/2027-02-14/x.jpg' })), /File tidak valid/)
+  assert.match(await err(hadiah({ id: id(), checkin: id(), jenis: 'kado' })), /Tamu tidak ditemukan/)
+
+  // pribadi: tamu tidak bisa membaca, pemilik lain tidak melihat, pemilik acara melihat
+  assert.match(await err(as(null, 'select * from guestbook_gifts')), /permission denied/)
+  assert.equal((await as(X, 'select * from guestbook_gifts')).length, 0)
+  assert.equal((await as(O, 'select * from guestbook_gifts')).length, 2)
+
+  assert.match(await err(one(null, 'select gb_meja_rekap($1,$2)', ['acara-a', 'salahsalah'])), /Kode moderasi salah/)
+  let r = await one(null, 'select gb_meja_rekap($1,$2)', ['acara-a', key])
+  const rahman = r.tamu.find((t) => t.nama === 'Keluarga Rahman'), joko = r.tamu.find((t) => t.nama === 'Pak Joko')
+  assert.equal(rahman.pax, 5); assert.equal(rahman.undangan, true); assert.equal(rahman.perangkat, 'Tablet polaroid')
+  assert.equal(rahman.hadiah.length, 1); assert.equal(rahman.hadiah[0].nominal, null, 'nominal tidak disimpan tanpa izin klien')
+  assert.equal(joko.asal, 'kantor'); assert.equal(joko.pax, 3); assert.equal(joko.hadiah[0].jenis, 'kado')
+
+  await as(O, `update events set config = jsonb_set(config, '{guestbook}', coalesce(config->'guestbook','{}') || '{"catat_nominal":true}') where slug = 'acara-a'`)
+  await hadiah({ id: id(), checkin: wid, jenis: 'amplop', nominal: 250000 })
+  r = await one(null, 'select gb_meja_rekap($1,$2)', ['acara-a', key])
+  assert.equal(r.catat_nominal, true)
+  assert.equal(r.tamu.find((t) => t.nama === 'Pak Joko').hadiah[1].nominal, 250000)
 })

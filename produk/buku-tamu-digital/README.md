@@ -47,6 +47,8 @@ Servernya harus dijalankan dari folder `produk/`, bukan dari folder `buku-tamu-d
 | `poster/?e=<slug>&k=<kode>` | Pengantin | Poster Pohon Tumbuh berisi semua nama: PNG A4 300 dpi, atau dicetak. |
 | `kapsul/?e=<slug>&k=<kode>` | Pengantin | Kapsul waktu: terkunci (jumlah pesan + hitung mundur) sampai ulang tahun pernikahan pertama, lalu terbuka. Server yang menjaga tanggalnya. |
 | `polaroid/?e=<slug>&d=<kode perangkat>` | Tablet di acara | Izin → foto (hitung mundur 3 detik) → nama + tanda tangan jari → polaroid jadi masuk buku tamu. Tanpa sinyal: disimpan di tablet lalu diunggah otomatis. |
+| `meja/?e=<slug>&d=<kode perangkat>` | Meja Penerima Tamu (paket The Welcome Table) | Cari nama / kode / QR undangan, atau tambah tamu tanpa undangan (nama + asal). Catat jumlah orang dan hadiah: amplop/kado/transfer/lainnya, foto (kamera tablet), catatan, nominal (hanya bila klien mau). Tersimpan dulu di tablet, terkirim otomatis saat ada sinyal. |
+| `rekap/?e=<slug>&k=<kode moderasi>` | Pengantin | Rekap tamu hadir + hadiah: urut waktu/nama, cari nama, foto hadiah, Unduh CSV, Cetak/PDF berupa daftar centang ucapan terima kasih. |
 | `checkin/?e=<slug>&d=<kode perangkat>` | Tablet penerima tamu | Cari nama tamu undangan, ketik kode undangan, atau pindai QR undangan (Chrome Android). Avatar pixel tamu lalu berjalan masuk di TV dengan namanya. |
 
 Kode moderasi dan kode perangkat untuk DEMO sama-sama `demo`.
@@ -93,7 +95,8 @@ Kode moderasi dan kode perangkat untuk DEMO sama-sama `demo`.
   | `pilihan: "polaroid"` | semua isi "tv" + tablet polaroid & tanda tangan |
   | `tambahan: "kapsul"` | tab Kapsul waktu di HP + halaman kapsul |
   | `tambahan: "cetak-buku"` | catatan di moderasi; buku dicetak oleh tim |
-  | `tambahan: "checkin"` | tablet check-in + sambutan avatar di TV. **Belum ada di katalog `paket.json`**; sudah diusulkan ke chat utama. |
+  | `pilihan: "meja-tamu"` | Meja Penerima Tamu (`meja/`) + rekap pengantin (`rekap/`). Nominal amplop hanya bila `events.config.guestbook.catat_nominal = true`. |
+  | `tambahan: "checkin"` | tablet check-in + sambutan avatar di TV |
 
   Tanpa paket Buku Tamu, layanan tidak aktif. Ini dijaga juga di database: TV, polaroid, kapsul, dan check-in ditolak server. Pengecualiannya acara CONTOH, yang menyalakan semua fitur untuk mockup.
 
