@@ -304,3 +304,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .share-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .closing.ber-foto .ok{color:#F3D9A0}
 @media (prefers-reduced-motion:reduce){.sudut,.lengkung-foto,.hero-mono .monogram{animation:none}}
+
+/* pola monogram pasangan (engine.js → --pola-gelap / --pola-terang): latar pita gelap dan sampul lengkung, tepi kredit */
+.sec.quote,.sec.pita-gelap{background-image:var(--pola-gelap,none);background-size:96px 112px}
+.cover.sampul-lengkung{background-color:var(--gelap)!important;background-image:var(--pola-gelap,none)!important;background-size:96px 112px!important}
+.credit{border-top:0;background:var(--pola-terang,none) top center/72px 84px repeat-x;padding-top:96px}

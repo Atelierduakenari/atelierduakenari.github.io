@@ -12,10 +12,11 @@ Orang di foto bukan klien Atelier Dua Kenari. Semua contoh tetap berlabel CONTOH
 | sampul (`photos.cover`) | https://unsplash.com/photos/Lr834aonJ70 | @kosafoto |
 | foto utama (`photos.hero`), potret pria (dipotong), galeri | https://unsplash.com/photos/BFqxGLypaRo | @kosafoto |
 | potret wanita | https://unsplash.com/photos/qVtjqnWYka8 | @kosafoto |
-| galeri | https://unsplash.com/photos/1cyUquII5Zg | @kosafoto |
-| latar hitung mundur | https://unsplash.com/photos/RHfYB_USSEc | @allezsandrosalman |
+| galeri, latar penutup | https://unsplash.com/photos/1cyUquII5Zg | @kosafoto |
 | foto lokasi (`photos.venue`) | https://unsplash.com/photos/Gi770tGIXZQ | @panataagama |
-| latar penutup | https://unsplash.com/photos/bqFZznf6eVc | @fhmi29 |
+| latar hitung mundur | https://unsplash.com/photos/bqFZznf6eVc | @fhmi29 |
 | galeri | https://unsplash.com/photos/KSPiFOnqIgI | @agusdonat |
 | galeri | https://unsplash.com/photos/0QL68R5wGRU | @ahmadsyarifm |
 | galeri | https://unsplash.com/photos/XYwHswmjjVs | @ahmadsyarifm |
+
+Foto cincin (RHfYB_USSEc) tidak dipakai lagi sejak 1 Des 2026: simbol pernikahan umum diganti foto pasangan (brand/BELAJAR-REFERENSI.md).

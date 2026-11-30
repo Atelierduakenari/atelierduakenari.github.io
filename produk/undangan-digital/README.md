@@ -160,3 +160,9 @@ Foto contoh: lihat `events/foto-contoh/SUMBER.md`.
 
 Ucapan membaca kolom opsional dari `get_wishes`: `id`, `attend` (`yes`/`no` dari RSVP), `reply` (balasan pengantin), `likes`.
 Tombol "Buat gambar Story IG" membuat gambar 1080×1920 di HP tamu (foto dalam bingkai atau monogram, nama, tanggal).
+
+## Pola monogram (1 Des 2026)
+
+Inisial pasangan di dalam bingkai gaya (Jawa: gunungan), diulang selang-seling. Dipakai di pita gelap (kutipan, hitung mundur dan penutup versi tanpa foto), sampul lengkung, dan tepi kredit.
+Layanan lain bisa membuat pola yang sama: `window.DK_POLA({ huruf: ['S','W'], bingkai: '<path 0..1>', warna: '#C99A45', alpha: .2 })` mengembalikan nilai CSS `url("data:image/svg+xml,…")`.
+Simbol pernikahan umum (cincin, merpati, mawar) tidak dipakai di contoh. Burung di sampul sekarang hanya bila gaya memintanya lewat `theme.adegan.partikel`.

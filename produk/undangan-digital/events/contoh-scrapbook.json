@@ -62,7 +62,7 @@
       "pos": "50% 35%"
     },
     "countdown": {
-      "src": "https://images.unsplash.com/photo-1678782086537-0cefd87257b6?w=1080&q=70&auto=format&fit=crop",
+      "src": "https://images.unsplash.com/photo-1541700513212-79f419c0221d?w=1080&q=70&auto=format&fit=crop",
       "alt": ""
     },
     "venue": {
@@ -72,7 +72,7 @@
       "h": 1440
     },
     "closing": {
-      "src": "https://images.unsplash.com/photo-1541700513212-79f419c0221d?w=1080&q=70&auto=format&fit=crop",
+      "src": "https://images.unsplash.com/photo-1650472185090-a8cfdd9a38d3?w=1080&q=70&auto=format&fit=crop",
       "alt": ""
     }
   },

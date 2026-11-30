@@ -11,7 +11,8 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const PARTIKEL = {
-    jawa: 'kelopak+burung', 'jawa-keraton': 'kelopak+burung', bugis: 'kelopak+burung', banjar: 'kelopak+burung', 'kutai-dayak': 'burung',
+    // No birds by default: generic wedding symbols (doves, rings, roses) are out (brand/BELAJAR-REFERENSI.md). 'burung' stays opt-in.
+    jawa: 'kelopak', 'jawa-keraton': 'kelopak', bugis: 'kelopak', banjar: 'kelopak', 'kutai-dayak': null,
     peranakan: 'kelopak', islami: 'bintang', 'cat-air': 'kelopak', scrapbook: 'kelopak', surat: 'kelopak', minimal: null,
     pesta: 'konfeti', 'ulang-tahun-anak': 'konfeti', bioskop: 'bintang', vinyl: 'not', pixel: 'hati',
   };
