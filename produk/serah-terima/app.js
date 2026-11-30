@@ -32,7 +32,7 @@
     const get = (url) => fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const [ev, files] = await Promise.all([get(`${U}events/${token}.json`), get(`contoh/${token}.json`)]);
     if (!ev || !files) return null;
-    const event = { label: ev.label, names: ev.names, date: ev.date, timezone: ev.timezone, tz_label: ev.tz_label, theme: ev.theme || {}, style: ev.style, paket: ev.paket, kredit: ev.kredit };
+    const event = { label: ev.label, names: ev.names, date: ev.date, timezone: ev.timezone, tz_label: ev.tz_label, theme: ev.theme || {}, style: ev.style, paket: files.paket || ev.paket, kredit: ev.kredit };
     demo = { pin: files.pin, data: { event, manifest: files.manifest, drive_url: files.drive_url, status: 'ready', purge_after: files.purge_after } };
     return { label: ev.label, names: ev.names, theme: event.theme, style: ev.style, kredit: ev.kredit };
   }
@@ -83,6 +83,7 @@
     if (p['ipadbooth-acara'] || p['qr-digicam']) s.add('album');
     if (p['telepon-pesan-suara']) s.add('voice');
     if (tambahan('telepon-pesan-suara', 'film-suara') || tambahan('ipadbooth-acara', 'video')) s.add('film');
+    if (p['wawancara-tamu']) s.add('interview');
     return s;
   }
 
@@ -127,6 +128,7 @@
     const chips = [], beli = layananDibeli(ev.paket), boleh = (k) => !beli || beli.has(k);
     const add = (id, label) => { show($(`#${id}`)); chips.push(`<a href="#${id}">${label}</a>`); };
     if (boleh('film') && m.film?.file) { add('film', 'Film ucapan'); renderFilm(m.film); }
+    if (boleh('interview') && m.interview?.count) { add('interview', 'Wawancara tamu'); renderWawancara(m.interview); }
     if (boleh('guestbook') && (m.guestbook?.pdf || m.guestbook?.pages?.length)) { add('guestbook', 'Buku tamu'); renderBook(m.guestbook); }
     if (boleh('album') && m.album?.photos?.length) { add('album', 'Album foto'); renderAlbum(m.album); }
     if (boleh('voice') && m.voice?.length) { add('voice', 'Surat suara'); renderVoice(m.voice, m.voice_zip); }
@@ -150,6 +152,17 @@
     const a = $('#film-dl'); a.href = fileUrl(f.file);
     a.textContent = `Unduh film${f.duration ? ` · ${dur(f.duration)}` : ''}${f.file.size ? ` · ${mb(f.file.size)}` : ''}`;
     if (f.highlight) { const h = $('#hl-dl'); h.href = fileUrl(f.highlight); h.textContent = `Unduh highlight 60 detik (Instagram)${f.highlight.size ? ` · ${mb(f.highlight.size)}` : ''}`; show(h); }
+  }
+
+  function renderWawancara(w) {
+    const f = w.film;
+    if (f) {
+      $('#iv-box').innerHTML = f.file.src ? `<video controls playsinline preload="metadata" src="${esc(f.file.src)}"></video>`
+        : `<iframe src="https://drive.google.com/file/d/${encodeURIComponent(f.file.id)}/preview" allow="autoplay; fullscreen" allowfullscreen title="Film wawancara" loading="lazy"></iframe>`;
+      const a = $('#iv-dl'); a.href = fileUrl(f.file);
+      a.textContent = `Unduh film${f.duration ? ` · ${dur(f.duration)}` : ''}${f.file.size ? ` · ${mb(f.file.size)}` : ''}`; show(a);
+    } else show($('#iv-box'), false);
+    if (w.folder_url) { const b = $('#iv-folder'); b.href = w.folder_url; b.textContent = `Semua ${w.count} video wawancara`; show(b); }
   }
 
   function renderBook(g) {
@@ -226,7 +239,7 @@
     ol.innerHTML = list.map((v, i) => `
       <li class="voice">
         <button class="play" type="button" data-i="${i}" aria-label="Putar pesan dari ${esc(v.guest || 'tamu')}">${ICON_PLAY}</button>
-        <div><p class="voice-name">${v.photo ? `<img class="voice-foto" src="${esc(thumbUrl(v.photo, 120))}" alt="" loading="lazy">` : ''}${esc(v.guest || 'Tamu tanpa nama')}</p><p class="voice-meta">${v.duration ? dur(v.duration) : 'Pesan suara'}</p></div>
+        <div><p class="voice-name">${v.photo ? `<img class="voice-foto" src="${esc(thumbUrl(v.photo, 120))}" alt="" loading="lazy">` : ''}${esc(v.guest || 'Tamu tanpa nama')}</p><p class="voice-meta">${v.duration ? dur(v.duration) : 'Pesan suara'}${v.remote ? ' · dari jauh' : ''}</p></div>
         <a class="voice-dl" href="${esc(fileUrl(v.file))}" download aria-label="Unduh pesan dari ${esc(v.guest || 'tamu')}">Unduh</a>
         <div class="voice-bar"><i></i></div>
       </li>`).join('');

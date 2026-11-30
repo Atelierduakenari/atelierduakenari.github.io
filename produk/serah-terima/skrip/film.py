@@ -244,23 +244,28 @@ class Film:
 
 
 def buat_film(klip, hasil, kerja, tema, nama_pasangan, tanggal, nama_tamu, musik=None, format="lebar", lapor=print,
-              merek="dibuat oleh dua kenari"):
+              merek="dibuat oleh dua kenari", judul="FILM UCAPAN"):
     """klip: daftar dict {path, jenis: 'video'|'suara', nama} sudah urut waktu. Mengembalikan (path, durasi, dilewati)."""
     periksa_ffmpeg()
     f = Film(kerja, tema, format)
-    seg = [f.kartu([("FILM UCAPAN", "isi", 0.036, "ac"), (nama_pasangan, "judul", 0.11, "fg"), (tanggal, "isi", 0.04, "fg")],
+    seg = [f.kartu([(judul, "isi", 0.036, "ac"), (nama_pasangan, "judul", 0.11, "fg"), (tanggal, "isi", 0.04, "fg")],
                    dur=5.5, kunci="pembuka")]
     dilewati = []
     for i, k in enumerate(klip, 1):
         try:
-            s = f.klip_video(k["path"], k.get("nama")) if k["jenis"] == "video" else f.klip_suara(k["path"], k.get("nama"))
+            if k["jenis"] == "kartu":  # mis. pertanyaan wawancara sebelum jawaban-jawabannya
+                s = f.kartu([(t, "judul", 0.055, "fg") for t in k["baris"]], dur=3.5, kunci="teks")
+            elif k["jenis"] == "video":
+                s = f.klip_video(k["path"], k.get("nama"))
+            else:
+                s = f.klip_suara(k["path"], k.get("nama"))
         except RuntimeError as e:  # satu klip bermasalah tidak boleh menggagalkan seluruh film
-            lapor(f"  klip {Path(k['path']).name} gagal diolah, dilewati: {str(e).splitlines()[0][:120]}")
+            lapor(f"  klip {Path(k.get('path', 'kartu')).name} gagal diolah, dilewati: {str(e).splitlines()[0][:120]}")
             s = None
         if s:
             seg.append(s)
         else:
-            dilewati.append(Path(k["path"]).name)
+            dilewati.append(Path(k.get("path", "kartu")).name)
         if i % 10 == 0 or i == len(klip):
             lapor(f"  klip {i}/{len(klip)} siap")
     seg.append(f.kredit("Terima kasih", nama_tamu, merek))

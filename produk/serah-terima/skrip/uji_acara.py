@@ -78,6 +78,14 @@ def main():
     suara = {taruh("telepon-pesan-suara", f): {"nama": n, "detik": None}
              for f, n in zip(sorted((CONTOH / "suara").glob("*.m4a"))[:3], ["Keluarga Hasan", "Tante Maya", "Om Bambang"])}
     k_suara = list(suara)
+    suara[k_suara[1]]["jauh"] = True  # pesan suara dari jauh
+    wawancara = {}
+    for i, (tanya, nama, ext) in enumerate([("Bagaimana mereka pertama kali bertemu?", "Dimas", ".webm"),
+                                            ("Doa untuk pengantin", "Bu Ratna", ".mp4"), ("Doa untuk pengantin", "Minta hapus", ".mp4")]):
+        v = tmp / f"w{i}{ext}"
+        ff("-f", "lavfi", "-i", "testsrc2=s=720x1280:r=30:d=2", "-f", "lavfi", "-i", "sine=f=330:d=2",
+           *(["-c:v", "libvpx", "-b:v", "500k", "-c:a", "libopus"] if ext == ".webm" else ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac"]), str(v))
+        wawancara[taruh("ipadbooth-acara", v)] = {"nama": nama, "tanya": tanya}
     suara[k_suara[0]]["foto"] = taruh("telepon-pesan-suara", foto[11], nama="penelepon-1.jpg")  # foto penelepon
     tersembunyi = taruh("telepon-pesan-suara", sorted((CONTOH / "suara").glob("*.m4a"))[0], nama="dihapus.m4a")
     suara[tersembunyi] = {"nama": "Tamu minta hapus", "detik": None, "foto": taruh("telepon-pesan-suara", foto[12], nama="penelepon-dihapus.jpg")}
@@ -85,7 +93,7 @@ def main():
     for i, p in enumerate(sorted((CONTOH / "buku").glob("*.jpg"))):
         taruh("buku-tamu-digital", p, nama=f"halaman-{i + 1:03}.jpg")
     taruh("buku-tamu-digital", CONTOH / "poster-pohon.png", nama="poster-pohon.png")
-    disembunyikan = [booth_foto[2], tersembunyi, suara[tersembunyi]["foto"]]  # tamu minta foto / pesan (beserta fotonya) dihapus
+    disembunyikan = [booth_foto[2], tersembunyi, suara[tersembunyi]["foto"], list(wawancara)[2]]  # tamu minta foto / pesan (beserta fotonya) dihapus
     kapsul = R2 / "buku-tamu-digital" / "kapsul" / "pesan-1.m4a"  # kapsul waktu: tidak boleh ikut dihapus
     kapsul.parent.mkdir(parents=True); shutil.copy(sorted((CONTOH / "suara").glob("*.m4a"))[0], kapsul)
 
@@ -93,7 +101,7 @@ def main():
     acara["serah_terima"] = {"retention_days": 60}
     db = {"events": {SLUG: {"style": acara["style"], "status": "live", "config": acara}},
           "tamu": {SLUG: ["Bapak Rudi & Keluarga", "Dimas & Laras", "Nadia"]},
-          "suara": suara, "disembunyikan": disembunyikan, "ucapan": 26}
+          "suara": suara, "disembunyikan": disembunyikan, "ucapan": 26, "wawancara": wawancara}
     (ROOT / "lokal" / "db.json").write_text(json.dumps(db, ensure_ascii=False), encoding="utf-8")
     total_r2 = len(list(R2.rglob("*.*")))
     print(f"{total_r2} file di R2 tiruan, {len(disembunyikan)} disembunyikan\n")
@@ -106,7 +114,7 @@ def main():
     m = r["row"]["manifest"]
     cek("arsip Drive lengkap", r["cocok"] == r["wajib"] == total_r2 - len(disembunyikan), f"{r['cocok']}/{r['wajib']}")
     cek("foto disembunyikan TIDAK ikut", disembunyikan[0] not in json.dumps(json.loads((ROOT / "lokal" / "drive" / "_index.json").read_text())))
-    cek("isi halaman: film, buku tamu, album, suara, poster", bagian(m) == {"film", "guestbook", "album", "voice", "poster"}, ",".join(m))
+    cek("isi halaman: film, buku tamu, album, suara, poster", bagian(m) == {"film", "guestbook", "album", "voice", "poster", "interview"}, ",".join(m))
     cek("album 10 foto + ZIP", m["album"]["count"] == 10 and "zip" in m["album"], m["album"]["count"])
     cek("3 pesan suara dengan nama", [v["guest"] for v in m["voice"]] == ["Keluarga Hasan", "Tante Maya", "Om Bambang"])
     cek("buku tamu: PDF + halaman flipbook", "pdf" in m["guestbook"] and len(m["guestbook"]["pages"]) >= 2)
@@ -122,6 +130,10 @@ def main():
     cek("ZIP pesan suara (unduh per bagian)", "voice_zip" in m)
     cek("foto penelepon ikut pesan suara, bukan album", "photo" in m["voice"][0] and m["album"]["count"] == 10
         and any(p.endswith("Pesan Suara/penelepon-1.jpg") for p in isi_drive()), [p for p in isi_drive() if "penelepon" in p])
+    iw = m.get("interview", {})
+    cek("wawancara tamu: 2 klip + film, yang dihapus tidak ikut", iw.get("count") == 2 and iw.get("film", {}).get("duration", 0) > 5
+        and len([p for p in isi_drive() if "/Wawancara Tamu/" in p]) == 2 and m["stats"]["video"] == 3, iw)
+    cek("pesan suara dari jauh berlabel", any("(dari jauh)" in p for p in isi_drive()) and m["voice"][1].get("remote"))
     cek("pesan dihapus: suara & fotonya tidak diarsip", not any("dihapus" in p for p in isi_drive()))
     cek("statistik kenangan", m.get("stats", {}).get("foto") == 10 and m["stats"]["pesan_suara"] == 3 and m["stats"]["ucapan"] == 26, m.get("stats"))
     drive1 = isi_drive()

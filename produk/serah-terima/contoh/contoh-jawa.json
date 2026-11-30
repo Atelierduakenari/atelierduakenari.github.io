@@ -1,5 +1,35 @@
 {
  "pin": "123456",
+ "paket": {
+  "undangan-digital": {
+   "pilihan": "personal"
+  },
+  "buku-tamu-digital": {
+   "pilihan": "lengkap"
+  },
+  "ipadbooth-acara": {
+   "pilihan": "lengkap",
+   "tambahan": [
+    "video"
+   ]
+  },
+  "qr-digicam": {
+   "pilihan": "lengkap"
+  },
+  "telepon-pesan-suara": {
+   "pilihan": "satu",
+   "tambahan": [
+    "film-suara",
+    "pesan-jauh"
+   ]
+  },
+  "wawancara-tamu": {
+   "pilihan": "keliling",
+   "tambahan": [
+    "film-wawancara"
+   ]
+  }
+ },
  "manifest": {
   "album": {
    "folder_url": "https://drive.google.com/ (CONTOH)",
@@ -198,6 +228,11 @@
     "duration": 8,
     "file": {
      "src": "contoh/media/suara/pesan-01.m4a"
+    },
+    "photo": {
+     "src": "contoh/media/foto/foto-04.jpg",
+     "thumb": "contoh/media/foto/kecil-04.jpg",
+     "name": "foto-04.jpg"
     }
    },
    {
@@ -205,7 +240,8 @@
     "duration": 11,
     "file": {
      "src": "contoh/media/suara/pesan-02.m4a"
-    }
+    },
+    "remote": true
    },
    {
     "guest": "Tante Maya",
@@ -260,6 +296,17 @@
    "video": 6,
    "ucapan": 6,
    "tamu": 12
+  },
+  "interview": {
+   "count": 14,
+   "folder_url": "https://drive.google.com/",
+   "film": {
+    "file": {
+     "src": "contoh/media/film-wawancara.mp4",
+     "size": 1048459
+    },
+    "duration": 33
+   }
   }
  },
  "drive_url": "https://drive.google.com/",

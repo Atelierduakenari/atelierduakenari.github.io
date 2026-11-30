@@ -235,13 +235,36 @@ def main():
                               {**T, **(ACARA.get("theme") or {})}, NAMES, TANGGAL, lapor=lambda *_: None)
     shutil.rmtree(OUT / "_kerja", ignore_errors=True)
     m["film"]["highlight"] = {"src": "contoh/media/highlight.mp4", "size": hl.stat().st_size}
+    tambah_wawancara(m, mesin)
     m["stats"] = {"foto": len(photos), "pesan_suara": len(m["voice"]), "video": 6, "ucapan": len(WISHES), "tamu": len(guests)}
     (OUT / "highlight.json").unlink(missing_ok=True)
 
-    out = {"pin": BASE["pin"], "manifest": m, "drive_url": BASE["drive_url"], "purge_after": BASE["purge_after"]}
+    out = {"pin": BASE["pin"], "paket": BASE.get("paket"), "manifest": m, "drive_url": BASE["drive_url"], "purge_after": BASE["purge_after"]}
     (HERE / f"{SLUG}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print("Selesai:", OUT)
 
 
+def tambah_wawancara(m, mesin):
+    """Wawancara Tamu (kartu pertanyaan lalu jawaban), pesan suara dari jauh, foto penelepon. Bisa dijalankan sendiri:
+    python buat-contoh.py --wawancara  (hanya menambah bagian ini ke contoh yang sudah ada)."""
+    klip = [{"jenis": "kartu", "baris": ["Bagaimana mereka", "pertama kali bertemu?"]},
+            {"path": OUT / "highlight.mp4", "jenis": "video", "nama": "Dimas, teman kuliah"}]
+    fw = mesin.buat_film(klip, OUT / "film-wawancara.mp4", OUT / "_kerja", {**T, **(ACARA.get("theme") or {})}, NAMES, TANGGAL,
+                         ["Dimas"], lapor=lambda *_: None, judul="FILM WAWANCARA")[0]
+    shutil.rmtree(OUT / "_kerja", ignore_errors=True)
+    m["interview"] = {"count": 14, "folder_url": BASE["drive_url"],
+                      "film": {"file": {"src": "contoh/media/film-wawancara.mp4", "size": fw.stat().st_size},
+                               "duration": round(mesin.probe(fw)[0])}}
+    m["voice"][1]["remote"] = True
+    m["voice"][0]["photo"] = m["album"]["photos"][3]
+
+
 if __name__ == "__main__":
-    main()
+    if "--wawancara" in sys.argv:
+        sys.path.insert(0, str(HERE.parent / "skrip"))
+        import film as mesin
+        data = json.loads((HERE / f"{SLUG}.json").read_text(encoding="utf-8"))
+        tambah_wawancara(data["manifest"], mesin)
+        (HERE / f"{SLUG}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    else:
+        main()

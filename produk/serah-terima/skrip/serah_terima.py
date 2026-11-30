@@ -17,6 +17,7 @@ import os
 import re
 import secrets
 import sys
+import textwrap
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -34,7 +35,7 @@ FOTO = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 VIDEO = {".mp4", ".mov", ".m4v", ".webm"}
 SUARA = {".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".webm"}
 BULAN = "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split()
-SEMUA_LAYANAN = ["film", "guestbook", "album", "voice", "poster"]
+SEMUA_LAYANAN = ["film", "guestbook", "album", "voice", "poster", "interview", "interview_film"]
 # Tidak ikut dihapus dari R2 saat masa simpan habis: kapsul waktu Buku Tamu dibuka minimal 1 tahun setelah acara.
 SIMPAN_LAMA = ("buku-tamu-digital/kapsul/",)
 
@@ -265,7 +266,8 @@ class Supabase:
         q = [f"/rest/v1/booth_photos?{e}&status=neq.tampil", f"/rest/v1/booth_photos?{e}&delete_requested_at=not.is.null",
              f"/rest/v1/digicam_photos?{e}&hidden=is.true", f"/rest/v1/digicam_photos?{e}&delete_requested_at=not.is.null",
              f"/rest/v1/audio_messages?{e}&status=eq.hidden", f"/rest/v1/audio_messages?{e}&delete_requested_at=not.is.null",
-             f"/rest/v1/guestbook_entries?{e}&hidden=is.true"]
+             f"/rest/v1/guestbook_entries?{e}&hidden=is.true",
+             f"/rest/v1/booth_interviews?{e}&status=eq.disembunyikan", f"/rest/v1/booth_interviews?{e}&delete_requested_at=not.is.null"]
         f = f"event_id=eq.{event_id}&select=photo_r2_key&photo_r2_key=not.is.null"
         q += [f"/rest/v1/audio_messages?{f}&status=eq.hidden", f"/rest/v1/audio_messages?{f}&delete_requested_at=not.is.null"]
         keys = set()
@@ -277,10 +279,14 @@ class Supabase:
     def jumlah_ucapan(self, event_id):
         return len(self._req("GET", f"/rest/v1/wishes?event_id=eq.{event_id}&hidden=is.false&select=id", boleh_gagal=True) or [])
 
+    def wawancara(self, event_id):
+        r = self._req("GET", f"/rest/v1/booth_interviews?event_id=eq.{event_id}&select=r2_key,nama_tamu,pertanyaan", boleh_gagal=True) or []
+        return {x["r2_key"]: {"nama": x.get("nama_tamu"), "tanya": x.get("pertanyaan")} for x in r}
+
     def info_suara(self, event_id):
         r = self._req("GET", f"/rest/v1/audio_messages?event_id=eq.{event_id}&select=*", boleh_gagal=True) or []
-        return {x["r2_key"]: {"nama": x.get("guest_name"), "detik": x.get("durasi") or x.get("duration"), "foto": x.get("photo_r2_key")}
-                for x in r}
+        return {x["r2_key"]: {"nama": x.get("guest_name"), "detik": x.get("durasi") or x.get("duration"), "foto": x.get("photo_r2_key"),
+                            "jauh": x.get("sumber") == "jauh"} for x in r}
 
     def serahan(self, event_id):
         r = self._req("GET", f"/rest/v1/deliveries?event_id=eq.{event_id}&select=*")
@@ -323,6 +329,9 @@ class DBLokal:
 
     def info_suara(self, event_id):
         return self.d.get("suara", {})
+
+    def wawancara(self, event_id):
+        return self.d.get("wawancara", {})
 
     def jumlah_ucapan(self, event_id):
         return self.d.get("ucapan", 0)
@@ -401,6 +410,10 @@ def layanan_dibeli(paket):
         s.add("voice")
     if tambahan("telepon-pesan-suara", "film-suara") or tambahan("ipadbooth-acara", "video"):
         s.add("film")
+    if paket.get("wawancara-tamu"):
+        s.add("interview")
+    if tambahan("wawancara-tamu", "film-wawancara"):
+        s.add("interview_film")
     return s
 
 
@@ -467,6 +480,11 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
         o["layanan"], o["jenis"] = jenis(o["key"])
     berkas.sort(key=lambda o: (o["key"].split("/")[3] if o["key"].count("/") > 3 else "", o["waktu"], o["key"]))
     info_suara = db.info_suara(ev["id"])
+    info_wawancara = db.wawancara(ev["id"])  # klip Wawancara Tamu ada di folder ipadbooth-acara; dikenali dari tabelnya
+    for o in berkas:
+        if o["key"] in info_wawancara:
+            o["layanan"], o["jenis"] = "wawancara", "wawancara"
+    wawancara = [o for o in berkas if o["jenis"] == "wawancara"]
     foto = [o for o in berkas if o["jenis"] == "foto"]
     suara = [o for o in berkas if o["jenis"] == "suara"]
     video = [o for o in berkas if o["jenis"] == "video"]
@@ -493,6 +511,23 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
         lapor(f"     film jadi: {int(dur // 60)} menit {int(dur % 60)} detik" + (f", {len(lewat)} klip rusak dilewati: {', '.join(lewat)}" if lewat else ""))
     else:
         lapor("\n2/5  Film ucapan: tidak dipesan / tidak ada klip, dilewati")
+
+    film_w = None
+    if "interview_film" in layanan and wawancara:
+        lapor("\n2b   Membuat film wawancara …")
+        klip_w, tanya_lalu = [], None
+        for o in sorted(wawancara, key=lambda o: (info_wawancara[o["key"]].get("tanya") or "", o["waktu"])):
+            w = info_wawancara[o["key"]]
+            if w.get("tanya") and w["tanya"] != tanya_lalu:
+                klip_w.append({"jenis": "kartu", "baris": textwrap.wrap(w["tanya"], 30)[:6]})
+                tanya_lalu = w["tanya"]
+            klip_w.append({"path": o["path"], "jenis": "video", "nama": w.get("nama")})  # webm/mp4 dijadikan mp4 oleh ffmpeg
+        film_w, dur_w, _ = film.buat_film(klip_w, hasil / "Film Wawancara.mp4", folder / "kerja-film", tema_acara(ev),
+                                          nama_pasangan, tanggal_indo(tgl).upper(),
+                                          [w["nama"] for w in info_wawancara.values() if w.get("nama")], musik,
+                                          "tegak" if tegak else "lebar", lapor=lambda m: lapor("    " + m), merek=merek,
+                                          judul="FILM WAWANCARA")
+        lapor(f"     film wawancara jadi: {int(dur_w // 60)} menit {int(dur_w % 60)} detik")
 
     # ---- 3. ZIP album ----
     zip_path = None
@@ -524,7 +559,7 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
             with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as z:
                 for i, o in enumerate(suara, 1):
                     siapa = (info_suara.get(o["key"]) or {}).get("nama")
-                    dasar = f"{i:03d} - {aman(siapa) if siapa else 'tamu'}"
+                    dasar = f"{i:03d} - {aman(siapa) if siapa else 'tamu'}" + (" (dari jauh)" if (info_suara.get(o["key"]) or {}).get("jauh") else "")
                     z.write(o["path"], dasar + o["path"].suffix.lower())
                     if o["key"] in foto_suara:
                         z.write(foto_suara[o["key"]]["path"], dasar + foto_suara[o["key"]]["path"].suffix.lower())
@@ -557,11 +592,15 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
         return fid
 
     LETAK = {"foto": "Album Foto", "video": "Video Booth", "suara": "Pesan Suara", "pdf": "Buku Tamu", "halaman": "Buku Tamu",
-             "poster": "Poster", "foto-penelepon": "Pesan Suara", "lain": "Lainnya"}
+             "poster": "Poster", "foto-penelepon": "Pesan Suara", "wawancara": "Wawancara Tamu", "lain": "Lainnya"}
     for i, o in enumerate(berkas, 1):
         nama = Path(o["key"]).name
         if o["jenis"] == "suara":
             siapa = (info_suara.get(o["key"]) or {}).get("nama")
+            jauh = " (dari jauh)" if (info_suara.get(o["key"]) or {}).get("jauh") else ""
+            nama = f"{i:03d} - {aman(siapa)}{jauh}{o['path'].suffix}" if siapa else nama
+        elif o["jenis"] == "wawancara":
+            siapa = info_wawancara[o["key"]].get("nama")
             nama = f"{i:03d} - {aman(siapa)}{o['path'].suffix}" if siapa else nama
         o["drive"] = unggah(o["path"], nama, LETAK[o["jenis"]], o["key"])
         if i % 25 == 0:
@@ -575,6 +614,7 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
     film_id = unggah(film_path, "Film Ucapan.mp4", None, "hasil/film-ucapan.mp4") if film_path else None
     zip_id = unggah(zip_path, "Album Foto.zip", None, "hasil/album-foto.zip") if zip_path else None
     suara_zip_id = unggah(suara_zip, "Pesan Suara.zip", None, "hasil/pesan-suara.zip") if suara_zip else None
+    fw_id = unggah(film_w, "Film Wawancara.mp4", None, "hasil/film-wawancara.mp4") if film_w else None
     hl_id = unggah(highlight, "Highlight 60 detik.mp4", None, "hasil/highlight.mp4") if highlight else None
     drive.bagikan(f_acara)  # siapa pun yang punya link bisa melihat (link hanya ada di balik PIN)
     lapor(f"     {naik[0]} file diunggah, {naik[1]} sudah ada (dilewati)")
@@ -603,7 +643,12 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
     if suara and "voice" in layanan:
         manifest["voice"] = [{"file": F(o), "guest": (info_suara.get(o["key"]) or {}).get("nama"),
                               **({"photo": F(foto_suara[o["key"]])} if o["key"] in foto_suara else {}),
+                              **({"remote": True} if (info_suara.get(o["key"]) or {}).get("jauh") else {}),
                               "duration": (info_suara.get(o["key"]) or {}).get("detik") or round((film.probe(o["path"]) or [0])[0])} for o in suara]
+    if wawancara and "interview" in layanan:
+        manifest["interview"] = {"count": len(wawancara), "folder_url": drive.url_folder(ke("Wawancara Tamu"))}
+        if fw_id:
+            manifest["interview"]["film"] = {"file": {"id": fw_id, "size": film_w.stat().st_size}, "duration": round(film.probe(film_w)[0])}
     if suara_zip_id:
         manifest["voice_zip"] = {"id": suara_zip_id, "size": suara_zip.stat().st_size}
     manifest["stats"] = {"foto": len(foto), "pesan_suara": len(suara), "video": len(video), "ucapan": db.jumlah_ucapan(ev["id"]),
