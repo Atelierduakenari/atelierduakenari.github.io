@@ -65,8 +65,7 @@ p{margin:0}
 .dk::after{content:"";position:absolute;top:-2px;right:-2px;width:7px;height:7px;border-radius:50%;background:var(--gold)}
 
 /* hero */
-.hero{min-height:min(88svh,760px);display:grid;align-content:center;justify-items:center;text-align:center;gap:14px;padding:48px 20px 32px;
-  background:radial-gradient(120% 60% at 50% 0%,var(--soft),transparent 70%)}
+.hero{min-height:min(88svh,760px);display:grid;align-content:center;justify-items:center;text-align:center;gap:14px;padding:48px 20px 32px}
 .hero-names{font-size:clamp(52px,16vw,88px)}
 .hero-photo{width:min(64vw,280px);aspect-ratio:4/5;border-radius:999px 999px 18px 18px;overflow:hidden;box-shadow:var(--shadow);
   outline:1px solid color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:8px;margin-bottom:22px;background:var(--soft)}
@@ -174,4 +173,3 @@ dialog img{width:100%;height:calc(100svh - 84px);object-fit:contain}
 [data-motif=pixel] .sec+.sec::before{width:48px;height:6px;opacity:1;background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 12px)}
 [data-motif=scrapbook] .hero-photo{border-radius:6px;transform:rotate(-2deg);outline:0;border:10px solid var(--card)}
 [data-motif=scrapbook] .poster-card img,[data-motif=scrapbook] .page{transform:rotate(-.6deg)}
-[data-motif=minimal] .hero,[data-motif=polos] .hero{background:none}
