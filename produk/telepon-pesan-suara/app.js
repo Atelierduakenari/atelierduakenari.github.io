@@ -423,9 +423,11 @@
           if (!put.ok) throw new Error('unggah gagal');
           m.r2_key = j.key; await db('readwrite', (s) => s.put(m)); // file sudah aman di R2; tinggal dicatat
         }
-        await rpc('register_audio', { p_slug: slug, p_device_code: store.get('kode'), p_id: m.id, p_token: m.token, p_r2_key: m.r2_key,
-          p_duration: m.duration, p_mime: m.mime, p_guest_code: m.guest_code || null, p_guest_name: m.guest_name, p_recorded_at: m.created_at,
-          p_phone: m.phone || null, p_untuk: m.untuk || 'pengantin' });
+        const reg = { p_slug: slug, p_device_code: store.get('kode'), p_id: m.id, p_token: m.token, p_r2_key: m.r2_key,
+          p_duration: m.duration, p_mime: m.mime, p_guest_code: m.guest_code || null, p_guest_name: m.guest_name, p_recorded_at: m.created_at };
+        // Database lama (sebelum PERBARUI.sql) belum kenal p_phone/p_untuk: kirim tanpa keduanya supaya pesan tidak tertahan.
+        await rpc('register_audio', { ...reg, p_phone: m.phone || null, p_untuk: m.untuk || 'pengantin' })
+          .catch((x) => (/register_audio/.test(x.message) ? rpc('register_audio', reg) : Promise.reject(x)));
         // shortcut: rekaman tetap disimpan di tablet sebagai cadangan; dihapus manual setelah serah terima.
         m.status = 'done'; await db('readwrite', (s) => s.put(m)); refreshQueue();
       }
