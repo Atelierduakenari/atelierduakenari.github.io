@@ -39,12 +39,13 @@
     $('#open-poster').href = BT.url('poster', { k: BT.key });
     $('#open-polaroid').href = BT.url('polaroid', BT.live ? {} : { d: 'demo' });
     $('#open-checkin').href = BT.url('checkin', BT.live ? {} : { d: 'demo' });
+    $('#open-gambar').href = BT.url('gambar', BT.live ? {} : { d: 'demo' });
     $('#open-capsule').href = BT.url('kapsul', { k: BT.key });
   };
   mode.addEventListener('change', links); links();
   // Hanya fitur yang termasuk paket acara yang ditampilkan.
   const pk = BT.paket();
-  $('#open-polaroid').hidden = !pk.polaroid; $('#open-checkin').hidden = !pk.checkin;
+  $('#open-polaroid').hidden = !pk.polaroid; $('#open-gambar').hidden = !pk.polaroid; $('#open-checkin').hidden = !pk.checkin;
   $('#capsule-card').hidden = !pk.kapsul;
   document.querySelector('[data-f="photos"]').hidden = !pk.polaroid;
   $('#paket-info').textContent = pk.contoh ? 'Acara CONTOH: semua fitur menyala.'
@@ -79,7 +80,7 @@
     list.forEach((p) => { if (p.url) photoKeys.set(p.r2_key, p.url); });
     $('#list').innerHTML = list.map((p) => `
       <li class="mod-item${p.hidden ? ' is-hidden' : ''}" data-photo="${BT.esc(p.id)}">
-        <header><b>${BT.esc(p.name)}</b>${p.hidden ? '<span class="tag warn">disembunyikan</span>' : ''}<small class="muted">${BT.fmt(p.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></header>
+        <header><b>${BT.esc(p.name)}</b><span class="tag">${p.kind === 'gambar' ? 'gambar' : 'polaroid'}</span>${p.hidden ? '<span class="tag warn">disembunyikan</span>' : ''}<small class="muted">${BT.fmt(p.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></header>
         ${p.url ? `<img src="${BT.esc(p.url)}" alt="Polaroid ${BT.esc(p.name)}" style="width:min(100%,280px);border-radius:6px" loading="lazy">` : '<p class="muted">Foto belum bisa dimuat.</p>'}
         <div class="acts">${p.hidden ? '<button type="button" class="btn" data-pa="show">Tampilkan lagi</button>' : '<button type="button" class="btn" data-pa="hide">Sembunyikan</button>'}</div>
       </li>`).join('');

@@ -17,6 +17,11 @@ Belum tersambung ke Supabase/R2 sungguhan, dan belum diuji di perangkat acara as
 
 **Cara termudah:** klik dua kali `BUKA-MOCKUP.bat`. Browser akan membuka halaman **Simulasi acara**: layar TV dan HP tamu tampil berdampingan, sudah terisi 26 ucapan CONTOH, dan ucapan contoh baru masuk sendiri tiap ±15 detik. Tulis ucapan di HP mockup, lalu lihat ucapan itu muncul di TV. Kalau sudah selesai, tutup jendela kecil "Server mockup".
 
+**Sejak 30 Nov 2026 `config.js` sudah tersambung ke Supabase live.**
+- Halaman biasa sekarang memakai data sungguhan.
+- Halaman mockup (Simulasi acara dan halaman contoh) memakai `?demo=1`, jadi tetap memakai data contoh di browser dan tidak menulis ke server.
+- Pengecualian: di Simulasi acara, tab HP *Undangan digital* adalah undangan live. Ucapan yang ditulis di sana masuk ke server, bukan ke TV mockup.
+
 Semua ucapan uji coba hanya tersimpan di browser itu. Tombol **Kosongkan ucapan uji coba** mengembalikan semuanya ke awal.
 
 Cara manual:

@@ -69,7 +69,7 @@
       <ol style="margin:0;padding-left:5mm;font-size:10pt;line-height:1.7">${voices.slice(i, i + 14).map((v) => `<li>${esc(v.name || 'Tamu undangan')} · ${dur(v.duration || 0)}</li>`).join('')}</ol>`);
   const photos = (ev.entries || []).filter((p) => p.url);
   if (photos.length) for (let i = 0; i < photos.length; i += 4)
-    page('pg-media', `<h2>Polaroid tamu</h2><div class="grid">${photos.slice(i, i + 4).map((p) => `<figure style="margin:0"><img src="${esc(p.url)}" alt="Foto ${esc(p.name)}" style="width:100%;aspect-ratio:3/4;object-fit:cover"><figcaption>${esc(p.name)}</figcaption></figure>`).join('')}</div>`);
+    page('pg-media', `<h2>Polaroid &amp; gambar tamu</h2><div class="grid">${photos.slice(i, i + 4).map((p) => `<figure style="margin:0"><img src="${esc(p.url)}" alt="Foto ${esc(p.name)}" style="width:100%;aspect-ratio:3/4;object-fit:cover"><figcaption>${esc(p.name)}</figcaption></figure>`).join('')}</div>`);
 
   page('pg-closing', `
     <h2>Terima kasih</h2>

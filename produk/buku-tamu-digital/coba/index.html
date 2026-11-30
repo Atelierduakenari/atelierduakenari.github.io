@@ -75,6 +75,7 @@ button:hover,a.b:hover{background:var(--emas);color:var(--marun)}
   <a class="b" id="l-poster" target="_blank" rel="noopener">Poster pohon</a>
   <a class="b" id="l-tv" target="_blank" rel="noopener">TV layar penuh</a>
   <a class="b" id="l-pol" target="_blank" rel="noopener">Tablet polaroid</a>
+  <a class="b" id="l-gbr" target="_blank" rel="noopener">Tablet gambar</a>
   <a class="b" id="l-chk" target="_blank" rel="noopener">Tablet check-in</a>
   <a class="b" id="l-cap" target="_blank" rel="noopener">Kapsul waktu</a>
   <a class="b" id="l-serah" href="../../serah-terima/index.html?d=contoh-sekar-wisnu" target="_blank" rel="noopener" title="PIN contoh: 123456">Hasil akhir: Serah Terima →</a>
@@ -94,18 +95,19 @@ button:hover,a.b:hover{background:var(--emas);color:var(--marun)}
   }));
   function go() {
     const e = $('#ev').value, m = $('#mode').value;
-    $('#tv').src = `../tv/index.html?e=${e}&mode=${m}&auto=1`;
-    $('#hp').src = hp === 'undangan' ? `../../undangan-digital/u/index.html?e=${e}&u=k7x2` : `../tulis/index.html?e=${e}`;
+    $('#tv').src = `../tv/index.html?e=${e}&demo=1&mode=${m}&auto=1`;
+    $('#hp').src = hp === 'undangan' ? `../../undangan-digital/u/index.html?e=${e}&u=k7x2` : `../tulis/index.html?e=${e}&demo=1`;
     $('#hp-cap').innerHTML = hp === 'undangan'
       ? 'Undangan digital milik tamu. Ucapan yang ditulis<br>di bagian "Ucapan &amp; doa" juga muncul di TV.'
       : 'Tamu memindai QR di TV atau meja tamu.<br>Tulis ucapan di sini, lalu lihat ucapan itu muncul di TV.';
-    $('#l-mod').href = `../moderasi/index.html?e=${e}&k=demo`;
-    $('#l-buku').href = `../buku/index.html?e=${e}&k=demo`;
-    $('#l-poster').href = `../poster/index.html?e=${e}&k=demo`;
-    $('#l-tv').href = `../tv/index.html?e=${e}&mode=${m}`;
-    $('#l-pol').href = `../polaroid/index.html?e=${e}&d=demo`;
-    $('#l-chk').href = `../checkin/index.html?e=${e}&d=demo`;
-    $('#l-cap').href = `../kapsul/index.html?e=${e}&k=demo&buka=1`;
+    $('#l-mod').href = `../moderasi/index.html?e=${e}&demo=1&k=demo`;
+    $('#l-buku').href = `../buku/index.html?e=${e}&demo=1&k=demo`;
+    $('#l-poster').href = `../poster/index.html?e=${e}&demo=1&k=demo`;
+    $('#l-tv').href = `../tv/index.html?e=${e}&demo=1&mode=${m}`;
+    $('#l-pol').href = `../polaroid/index.html?e=${e}&demo=1&d=demo`;
+    $('#l-chk').href = `../checkin/index.html?e=${e}&demo=1&d=demo`;
+    $('#l-gbr').href = `../gambar/index.html?e=${e}&demo=1&d=demo`;
+    $('#l-cap').href = `../kapsul/index.html?e=${e}&demo=1&k=demo&buka=1`;
   }
   // Gaya undangan punya pasangan mode TV yang paling cocok; tetap bisa diganti.
   $('#ev').addEventListener('change', () => { $('#mode').value = { 'contoh-pixel': 'kenari', 'contoh-jawa': 'lampion', 'contoh-minimal': 'pohon' }[$('#ev').value]; go(); });

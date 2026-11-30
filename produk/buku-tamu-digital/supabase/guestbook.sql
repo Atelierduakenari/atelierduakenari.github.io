@@ -398,8 +398,7 @@ begin
              (h.wish_id is not null) as star, gb_kasar(w.name || ' ' || w.body) as kasar
       from wishes w left join guestbook_moderation m on m.wish_id = w.id left join guestbook_highlights h on h.wish_id = w.id
       where w.event_id = v_event order by w.created_at desc limit 3000) x), '[]'),
-    'entries', coalesce((select jsonb_agg(x order by x.at desc) from (
-      select id, guest as name, r2_key, hidden, created_at as at from guestbook_entries where event_id = v_event) x), '[]'),
+    'entries', gb__entries(v_event, true),
     'capsules', (select count(*) from time_capsule where event_id = v_event),
     'checkins', (select count(*) from guestbook_checkins where event_id = v_event),
     'requests', coalesce((select jsonb_agg(x order by x.created_at) from (
@@ -486,8 +485,7 @@ begin
          select case when w.anon then null else w.name end as name, w.body as text, w.created_at as at,
                 exists (select 1 from guestbook_highlights h where h.wish_id = w.id) as star
          from wishes w where w.event_id = v_event and not w.hidden) x), '[]'))
-    || jsonb_build_object('entries', coalesce((select jsonb_agg(x order by x.at) from (
-         select g.id, g.guest as name, g.r2_key, g.created_at as at from guestbook_entries g where g.event_id = v_event and not g.hidden) x), '[]'))
+    || jsonb_build_object('entries', gb__entries(v_event, false))
     || jsonb_build_object('voices', v_voices)
     from events e where e.id = v_event);
 end $$;
@@ -495,3 +493,39 @@ end $$;
 revoke all on function public.gb_kasar(text), public.gb__log(uuid,text,text), public.gb_delete_request(text,text,text,text,text),
   public.gb_mod_request_done(text,text,uuid) from public, anon, authenticated;
 grant execute on function public.gb_delete_request(text,text,text,text,text), public.gb_mod_request_done(text,text,uuid) to anon, authenticated;
+
+-- =====================================================================================
+-- 176. Gambar tangan / stiker tamu: HANYA dari tablet berkode perangkat (keputusan chat utama), disimpan seperti polaroid.
+-- Tersedia di paket pilihan "polaroid" (tablet sudah ada di acara).
+-- =====================================================================================
+alter table public.guestbook_entries add column if not exists kind text not null default 'polaroid';
+do $$ begin
+  alter table public.guestbook_entries add constraint guestbook_entries_kind check (kind in ('polaroid', 'gambar'));
+exception when duplicate_object then null; end $$;
+
+drop function if exists public.gb_entry_add(text,text,text,text);
+create or replace function public.gb_entry_add(p_slug text, p_device text, p_guest text, p_r2_key text, p_kind text default 'polaroid')
+returns uuid language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := device_event(p_slug, p_device); v_id uuid;
+begin
+  if v_event is null then raise exception 'Kode perangkat salah'; end if;
+  if not exists (select 1 from events where id = v_event and config #>> '{paket,buku-tamu-digital,pilihan}' = 'polaroid') then raise exception 'Tidak termasuk paket'; end if;
+  if coalesce(p_kind, '') not in ('polaroid', 'gambar') then raise exception 'Jenis tidak valid'; end if;
+  if p_r2_key !~ ('^events/' || p_slug || '/buku-tamu-digital/[0-9-]+/[a-z0-9-]+\.(jpg|png|webp)$') then raise exception 'File tidak valid'; end if;
+  if char_length(btrim(coalesce(p_guest, ''))) not between 1 and 60 then raise exception 'Nama tidak valid'; end if;
+  insert into guestbook_entries(event_id, guest, r2_key, kind) values (v_event, btrim(p_guest), p_r2_key, p_kind)
+  returning id into v_id;
+  return v_id;
+end $$;
+revoke all on function public.gb_entry_add(text,text,text,text,text) from public, anon, authenticated;
+grant execute on function public.gb_entry_add(text,text,text,text,text) to anon, authenticated;
+
+-- Daftar polaroid/gambar untuk moderasi (semua) dan buku (yang tidak disembunyikan); dipakai gb_mod_list & gb_book.
+create or replace function public.gb__entries(p_event uuid, p_all boolean) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(x order by x.at), '[]') from (
+    select id, guest as name, r2_key, kind, hidden, created_at as at from guestbook_entries
+    where event_id = p_event and (p_all or not hidden)) x;
+$$;
+revoke all on function public.gb__entries(uuid, boolean) from public, anon, authenticated;
+

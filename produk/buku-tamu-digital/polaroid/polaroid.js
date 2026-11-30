@@ -145,7 +145,7 @@
   let flushing = false;
   async function flush() {
     if (flushing || !navigator.onLine) return; flushing = true;
-    try { for (const it of await BT.photo.queue.list()) { try { await BT.photo.add(it.blob, it.name); await BT.photo.queue.done(it.k); } catch (x) { if (x instanceof TypeError) break; } } }
+    try { for (const it of await BT.photo.queue.list()) { try { await BT.photo.add(it.blob, it.name, it.kind || 'polaroid'); await BT.photo.queue.done(it.k); } catch (x) { if (x instanceof TypeError) break; } } }
     finally { flushing = false; queue(); }
   }
   async function queue() {

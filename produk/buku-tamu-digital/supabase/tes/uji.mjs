@@ -213,3 +213,13 @@ test('buku: daftar pesan suara kosong bila tabel telepon belum ada', async () =>
   assert.deepEqual(b.voices, [])
   assert.ok(b.wishes.some((w) => w.star))
 })
+
+test('176: gambar tamu hanya dari tablet berkode perangkat, jenisnya tercatat', async () => {
+  await as(O, `update events set config = config || '{"paket":{"buku-tamu-digital":{"pilihan":"polaroid","tambahan":["kapsul","checkin"]}}}' where slug = 'acara-a'`)
+  const k = 'events/acara-a/buku-tamu-digital/2027-02-14/gambar-1.png'
+  assert.match(await err(as(null, 'select gb_entry_add($1, $2, $3, $4, $5)', ['acara-a', null, 'Ani', k, 'gambar'])), /Kode perangkat salah/)
+  assert.match(await err(as(null, 'select gb_entry_add($1, $2, $3, $4, $5)', ['acara-a', dev, 'Ani', k, 'video'])), /Jenis tidak valid/)
+  await as(null, 'select gb_entry_add($1, $2, $3, $4, $5)', ['acara-a', dev, 'Ani', k, 'gambar'])
+  const m = await one(null, 'select gb_mod_list($1, $2)', ['acara-a', key])
+  assert.ok(m.entries.some((e) => e.kind === 'gambar' && e.name === 'Ani'))
+})

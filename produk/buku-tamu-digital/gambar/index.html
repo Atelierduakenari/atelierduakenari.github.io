@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Gambar Tamu</title>
+<link rel="stylesheet" href="../bersama/dasar.css">
+<style>
+  .gb{max-width:860px;margin:0 auto;padding:20px 16px 32px;display:grid;gap:14px;justify-items:center;text-align:center}
+  .gb h1{margin:0;font:400 clamp(30px,6vw,46px)/1.1 var(--font-display)}
+  .papan{width:min(92vw,62vh,620px);aspect-ratio:1;background:#FFFFFF;border-radius:var(--radius);border:2px dashed var(--line);touch-action:none;display:block}
+  .alat{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+  .alat button{min-width:48px;min-height:48px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--fg);font:600 15px var(--font-body);cursor:pointer;padding:6px 12px}
+  .alat button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent)}
+  .alat .warna{padding:0;width:48px}
+  .alat svg{width:26px;height:26px;display:block;margin:auto}
+  .gb .field{width:min(100%,420px);text-align:left}
+  #hasil-wrap img{width:min(70vw,46vh,380px);box-shadow:0 12px 40px rgba(0,0,0,.25);transform:rotate(1.5deg)}
+</style>
+<script src="../../undangan-digital/config.js" defer></script>
+<script src="../../bersama/tema.js" defer></script>
+<script src="../bersama/contoh.js" defer></script>
+<script src="../bersama/data.js" defer></script>
+<script src="gambar.js" defer></script>
+</head>
+<body class="bt-page">
+<div id="loading" class="state" role="status">Menyiapkan tablet…</div>
+<div id="failed" class="state" role="alert" hidden><p>Acara tidak ditemukan. Periksa link tablet dari tim Dua Kenari.</p></div>
+<form id="login" class="login form" hidden>
+  <h1>Tablet gambar</h1>
+  <p class="muted">Masukkan kode perangkat dari tim Dua Kenari.</p>
+  <div class="field"><label for="dev">Kode perangkat</label><input id="dev" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
+  <button class="btn btn-primary" type="submit">Mulai</button>
+</form>
+
+<main class="gb" id="main" hidden>
+  <section id="s-draw" class="gb">
+    <p class="kicker">Buku tamu</p>
+    <h1 id="names"></h1>
+    <p class="muted" style="margin:0">Gambar dengan jari atau tempel stiker, lalu simpan ke buku tamu pengantin.</p>
+    <div class="alat" role="group" aria-label="Warna" id="warna"></div>
+    <div class="alat" role="group" aria-label="Stiker" id="stiker"></div>
+    <canvas class="papan" id="papan" width="1080" height="1080" aria-label="Kertas gambar. Gambar dengan jari, atau pilih stiker lalu ketuk kertas."></canvas>
+    <div class="alat"><button type="button" id="undo">Urungkan</button><button type="button" id="bersih">Hapus semua</button></div>
+    <div class="field"><label for="name">Nama Anda</label><input id="name" maxlength="40" autocomplete="off" required></div>
+    <p class="err" id="err" role="alert" hidden></p>
+    <button type="button" class="btn btn-primary" id="save" style="min-height:60px;font-size:19px;padding:14px 32px">Simpan ke buku tamu</button>
+  </section>
+  <section id="s-done" class="gb" hidden tabindex="-1">
+    <div id="hasil-wrap"></div>
+    <h2 style="margin:0">Terima kasih!</h2>
+    <p class="lead" id="done-msg"></p>
+    <a class="minta-hapus" id="minta-hapus">Minta hapus data saya</a>
+  </section>
+  <p class="queue pol-queue" id="queue" role="status" hidden style="position:fixed;left:16px;bottom:16px;margin:0"></p>
+  <footer class="credit"><span class="dk">dk</span> dibuat oleh dua kenari</footer>
+</main>
+<span class="contoh" id="contoh" hidden>CONTOH</span>
+</body>
+</html>

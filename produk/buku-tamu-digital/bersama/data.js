@@ -9,7 +9,9 @@ window.BT = (() => {
   const key = (qs.get('k') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   const device = (qs.get('d') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);   // kode perangkat tablet acara
   const cfg = window.UNDANGAN_CONFIG || {};
-  const live = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+  // ?demo=1 = mockup uji coba: data contoh di browser ini saja, walau config.js sudah tersambung ke Supabase live.
+  const demoParam = qs.get('demo') === '1';
+  const live = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) && !demoParam;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 19. Dua bahasa per acara: events.config.guestbook.bahasa = "en" (atau "id+en" = tamu bisa memilih). ?lang=en untuk mencoba.
   let lang = ((qs.get('lang') || '').match(/^(id|en)$/) || [])[1] || (() => { try { return localStorage.getItem('gb-lang'); } catch { return null; } })() || 'id';
@@ -160,7 +162,7 @@ window.BT = (() => {
   async function demoPhotos() {
     const hidden = store.get(K.entHidden, []);
     const list = await Promise.all((await idb.keys(`foto:${slug}:`)).map((k) => idb.get(k)));
-    return list.filter(Boolean).map((p) => ({ id: p.id, name: p.name, r2_key: `demo:${p.id}`, url: p.data, at: p.at, hidden: hidden.includes(p.id) }))
+    return list.filter(Boolean).map((p) => ({ id: p.id, name: p.name, kind: p.kind || 'polaroid', r2_key: `demo:${p.id}`, url: p.data, at: p.at, hidden: hidden.includes(p.id) }))
       .sort((a, b) => a.at.localeCompare(b.at));
   }
   const capsuleDate = () => { const d = new Date(ev.date || Date.now()); d.setFullYear(d.getFullYear() + 1); return d.toISOString().slice(0, 10); };
@@ -281,16 +283,16 @@ window.BT = (() => {
 
     // Polaroid: unggah gambar jadi (JPEG) lalu catat di database. Gagal jaringan = TypeError (antre & coba lagi).
     photo: {
-      async add(blob, name) {
+      async add(blob, name, kind = 'polaroid') {
         if (live) {
           const up = await edge({ mode: 'put', code: device, ext: 'jpg', size: blob.size });
           const r = await fetch(up.url, { method: 'PUT', headers: { 'content-type': up.headers['content-type'] }, body: blob });
           if (!r.ok) throw new Error(`Unggah gagal (${r.status})`);
-          return rpc('gb_entry_add', { p_slug: slug, p_device: device, p_guest: name, p_r2_key: up.key });
+          return rpc('gb_entry_add', { p_slug: slug, p_device: device, p_guest: name, p_r2_key: up.key, p_kind: kind });
         }
         demoDevice(); await wait(500);
         const id = `p-${Date.now().toString(36)}`;
-        await idb.set(`foto:${slug}:${id}`, { id, name, at: new Date().toISOString(), data: await blobUrl(blob) });
+        await idb.set(`foto:${slug}:${id}`, { id, name, kind, at: new Date().toISOString(), data: await blobUrl(blob) });
         return id;
       },
       queue: {
@@ -383,7 +385,7 @@ window.BT = (() => {
     },
     url(page, params = {}) {
       const u = new URL(`../${page}/index.html`, location.href);
-      u.search = new URLSearchParams({ e: slug, ...params }).toString();
+      u.search = new URLSearchParams({ e: slug, ...params, ...(demoParam ? { demo: '1' } : {}) }).toString();
       return u.href;
     },
     fmt(iso, opt) { return new Intl.DateTimeFormat('id-ID', { timeZone: ev?.timezone || 'Asia/Makassar', ...opt }).format(new Date(iso)); },
