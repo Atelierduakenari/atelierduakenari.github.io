@@ -66,7 +66,7 @@ Huruf film: kalau tema klien memakai huruf Google (misalnya Cormorant Garamond),
 6. Saat pertama kali menjalankan `siapkan`, browser terbuka. Pilih akun Google Dua Kenari, lalu klik Izinkan. Skrip hanya bisa melihat file yang ia buat sendiri (izin `drive.file`), bukan seluruh isi Drive Anda.
 
 ### 5. Database
-Di Supabase SQL Editor, jalankan `supabase/delivery.sql`, **setelah** `undangan-digital/supabase/schema.sql`.
+Pemilik cukup menjalankan file gabungan `supabase/JALANKAN-PERTAMA.sql` di Supabase SQL Editor. Isi `supabase/delivery.sql` sudah ikut di dalamnya. Setiap kali Serah Terima mengubah `delivery.sql`, chat utama merakit ulang file gabungan itu, dan pemilik menjalankannya lagi (aman diulang).
 
 ## Uji (tanpa internet)
 
