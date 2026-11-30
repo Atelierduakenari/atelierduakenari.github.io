@@ -25,6 +25,7 @@ HP→iPad strip 3 · kamera depan · galeri/slideshow · video berbingkai · cet
 Belum diuji di iPad/HP sungguhan dan di Supabase/R2 sungguhan.
 
 ## Wawancara Tamu (layanan 'wawancara-tamu', 2026-11-30)
+- **DITUNDA 2026-11-30:** pemilik memutuskan layanan ini tanpa aplikasi (kru pakai kamera HP biasa). Kode + wawancara.sql dibiarkan untuk dipakai lagi; wawancara.sql tidak ada di SQL gabungan.
 - Halaman kru: `wawancara/?e=<slug>` (masuk dengan kode perangkat; data acara disimpan untuk offline).
 - Kartu: bank 20 pertanyaan bawaan (`wawancara/pertanyaan.js`, dari konten/segmen-wawancara-tamu.md) + `config.wawancara.pertanyaan` bila tambahan 'pertanyaan-khusus'. Pertanyaan tampil besar sebagai teleprompter.
 - Izin: centang pengantin wajib, centang IG/TikTok bawaan kosong; pengingat anak tidak boleh tampil.
