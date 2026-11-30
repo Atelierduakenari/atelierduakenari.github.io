@@ -86,6 +86,7 @@ Klien yang menyewa beberapa layanan sekaligus harus mendapat **satu nada desain*
 - **Tidak ada secret key di kode website.** Yang boleh ada di front-end hanya Supabase URL + anon/publishable key.
 - **Row Level Security** wajib di semua tabel. Tamu (anon) tidak boleh membaca atau menulis tabel langsung, hanya lewat fungsi RPC yang memeriksa slug acara + kode tamu/perangkat.
 - Unggah ke R2 lewat **Supabase Edge Function `r2-sign`**. Fungsi ini membuat presigned URL PUT yang berlaku beberapa menit. Kunci R2 hanya disimpan di secrets Edge Function. Path file: `events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext>`.
+- **Mengubah `r2-sign`:** edit `functions/r2-sign/inti.ts` atau `index.ts`, lalu jalankan `node produk/bersama/supabase/buat-tempel-r2-sign.mjs`. Pemilik menempel `produk/bersama/supabase/TEMPEL-r2-sign.ts` ke dasbor Supabase (Edge Functions > r2-sign > index.ts, Verify JWT mati), karena dasbor tidak bisa men-deploy dua file. Tes r2-sign gagal kalau file tempel tertinggal.
 - File tamu bersifat privat. Untuk dibagikan, pakai link bertanda tangan (signed URL) yang ada masa berlakunya.
 - Perangkat acara (tablet booth/telepon) masuk dengan **kode perangkat** sekali pakai per acara, bukan akun pemilik.
 
