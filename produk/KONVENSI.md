@@ -68,7 +68,8 @@ Klien yang menyewa beberapa layanan sekaligus harus mendapat **satu nada desain*
 - `motif` = nama gaya undangan yang dipilih klien (misalnya `jawa`, `pixel`, `scrapbook`). Setiap produk menyiapkan ornamen kecil yang cocok untuk motif yang ada, dan jatuh ke tampilan polos kalau motifnya belum dikenal.
 - **15 tema siap pakai** ada di `produk/bersama/tema-preset.json` (satu per gaya undangan, dibuat dari theme.css undangan oleh `buat-tema-preset.py`). Isi `events.config.theme` acara baru dari preset ini, lalu ubah warnanya sesuai permintaan klien. Acara CONTOH di `JALANKAN-PERTAMA.sql` otomatis memakai preset gayanya.
 - Daftar fitur per layanan (Dasar → Menengah → Lanjut) ada di `produk/FITUR-200.md`.
-- Merek Dua Kenari tetap kecil saja: "dibuat oleh dua kenari".
+- Merek Dua Kenari tetap kecil saja: "dibuat oleh dua kenari". Kredit itu disembunyikan di semua layanan bila `events.config.kredit === false` (paket premium).
+- `supabase/JALANKAN-PERTAMA.sql` dirakit `gabung.py` dari file yang **sudah di-commit**. Setelah SQL produkmu berubah: commit dulu, lalu minta chat utama merakit ulang.
 
 ### Paket
 
