@@ -1,0 +1,19 @@
+{
+  "is_sample": true,
+  "style": "ulang-tahun-anak",
+  "label": "Ulang Tahun ke-5",
+  "names": ["Kenzo"],
+  "parents": "Anak dari Ayah [Nama] & Bunda [Nama]",
+  "date": "2027-02-21T15:30:00+08:00",
+  "timezone": "Asia/Makassar",
+  "tz_label": "WITA",
+  "quote": { "text": "Ayo main, makan kue, dan tiup lilin bareng Kenzo!", "source": "Kenzo" },
+  "schedule": [
+    { "title": "Pesta Ulang Tahun", "start": "2027-02-21T15:30:00+08:00", "end": "2027-02-21T18:00:00+08:00", "place": "[Nama Tempat], Samarinda", "maps_query": "Samarinda" }
+  ],
+  "theme": {},
+  "demo_guests": { "k7x2": "Rafa & Bunda" },
+  "demo_wishes": [
+    { "name": "Tante Lia", "text": "Selamat ulang tahun, Kenzo! Makin pintar dan sehat selalu." }
+  ]
+}

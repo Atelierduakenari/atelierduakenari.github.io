@@ -1,6 +1,6 @@
 # Undangan Digital · Atelier Dua Kenari
 
-Status: **Fase 1**. Ada mesin undangan dan 4 gaya: Pixel Kenangan, Keraton Jawa, Modern Minimal, Scrapbook Polaroid.
+Status: **Fase 1**. Ada mesin undangan dan 9 gaya: Pixel Kenangan, Keraton Jawa, Modern Minimal, Scrapbook Polaroid, Islami Elegan, Vinyl & Kaset, Taman Cat Air, Ulang Tahun Anak, Pesta & Sweet Seventeen.
 
 ## Coba di laptop
 
@@ -36,7 +36,7 @@ Keamanan:
 
 1. Salin `events/contoh-minimal.json` menjadi `events/<nama-acara>.json`.
 2. Ubah isinya:
-   - `style`: `pixel`, `jawa`, atau `minimal`.
+   - `style`: `pixel`, `jawa`, `minimal`, `scrapbook`, `islami`, `vinyl`, `cat-air`, `ulang-tahun-anak`, atau `pesta`.
    - Nama, tanggal (format `2027-09-11T18:30:00+08:00` untuk WITA), dan jadwal.
    - Tamu di `demo_guests`: kode 4–16 huruf kecil/angka, diikuti nama tamu.
 3. Musik: taruh file .mp3 di folder `musik/`, lalu isi `"music": "../musik/nama-lagu.mp3"`. Bisa juga link lengkap dari R2. Tanpa `music`, gaya Pixel memakai lagu chiptune bawaannya.
@@ -66,6 +66,6 @@ Gaya Keraton Jawa memakai gunungan dan batik kawung. Keduanya lazim dipakai seba
 ## Belum ada (fase berikutnya)
 
 - Katalog gaya lengkap dan halaman admin (Fase 2)
-- 12 gaya lain (Fase 3)
+- 6 gaya lain (Fase 3): Bugis Makassar, Banjar Sasirangan, Kutai & Dayak, Peranakan, Surat & Perangko, Tiket Bioskop
 - QR check-in, ucapan ke Buku Tamu Digital, dan kapsul waktu (Fase 4)
 - Foto di Cloudflare R2. Galeri belum dibuat.
