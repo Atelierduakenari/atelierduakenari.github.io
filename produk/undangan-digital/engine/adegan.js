@@ -26,8 +26,13 @@
       if (j === 'bintang') return `<i class="ad-p ad-bintang" style="left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;animation-delay:${(i % 5) * .7}s"></i>`;
       return `<i class="ad-p ad-${j}" style="left:${(i * 13 + 5) % 100}%;animation-delay:${i * 1.6}s;animation-duration:${11 + (i % 4) * 2}s">${j === 'not' ? (i % 2 ? '♪' : '♫') : ''}</i>`;
     };
-    const html = jenis.split('+').map((j) => Array.from({ length: j === 'burung' ? 2 : j === 'bintang' ? 14 : 9 }, (_, i) => satu(j, i)).join('')).join('');
-    document.body.insertAdjacentHTML('beforeend', `<div class="ad-partikel" aria-hidden="true">${html}</div>`);
+    // Content area: a few particles behind the text and cards. Birds fly only over the cover (see burungSampul).
+    const html = jenis.split('+').filter((j) => j !== 'burung').map((j) => Array.from({ length: j === 'bintang' ? 10 : 6 }, (_, i) => satu(j, i)).join('')).join('');
+    if (html) document.body.insertAdjacentHTML('beforeend', `<div class="ad-partikel" aria-hidden="true">${html}</div>`);
+  }
+  function burungSampul(cover, jenis) {
+    if (reduce || !(jenis || '').split('+').includes('burung')) return;
+    cover.insertAdjacentHTML('beforeend', `<div class="ad-langit" aria-hidden="true">${[0, 1, 2].map((i) => `<b class="ad-burung" style="top:${8 + i * 7}%;animation-delay:${i * 4}s;animation-duration:${20 + i * 4}s;scale:${1 - i * .2}"></b>`).join('')}</div>`);
   }
 
   function muncul(main) {
@@ -114,6 +119,8 @@
       muncul(main); partikel(jenis); ketuk(main, jenis); tombolDress(main, e);
       if (latar) adeganBagian(main, base);
     };
+    const coverAsal = theme.cover;
+    theme.cover = (cover, e) => { coverAsal?.(cover, e); burungSampul(cover, jenis); };
     if (!latar) return false;
 
     document.body.classList.add('ad-aktif');
