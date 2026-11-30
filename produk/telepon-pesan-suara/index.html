@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#7a1d1d">
+<meta name="theme-color" content="#5E1C26">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Telepon">
 <title>Telepon Pesan Suara</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon-dk-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="app.css">
@@ -17,7 +20,7 @@
     <header class="nameplate">
       <span class="screw" aria-hidden="true"></span>
       <div>
-        <p class="np-top">Telepon Pesan Suara</p>
+        <p class="np-top" data-t>Telepon Pesan Suara</p>
         <p class="np-names" id="couple">Pengantin</p>
       </div>
       <span class="screw" aria-hidden="true"></span>
@@ -47,6 +50,7 @@
           <button class="key" type="submit">Pasang</button>
         </form>
         <p class="small" id="setup-msg" aria-live="polite"></p>
+        <button class="key key-ghost key-sm" id="try-sample" hidden>Coba sebagai CONTOH (rekaman hanya di tablet ini)</button>
       </section>
 
       <!-- Layanan telepon tidak ada di paket acara ini -->
@@ -66,30 +70,36 @@
         <button class="key key-big" id="start" data-text="idle_hint">Sentuh layar untuk mulai</button>
         <ol class="steps">
           <li><b>1</b><span id="step-1">Angkat gagang</span></li>
-          <li><b>2</b>Dengar sapaan pengantin</li>
-          <li><b>3</b>Bicara setelah bunyi tuut</li>
+          <li><b>2</b><span data-t>Dengar sapaan pengantin</span></li>
+          <li><b>3</b><span data-t>Bicara setelah bunyi tuut</span></li>
         </ol>
+        <div class="lang" id="lang" role="group" aria-label="Bahasa / Language" hidden>
+          <button class="key key-ghost key-sm" data-lang="id" lang="id">Indonesia</button>
+          <button class="key key-ghost key-sm" data-lang="en" lang="en">English</button>
+        </div>
       </section>
 
       <!-- 2. Persetujuan -->
       <section class="screen" data-screen="consent" hidden>
-        <h1>Pesan Anda akan disimpan untuk pengantin.</h1>
-        <p class="small">Suara Anda direkam paling lama <b id="max-label">60</b> detik. Anda bisa minta pesan dihapus kapan saja.</p>
-        <p class="small" id="film-note" hidden>Pesan juga bisa diputar di film pesan suara untuk pengantin.</p>
+        <h1 data-t>Pesan Anda akan disimpan untuk pengantin.</h1>
+        <p class="small"><span data-t>Suara Anda direkam paling lama</span> <b id="max-label">60</b> <span data-t>detik. Anda bisa minta pesan dihapus kapan saja.</span></p>
+        <p class="small" id="film-note" data-t hidden>Pesan juga bisa diputar di film pesan suara untuk pengantin.</p>
         <div class="row">
-          <button class="key key-ghost" data-go="idle">Batal</button>
-          <button class="key" id="agree">Setuju</button>
+          <button class="key key-ghost" data-go="idle" data-t>Batal</button>
+          <button class="key" id="agree" data-t>Setuju</button>
         </div>
       </section>
 
-      <!-- 3. Nama (opsional) -->
+      <!-- 3. Nama (opsional), bisa diisi dari QR undangan -->
       <section class="screen" data-screen="name" hidden>
-        <h1><label for="guest-name">Siapa yang menelepon?</label></h1>
+        <h1><label for="guest-name" data-t>Siapa yang menelepon?</label></h1>
         <input id="guest-name" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Nama Anda" aria-describedby="name-hint">
-        <p class="small" id="name-hint">Boleh dikosongkan.</p>
+        <p class="small" id="name-hint" data-t>Boleh dikosongkan.</p>
+        <button class="key key-ghost key-sm" id="scan-btn" data-t hidden>Pindai QR undangan</button>
+        <video id="scan-video" class="scan" playsinline muted hidden></video>
         <div class="row">
-          <button class="key key-ghost" id="skip-name">Lewati</button>
-          <button class="key" id="call">Mulai menelepon</button>
+          <button class="key key-ghost" id="skip-name" data-t>Lewati</button>
+          <button class="key" id="call" data-t>Mulai menelepon</button>
         </div>
       </section>
 
@@ -98,12 +108,12 @@
         <div class="dial dialing" aria-hidden="true"></div>
         <h1 id="ring-title">Tuut… tuut…</h1>
         <p class="lead" id="ring-step">Menyambungkan…</p>
-        <button class="key key-ghost" id="hangup-early">Tutup telepon</button>
+        <button class="key key-ghost" id="hangup-early" data-t>Tutup telepon</button>
       </section>
 
       <!-- 5. Merekam -->
       <section class="screen" data-screen="record" hidden>
-        <p class="status rec"><span class="rec-dot"></span> Sedang merekam</p>
+        <p class="status rec"><span class="rec-dot"></span> <span data-t>Sedang merekam</span></p>
         <div class="meter">
           <p class="timer" id="timer" aria-live="off">0:00</p>
           <canvas id="wave" width="1000" height="220" aria-hidden="true"></canvas>
@@ -111,15 +121,28 @@
           <p class="remain" id="remain">sisa 60 detik</p>
         </div>
         <p class="small" id="speak-hint">Bicara dekat tablet</p>
-        <button class="key key-big key-stop" id="stop">Selesai</button>
+        <button class="key key-big key-stop" id="stop" data-t>Selesai</button>
       </section>
 
-      <!-- 6. Tersimpan: pratinjau kartu gelombang suara -->
+      <!-- 6. Tinjau: dengar dulu, rekam ulang, atau kirim -->
+      <section class="screen" data-screen="review" hidden>
+        <h1 data-t>Sudah pas pesannya?</h1>
+        <canvas id="review-wave" width="1000" height="200" aria-hidden="true"></canvas>
+        <p class="lead" id="review-warn" hidden></p>
+        <div class="row">
+          <button class="key key-ghost" id="review-play" data-t>▶ Dengar dulu</button>
+          <button class="key key-ghost" id="rerecord" data-t>Rekam ulang</button>
+        </div>
+        <button class="key key-big" id="send" data-t>Kirim pesan</button>
+        <p class="small" data-t>Kalau tidak dipilih, pesan dikirim otomatis dalam 30 detik.</p>
+      </section>
+
+      <!-- 7. Tersimpan: kartu gelombang suara + QR dengar ulang -->
       <section class="screen" data-screen="saved" hidden>
         <h1 id="thanks-title">Terima kasih!</h1>
         <div class="share">
         <figure class="wcard" id="wcard">
-          <p class="wcard-top">Pesan suara untuk</p>
+          <p class="wcard-top" data-t>Pesan suara untuk</p>
           <p class="wcard-names" id="wcard-names"></p>
           <canvas id="wcard-wave" width="1000" height="240" aria-hidden="true"></canvas>
           <figcaption><span id="wcard-guest"></span><span id="wcard-meta"></span></figcaption>
@@ -127,26 +150,26 @@
         </figure>
         <div class="qr-box">
           <div id="qr" role="img" aria-label="Kode QR untuk mendengar ulang pesan di HP Anda"></div>
-          <p class="small">Pindai untuk dengar ulang di HP Anda</p>
+          <p class="small" data-t>Pindai untuk dengar ulang dan simpan kartu di HP Anda</p>
         </div>
         </div>
         <div class="row">
-          <button class="key key-ghost" id="replay">▶ Dengar ulang</button>
-          <button class="key" data-go="idle">Selesai</button>
+          <button class="key key-ghost" id="replay" data-t>▶ Dengar ulang</button>
+          <button class="key" data-go="idle" data-t>Selesai</button>
         </div>
       </section>
 
       <!-- Gagal mikrofon / rekam -->
       <section class="screen" data-screen="error" hidden>
-        <h1>Mikrofon belum bisa dipakai</h1>
+        <h1 data-t>Mikrofon belum bisa dipakai</h1>
         <p class="lead" id="error-msg"></p>
-        <button class="key" data-go="idle">Kembali</button>
+        <button class="key" data-go="idle" data-t>Kembali</button>
       </section>
     </div>
   </div>
 
   <footer class="foot">
-    <button class="queue" id="queue-btn" aria-haspopup="dialog">
+    <button class="queue" id="queue-btn" aria-haspopup="dialog" aria-label="Status kirim dan menu kru">
       <span class="queue-dot"></span><span id="queue-label">0 pesan di tablet</span>
     </button>
     <span class="sample-tag" id="sample-tag" hidden>CONTOH</span>
@@ -154,20 +177,39 @@
   </footer>
 </main>
 
-<!-- Daftar pesan di tablet ini (sementara tanpa PIN; PIN pemilik di langkah 5) -->
+<!-- Menu kru: pesan di tablet, uji mikrofon/gagang, baterai & penyimpanan, mode kios. Dibuka dengan kode perangkat. -->
 <dialog id="list-dlg" aria-labelledby="list-title">
   <div class="dlg-head">
-    <h2 id="list-title">Pesan di tablet ini</h2>
+    <h2 id="list-title">Menu kru</h2>
     <button class="key key-ghost key-sm" id="list-close">Tutup</button>
   </div>
+  <p class="small" id="kru-device"></p>
+
+  <h3>Mikrofon & gagang</h3>
+  <label class="small" for="mic-select">Sumber suara</label>
+  <select id="mic-select" class="select"></select>
+  <div class="row row-left">
+    <button class="key key-sm" id="mic-test">Uji 3 detik</button>
+    <span class="level" aria-hidden="true"><i id="mic-level"></i></span>
+  </div>
+  <p class="small" id="mic-msg" aria-live="polite"></p>
+
+  <h3>Pesan di tablet ini</h3>
   <p class="small" id="list-format"></p>
   <ul id="list"></ul>
   <p class="list-empty" id="list-empty" hidden>Belum ada pesan. Pesan pertama akan muncul di sini.</p>
+
+  <h3>Layar</h3>
+  <div class="row row-left">
+    <button class="key key-ghost key-sm" id="kiosk-off">Keluar mode kios</button>
+    <button class="key key-ghost key-sm" id="reset-code">Ganti kode perangkat</button>
+  </div>
 </dialog>
 
 <script src="../undangan-digital/config.js"></script>
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
 <script src="../bersama/tema.js"></script>
+<script src="bahasa.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -112,6 +112,27 @@ test('pemilik bisa menyembunyikan dan menghapus; pemilik lain tidak melihat', as
   assert.equal(await one(O, `select count(*)::int from audio_messages`), 1)
 })
 
+test('batas kiriman: >10 pesan pada menit rekaman yang sama ditolak; kirim ulang tetap boleh', async () => {
+  const base = '44444444-2222-4333-8444-5555555555'
+  for (let i = 10; i < 20; i++)
+    await one(null, `select register_audio('acara-a', $1, $2, $3, null, 5, 'audio/mp4', null, null, '2026-01-01T10:00:30Z')`, [code, base + i, 'tokenBatas' + i + 'xxxxxxx'])
+  assert.match(await err(one(null, `select register_audio('acara-a', $1, $2, $3, null, 5, 'audio/mp4', null, null, '2026-01-01T10:00:40Z')`,
+    [code, base + '20', 'tokenBatas20xxxxxxx'])), /Terlalu banyak/)
+  assert.equal(await one(null, `select register_audio('acara-a', $1, $2, $3, null, 5, 'audio/mp4', null, null, '2026-01-01T10:00:30Z')`,
+    [code, base + '10', 'tokenBatas10xxxxxxx']), 'pending') // id lama: kirim ulang antrean tidak dihitung
+  assert.equal(await one(null, `select register_audio('acara-a', $1, $2, $3, null, 5, 'audio/mp4', null, null, '2026-01-01T10:01:05Z')`,
+    [code, base + '21', 'tokenBatas21xxxxxxx']), 'pending') // menit berikutnya boleh lagi
+})
+
+test('jejak aktivitas: dibuat, dikirim, didengar, dihapus tercatat; tamu tidak bisa membaca log', async () => {
+  const acts = (await as(O, `select action from audio_log order by id`)).map((x) => x.action)
+  for (const a of ['dibuat', 'dikirim', 'didengar_tamu', 'kotak_dibuka', 'dihapus_tamu', 'disembunyikan', 'dihapus_pemilik']) assert.ok(acts.includes(a), a)
+  assert.equal((await as(O, `select actor from audio_log where action = 'disembunyikan'`))[0].actor, O)
+  assert.match(await err(as(null, `select * from audio_log`)), /permission denied/)
+  assert.equal((await as(X, `select * from audio_log`)).length, 0)
+  assert.match(await err(as(O, `delete from audio_log`)), /permission denied/)
+})
+
 test('perangkat dicabut: berhenti menerima', async () => {
   await as(O, `update event_devices set revoked = true`)
   assert.match(await err(reg(code, '33333333-2222-4333-8444-555555555553', 'tokenTigaTamu123456', null)), /Kode perangkat salah/)

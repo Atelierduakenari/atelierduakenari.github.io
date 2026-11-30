@@ -1,0 +1,21 @@
+/* Kotak surat suara pengantin. Dasar warna/huruf dari ../dengar/dengar.css (var(--tema-*)). */
+.inbox { justify-content: flex-start; max-width: 640px; }
+.inbox header { display: grid; gap: 6px; margin-top: 12px; }
+.now {
+  position: sticky; top: 0; z-index: 1; width: 100%;
+  display: grid; gap: 10px; padding: 14px 0 16px;
+  background: var(--tema-bg); border-bottom: 1px solid color-mix(in srgb, var(--tema-fg) 18%, transparent);
+}
+.row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.msgs { list-style: none; margin: 0; padding: 0; width: 100%; text-align: left; }
+.msgs li { border-bottom: 1px solid color-mix(in srgb, var(--tema-fg) 14%, transparent); }
+.msgs button {
+  width: 100%; min-height: 60px; display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 12px;
+  padding: 10px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.msgs button:focus-visible { outline: 3px solid var(--tema-aksen); outline-offset: -3px; }
+.msgs .ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--tema-aksen); color: var(--tema-bg); font-size: 15px; }
+.msgs b { display: block; font-weight: 600; }
+.msgs span.t { font-size: 15px; opacity: .75; }
+.msgs .d { font-size: 15px; opacity: .75; font-variant-numeric: tabular-nums; }
+.msgs li[aria-current="true"] button { background: color-mix(in srgb, var(--tema-aksen) 10%, transparent); }

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#5E1C26">
+<title>Kotak Surat Suara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../dengar/dengar.css">
+<link rel="stylesheet" href="pengantin.css">
+</head>
+<body>
+<main class="wrap inbox">
+  <header>
+    <p class="names" id="names"></p>
+    <h1>Kotak surat suara</h1>
+    <p class="meta" id="count"></p>
+  </header>
+
+  <section data-state="loading" aria-live="polite"><p class="lead">Membuka pesan…</p></section>
+  <section data-state="fail" hidden>
+    <p class="lead" id="fail-msg">Link ini tidak bisa dibuka.</p>
+    <button class="key" id="retry">Coba lagi</button>
+  </section>
+  <section data-state="empty" hidden><p class="lead">Belum ada pesan suara. Pesan dari tamu akan muncul di sini.</p></section>
+
+  <section data-state="ready" hidden>
+    <div class="now">
+      <p class="small" id="now-label">Pilih pesan atau putar semua</p>
+      <audio id="player" controls preload="none"></audio>
+      <div class="row">
+        <button class="key" id="play-all">▶ Putar semua</button>
+      </div>
+    </div>
+    <ol class="msgs" id="msgs"></ol>
+  </section>
+
+  <p class="sample" id="sample" hidden>CONTOH · mode uji: pesan dari tablet ini saja</p>
+  <p class="maker"><i class="dk">dk</i> dibuat oleh dua kenari</p>
+</main>
+<script src="../../undangan-digital/config.js"></script>
+<script src="../../bersama/tema.js"></script>
+<script src="pengantin.js"></script>
+</body>
+</html>

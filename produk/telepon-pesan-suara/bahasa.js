@@ -1,0 +1,65 @@
+// Dua bahasa per acara (FITUR-200 no. 19), pola sama dengan Buku Tamu:
+// events.config.audio_guestbook.bahasa = "en" (Inggris saja) atau "id+en" (tamu memilih). ?lang=en untuk mencoba.
+// Elemen [data-t] diterjemahkan dari teks Indonesianya; teks dinamis lewat TPS_T('...').
+(() => {
+  const EN = {
+    'Telepon Pesan Suara': 'Voice Message Phone',
+    'Angkat gagang telepon': 'Pick up the phone',
+    'Sentuh untuk menelepon': 'Touch to make a call',
+    'Angkat gagang': 'Pick up the handset',
+    'Sentuh layar': 'Touch the screen',
+    'Atau sentuh layar untuk mulai': 'Or touch the screen to start',
+    'Mulai menelepon': 'Start the call',
+    'Dengar sapaan pengantin': 'Hear the couple’s greeting',
+    'Bicara setelah bunyi tuut': 'Speak after the beep',
+    'Pesan Anda akan disimpan untuk pengantin.': 'Your message will be kept for the couple.',
+    'Suara Anda direkam paling lama': 'Your voice is recorded for up to',
+    'detik. Anda bisa minta pesan dihapus kapan saja.': 'seconds. You can ask for it to be deleted at any time.',
+    'Pesan juga bisa diputar di film pesan suara untuk pengantin.': 'Your message may also be played in the couple’s voice-message film.',
+    'Batal': 'Cancel', 'Setuju': 'I agree', 'Lewati': 'Skip', 'Selesai': 'Done', 'Kembali': 'Back',
+    'Siapa yang menelepon?': 'Who is calling?',
+    'Boleh dikosongkan.': 'Optional.',
+    'Pindai QR undangan': 'Scan your invitation QR',
+    'Tutup kamera': 'Close camera',
+    'Tutup telepon': 'Hang up',
+    'Sedang merekam': 'Recording',
+    'Sudah pas pesannya?': 'Happy with your message?',
+    '▶ Dengar dulu': '▶ Listen first',
+    'Rekam ulang': 'Record again',
+    'Kirim pesan': 'Send message',
+    'Kalau tidak dipilih, pesan dikirim otomatis dalam 30 detik.': 'If you don’t choose, it is sent automatically in 30 seconds.',
+    'Pesan suara untuk': 'A voice message for',
+    'Pindai untuk dengar ulang dan simpan kartu di HP Anda': 'Scan to listen again and save the card on your phone',
+    '▶ Dengar ulang': '▶ Listen again',
+    'Mikrofon belum bisa dipakai': 'The microphone is not ready',
+    'Bicara lewat gagang telepon': 'Speak into the handset',
+    'Bicara dekat tablet': 'Speak close to the tablet',
+    'Menyambungkan…': 'Connecting…',
+    'Tuut… tuut…': 'Ring… ring…',
+    'Sedang menyapa Anda…': 'Greeting you…',
+    'Tuut!': 'Beep!',
+    'Terima kasih!': 'Thank you!',
+    'Terima kasih,': 'Thank you,',
+    'dari': 'from',
+    'dari seorang tamu': 'from a guest',
+    'sisa': '', 'detik': 'seconds left',
+    'Suaranya tidak terdengar. Coba rekam ulang lebih dekat ke gagang.': 'We could not hear you. Please record again, closer to the handset.',
+    'Pesannya terlalu pendek. Silakan coba lagi.': 'The message is too short. Please try again.',
+  };
+  let lang = 'id';
+  window.TPS_T = (s) => (lang === 'en' ? EN[s] ?? s : s);
+  window.TPS_LANG = {
+    get: () => lang,
+    set(l) {
+      lang = l === 'en' ? 'en' : 'id';
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-t]').forEach((el) => {
+        el.dataset.id ??= el.textContent.trim();
+        el.textContent = window.TPS_T(el.dataset.id);
+      });
+      const n = document.querySelector('#guest-name');
+      if (n) n.placeholder = lang === 'en' ? 'Your name' : 'Nama Anda';
+      document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    },
+  };
+})();

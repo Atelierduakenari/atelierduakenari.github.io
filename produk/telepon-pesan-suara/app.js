@@ -5,10 +5,13 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
-  const slug = (params.get('e') || 'contoh-minimal').toLowerCase();
-  let ev, cfg, ctx, session = 0, idleTimer, lastMsg;
+  const lastSlug = (() => { try { return localStorage.getItem('telepon:slug-terakhir'); } catch { return null; } })();
+  const slug = (params.get('e') || lastSlug || 'contoh-minimal').toLowerCase(); // PWA dibuka dari layar utama: acara terakhir
+  let ev, cfg, ctx, session = 0, idleTimer, lastMsg, pending, guestCode = null, gagang = false;
+  const T = (x) => window.TPS_T(x);
   const SB = window.UNDANGAN_CONFIG || {};
   const live = !!(SB.SUPABASE_URL && SB.SUPABASE_ANON_KEY);
+  let localOnly = false; // acara CONTOH di server live tanpa kode perangkat: rekaman hanya di tablet
   const store = {
     get(k) { try { return localStorage.getItem(`telepon:${slug}:${k}`); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(`telepon:${slug}:${k}`, v); } catch {} },
@@ -19,8 +22,10 @@
     document.querySelectorAll('[data-screen]').forEach((s) => (s.hidden = s.dataset.screen !== name));
     clearTimeout(idleTimer);
     // Tamu pergi di tengah jalan: kembali ke layar diam.
-    const wait = { consent: 45e3, name: 60e3, saved: 30e3, error: 30e3 }[name];
-    if (wait) idleTimer = setTimeout(() => show('idle'), wait);
+    const wait = { consent: 45e3, name: 60e3, review: 30e3, saved: 30e3, error: 30e3 }[name];
+    // Tinjau: tamu pergi tanpa memilih → pesan tetap dikirim (ia sudah setuju dan merekam).
+    if (wait) idleTimer = setTimeout(() => (name === 'review' ? keep() : show('idle')), wait);
+    if (name !== 'name') stopScan();
     const f = document.querySelector(`[data-screen="${name}"] input, [data-screen="${name}"] .key:not(.key-ghost)`);
     f?.focus({ preventScroll: true });
   }
@@ -59,26 +64,37 @@
     $('#couple').textContent = $('#wcard-names').textContent = names.join(' & ') || 'Pengantin';
     $('#sample-tag').hidden = !ev.is_sample;
     if (!paket) return show('off');
-    const gagang = paket.pilihan === 'gagang';
-    $('#idle-title').textContent = gagang ? 'Angkat gagang telepon' : 'Sentuh untuk menelepon';
-    $('#step-1').textContent = gagang ? 'Angkat gagang' : 'Sentuh layar';
-    $('#start').textContent = gagang ? 'Atau sentuh layar untuk mulai' : 'Mulai menelepon';
-    $('#speak-hint').textContent = gagang ? 'Bicara lewat gagang telepon' : 'Bicara dekat tablet';
+    gagang = paket.pilihan === 'gagang';
     // Film pesan suara ikut dibeli: tamu perlu tahu suaranya bisa diputar di film itu (persetujuan UU PDP).
     $('#film-note').hidden = !(paket.tambahan || []).includes('film-suara');
 
     // Pengaturan milik produk ini: events.config.audio_guestbook (KONVENSI). Kosong = nilai bawaan.
     cfg = { max_seconds: 60, dial_tone: 'builtin', text: {}, ...ev.audio_guestbook };
-    cfg.greeting_text ??= names.length ? `Halo! Ini ${names.join(' dan ')}. Terima kasih sudah datang. Setelah bunyi tuut, tinggalkan pesan untuk kami ya.` : '';
     buildDials(names.map((n) => n[0]).join('&') || '♥');
     $('#max-label').textContent = cfg.max_seconds;
-    if (cfg.text.idle) $('#idle-title').textContent = cfg.text.idle;
-    document.querySelectorAll('[data-text]').forEach((el) => { if (cfg.text[el.dataset.text]) el.textContent = cfg.text[el.dataset.text]; });
-    if (live && !store.get('kode')) return show('setup');
+    const bahasa = params.get('lang') || cfg.bahasa || 'id';
+    $('#lang').hidden = bahasa !== 'id+en';
+    window.TPS_LANG.set(bahasa === 'en' ? 'en' : 'id');
+    applyTexts();
+    try { localStorage.setItem('telepon:slug-terakhir', slug); } catch {}
+    localOnly = live && ev.is_sample && store.get('contoh') === '1';
+    $('#try-sample').hidden = !ev.is_sample;
+    if (live && !localOnly && !store.get('kode')) return show('setup');
     show('idle');
     refreshQueue(); kirim();
   }
   $('#retry').onclick = loadEvent;
+
+  function applyTexts() {
+    $('#idle-title').textContent = cfg?.text?.idle || T(gagang ? 'Angkat gagang telepon' : 'Sentuh untuk menelepon');
+    $('#step-1').textContent = T(gagang ? 'Angkat gagang' : 'Sentuh layar');
+    $('#start').textContent = cfg?.text?.idle_hint || T(gagang ? 'Atau sentuh layar untuk mulai' : 'Mulai menelepon');
+    $('#speak-hint').textContent = T(gagang ? 'Bicara lewat gagang telepon' : 'Bicara dekat tablet');
+  }
+  document.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = (e) => {
+    e.stopPropagation(); // tombol ada di layar diam; jangan ikut memulai panggilan
+    window.TPS_LANG.set(b.dataset.lang); applyTexts();
+  }));
 
   // Piringan putar: angka diam di pelat, roda berlubang di atasnya yang bisa berputar.
   function buildDials(label) {
@@ -107,8 +123,9 @@
     const g = cv.getContext('2d'), w = cv.width / bars;
     g.clearRect(0, 0, cv.width, cv.height);
     g.fillStyle = color;
-    levels.slice(-bars).forEach((l, i) => {
-      const h = Math.max(w * 0.6, l * cv.height * 0.95), x = i * w + w * 0.2, bw = w * 0.6;
+    const shown = levels.slice(-bars), off = ((bars - shown.length) * w) / 2; // rekaman pendek: tetap di tengah
+    shown.forEach((l, i) => {
+      const h = Math.max(w * 0.6, l * cv.height * 0.95), x = off + i * w + w * 0.2, bw = w * 0.6;
       g.beginPath(); g.roundRect ? g.roundRect(x, (cv.height - h) / 2, bw, h, bw / 2) : g.rect(x, (cv.height - h) / 2, bw, h); g.fill();
     });
   }
@@ -138,14 +155,22 @@
     if (cfg.dial_tone && cfg.dial_tone !== 'builtin') return playFile(cfg.dial_tone, 8e3);
     for (let i = 0; i < 2 && my === session; i++) { await tone(425, 1000); await sleep(1000); } // nada sambung Indonesia: 425 Hz, 1 dtk bunyi / 1 dtk diam
   }
+  const waktu = () => { const h = new Date().getHours(); return h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam'; };
   function greeting() {
-    if (cfg.greeting) return playFile(cfg.greeting, 90e3);
-    if (!cfg.greeting_text || !window.speechSynthesis) return sleep(300);
-    // Belum ada rekaman pengantin: bacakan teks contoh dengan suara mesin.
+    // Sapaan per waktu (FITUR-200 no. 79): config.audio_guestbook.sapaan_waktu = { pagi|siang|sore|malam: { greeting, greeting_text } }
+    const w = cfg.sapaan_waktu?.[waktu()] || {};
+    const file = w.greeting || cfg.greeting;
+    if (file) return playFile(file, 90e3);
+    const names = ev.names || [], en = window.TPS_LANG.get() === 'en';
+    const text = w.greeting_text || cfg.greeting_text || (!names.length ? '' : en
+      ? `Hello! This is ${names.join(' and ')}. Thank you for coming. After the beep, please leave us a message.`
+      : `Selamat ${waktu()}! Ini ${names.join(' dan ')}. Terima kasih sudah datang. Setelah bunyi tuut, tinggalkan pesan untuk kami ya.`);
+    if (!text || !window.speechSynthesis) return sleep(300);
+    // Belum ada rekaman pengantin: bacakan teks dengan suara mesin.
     return new Promise((resolve) => {
-      const u = new SpeechSynthesisUtterance(cfg.greeting_text);
-      u.lang = 'id-ID'; u.rate = 0.95;
-      const t = setTimeout(resolve, 2000 + cfg.greeting_text.length * 90); // iOS kadang tidak memanggil onend
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = en ? 'en-US' : 'id-ID'; u.rate = 0.95;
+      const t = setTimeout(resolve, 2000 + text.length * 90); // iOS kadang tidak memanggil onend
       u.onend = u.onerror = () => { clearTimeout(t); resolve(); };
       speechSynthesis.cancel(); speechSynthesis.speak(u);
     });
@@ -153,36 +178,39 @@
 
   // ---------- Alur tamu ----------
   $('[data-screen="idle"]').onclick = () => { audioCtx(); show('consent'); };
-  $('#agree').onclick = () => { $('#guest-name').value = ''; show('name'); };
-  $('#skip-name').onclick = () => { $('#guest-name').value = ''; startCall(); };
-  $('#call').onclick = startCall;
+  $('#agree').onclick = () => { $('#guest-name').value = ''; guestCode = null; show('name'); };
+  $('#skip-name').onclick = () => { $('#guest-name').value = ''; guestCode = null; startCall(); };
+  $('#call').onclick = () => startCall();
+  $('#guest-name').oninput = () => { guestCode = null; }; // nama diketik ulang: bukan lagi tamu dari QR
   $('#guest-name').onkeydown = (e) => { if (e.key === 'Enter') startCall(); };
   let stopRec;
   $('#hangup-early').onclick = () => { session++; window.speechSynthesis?.cancel(); stopRec?.(); show('idle'); };
 
-  async function startCall() {
+  async function startCall(skipIntro = false) {
     const my = ++session;
     audioCtx();
     if (!window.MediaRecorder || !navigator.mediaDevices?.getUserMedia) return fail(isSecureContext ? 'Browser ini tidak bisa merekam. Pakai Safari (iPadOS 14.5 ke atas) atau Chrome terbaru.' : 'Halaman harus dibuka lewat https.');
     show('ringing');
-    $('#ring-step').textContent = 'Menyambungkan…'; $('#ring-title').textContent = 'Tuut… tuut…';
-    await dialTone(my);
-    if (my !== session) return;
-    $('#ring-step').textContent = (ev.names || []).join(' & ') || 'Pengantin';
-    $('#ring-title').textContent = 'Sedang menyapa Anda…';
-    await greeting();
-    if (my !== session) return;
+    $('#ring-step').textContent = T('Menyambungkan…'); $('#ring-title').textContent = T('Tuut… tuut…');
+    if (!skipIntro) { // rekam ulang: langsung ke bunyi tuut
+      await dialTone(my);
+      if (my !== session) return;
+      $('#ring-step').textContent = (ev.names || []).join(' & ') || 'Pengantin';
+      $('#ring-title').textContent = T('Sedang menyapa Anda…');
+      await greeting();
+      if (my !== session) return;
+    }
     // Mikrofon dinyalakan SETELAH sapaan: di iPad, mikrofon aktif membuat suara sapaan mengecil.
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints() });
     } catch (e) {
       return fail(e.name === 'NotAllowedError' ? 'Izin mikrofon ditolak. Buka pengaturan browser, izinkan mikrofon untuk halaman ini, lalu coba lagi.'
         : e.name === 'NotFoundError' ? 'Mikrofon atau gagang telepon tidak terdeteksi. Cek kabel, lalu coba lagi.'
         : `Mikrofon gagal dinyalakan (${e.name}).`);
     }
     if (my !== session) return stream.getTracks().forEach((t) => t.stop());
-    $('#ring-title').textContent = 'Tuut!';
+    $('#ring-title').textContent = T('Tuut!');
     await tone(1000, 450, 0.25);
     if (my !== session) return stream.getTracks().forEach((t) => t.stop());
     record(stream, my);
@@ -215,27 +243,25 @@
       stream.getTracks().forEach((t) => t.stop()); src.disconnect();
       const duration = Math.round((performance.now() - t0) / 100) / 10;
       if (my !== session) return;
-      if (duration < 1.5 || !chunks.length) return fail('Pesannya terlalu pendek. Silakan coba lagi.');
+      if (duration < 1.5 || !chunks.length) return fail(T('Pesannya terlalu pendek. Silakan coba lagi.'));
       const type = rec.mimeType || mime || chunks[0].type || 'audio/webm';
       const blob = new Blob(chunks, { type });
-      lastMsg = {
+      pending = {
         id: crypto.randomUUID?.() || String(Date.now()) + Math.random().toString(16).slice(2),
         event_slug: slug,
         guest_name: $('#guest-name').value.trim().slice(0, 60) || null,
+        guest_code: guestCode, // terisi bila tamu memindai QR undangan; server mengambil nama resminya
         mime: type, duration, peaks: downsample(levels, 120),
         audio: await blob.arrayBuffer(), // ArrayBuffer, bukan Blob: Safari lama gagal menyimpan Blob di IndexedDB
         created_at: new Date().toISOString(), status: 'local',
         token: tokenBaru(), // kunci dengar ulang tamu (QR); server hanya menyimpan hash-nya
       };
-      try { await db('readwrite', (s) => s.put(lastMsg)); }
-      catch (e) { return fail('Pesan gagal disimpan di tablet (memori penuh?). Hubungi kru.'); }
-      $('#thanks-title').textContent = lastMsg.guest_name ? `Terima kasih, ${lastMsg.guest_name}!` : 'Terima kasih!';
-      $('#wcard-guest').textContent = lastMsg.guest_name ? `dari ${lastMsg.guest_name}` : 'dari seorang tamu';
-      $('#wcard-meta').textContent = `${fmt(duration)} · ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-      drawBars($('#wcard-wave'), lastMsg.peaks.length < 60 ? lastMsg.peaks : downsample(lastMsg.peaks, 60), '#c79a3e', 60);
-      drawQr(lastMsg);
-      refreshQueue(); kirim();
-      show('saved');
+      // Tinjau dulu (FITUR-200 no. 76). Rekaman sunyi (no. 90) diberi peringatan, tamu tetap boleh mengirim.
+      drawBars($('#review-wave'), downsample(levels, 60), waveColor, 60);
+      const quiet = Math.max(...levels) < 0.05;
+      $('#review-warn').hidden = !quiet;
+      $('#review-warn').textContent = T('Suaranya tidak terdengar. Coba rekam ulang lebih dekat ke gagang.');
+      show('review');
     };
 
     const stop = () => { if (stopped) return; stopped = true; clearInterval(tick); if (rec.state !== 'inactive') rec.stop(); };
@@ -248,7 +274,7 @@
       levels.push(Math.min(1, Math.sqrt(sum / buf.length) / 50));
       const s = (performance.now() - t0) / 1000;
       $('#timer').textContent = fmt(s);
-      $('#remain').textContent = `sisa ${Math.max(0, Math.ceil(max - s))} detik`;
+      $('#remain').textContent = `${T('sisa')} ${Math.max(0, Math.ceil(max - s))} ${T('detik')}`.trim();
       $('#bar-fill').style.width = `${Math.min(100, (s / max) * 100)}%`;
       drawBars(cv, levels, waveColor, 48);
       if (s >= max) stop();
@@ -281,6 +307,52 @@
     player.play().catch(() => { key.textContent = 'Gagal diputar'; });
   }
   $('#replay').onclick = (e) => { clearTimeout(idleTimer); play(lastMsg, e.currentTarget); };
+  $('#review-play').onclick = (e) => { clearTimeout(idleTimer); play(pending, e.currentTarget); idleTimer = setTimeout(keep, 30e3); };
+  $('#rerecord').onclick = () => { player?.pause(); pending = null; startCall(true); };
+  $('#send').onclick = () => keep();
+
+  // Simpan pesan yang sudah ditinjau → kartu + QR → antrean kirim.
+  async function keep() {
+    clearTimeout(idleTimer); player?.pause();
+    if (!pending) return;
+    lastMsg = pending; pending = null;
+    try { await db('readwrite', (s) => s.put(lastMsg)); }
+    catch { return fail('Pesan gagal disimpan di tablet (memori penuh?). Hubungi kru.'); }
+    $('#thanks-title').textContent = lastMsg.guest_name ? `${T('Terima kasih,')} ${lastMsg.guest_name}!` : T('Terima kasih!');
+    $('#wcard-guest').textContent = lastMsg.guest_name ? `${T('dari')} ${lastMsg.guest_name}` : T('dari seorang tamu');
+    $('#wcard-meta').textContent = `${fmt(lastMsg.duration)} · ${new Date().toLocaleDateString(window.TPS_LANG.get() === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    drawBars($('#wcard-wave'), lastMsg.peaks.length < 60 ? lastMsg.peaks : downsample(lastMsg.peaks, 60), '#c79a3e', 60);
+    drawQr(lastMsg);
+    refreshQueue(); kirim();
+    show('saved');
+  }
+
+  // ---------- Nama dari QR undangan (FITUR-200 no. 75). BarcodeDetector: Chrome Android; iPad Safari belum, jadi tombol disembunyikan. ----------
+  let scanStream, scanTimer;
+  function stopScan() {
+    clearInterval(scanTimer); scanStream?.getTracks().forEach((x) => x.stop()); scanStream = null;
+    $('#scan-video').hidden = true; $('#scan-btn').textContent = T('Pindai QR undangan');
+  }
+  if ('BarcodeDetector' in window) $('#scan-btn').hidden = false;
+  $('#scan-btn').onclick = async () => {
+    if (scanStream) return stopScan();
+    try {
+      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const v = $('#scan-video'); v.srcObject = scanStream; v.hidden = false; await v.play();
+      $('#scan-btn').textContent = T('Tutup kamera');
+      const det = new BarcodeDetector({ formats: ['qr_code'] });
+      scanTimer = setInterval(async () => {
+        const [hit] = await det.detect(v).catch(() => []);
+        if (!hit) return;
+        let code = hit.rawValue.trim(); // link undangan …?e=slug&u=kode, atau kodenya saja
+        try { code = new URL(code).searchParams.get('u') || code; } catch {}
+        code = code.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+        stopScan();
+        const name = live ? (await rpc('get_event', { p_slug: slug, p_code: code }).catch(() => null))?.guest_name : ev.demo_guests?.[code];
+        if (name) { $('#guest-name').value = name; guestCode = code; } else { $('#name-hint').textContent = 'QR tidak dikenali. Ketik nama Anda saja.'; }
+      }, 400);
+    } catch { stopScan(); $('#name-hint').textContent = 'Kamera belum bisa dibuka. Ketik nama Anda saja.'; }
+  };
 
   // ---------- IndexedDB ----------
   let dbp;
@@ -303,11 +375,12 @@
     const list = await allMessages().catch(() => []);
     const wait = list.filter((m) => m.status !== 'done').length;
     let label, state;
-    if (!live) { label = `${list.length} pesan di tablet · mode contoh`; state = 'demo'; }
+    if (!live || localOnly) { label = `${list.length} pesan di tablet · mode contoh`; state = 'demo'; }
     else if (!wait) { label = `${list.length} pesan · semua terkirim`; state = 'ok'; }
-    else if (sendError) { label = `${wait} belum terkirim · ${sendError}`; state = 'err'; }
+    else if (sendError) { label = `${wait} aman di tablet, belum terkirim · ${sendError}`; state = 'err'; }
     else if (!navigator.onLine) { label = `${wait} menunggu sinyal`; state = 'wait'; }
     else { label = sending ? `Mengirim ${wait} pesan…` : `${wait} menunggu dikirim`; state = 'wait'; }
+    if (warnBattery) { label += ` · ${warnBattery}`; if (state === 'ok' || state === 'demo') state = 'warn'; }
     $('#queue-label').textContent = label;
     $('#queue-btn').dataset.state = state;
   }
@@ -328,7 +401,7 @@
   const extOf = (mime) => (/mp4|m4a|aac/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 'weba');
 
   async function kirim() {
-    if (!live || sending || !navigator.onLine || !store.get('kode')) return;
+    if (!live || localOnly || sending || !navigator.onLine || !store.get('kode')) return;
     sending = true; sendError = ''; refreshQueue();
     try {
       const list = (await allMessages()).filter((m) => m.status !== 'done').sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -340,6 +413,7 @@
           });
           const j = await r.json().catch(() => ({}));
           if (r.status === 403) throw new Error('kode perangkat salah');
+          if (r.status === 404) throw new Error('server unggah belum dipasang');
           if (!r.ok) throw new Error('server sibuk');
           const put = await fetch(j.url, { method: 'PUT', headers: { 'content-type': j.headers['content-type'] }, body: m.audio });
           if (!put.ok) throw new Error('unggah gagal');
@@ -351,7 +425,8 @@
         m.status = 'done'; await db('readwrite', (s) => s.put(m)); refreshQueue();
       }
     } catch (e) {
-      sendError = navigator.onLine ? e.message : '';
+      // Rekaman tidak pernah dibuang: semua tetap di IndexedDB dan dicoba lagi otomatis.
+      sendError = !navigator.onLine ? '' : e instanceof TypeError ? 'server unggah belum bisa dihubungi' : e.message;
     } finally { sending = false; refreshQueue(); }
   }
 
@@ -368,32 +443,119 @@
   }
 
   // ---------- Pasang tablet (kru): kode perangkat dari pemilik ----------
+  $('#try-sample').onclick = () => { store.set('contoh', '1'); loadEvent(); };
   $('#setup-form').onsubmit = async (e) => {
     e.preventDefault();
     const code = $('#setup-code').value.trim().toLowerCase();
     $('#setup-msg').textContent = 'Memeriksa…';
     try {
-      if (!(await rpc('audio_device_ok', { p_slug: slug, p_device_code: code }))) throw new Error('Kode salah, sudah dicabut, atau acara belum live.');
-      store.set('kode', code); $('#setup-msg').textContent = ''; show('idle'); refreshQueue(); kirim();
+      // Database lama tanpa audio_device_ok: terima dulu; kodenya tetap dicek server saat pesan pertama dikirim.
+      const ok = await rpc('audio_device_ok', { p_slug: slug, p_device_code: code }).catch((x) => (/audio_device_ok/.test(x.message) ? true : Promise.reject(x)));
+      if (!ok) throw new Error('Kode salah, sudah dicabut, atau acara belum live.');
+      store.set('kode', code); store.set('contoh', '0'); $('#setup-msg').textContent = ''; show('idle'); refreshQueue(); kirim();
     } catch (err) { $('#setup-msg').textContent = navigator.onLine ? err.message : 'Butuh internet untuk memeriksa kode.'; }
   };
 
-  // ---------- Daftar pesan (kru) ----------
-  $('#queue-btn').onclick = async () => {
+  // ---------- Menu kru (FITUR-200 no. 17, 74, 82, 83): dibuka dari tombol status; mode live minta kode perangkat ----------
+  const MIC_KEY = 'telepon:mic';
+  function micConstraints() {
+    let id = null; try { id = localStorage.getItem(MIC_KEY); } catch {}
+    // Penghilang bising + penyetara volume bawaan browser (FITUR-200 no. 81).
+    return { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(id ? { deviceId: { ideal: id } } : {}) };
+  }
+
+  async function fillMics() {
+    const sel = $('#mic-select');
+    const devs = (await navigator.mediaDevices?.enumerateDevices?.().catch(() => [])) || [];
+    const mics = devs.filter((d) => d.kind === 'audioinput');
+    let cur = null; try { cur = localStorage.getItem(MIC_KEY); } catch {}
+    sel.replaceChildren(new Option('Otomatis (gagang/headset bila terpasang)', ''),
+      ...mics.filter((d) => d.deviceId && d.deviceId !== 'default').map((d, i) => new Option(d.label || `Mikrofon ${i + 1}`, d.deviceId, false, d.deviceId === cur)));
+    // Gagang retro lewat jack 3,5 mm / USB-C muncul di sini sebagai mikrofon baru (no. 83). Label baru tampil setelah izin mikrofon.
+  }
+  $('#mic-select').onchange = (e) => { try { e.target.value ? localStorage.setItem(MIC_KEY, e.target.value) : localStorage.removeItem(MIC_KEY); } catch {} };
+
+  // Uji mikrofon & gagang sebelum acara (no. 74): rekam 3 detik, tampilkan level, lalu putar.
+  $('#mic-test').onclick = async () => {
+    const msg = $('#mic-msg'), bar = $('#mic-level');
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints() }); }
+    catch (e) { msg.textContent = `Mikrofon gagal: ${e.name}. Cek kabel gagang atau izin mikrofon.`; return; }
+    fillMics();
+    const c = audioCtx(), src = c.createMediaStreamSource(stream), an = c.createAnalyser(), buf = new Uint8Array(1024);
+    an.fftSize = 1024; src.connect(an);
+    const rec = new MediaRecorder(stream, pickMime() ? { mimeType: pickMime() } : undefined), chunks = [];
+    let peak = 0;
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    const t = setInterval(() => {
+      an.getByteTimeDomainData(buf); let sum = 0; for (const v of buf) sum += (v - 128) ** 2;
+      const l = Math.min(1, Math.sqrt(sum / buf.length) / 50); peak = Math.max(peak, l); bar.style.width = `${l * 100}%`;
+    }, 80);
+    msg.textContent = `Bicara sekarang… (${stream.getAudioTracks()[0]?.label || 'mikrofon'})`;
+    rec.start(); await sleep(3000); rec.stop(); await new Promise((r) => (rec.onstop = r));
+    clearInterval(t); bar.style.width = '0'; src.disconnect(); stream.getTracks().forEach((x) => x.stop());
+    msg.textContent = peak < 0.05 ? 'Suara hampir tidak terdengar. Dekatkan gagang atau pilih sumber suara lain.' : 'Mikrofon baik. Memutar hasil uji…';
+    const a = new Audio(URL.createObjectURL(new Blob(chunks, { type: rec.mimeType })));
+    a.onended = () => { if (peak >= 0.05) msg.textContent = 'Mikrofon baik.'; };
+    a.play().catch(() => {});
+  };
+
+  // Baterai & penyimpanan tablet (no. 82). getBattery: Chrome Android; iPad tidak memberi data baterai.
+  let warnBattery = '';
+  async function deviceStatus() {
+    const parts = [];
+    try {
+      const b = await navigator.getBattery?.();
+      if (b) {
+        parts.push(`Baterai ${Math.round(b.level * 100)}%${b.charging ? ' (mengisi)' : ''}`);
+        warnBattery = b.level < 0.2 && !b.charging ? `baterai ${Math.round(b.level * 100)}%` : '';
+        b.onlevelchange = b.onchargingchange = () => { deviceStatus(); refreshQueue(); };
+      }
+    } catch {}
+    try {
+      const q = await navigator.storage?.estimate?.();
+      if (q?.quota) parts.push(`Penyimpanan terpakai ${Math.round((q.usage / q.quota) * 100)}% (sisa ${Math.round((q.quota - q.usage) / 1e6)} MB)`);
+    } catch {}
+    $('#kru-device').textContent = parts.join(' · ') || 'Data baterai tidak tersedia di perangkat ini.';
+  }
+  deviceStatus();
+
+  async function openKru() {
+    // Tamu tidak boleh membuka menu kru: mode live minta kode perangkat yang sama dengan saat pasang.
+    if (live && store.get('kode')) {
+      const c = prompt('Kode perangkat (kru):');
+      if ((c || '').trim().toLowerCase() !== store.get('kode')) return;
+    }
     const list = (await allMessages()).sort((a, b) => b.created_at.localeCompare(a.created_at));
     $('#list').replaceChildren(...list.map((m) => {
       const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span');
       b.className = 'key key-sm'; b.textContent = '▶'; b.setAttribute('aria-label', `Putar pesan ${m.guest_name || 'tanpa nama'}`);
       b.onclick = () => play(m, b);
       n.textContent = m.guest_name || 'Tanpa nama';
-      t.textContent = `${fmt(m.duration)} · ${new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} · ${m.mime.split(';')[0]}`;
+      t.textContent = `${fmt(m.duration)} · ${new Date(m.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} · ${m.status === 'done' ? 'terkirim' : !live || localOnly ? 'hanya di tablet (contoh)' : 'belum terkirim'}`;
       li.append(b, n, t); return li;
     }));
     $('#list-empty').hidden = list.length > 0;
     $('#list-format').textContent = `Format rekam di perangkat ini: ${pickMime() || 'bawaan browser'}`;
+    $('#reset-code').hidden = !live;
+    fillMics(); deviceStatus();
     $('#list-dlg').showModal();
-  };
+  }
+  $('#queue-btn').onclick = openKru;
   $('#list-close').onclick = () => { player?.pause(); $('#list-dlg').close(); };
+  $('#reset-code').onclick = () => { if (confirm('Hapus kode perangkat di tablet ini lalu pasang ulang?')) { try { localStorage.removeItem(`telepon:${slug}:kode`); } catch {} location.reload(); } };
+
+  // ---------- Mode kios (no. 17): layar penuh, layar tidak mati, keluar hanya dari menu kru ----------
+  let kiosk = true, lock;
+  const full = () => { if (kiosk && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); };
+  const wake = async () => { try { if (kiosk && !document.hidden) lock = await navigator.wakeLock?.request('screen'); } catch {} };
+  addEventListener('pointerdown', full);
+  document.addEventListener('visibilitychange', wake); wake();
+  addEventListener('contextmenu', (e) => { if (kiosk) e.preventDefault(); });
+  $('#kiosk-off').onclick = () => { kiosk = false; lock?.release?.(); document.exitFullscreen?.().catch(() => {}); $('#kiosk-off').disabled = true; $('#kiosk-off').textContent = 'Mode kios mati (muat ulang untuk menyalakan)'; };
+
+  // ---------- PWA (no. 18): bisa dipasang ke layar utama dan dibuka tanpa sinyal ----------
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
   refreshQueue();
   loadEvent();

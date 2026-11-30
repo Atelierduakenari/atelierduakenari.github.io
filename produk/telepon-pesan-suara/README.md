@@ -1,6 +1,6 @@
 # Telepon Pesan Suara · Atelier Dua Kenari
 
-Status: **FITUR-200 tingkat Dasar selesai**. Tablet merekam, menyimpan di IndexedDB, lalu mengirim ke R2 + `audio_messages` saat ada sinyal. Tamu mendapat QR dengar ulang. Mode live aktif setelah `undangan-digital/config.js` diisi; selama kosong, berjalan sebagai mockup (pesan hanya di tablet).
+Status: **FITUR-200 tingkat Dasar + Menengah selesai**. Tablet merekam, menyimpan di IndexedDB, lalu mengirim ke R2 + `audio_messages` saat ada sinyal. Tamu mendapat QR dengar ulang. Mode live aktif setelah `undangan-digital/config.js` diisi; selama kosong, berjalan sebagai mockup (pesan hanya di tablet).
 
 ## Alur live
 
@@ -18,6 +18,26 @@ Tes database: `cd supabase/tes && node --test uji.mjs`.
 Klik dua kali `BUKA-MOCKUP.bat`. Browser terbuka di `http://localhost:8085/telepon-pesan-suara/?e=contoh-minimal`.
 
 Ganti `e=` untuk mencoba gaya undangan lain: `contoh-minimal` (Nadia & Fajar), `contoh-jawa` (Sekar & Wisnu), `contoh-pixel` (Laras & Bima).
+
+## Halaman
+
+| Alamat | Untuk |
+|---|---|
+| `./?e=<slug>` | Tablet telepon (kios). Tanpa `?e`, membuka acara terakhir (dari layar utama/PWA). `&lang=id+en` untuk mencoba dua bahasa. |
+| `dengar/?e=<slug>&t=<token>` | Tamu (dari QR): dengar ulang, simpan kartu gelombang suara (PNG), hapus pesan sendiri. |
+| `pengantin/?e=<slug>&k=<kunci>` | Pengantin: kotak surat suara, putar semua. Kunci dibuat pemilik dengan `audio_new_listen_key`. Acara CONTOH tanpa `k` menampilkan pesan dari tablet yang sama. |
+
+## Tingkat Menengah (sudah ada)
+
+- Tinjau sebelum mengirim: dengar dulu, rekam ulang (langsung ke bunyi tuut), atau kirim. Kalau tamu pergi, pesan terkirim otomatis setelah 30 detik. Rekaman sunyi diberi peringatan.
+- Nama dari QR undangan: tombol "Pindai QR undangan" muncul di browser yang mendukung BarcodeDetector (Chrome Android). Nama resmi diambil dari tabel `guests` lewat `get_event`.
+- Sapaan menurut waktu: `config.audio_guestbook.sapaan_waktu = { pagi|siang|sore|malam: { greeting, greeting_text } }`. Tanpa pengaturan ini, suara mesin mengucapkan "Selamat pagi/siang/sore/malam".
+- Menu kru (ketuk status di kiri bawah; mode live meminta kode perangkat): pilih sumber suara (gagang 3,5 mm/USB-C), uji mikrofon 3 detik, baterai dan penyimpanan, keluar mode kios, ganti kode.
+- Mode kios: layar penuh, layar tidak mati (Wake Lock), klik kanan dimatikan.
+- PWA: `manifest.webmanifest` + `sw.js` (ikon dk), tetap terbuka tanpa sinyal.
+- Dua bahasa: `config.audio_guestbook.bahasa = "en"` atau `"id+en"` (pola sama dengan Buku Tamu).
+- Server: maksimal 10 pesan per menit rekaman per acara dan 3.000 per acara. Jejak aktivitas `audio_log` (dibuat, dikirim, didengar tamu, kotak dibuka, disembunyikan, dihapus) hanya bisa dibaca pemilik.
+- Acara CONTOH di server live: layar "Pasang telepon" punya tombol "Coba sebagai CONTOH". Rekaman hanya disimpan di tablet.
 
 ## Satu ekosistem
 
