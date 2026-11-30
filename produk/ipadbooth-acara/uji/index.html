@@ -25,6 +25,22 @@
     <select id="tema"></select>
   </label>
   <p class="galat" id="galat-awal" hidden></p>
+  <button class="kecil" id="ke-galeri">Galeri &amp; slideshow TV</button>
+</section>
+
+<!-- 5. Galeri acara (di alat ini) -->
+<section class="layar galeri" id="l-galeri" hidden>
+  <h2>Galeri acara</h2>
+  <p class="sub" id="galeri-info"></p>
+  <div class="kisi" id="kisi"></div>
+  <div class="aksi"><button class="tombol emas" id="mulai-slide">Putar slideshow</button><button class="tombol" id="tutup-galeri">Kembali</button></div>
+</section>
+
+<!-- 6. Slideshow TV -->
+<section class="slide" id="l-slide" hidden>
+  <img id="slide-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
+  <p class="slide-nama" id="slide-nama"></p>
+  <button class="kecil slide-tutup" id="tutup-slide">Tutup</button>
 </section>
 
 <!-- 2. Sambungkan HP -->
@@ -51,6 +67,7 @@
   <div class="kendali">
     <div class="gaya" id="gaya" role="radiogroup" aria-label="Gaya foto"></div>
     <button class="jepret" id="mulai" aria-label="Mulai foto"><span>Mulai</span></button>
+    <p class="izin">Dengan berfoto, foto masuk album acara. Tamu bisa minta dihapus kapan saja.</p>
     <div class="info"><span id="sumber-info"></span><button class="kecil" id="ganti">Ganti kamera</button></div>
   </div>
 </section>

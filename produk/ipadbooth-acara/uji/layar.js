@@ -142,12 +142,52 @@ async function mulai(){
     if(S.urlHasil)URL.revokeObjectURL(S.urlHasil);
     S.urlHasil=URL.createObjectURL(blob);
     $("hasil-img").src=S.urlHasil;$("unduh").href=S.urlHasil;
+    await simpanFoto({id:crypto.randomUUID(),acara:$("tema").value,gaya:S.gaya,t:Date.now(),blob,sembunyi:false});
     $("ke").textContent="";layar("l-hasil");
   }catch(e){$("ke").textContent="Gagal: "+(e.message||e)}
   finally{S.sibuk=false;$("mulai").disabled=false}
 }
 
+/* ---------- Galeri acara di alat ini (IndexedDB) ----------
+   shortcut: galeri hanya di alat ini; versi acara mengambil dari booth_gallery() + R2 supaya TV lain ikut. */
+const DB={buka:null};
+function db(){return DB.buka||(DB.buka=new Promise((ok,gagal)=>{const r=indexedDB.open("dk-uji-booth",1);
+  r.onupgradeneeded=()=>r.result.createObjectStore("foto",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>gagal(r.error)}))}
+async function simpanFoto(rec){try{const d=await db();await new Promise((ok,gagal)=>{const t=d.transaction("foto","readwrite");t.objectStore("foto").put(rec);t.oncomplete=ok;t.onerror=()=>gagal(t.error)})}catch(e){}}
+async function semuaFoto(){try{const d=await db();return await new Promise((ok,gagal)=>{const r=d.transaction("foto").objectStore("foto").getAll();r.onsuccess=()=>ok(r.result.sort((a,b)=>b.t-a.t));r.onerror=()=>gagal(r.error)})}catch(e){return []}}
+const urlGaleri=[];
+function lepasUrl(){while(urlGaleri.length)URL.revokeObjectURL(urlGaleri.pop())}
+async function bukaGaleri(){
+  lepasUrl();const kisi=$("kisi");kisi.textContent="";
+  const semua=(await semuaFoto()).filter(f=>f.acara===$("tema").value);
+  const tampil=semua.filter(f=>!f.sembunyi).length;
+  $("galeri-info").textContent=semua.length?`${semua.length} foto · ${tampil} tampil di slideshow`:"Belum ada foto untuk acara ini. Ambil foto dulu di booth.";
+  for(const f of semua){
+    const fig=document.createElement("figure");fig.className=f.sembunyi?"sembunyi":"";
+    const im=document.createElement("img");const u=URL.createObjectURL(f.blob);urlGaleri.push(u);im.src=u;im.alt="Foto booth";
+    const b=document.createElement("button");b.type="button";b.textContent=f.sembunyi?"Tampilkan":"Sembunyikan";
+    b.onclick=async()=>{f.sembunyi=!f.sembunyi;await simpanFoto(f);bukaGaleri()};
+    fig.append(im,b);kisi.appendChild(fig);
+  }
+  $("mulai-slide").disabled=!tampil;
+  layar("l-galeri");
+}
+const SL={timer:null,i:0,daftar:[],url:null};
+async function mulaiSlide(){
+  SL.daftar=(await semuaFoto()).filter(f=>f.acara===$("tema").value&&!f.sembunyi);if(!SL.daftar.length)return;
+  SL.i=0;$("slide-nama").textContent=S.tema.config.title;layar("");$("l-slide").hidden=false;
+  try{await document.documentElement.requestFullscreen()}catch(e){}
+  const ganti=()=>{const im=$("slide-img"),f=SL.daftar[SL.i++%SL.daftar.length];im.classList.add("pudar");
+    setTimeout(()=>{if(SL.url)URL.revokeObjectURL(SL.url);SL.url=URL.createObjectURL(f.blob);im.src=SL.url;im.classList.remove("pudar")},400)};
+  ganti();SL.timer=setInterval(ganti,5000);
+}
+function tutupSlide(){clearInterval(SL.timer);SL.timer=null;$("l-slide").hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});bukaGaleri()}
+
 /* ---------- Sambungan tombol ---------- */
+$("ke-galeri").onclick=bukaGaleri;
+$("tutup-galeri").onclick=()=>{lepasUrl();layar("l-awal")};
+$("mulai-slide").onclick=mulaiSlide;
+$("tutup-slide").onclick=tutupSlide;
 for(const b of document.querySelectorAll(".opsi"))b.onclick=()=>{galat("");const s=b.dataset.sumber;s==="hp"?kameraHp():kameraSendiri(s)};
 $("tema").onchange=e=>pakaiTema(e.target.value);
 $("mulai").onclick=mulai;
