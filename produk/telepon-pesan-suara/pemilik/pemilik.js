@@ -129,8 +129,9 @@
   $('#logout').onclick = () => { try { sessionStorage.removeItem('dk-owner'); } catch {} location.reload(); };
   $('#login').onsubmit = async (e) => {
     e.preventDefault();
-    const r = await fetch(`${C.SUPABASE_URL}/auth/v1/otp`, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: $('#email').value, create_user: false, options: { emailRedirectTo: location.href.split('#')[0] } }) }).catch(() => null);
+    // REST GoTrue membaca alamat kembali dari query redirect_to (options.emailRedirectTo hanya untuk supabase-js).
+    const r = await fetch(`${C.SUPABASE_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(location.href.split('#')[0])}`, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('#email').value, create_user: false }) }).catch(() => null);
     $('#login-msg').textContent = r?.ok ? 'Cek email Anda, lalu klik link masuknya.' : 'Gagal mengirim. Pastikan email ini akun pemilik.';
   };
   start().catch(() => { $('#state').hidden = false; $('#state').textContent = navigator.onLine ? 'Gagal memuat. Coba muat ulang.' : 'Tidak ada internet.'; });
