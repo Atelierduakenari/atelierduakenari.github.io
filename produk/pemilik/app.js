@@ -84,7 +84,7 @@
       ambil(`/rest/v1/booth_photos?${q}&select=r2_key,kind,status,delete_requested_at,taken_at&order=taken_at.desc&limit=80`),
       ambil(`/rest/v1/digicam_photos?${q}&select=*&order=created_at.desc&limit=80`), // select=* so newer columns (table_label, mission) appear when present
       ambil(`/rest/v1/guestbook_entries?${q}&select=r2_key,guest,kind,hidden,created_at&order=created_at.desc&limit=80`),
-      ambil(`/rest/v1/audio_messages?${q}&r2_key=not.is.null&select=r2_key,guest_name,duration,status,phone,untuk,recorded_at&order=recorded_at.desc&limit=80`),
+      ambil(`/rest/v1/audio_messages?${q}&r2_key=not.is.null&select=*&order=recorded_at.desc&limit=80`), // * so photo_r2_key shows once installed
       ambil(`/rest/v1/guestbook_checkins?${q}&select=at,guests(name)&order=at.desc&limit=300`),
       ambil(`/rest/v1/rsvps?${q}&select=name,attend,people,updated_at&order=updated_at.desc&limit=300`),
       ambil(`/rest/v1/wishes?${q}&select=*&order=created_at.desc&limit=100`),
@@ -100,14 +100,15 @@
     isiDaftar('rsvp', rsvp, (x) => el('li', {}, el('b', { textContent: x.name }), ` · ${x.attend ? `hadir, ${x.people} orang` : 'tidak hadir'} `, el('span', { className: 'waktu', textContent: jam(x.updated_at) })));
     isiDaftar('ucapan', ucapan, (x) => el('li', {}, el('b', { textContent: x.name }), x.anon ? ' (tampil tanpa nama untuk tamu lain)' : '', el('div', { textContent: x.body })));
     let urls = {}, pesan = `Diperbarui ${jam(new Date())}. Otomatis setiap 20 detik.`;
-    const kunci = [...foto.map((f) => f.k), ...(suara || []).map((s) => s.r2_key)];
+    const kunci = [...foto.map((f) => f.k), ...(suara || []).flatMap((s) => [s.r2_key, s.photo_r2_key].filter(Boolean))];
     if (kunci.length) try { urls = await tandatangan(a.slug, kunci); } catch (err) { pesan = err.message; }
     isiDaftar('foto', foto, (f) => {
       const media = f.video ? el('video', { src: urls[f.k] || '', muted: true, playsInline: true, preload: 'metadata' }) : el('img', { src: urls[f.k] || '', alt: `${f.asal}${f.nama ? `, ${f.nama}` : ''}, ${jam(f.t)}`, loading: 'lazy', width: 300, height: 400 });
       const ket = f.ket || (f.redup ? 'Disembunyikan' : '');
       return el('a', { href: urls[f.k] || '#', target: '_blank', className: f.redup ? 'redup' : '', title: ket }, media, el('span', { className: 'asal', textContent: ket ? `${f.asal} · ${ket}` : f.asal }));
     });
-    isiDaftar('suara', suara, (s) => el('li', {},
+    isiDaftar('suara', suara, (s) => el('li', { className: s.photo_r2_key ? 'berfoto' : '' },
+      s.photo_r2_key && urls[s.photo_r2_key] ? el('img', { className: 'wajah', src: urls[s.photo_r2_key], alt: `Foto ${s.guest_name || 'penelepon'}`, width: 56, height: 56, loading: 'lazy' }) : '',
       el('b', { textContent: s.guest_name || 'Tanpa nama' }), ` · ${Math.round(s.duration)} detik${s.untuk === 'orangtua' ? ' · untuk orang tua' : ''}${s.status === 'hidden' ? ' · disembunyikan' : ''} `,
       el('span', { className: 'waktu', textContent: jam(s.recorded_at) }),
       urls[s.r2_key] ? el('audio', { controls: true, preload: 'none', src: urls[s.r2_key] }) : ''));
