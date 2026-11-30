@@ -39,3 +39,13 @@ Jangan menggambar ilustrasi rumit dengan kode. Pemilik sudah menolak hasil seper
   - **Tokoh berlisensi (Spider-Man, Disney, dan sejenisnya) tidak boleh dipakai.** Buat tokoh orisinal: superhero umum, dinosaurus, astronot, atau gambar AI milik pemilik.
   - Undangan bisa diekspor menjadi video MP4 vertikal untuk dibagikan di status WhatsApp atau IG Story.
 - **Gaya baru Minang.** Rumah gadang, air terjun, bunga, dan judul aksara bersambung. Referensi Simanten diberi label "Contains AI-generated media", jadi pemain besar memakai ilustrasi AI. Jalur aset AI dari pemilik adalah pilihan yang tepat. Gaya `minang` ditambahkan sebagai gaya ke-16, setelah mesin adegan selesai.
+
+## Tambahan referensi (video ke-6 dan ke-7, keduanya Simanten dan AI)
+
+- **Rumus Simanten sama di semua daerah:** satu lukisan AI per budaya (Bali: pura dan candi bentar; Malaysia: masjid dan menara kota), lalu urutan pembuka yang tetap.
+  1. Kamera mulai dekat di gerbang/pilar.
+  2. Kamera mundur pelan (zoom out) sampai seluruh pemandangan terlihat.
+  3. Bunga dan burung masuk dari pojok.
+  4. Judul "The Wedding of" dan nama pengantin muncul memudar dengan huruf script.
+- **Untuk kita:** satu mesin adegan yang sama untuk semua gaya. Satu adegan cukup berisi 3–4 lapisan (latar, bangunan, bingkai bunga depan, hewan/burung) ditambah gerakan kamera. Dengan begitu, gaya daerah baru (Bali, Minang, Bugis, Banjar, Kutai-Dayak) cukup ditambah dengan mengganti gambar.
+- **Calon gaya daerah berikutnya:** `bali`, `minang`. Gaya yang sudah ada (bugis, banjar, kutai-dayak, peranakan) bisa naik ke versi adegan memakai mesin yang sama.
