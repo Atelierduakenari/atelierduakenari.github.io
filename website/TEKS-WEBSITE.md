@@ -168,7 +168,7 @@ Judul: **Ceritakan acara kalian**
 Kami senang mendengar rencana kalian, sekecil apa pun.
 
 Tombol: **Konsultasi lewat WhatsApp** · [Nomor WhatsApp]
-Instagram: **@duakenari**
+Instagram: **@atelierduakenari**
 Samarinda, Kalimantan Timur
 
 ---

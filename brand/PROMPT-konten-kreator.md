@@ -41,7 +41,7 @@ Contoh nada yang benar: "Suara Nenek, tersimpan untuk ulang tahun pernikahan kal
 
 ## AJAKAN, AKUN, HASHTAG
 - Ajakan penutup: "Konsultasi lewat WhatsApp, link di bio."
-- Akun: @duakenari (Instagram, TikTok, Threads).
+- Akun: @atelierduakenari (Instagram, TikTok, Threads).
 - Hashtag inti: #duakenari #atelierduakenari #weddingsamarinda #undangandigital #audioguestbook. Tambah 3–5 hashtag yang relevan dengan kontennya.
 
 ## ATURAN WAJIB

@@ -77,7 +77,7 @@ Isi tiap paket disusun di Phase 5/6. Harga bisa disesuaikan.
 
 - [ ] Merek di pdki-indonesia.dgip.go.id: "Atelier Dua Kenari", "Dua Kenari", "Kenari" (kelas 41 & 45)
 - [ ] Domain: duakenari.id / atelierduakenari.com / duakenari.my.id
-- [ ] Username Instagram & TikTok: @duakenari / @atelierduakenari
+- [ ] Username Instagram & TikTok: @atelierduakenari / @atelierduakenari
 
 ## Nama yang sempat dipertimbangkan
 

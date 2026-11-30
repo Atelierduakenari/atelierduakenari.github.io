@@ -22,7 +22,7 @@ Harga indikatif (INTERNAL, jangan dipublikasikan tanpa izin pemilik): Keepsake R
 ## Tempat & kontak
 - Samarinda, Kaltim. Layanan datang ke lokasi acara. Janji temu, konsultasi via WhatsApp.
 - Alamat studio & patokan: [belum] · Jam balas chat: [belum] · Nomor WA: [belum]
-- Akun: **@atelierduakenari** (Instagram, TikTok, Threads). Bukan @duakenari.
+- Akun: **@atelierduakenari** (Instagram, TikTok, Threads). Bukan @atelierduakenari.
 - Akun referensi gaya: [belum]
 
 ## Target

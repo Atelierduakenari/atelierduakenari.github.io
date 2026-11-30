@@ -35,7 +35,7 @@ Website resmi **Atelier Dua Kenari**: *Every Moment, Kept Forever.* Ini satu-sat
 5. **Cara kerja:** Konsultasi → Pilih layanan → Personalisasi → Hari acara → Kenangan diserahkan.
 6. **Contoh gaya:** konsep contoh yang **jelas diberi label CONTOH**. Jangan mengaku sebagai proyek klien sungguhan, dan jangan buat testimoni palsu.
 7. **FAQ:** pemesanan, DP, durasi layanan, pengiriman hasil, penyimpanan file (60–90 hari lalu arsip Drive), kebutuhan internet di lokasi, privasi tamu.
-8. **Kontak:** tombol WhatsApp (`[Nomor WhatsApp]`, placeholder sampai pemilik memberi nomor), Instagram `@duakenari`, Samarinda.
+8. **Kontak:** tombol WhatsApp (`[Nomor WhatsApp]`, placeholder sampai pemilik memberi nomor), Instagram `@atelierduakenari`, Samarinda.
 9. Footer kecil: "dari keluarga Tjap Dua Koi".
 
 ## Aturan

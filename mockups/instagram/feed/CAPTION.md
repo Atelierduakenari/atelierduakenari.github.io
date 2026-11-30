@@ -1,4 +1,4 @@
-# Caption 6 postingan pertama @duakenari
+# Caption 6 postingan pertama @atelierduakenari
 
 Unggah dengan urutan 1 → 6. Instagram menampilkan yang terakhir diunggah paling atas, jadi post-6 nanti muncul di kiri atas grid.
 
