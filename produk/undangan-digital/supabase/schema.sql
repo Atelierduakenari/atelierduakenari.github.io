@@ -158,16 +158,89 @@ begin
   insert into wishes(event_id, guest_id, name, body, anon) values (v_event, v_guest, v_name, btrim(p_text), coalesce(p_anon, false));
 end $$;
 
+-- Balasan pengantin dan tanda suka pada ucapan (fitur undangan 6). Aman diulang.
+alter table public.wishes add column if not exists reply text check (reply is null or char_length(reply) between 1 and 280);
+alter table public.wishes add column if not exists reply_at timestamptz;
+alter table public.wishes add column if not exists likes int not null default 0;
+
 -- Daftar ucapan yang tidak disembunyikan; nama dikosongkan bila tamu memilih anonim.
-create or replace function public.get_wishes(p_slug text)
-returns table("name" text, "text" text, "at" timestamptz) language sql stable security definer set search_path = public as $$
-  select case when w.anon then null else w.name end, w.body, w.created_at
+-- attend = jawaban RSVP penulisnya ('yes'/'no'; null kalau belum menjawab), dicocokkan lewat kode tamu atau nama.
+drop function if exists public.get_wishes(text);  -- the returned columns changed; drop first so it can be re-created
+create function public.get_wishes(p_slug text)
+returns table("id" uuid, "name" text, "text" text, "at" timestamptz, "attend" text, "reply" text, "reply_at" timestamptz, "likes" int)
+language sql stable security definer set search_path = public as $$
+  select w.id, case when w.anon then null else w.name end, w.body, w.created_at,
+         (select case when r.attend then 'yes' else 'no' end from rsvps r
+           where r.event_id = w.event_id and ((w.guest_id is not null and r.guest_id = w.guest_id)
+              or (w.guest_id is null and r.guest_id is null and lower(r.name) = lower(w.name))) limit 1),
+         w.reply, w.reply_at, w.likes
   from wishes w join events e on e.id = w.event_id
   where e.slug = p_slug and e.status = 'live' and not w.hidden
   order by w.created_at desc limit 200;
 $$;
 
+-- Suka: +1 per panggilan. Satu suka per HP dijaga di HP tamu (localStorage); server hanya menolak ucapan yang tersembunyi.
+create or replace function public.like_wish(p_slug text, p_wish uuid)
+returns int language plpgsql security definer set search_path = public as $$
+declare v int;
+begin
+  update wishes w set likes = least(w.likes + 1, 100000)
+    from events e where e.id = w.event_id and e.slug = p_slug and e.status = 'live' and w.id = p_wish and not w.hidden
+    returning w.likes into v;
+  if v is null then raise exception 'Ucapan tidak ditemukan'; end if;
+  return v;
+end $$;
+
+-- Balasan pengantin: hanya pemilik acara (akun login). Teks kosong = hapus balasan.
+create or replace function public.reply_wish(p_wish uuid, p_text text)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_text text := nullif(btrim(coalesce(p_text, '')), '');
+begin
+  if v_text is not null and char_length(v_text) > 280 then raise exception 'Balasan maksimal 280 huruf'; end if;
+  update wishes w set reply = v_text, reply_at = case when v_text is null then null else now() end
+    from events e where e.id = w.event_id and w.id = p_wish and e.owner = auth.uid();
+  if not found then raise exception 'Ucapan tidak ditemukan atau bukan acara Anda'; end if;
+end $$;
+
+-- Konfirmasi kirim hadiah dari undangan (fitur undangan 7): dicatat, dibaca pemilik untuk rekap hadiah.
+create table if not exists public.gift_confirms (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  guest_id uuid references public.guests(id) on delete set null,
+  name varchar(60) not null,
+  via text not null check (via in ('transfer', 'qris', 'kado')),
+  note varchar(120),
+  created_at timestamptz not null default now()
+);
+create index if not exists gift_confirms_event on public.gift_confirms(event_id, created_at desc);
+alter table public.gift_confirms enable row level security;
+drop policy if exists owner_gift_confirms on public.gift_confirms;
+create policy owner_gift_confirms on public.gift_confirms for select to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+revoke all on public.gift_confirms from anon;
+
+create or replace function public.submit_gift(p_slug text, p_code text, p_name text, p_via text, p_note text, p_trap text default '')
+returns void language plpgsql security definer set search_path = public as $$
+declare v_event uuid; v_guest uuid; v_gname text; v_name text := btrim(coalesce(p_name, '')); v_recent int;
+begin
+  if coalesce(p_trap, '') <> '' then return; end if;  -- honeypot
+  select id into v_event from events where slug = p_slug and status = 'live';
+  if v_event is null then raise exception 'Undangan tidak ditemukan'; end if;
+  if p_code is not null then select id, name into v_guest, v_gname from guests where event_id = v_event and code = lower(p_code); end if;
+  v_name := coalesce(v_gname, v_name);
+  if char_length(v_name) not between 1 and 60 then raise exception 'Nama tidak valid'; end if;
+  if p_via not in ('transfer', 'qris', 'kado') then raise exception 'Pilihan tidak valid'; end if;
+  select count(*) into v_recent from gift_confirms
+   where event_id = v_event and created_at > now() - interval '10 minutes'
+     and (guest_id = v_guest or (v_guest is null and lower(name) = lower(v_name)));
+  if v_recent >= 3 then raise exception 'Terlalu banyak konfirmasi, coba lagi nanti'; end if;
+  insert into gift_confirms(event_id, guest_id, name, via, note) values (v_event, v_guest, v_name, p_via, nullif(left(btrim(coalesce(p_note, '')), 120), ''));
+end $$;
+
 revoke all on function public.get_event(text,text), public.submit_rsvp(text,text,text,text,int),
-  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text) from public;
+  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text), public.like_wish(text,uuid),
+  public.submit_gift(text,text,text,text,text,text), public.reply_wish(uuid,text) from public;
 grant execute on function public.get_event(text,text), public.submit_rsvp(text,text,text,text,int),
-  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text) to anon, authenticated;
+  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text), public.like_wish(text,uuid),
+  public.submit_gift(text,text,text,text,text,text) to anon, authenticated;
+grant execute on function public.reply_wish(uuid,text) to authenticated;

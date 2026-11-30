@@ -41,6 +41,27 @@ assert.equal(w.length, 2); assert.ok(w.some((x) => x.name === null && x.text ===
 for (let i = 0; i < 2; i++) await anon(`select public.submit_wish('contoh-pixel','k7x2','x','lagi ${i}',false,'')`);
 await assert.rejects(anon(`select public.submit_wish('contoh-pixel','k7x2','x','keempat',false,'')`), /Terlalu banyak/);
 
+// Likes, the couple's reply, and the RSVP label on each wish.
+const sari = (await anon(`select * from public.get_wishes('contoh-pixel')`)).rows.find((x) => x.text === 'Selamat ya!');
+assert.equal(sari.attend, 'yes'); assert.equal(sari.likes, 0); assert.ok(sari.id);
+assert.equal((await anon(`select public.like_wish('contoh-pixel', $1) n`, [sari.id])).rows[0].n, 1);
+const sebagai = async (uid, q, p) => { await db.exec(`set role authenticated; set request.jwt.claim.sub = '${uid}'`); try { return await db.query(q, p); } finally { await db.exec(`reset role; reset request.jwt.claim.sub`); } };
+await assert.rejects(sebagai('22222222-2222-2222-2222-222222222222', `select public.reply_wish($1, 'bukan acaraku')`, [sari.id]), /bukan acara Anda/);
+await sebagai('11111111-1111-1111-1111-111111111111', `select public.reply_wish($1, 'Terima kasih, Bu!')`, [sari.id]);
+assert.equal((await anon(`select * from public.get_wishes('contoh-pixel')`)).rows.find((x) => x.id === sari.id).reply, 'Terima kasih, Bu!');
+await assert.rejects(anon(`select public.reply_wish($1, 'tamu tidak boleh')`, [sari.id]), /permission denied/);
+
+// Gift confirmations: guests can only add (rate limited), the owner reads them.
+await anon(`select public.submit_gift('contoh-pixel','k7x2',null,'transfer','BCA a.n. Sari')`);
+await anon(`select public.submit_gift('contoh-pixel',null,'Bot','kado','x','http://spam')`); // honeypot
+await assert.rejects(anon(`select public.submit_gift('contoh-pixel',null,'Andi','emas','x')`), /Pilihan tidak valid/);
+for (let i = 0; i < 2; i++) await anon(`select public.submit_gift('contoh-pixel','k7x2',null,'qris','')`);
+await assert.rejects(anon(`select public.submit_gift('contoh-pixel','k7x2',null,'kado','')`), /Terlalu banyak/);
+assert.equal((await db.query(`select count(*)::int n from gift_confirms`)).rows[0].n, 3);
+await assert.rejects(anon(`select * from public.gift_confirms`), /permission denied/);
+assert.equal((await sebagai('11111111-1111-1111-1111-111111111111', `select count(*)::int n from public.gift_confirms`)).rows[0].n, 3);
+assert.equal((await sebagai('22222222-2222-2222-2222-222222222222', `select count(*)::int n from public.gift_confirms`)).rows[0].n, 0);
+
 await assert.rejects(anon(`select * from public.events`), /permission denied/);
 await assert.rejects(anon(`insert into public.wishes(event_id,name,body) select id,'x','yy' from events limit 1`), /permission denied/);
 // Grants run first in the bundle, so a product can still take a right away (Telepon: no DELETE on audio_messages).
