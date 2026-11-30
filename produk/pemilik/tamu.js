@@ -1,0 +1,149 @@
+// Tab "Tamu" di dasbor pemilik: daftar tamu (tambah, impor dari Excel, ubah, hapus), link undangan pribadi,
+// kirim lewat WhatsApp dengan pesan personal, tanda "sudah dikirim", rekap RSVP, dan ekspor CSV.
+// Data di tabel guests (RLS: hanya pemilik acara). Kode tamu dibuat di HP pemilik, 6 huruf/angka yang tidak membingungkan.
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e[k] = v; e.append(...kids.filter((k) => k !== '' && k != null)); return e; };
+  const D = () => window.DK_DASBOR;
+  const HURUF = 'abcdefghjkmnpqrstuvwxyz23456789'; // no 0/o, 1/l/i: easy to read aloud and type
+  const kodeBaru = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => HURUF[b % HURUF.length]).join('');
+  const nomorWa = (v) => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('0')) d = `62${d.slice(1)}`; return /^[0-9]{8,15}$/.test(d) ? d : null; };
+  const PESAN = 'Kepada Yth. {nama},\n\nDengan penuh rasa syukur, kami mengundang Anda ke {acara} {pengantin} pada {tanggal}.\n\nUndangan pribadi Anda:\n{link}\n\nMohon konfirmasi kehadiran melalui link tersebut. Terima kasih.';
+  let a = null, tamu = [], rsvp = {}, cari = '';
+
+  const linkTamu = (g) => new URL(`../undangan-digital/u/s/${encodeURIComponent(a.style)}.html?e=${encodeURIComponent(a.slug)}&u=${g.code}`, location.href).href;
+  function pesanUntuk(g) {
+    const c = a.config || {};
+    const tgl = c.date ? new Date(c.date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Makassar' }) : '';
+    return (c.pesan_wa || PESAN).replaceAll('{nama}', g.name).replaceAll('{link}', linkTamu(g)).replaceAll('{acara}', (c.label || 'acara').toLowerCase())
+      .replaceAll('{pengantin}', (c.names || []).join(' & ')).replaceAll('{tanggal}', tgl);
+  }
+
+  async function muatData() {
+    const q = `event_id=eq.${a.id}`;
+    [tamu] = await Promise.all([D().api(`/rest/v1/guests?${q}&select=*&order=name.asc&limit=2000`)]);
+    const r = await D().api(`/rest/v1/rsvps?${q}&select=guest_id,attend,people&limit=3000`).catch(() => []);
+    rsvp = Object.fromEntries(r.filter((x) => x.guest_id).map((x) => [x.guest_id, x]));
+  }
+
+  async function simpanBaru(baris) {
+    for (let coba = 0; coba < 3; coba++) {
+      try {
+        const data = baris.map((b) => ({ event_id: a.id, code: kodeBaru(), name: b.name, grp: b.grp || null, max_pax: b.max_pax || null, phone: b.phone || null }));
+        return await D().api('/rest/v1/guests', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(data) });
+      } catch (err) { if (!/duplicate|unique/i.test(err.message) || coba === 2) throw err; } // a code clash: draw new codes and try again
+    }
+  }
+  function bacaBaris(teks) { // pasted from Excel (tab-separated) or CSV: Nama, Grup, Jumlah orang, No WA
+    return teks.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/\t|;|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((x) => x.trim().replace(/^"|"$/g, '')))
+      .filter(([n]) => n && !/^nama$/i.test(n))
+      .map(([name, grp, jumlah, hp]) => ({ name: name.slice(0, 80), grp: grp || null, max_pax: Math.min(20, Math.max(1, parseInt(jumlah, 10) || 0)) || null, phone: nomorWa(hp) }));
+  }
+
+  function ringkas() {
+    const hadir = tamu.filter((g) => rsvp[g.id]?.attend), tidak = tamu.filter((g) => rsvp[g.id] && !rsvp[g.id].attend);
+    const kursi = hadir.reduce((s, g) => s + (rsvp[g.id].people || 1), 0);
+    $('#tamu-ringkas').replaceChildren(...[`${tamu.length} tamu`, `${tamu.filter((g) => g.sent_at).length} sudah dikirim`, `${hadir.length} hadir (${kursi} orang)`, `${tidak.length} tidak hadir`, `${tamu.length - hadir.length - tidak.length} belum menjawab`]
+      .map((t) => el('span', { textContent: t })));
+  }
+  function barisTamu(g) {
+    const r = rsvp[g.id];
+    const status = r ? (r.attend ? `hadir, ${r.people || 1} orang` : 'tidak hadir') : 'belum menjawab';
+    const kirim = el('a', { className: 'tombol kecil utama', target: '_blank', rel: 'noopener', textContent: g.sent_at ? 'Kirim ulang WA' : 'Kirim WA',
+      href: `https://wa.me/${g.phone || ''}?text=${encodeURIComponent(pesanUntuk(g))}` });
+    kirim.onclick = async () => { // mark as sent (the owner sends it in WhatsApp; we only record the tap)
+      try { await D().api(`/rest/v1/guests?id=eq.${g.id}`, { method: 'PATCH', body: JSON.stringify({ sent_at: new Date().toISOString() }) }); g.sent_at = new Date().toISOString(); setTimeout(gambar, 400); } catch {}
+    };
+    const salin = el('button', { type: 'button', className: 'tombol kecil', textContent: 'Salin link' });
+    salin.onclick = async () => { try { await navigator.clipboard.writeText(linkTamu(g)); salin.textContent = 'Tersalin'; } catch { prompt('Salin link ini:', linkTamu(g)); } };
+    const ubah = el('button', { type: 'button', className: 'tombol kecil', textContent: 'Ubah' });
+    const hapus = el('button', { type: 'button', className: 'tombol kecil bahaya', textContent: 'Hapus' });
+    hapus.onclick = async () => {
+      if (!confirm(`Hapus ${g.name} dari daftar tamu? Link pribadinya tidak bisa dipakai lagi.`)) return;
+      await D().api(`/rest/v1/guests?id=eq.${g.id}`, { method: 'DELETE' }); tamu = tamu.filter((x) => x.id !== g.id); gambar();
+    };
+    const li = el('li', { className: 'baris-tamu' },
+      el('div', {}, el('b', { textContent: g.name }), el('span', { className: 'waktu', textContent: ` · ${[g.grp, g.max_pax ? `maks. ${g.max_pax} orang` : '', g.phone ? `+${g.phone}` : 'tanpa nomor WA'].filter(Boolean).join(' · ')}` })),
+      el('div', { className: 'catatan' }, `RSVP: ${status}${g.sent_at ? ` · dikirim ${new Date(g.sent_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}` : ''} · kode ${g.code}`),
+      el('div', { className: 'tombol-baris' }, kirim, salin, ubah, hapus));
+    ubah.onclick = () => {
+      const f = el('form', { className: 'balas-form' },
+        el('label', {}, 'Nama', el('input', { name: 'nama', value: g.name, required: true, maxLength: 80 })),
+        el('div', { className: 'dua' }, el('label', {}, 'Grup', el('input', { name: 'grp', value: g.grp || '' })), el('label', {}, 'Maks. orang', el('input', { name: 'max', type: 'number', min: 1, max: 20, value: g.max_pax || '' }))),
+        el('label', {}, 'Nomor WhatsApp', el('input', { name: 'hp', type: 'tel', value: g.phone || '' })),
+        el('div', { className: 'tombol-baris' }, el('button', { type: 'submit', className: 'tombol kecil utama', textContent: 'Simpan' }), el('button', { type: 'button', className: 'tombol kecil', textContent: 'Batal', onclick: () => gambar() })));
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const isi = { name: f.elements.nama.value.trim(), grp: f.elements.grp.value.trim() || null, max_pax: Math.min(20, Math.max(1, parseInt(f.elements.max.value, 10) || 0)) || null, phone: nomorWa(f.elements.hp.value) };
+        if (f.elements.hp.value.trim() && !isi.phone) { alert('Nomor WhatsApp tidak valid. Contoh: 0812xxxxxxx'); return; }
+        await D().api(`/rest/v1/guests?id=eq.${g.id}`, { method: 'PATCH', body: JSON.stringify(isi) }); Object.assign(g, isi); gambar();
+      };
+      li.replaceChildren(f); f.elements.nama.focus();
+    };
+    return li;
+  }
+  function gambar() {
+    ringkas();
+    const q = cari.toLowerCase();
+    const rows = tamu.filter((g) => !q || [g.name, g.grp, g.code, g.phone].join(' ').toLowerCase().includes(q));
+    $('#tamu-list').replaceChildren(...rows.map(barisTamu));
+    $('#tamu-kosong').hidden = rows.length > 0;
+  }
+  function eksporCsv() {
+    const kol = ['Nama', 'Grup', 'Maks orang', 'No WA', 'Kode', 'Link undangan', 'RSVP', 'Jumlah hadir', 'Dikirim'];
+    const sel = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+    const isi = tamu.map((g) => { const r = rsvp[g.id]; return [g.name, g.grp, g.max_pax, g.phone ? `+${g.phone}` : '', g.code, linkTamu(g), r ? (r.attend ? 'hadir' : 'tidak hadir') : 'belum', r?.attend ? r.people : '', g.sent_at ? new Date(g.sent_at).toLocaleString('id-ID') : ''].map(sel).join(','); });
+    const blob = new Blob(['﻿' + [kol.map(sel).join(','), ...isi].join('\n')], { type: 'text/csv;charset=utf-8' });
+    const link = el('a', { href: URL.createObjectURL(blob), download: `tamu-${a.slug}.csv` }); document.body.append(link); link.click(); link.remove();
+  }
+
+  async function muat(acara) {
+    a = acara;
+    const wadah = $('#tamu-undangan');
+    wadah.replaceChildren(el('p', { className: 'catatan', textContent: 'Memuat daftar tamu…' }));
+    try { await muatData(); } catch (err) { wadah.replaceChildren(el('p', { className: 'catatan', textContent: `Gagal memuat daftar tamu: ${err.message}` })); return; }
+    const status = el('p', { className: 'catatan', role: 'status' });
+    const tambah = el('form', { className: 'kartu' },
+      el('h3', { textContent: 'Tambah tamu' }),
+      el('label', {}, 'Nama tamu (seperti di undangan)', el('input', { name: 'nama', required: true, maxLength: 80, placeholder: 'Bapak Rudi & Keluarga' })),
+      el('div', { className: 'dua' }, el('label', {}, 'Grup (opsional)', el('input', { name: 'grp', placeholder: 'keluarga, kantor, vip' })), el('label', {}, 'Maks. orang', el('input', { name: 'max', type: 'number', min: 1, max: 20, placeholder: '2' }))),
+      el('label', {}, 'Nomor WhatsApp (opsional)', el('input', { name: 'hp', type: 'tel', placeholder: '0812xxxxxxx' })),
+      el('button', { type: 'submit', className: 'tombol utama', textContent: 'Tambah' }));
+    tambah.onsubmit = async (e) => {
+      e.preventDefault();
+      const b = { name: tambah.elements.nama.value.trim(), grp: tambah.elements.grp.value.trim() || null, max_pax: Math.min(20, Math.max(1, parseInt(tambah.elements.max.value, 10) || 0)) || null, phone: nomorWa(tambah.elements.hp.value) };
+      if (tambah.elements.hp.value.trim() && !b.phone) { status.textContent = 'Nomor WhatsApp tidak valid. Contoh: 0812xxxxxxx'; return; }
+      try { tamu.push(...await simpanBaru([b])); tamu.sort((x, y) => x.name.localeCompare(y.name)); tambah.reset(); status.textContent = `${b.name} ditambahkan.`; gambar(); }
+      catch (err) { status.textContent = `Gagal menambah: ${err.message}`; }
+    };
+    const tempel = el('textarea', { rows: 5, placeholder: 'Bapak Rudi & Keluarga\tkeluarga\t4\t0812xxxxxxx\nIbu Sari\tkantor\t2' });
+    const fileCsv = el('input', { type: 'file', accept: '.csv,text/csv', className: 'sembunyi' });
+    const impor = async (teks) => {
+      const baris = bacaBaris(teks);
+      if (!baris.length) { status.textContent = 'Tidak ada baris yang bisa dibaca.'; return; }
+      if (!confirm(`Tambahkan ${baris.length} tamu?`)) return;
+      status.textContent = 'Mengimpor…';
+      try { for (let i = 0; i < baris.length; i += 200) tamu.push(...await simpanBaru(baris.slice(i, i + 200))); tamu.sort((x, y) => x.name.localeCompare(y.name)); tempel.value = ''; status.textContent = `${baris.length} tamu diimpor.`; gambar(); }
+      catch (err) { status.textContent = `Gagal mengimpor: ${err.message}`; }
+    };
+    fileCsv.onchange = async () => { const f = fileCsv.files[0]; if (f) await impor(await f.text()); fileCsv.value = ''; };
+    const imporBlok = el('details', { className: 'kartu' }, el('summary', { textContent: 'Impor banyak tamu dari Excel atau CSV' }),
+      el('p', { className: 'catatan', textContent: 'Salin kolom dari Excel lalu tempel di sini. Urutan kolom: Nama, Grup, Jumlah orang, Nomor WA. Hanya Nama yang wajib.' }),
+      tempel, el('div', { className: 'tombol-baris' }, el('button', { type: 'button', className: 'tombol utama', textContent: 'Impor dari tempelan', onclick: () => impor(tempel.value) }),
+        el('button', { type: 'button', className: 'tombol', textContent: 'Pilih file CSV', onclick: () => fileCsv.click() })), fileCsv);
+    const templat = el('textarea', { rows: 7, value: a.config?.pesan_wa || PESAN });
+    const pesanBlok = el('details', { className: 'kartu' }, el('summary', { textContent: 'Atur pesan WhatsApp' }),
+      el('p', { className: 'catatan', textContent: 'Kata dalam kurung kurawal diganti otomatis: {nama}, {link}, {acara}, {pengantin}, {tanggal}.' }), templat,
+      el('div', { className: 'tombol-baris' }, el('button', { type: 'button', className: 'tombol utama', textContent: 'Simpan pesan', onclick: async (e) => {
+        e.target.disabled = true; try { a = await D().simpanIsi({ pesan_wa: templat.value.trim() || undefined }); status.textContent = 'Pesan WhatsApp disimpan.'; gambar(); } catch (err) { status.textContent = `Gagal: ${err.message}`; } finally { e.target.disabled = false; }
+      } }), el('button', { type: 'button', className: 'tombol', textContent: 'Kembalikan pesan bawaan', onclick: () => { templat.value = PESAN; } })));
+    const kolomCari = el('input', { type: 'search', placeholder: 'Cari nama, grup, kode, atau nomor', ariaLabel: 'Cari tamu', oninput: (e) => { cari = e.target.value; gambar(); } });
+    wadah.replaceChildren(
+      el('div', { className: 'baris-judul' }, el('h2', { textContent: 'Daftar tamu' }), el('button', { type: 'button', className: 'tombol kecil', textContent: 'Unduh CSV', onclick: eksporCsv })),
+      el('div', { id: 'tamu-ringkas', className: 'ringkas' }), status, tambah, imporBlok, pesanBlok,
+      el('label', { className: 'cari' }, 'Cari tamu', kolomCari),
+      el('ul', { id: 'tamu-list', className: 'daftar' }), el('p', { id: 'tamu-kosong', className: 'catatan', hidden: true, textContent: 'Belum ada tamu. Tambah satu per satu atau impor dari Excel.' }));
+    gambar();
+  }
+  window.DK_TAMU = { muat };
+})();

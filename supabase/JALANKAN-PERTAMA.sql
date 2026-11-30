@@ -36,6 +36,9 @@ create table if not exists public.guests (
 );
 -- Batas orang per undangan (null = bawaan 10). Ditambah 30 Nov 2026, aman diulang.
 alter table public.guests add column if not exists max_pax smallint check (max_pax between 1 and 20);
+-- Daftar tamu di dasbor pemilik: nomor WhatsApp (untuk kirim undangan pribadi) dan kapan undangan dikirim. Aman diulang.
+alter table public.guests add column if not exists phone text check (phone is null or phone ~ '^[0-9]{8,15}$');
+alter table public.guests add column if not exists sent_at timestamptz;
 
 create table if not exists public.rsvps (
   id uuid primary key default gen_random_uuid(),

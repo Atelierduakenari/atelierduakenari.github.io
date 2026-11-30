@@ -101,7 +101,7 @@
     if (hal === 'acara' && slug) {
       const a = acara.find((x) => x.slug === slug);
       if (!a) { location.hash = '#acara'; return; }
-      return buka(a, ['pantau', 'isi', 'atur', 'alat'].includes(tab) ? tab : 'pantau');
+      return buka(a, ['pantau', 'tamu', 'isi', 'atur', 'alat'].includes(tab) ? tab : 'pantau');
     }
     if (hal === 'baru') return buka(null, 'atur', slug && acara.find((x) => x.slug === slug));
     if (hal === 'acara') return daftarAcara();
@@ -402,14 +402,15 @@
 
   // ---------- Detail acara: tabs are addresses (#acara/<slug>/pantau|atur|alat) ----------
   function pilihTab(id) {
-    for (const [t, p] of [['pantau', '#pantau'], ['isi', '#isi-undangan'], ['atur', '#form-acara'], ['alat', '#alat']]) {
+    for (const [t, p] of [['pantau', '#pantau'], ['tamu', '#tamu-undangan'], ['isi', '#isi-undangan'], ['atur', '#form-acara'], ['alat', '#alat']]) {
       const on = t === id;
       $(`#t-${t}`).setAttribute('aria-selected', String(on));
       $(p).hidden = !on;
     }
-    $('#remah-nama').textContent = sedang ? `${nama(sedang)} › ${{ pantau: 'Pantau', isi: 'Isi undangan', atur: 'Atur acara', alat: 'Kode & link' }[id]}` : 'Acara baru';
+    $('#remah-nama').textContent = sedang ? `${nama(sedang)} › ${{ pantau: 'Pantau', tamu: 'Tamu', isi: 'Isi undangan', atur: 'Atur acara', alat: 'Kode & link' }[id]}` : 'Acara baru';
     clearInterval(ulang);
     if (id === 'isi' && sedang) window.DK_ISI?.muat(sedang);
+    if (id === 'tamu' && sedang) window.DK_TAMU?.muat(sedang);
     if (id === 'pantau' && sedang) { pantau(sedang); ulang = setInterval(() => { if (!document.hidden) pantau(sedang); }, 20000); }
   }
 
@@ -477,12 +478,12 @@
     $('#tab').hidden = !a;
     $('#tindakan-acara').hidden = !a;
     if (a) {
-      for (const t of ['pantau', 'isi', 'atur', 'alat']) $(`#t-${t}`).href = `#acara/${a.slug}/${t}`;
+      for (const t of ['pantau', 'tamu', 'isi', 'atur', 'alat']) $(`#t-${t}`).href = `#acara/${a.slug}/${t}`;
       $('#duplikat').href = `#baru/${a.slug}`;
       $('#arsipkan').textContent = a.status === 'archived' ? 'Aktifkan lagi' : 'Arsipkan';
       pilihTab(tab);
     } else {
-      $('#pantau').hidden = true; $('#alat').hidden = true; $('#isi-undangan').hidden = true; $('#form-acara').hidden = false;
+      $('#pantau').hidden = true; $('#alat').hidden = true; $('#isi-undangan').hidden = true; $('#tamu-undangan').hidden = true; $('#form-acara').hidden = false;
       $('#remah-nama').textContent = 'Acara baru';
     }
     $('#isi').focus({ preventScroll: true });

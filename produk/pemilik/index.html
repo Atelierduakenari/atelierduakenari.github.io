@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
 <a class="lewati" href="#isi">Langsung ke isi</a>
@@ -108,6 +108,7 @@
     <h1 id="judul-ubah">Acara baru</h1>
     <div id="tab" class="tab" role="tablist" hidden>
       <a role="tab" id="t-pantau" aria-controls="pantau" aria-selected="true">Pantau</a>
+      <a role="tab" id="t-tamu" aria-controls="tamu-undangan" aria-selected="false">Tamu</a>
       <a role="tab" id="t-isi" aria-controls="isi-undangan" aria-selected="false">Isi undangan</a>
       <a role="tab" id="t-atur" aria-controls="form-acara" aria-selected="false">Atur acara</a>
       <a role="tab" id="t-alat" aria-controls="alat" aria-selected="false">Kode &amp; link</a>
@@ -157,6 +158,7 @@
       <ul id="ucapan" class="daftar"></ul>
     </section>
 
+    <section id="tamu-undangan" role="tabpanel" aria-labelledby="t-tamu" hidden></section>
     <section id="isi-undangan" role="tabpanel" aria-labelledby="t-isi" hidden></section>
 
     <form id="form-acara" class="kartu" role="tabpanel" aria-labelledby="t-atur" hidden>
@@ -249,7 +251,8 @@
 
 <script src="../undangan-digital/config.js"></script>
 <script src="../undangan-digital/engine/qr.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 <script src="isi.js?v=1"></script>
+<script src="tamu.js?v=1"></script>
 </body>
 </html>
