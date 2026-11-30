@@ -40,13 +40,47 @@
     </div>
     <div id="ringkas" class="ringkas"></div>
     <div id="acara" class="grid"></div>
-    <p id="kosong" class="catatan" hidden>Belum ada acara. Tekan "Acara baru" untuk mulai.</p>
+    <p id="kosong" class="catatan" hidden>Belum ada acara klien. Tekan "Acara baru" untuk mulai.</p>
+    <div id="grup-contoh" hidden>
+      <h2 class="sub-judul">Acara contoh untuk uji coba</h2>
+      <p class="catatan">Semua yang Anda coba di link contoh (foto booth, digicam, suara, buku tamu) masuk ke sini.</p>
+      <div id="contoh-acara" class="grid"></div>
+    </div>
   </section>
 
   <section id="ubah" hidden>
     <button id="kembali" class="tombol kecil">← Semua acara</button>
     <h1 id="judul-ubah">Acara baru</h1>
-    <form id="form-acara" class="kartu">
+    <div id="tab" class="tab" role="tablist" hidden>
+      <button type="button" role="tab" id="t-pantau" aria-controls="pantau" aria-selected="true">Pantau</button>
+      <button type="button" role="tab" id="t-atur" aria-controls="form-acara" aria-selected="false">Atur acara</button>
+      <button type="button" role="tab" id="t-alat" aria-controls="alat" aria-selected="false">Kode &amp; link</button>
+    </div>
+
+    <section id="pantau" role="tabpanel" aria-labelledby="t-pantau" hidden>
+      <div class="baris-judul">
+        <p id="pantau-status" class="catatan" role="status">Memuat…</p>
+        <button id="muat-ulang" type="button" class="tombol kecil">Muat ulang</button>
+      </div>
+      <div id="pantau-angka" class="ringkas"></div>
+      <h2>Foto &amp; video</h2>
+      <p id="foto-kosong" class="catatan" hidden>Belum ada foto dari booth, digicam, atau polaroid buku tamu.</p>
+      <div id="foto" class="galeri"></div>
+      <h2>Pesan suara</h2>
+      <p id="suara-kosong" class="catatan" hidden>Belum ada pesan suara.</p>
+      <ul id="suara" class="daftar"></ul>
+      <h2>Tamu hadir</h2>
+      <p id="tamu-kosong" class="catatan" hidden>Belum ada tamu yang check-in.</p>
+      <ul id="tamu" class="daftar"></ul>
+      <h2>RSVP</h2>
+      <p id="rsvp-kosong" class="catatan" hidden>Belum ada RSVP.</p>
+      <ul id="rsvp" class="daftar"></ul>
+      <h2>Ucapan</h2>
+      <p id="ucapan-kosong" class="catatan" hidden>Belum ada ucapan.</p>
+      <ul id="ucapan" class="daftar"></ul>
+    </section>
+
+    <form id="form-acara" class="kartu" role="tabpanel" aria-labelledby="t-atur">
       <fieldset>
         <legend>Nama &amp; waktu</legend>
         <div class="dua">
@@ -94,7 +128,7 @@
       <p id="pesan-simpan" class="catatan" role="status"></p>
     </form>
 
-    <section id="alat" class="kartu" hidden>
+    <section id="alat" class="kartu" role="tabpanel" aria-labelledby="t-alat" hidden>
       <h2>Kode &amp; link acara</h2>
       <p class="catatan">Kode hanya tampil sekali. Simpan atau langsung kirim ke kru/pengantin.</p>
       <div class="tombol-baris">

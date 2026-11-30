@@ -49,4 +49,19 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; } legend { font-weight: 6
 .kode code { font-size: 1.3rem; letter-spacing: .08em; color: var(--marun); }
 .link { padding-left: 1.1rem; } .link li { margin: .35rem 0; overflow-wrap: anywhere; }
 .link a { color: var(--marun); }
+.sub-judul { margin-top: 2rem; }
+.tab { display: flex; gap: .25rem; border-bottom: 1px solid var(--garis); margin: 1rem 0; overflow-x: auto; }
+.tab button { min-height: 44px; padding: .5rem .9rem; border: 0; border-bottom: 3px solid transparent; background: none; font: inherit; color: var(--pudar); cursor: pointer; white-space: nowrap; }
+.tab button[aria-selected="true"] { color: var(--marun); border-bottom-color: var(--marun); font-weight: 600; }
+.tab button:focus-visible { outline: 3px solid var(--emas); outline-offset: -3px; }
+#pantau h2 { margin-top: 1.75rem; }
+.galeri { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.galeri a { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: var(--kertas); }
+.galeri img, .galeri video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.galeri .asal { position: absolute; left: .3rem; bottom: .3rem; font-size: .7rem; font-weight: 600; padding: .1rem .4rem; border-radius: 6px; background: rgba(42, 26, 28, .78); color: #fff; }
+.galeri a.redup img, .galeri a.redup video { opacity: .45; }
+.daftar { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.daftar li { background: #fff; border: 1px solid var(--garis); border-radius: 10px; padding: .6rem .8rem; }
+.daftar audio { width: 100%; margin-top: .35rem; }
+.daftar .waktu { color: var(--pudar); font-size: .85rem; }
 @media (max-width: 560px) { .dua, .layanan { grid-template-columns: 1fr; } .warna { grid-template-columns: 1fr 1fr; } }

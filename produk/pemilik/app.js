@@ -32,6 +32,8 @@
       $('#status').textContent = 'Akun ini belum punya izin pemilik. Minta pemilik utama menambahkan akun Anda.';
       return;
     }
+    // Sample events (no owner yet) become this owner's, so every test on the sample links shows up here.
+    await api('/rest/v1/rpc/klaim_acara_contoh', { method: 'POST', body: '{}' }).catch(() => {});
     [preset, paket] = await Promise.all(['../bersama/tema-preset.json', '../bersama/paket.json'].map((u) => fetch(u).then((r) => r.json())));
     isiPilihan();
     $('#keluar').hidden = false;
@@ -39,19 +41,85 @@
   }
 
   async function muatDaftar() {
+    clearInterval(ulang);
     acara = await api('/rest/v1/events?select=id,slug,style,config,status,created_at&order=created_at.desc');
     tampil('#daftar');
-    $('#kosong').hidden = acara.length > 0;
-    $('#acara').replaceChildren(...acara.map(kartuAcara));
+    const klien = acara.filter((a) => !a.config?.is_sample), contoh = acara.filter((a) => a.config?.is_sample);
+    $('#kosong').hidden = klien.length > 0;
+    $('#grup-contoh').hidden = !contoh.length;
+    const kartu = acara.map((a) => [a, kartuAcara(a)]);
+    $('#acara').replaceChildren(...kartu.filter(([a]) => !a.config?.is_sample).map(([, k]) => k));
+    $('#contoh-acara').replaceChildren(...kartu.filter(([a]) => a.config?.is_sample).map(([, k]) => k));
     const total = Object.fromEntries(PEMAKAIAN.map(([, n]) => [n, 0]));
-    await Promise.all(acara.map(async (a, i) => {
+    await Promise.all(kartu.map(async ([a, k]) => {
       const angka = await Promise.all(PEMAKAIAN.map(([t]) => hitung(t, a.id)));
-      const kotak = $('#acara').children[i].querySelector('.pakai');
-      kotak.replaceChildren(...PEMAKAIAN.map(([, n], j) => el('span', {}, el('b', { textContent: angka[j] ?? '–' }), n)));
-      PEMAKAIAN.forEach(([, n], j) => { total[n] += angka[j] || 0; });
+      k.querySelector('.pakai').replaceChildren(...PEMAKAIAN.map(([, n], j) => el('span', {}, el('b', { textContent: angka[j] ?? '–' }), n)));
+      if (!a.config?.is_sample) PEMAKAIAN.forEach(([, n], j) => { total[n] += angka[j] || 0; });
     }));
-    const live = acara.filter((a) => a.status === 'live').length;
-    $('#ringkas').replaceChildren(el('span', { textContent: `${acara.length} acara · ${live} live` }), ...Object.entries(total).map(([n, v]) => el('span', { textContent: `${v} ${n.toLowerCase()}` })));
+    const live = klien.filter((a) => a.status === 'live').length;
+    $('#ringkas').replaceChildren(el('span', { textContent: `${klien.length} acara klien · ${live} live` }), ...Object.entries(total).map(([n, v]) => el('span', { textContent: `${v} ${n.toLowerCase()}` })));
+  }
+
+  // ---------- Pantau: everything the event's guests made, refreshed every 20 s while open ----------
+  let ulang = 0;
+  const jam = (t) => new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' });
+  const ambil = (path) => api(path).catch(() => null); // null = that product's table is not installed yet
+  async function tandatangan(slug, files) {
+    const urls = {};
+    for (let i = 0; i < files.length; i += 200) {
+      const r = await fetch(`${C.SUPABASE_URL}/functions/v1/r2-sign`, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'pemilik', slug, files: files.slice(i, i + 200) }) }).catch(() => null);
+      if (!r?.ok) throw new Error(r?.status === 403 ? 'Acara ini bukan milik akun Anda.' : 'Foto dan suara belum bisa dibuka: fungsi r2-sign perlu diperbarui.');
+      Object.assign(urls, (await r.json()).urls);
+    }
+    return urls;
+  }
+  function isiDaftar(id, rows, baris) {
+    $(`#${id}-kosong`).hidden = !!rows?.length;
+    $(`#${id}`).replaceChildren(...(rows || []).map(baris));
+  }
+  async function pantau(a) {
+    $('#pantau-status').textContent = 'Memuat…';
+    const q = `event_id=eq.${a.id}`;
+    const [booth, digicam, buku, suara, tamu, rsvp, ucapan] = await Promise.all([
+      ambil(`/rest/v1/booth_photos?${q}&select=r2_key,kind,status,taken_at&order=taken_at.desc&limit=80`),
+      ambil(`/rest/v1/digicam_photos?${q}&select=r2_key,hidden,created_at&order=created_at.desc&limit=80`),
+      ambil(`/rest/v1/guestbook_entries?${q}&select=r2_key,guest,kind,hidden,created_at&order=created_at.desc&limit=80`),
+      ambil(`/rest/v1/audio_messages?${q}&r2_key=not.is.null&select=r2_key,guest_name,duration,status,phone,untuk,recorded_at&order=recorded_at.desc&limit=80`),
+      ambil(`/rest/v1/guestbook_checkins?${q}&select=at,guests(name)&order=at.desc&limit=300`),
+      ambil(`/rest/v1/rsvps?${q}&select=name,attend,people,updated_at&order=updated_at.desc&limit=300`),
+      ambil(`/rest/v1/wishes?${q}&select=*&order=created_at.desc&limit=100`),
+    ]);
+    const foto = [
+      ...(booth || []).map((x) => ({ k: x.r2_key, asal: x.kind === 'video' ? 'Booth video' : 'Booth', t: x.taken_at, redup: x.status !== 'tampil', video: x.kind === 'video' })),
+      ...(digicam || []).map((x) => ({ k: x.r2_key, asal: 'Digicam', t: x.created_at, redup: x.hidden })),
+      ...(buku || []).map((x) => ({ k: x.r2_key, asal: x.kind === 'gambar' ? 'Gambar' : 'Polaroid', t: x.created_at, redup: x.hidden, nama: x.guest })),
+    ].sort((p, r) => new Date(r.t) - new Date(p.t)).slice(0, 120);
+    $('#pantau-angka').replaceChildren(...[[foto.length, 'foto & video'], [(suara || []).length, 'pesan suara'], [(tamu || []).length, 'tamu hadir'], [(rsvp || []).filter((r) => r.attend).length, 'RSVP hadir'], [(ucapan || []).length, 'ucapan']]
+      .map(([v, n]) => el('span', { textContent: `${v} ${n}` })));
+    isiDaftar('tamu', tamu, (x) => el('li', {}, el('b', { textContent: x.guests?.name || 'Tamu' }), ' ', el('span', { className: 'waktu', textContent: jam(x.at) })));
+    isiDaftar('rsvp', rsvp, (x) => el('li', {}, el('b', { textContent: x.name }), ` · ${x.attend ? `hadir, ${x.people} orang` : 'tidak hadir'} `, el('span', { className: 'waktu', textContent: jam(x.updated_at) })));
+    isiDaftar('ucapan', ucapan, (x) => el('li', {}, el('b', { textContent: x.name }), x.anon ? ' (tampil tanpa nama untuk tamu lain)' : '', el('div', { textContent: x.body })));
+    let urls = {}, pesan = `Diperbarui ${jam(new Date())}. Otomatis setiap 20 detik.`;
+    const kunci = [...foto.map((f) => f.k), ...(suara || []).map((s) => s.r2_key)];
+    if (kunci.length) try { urls = await tandatangan(a.slug, kunci); } catch (err) { pesan = err.message; }
+    isiDaftar('foto', foto, (f) => {
+      const media = f.video ? el('video', { src: urls[f.k] || '', muted: true, playsInline: true, preload: 'metadata' }) : el('img', { src: urls[f.k] || '', alt: `${f.asal}${f.nama ? `, ${f.nama}` : ''}, ${jam(f.t)}`, loading: 'lazy', width: 300, height: 400 });
+      return el('a', { href: urls[f.k] || '#', target: '_blank', className: f.redup ? 'redup' : '', title: f.redup ? 'Disembunyikan atau diminta hapus' : '' }, media, el('span', { className: 'asal', textContent: f.asal }));
+    });
+    isiDaftar('suara', suara, (s) => el('li', {},
+      el('b', { textContent: s.guest_name || 'Tanpa nama' }), ` · ${Math.round(s.duration)} detik${s.untuk === 'orangtua' ? ' · untuk orang tua' : ''}${s.status === 'hidden' ? ' · disembunyikan' : ''} `,
+      el('span', { className: 'waktu', textContent: jam(s.recorded_at) }),
+      urls[s.r2_key] ? el('audio', { controls: true, preload: 'none', src: urls[s.r2_key] }) : ''));
+    $('#pantau-status').textContent = pesan;
+  }
+  function pilihTab(id) {
+    for (const [t, p] of [['t-pantau', '#pantau'], ['t-atur', '#form-acara'], ['t-alat', '#alat']]) {
+      const on = t === id;
+      $(`#${t}`).setAttribute('aria-selected', String(on));
+      $(p).hidden = !on;
+    }
+    clearInterval(ulang);
+    if (id === 't-pantau') { pantau(sedang); ulang = setInterval(() => { if (!document.hidden) pantau(sedang); }, 20000); }
   }
 
   function kartuAcara(a) {
@@ -115,9 +183,9 @@
     f().status.value = a?.status || 'draft';
     $('#pesan-simpan').textContent = '';
     pratinjau();
-    $('#alat').hidden = !a;
-    if (a) muatAlat(a);
+    $('#tab').hidden = !a;
     tampil('#ubah');
+    if (a) { muatAlat(a); pilihTab('t-pantau'); } else { $('#alat').hidden = true; $('#pantau').hidden = true; $('#form-acara').hidden = false; }
     window.scrollTo(0, 0);
   }
 
@@ -148,7 +216,7 @@
       sedang = hasil;
       $('#pesan-simpan').textContent = 'Tersimpan.';
       $('#judul-ubah').textContent = config.names.join(' & ');
-      f().slug.readOnly = true; $('#alat').hidden = false; muatAlat(hasil);
+      f().slug.readOnly = true; $('#tab').hidden = false; muatAlat(hasil);
     } catch (err) {
       $('#pesan-simpan').textContent = /duplicate|unique/i.test(err.message) ? 'Alamat link (slug) itu sudah dipakai. Ganti yang lain.' : `Gagal menyimpan: ${err.message}`;
     } finally { tombol.disabled = false; }
@@ -194,18 +262,29 @@
     } catch (err) { alert(`Gagal membuat kode: ${err.message}`); }
   }
 
-  // Email + password, so no Supabase settings are needed. Sign-up may send a confirmation email; after confirming, sign in here.
+  // Email + password. "Daftar" first asks r2-sign to create the FIRST owner without any confirmation e-mail
+  // (Supabase's free mailer only reaches team addresses); after that, or with an older r2-sign, normal sign-up.
   $('#form-masuk').onsubmit = async (e) => {
     e.preventDefault();
     const daftar = e.submitter?.value === 'daftar', pesan = $('#pesan-masuk');
-    const back = encodeURIComponent(location.href.split('#')[0]);
-    const url = daftar ? `${C.SUPABASE_URL}/auth/v1/signup?redirect_to=${back}` : `${C.SUPABASE_URL}/auth/v1/token?grant_type=password`;
+    const kirim = (url, body) => fetch(url, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    const isi = { email: $('#email').value.trim(), password: $('#sandi').value };
     e.submitter.disabled = true; pesan.textContent = 'Sebentar…';
-    const r = await fetch(url, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('#email').value.trim(), password: $('#sandi').value }) }).catch(() => null);
+    let r, j = {}, lanjutMasuk = !daftar;
+    if (daftar) {
+      r = await kirim(`${C.SUPABASE_URL}/functions/v1/r2-sign`, { mode: 'daftar-pemilik', ...isi });
+      j = r ? await r.json().catch(() => ({})) : {};
+      if (j.ok) lanjutMasuk = true;
+      else if (j.error === 'SUDAH_ADA') { e.submitter.disabled = false; pesan.textContent = 'Akun pemilik sudah ada. Isi email dan password-nya, lalu tekan Masuk.'; return; }
+      else if (j.error === 'BAD_PASSWORD') { e.submitter.disabled = false; pesan.textContent = 'Password minimal 8 karakter.'; return; }
+      else if (j.error === 'DAFTAR') { e.submitter.disabled = false; pesan.textContent = /already|exists|registered/i.test(j.detail) ? 'Email ini sudah terdaftar. Tekan Masuk.' : `Gagal mendaftar: ${j.detail || 'coba lagi'}`; return; }
+    }
+    if (!lanjutMasuk) r = await kirim(`${C.SUPABASE_URL}/auth/v1/signup?redirect_to=${encodeURIComponent(location.href.split('#')[0])}`, isi);
+    else r = await kirim(`${C.SUPABASE_URL}/auth/v1/token?grant_type=password`, isi);
     e.submitter.disabled = false;
-    const j = r ? await r.json().catch(() => ({})) : {};
+    j = r ? await r.json().catch(() => ({})) : {};
     if (j.access_token) { try { sessionStorage.setItem('dk-owner', j.access_token); } catch {} location.reload(); return; }
-    if (daftar && r?.ok) { pesan.textContent = 'Akun dibuat. Buka email Anda dan ketuk link konfirmasi (kalau halaman sesudahnya error, abaikan saja), lalu kembali ke sini dan tekan Masuk.'; return; }
+    if (daftar && !lanjutMasuk && r?.ok) { pesan.textContent = 'Akun dibuat. Buka email Anda dan ketuk link konfirmasi (kalau halaman sesudahnya error, abaikan saja), lalu kembali ke sini dan tekan Masuk.'; return; }
     const m = `${j.msg || j.error_description || j.message || ''}`;
     pesan.textContent = /not confirmed/i.test(m) ? 'Email belum dikonfirmasi. Ketuk link di email Anda dulu, lalu Masuk.'
       : /invalid/i.test(m) ? 'Email atau password salah.'
@@ -223,5 +302,7 @@
     pratinjau();
   };
   for (const b of document.querySelectorAll('[data-buat]')) b.onclick = () => buatKode(b.dataset.buat);
+  for (const t of document.querySelectorAll('#tab [role=tab]')) t.onclick = () => pilihTab(t.id);
+  $('#muat-ulang').onclick = () => pantau(sedang);
   mulai().catch((err) => { $('#status').hidden = false; $('#status').textContent = `Gagal memuat: ${err.message}`; });
 })();
