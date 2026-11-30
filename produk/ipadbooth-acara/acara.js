@@ -19,10 +19,15 @@ const urlBingkai=u=>typeof u==="string"&&(/^https:\/\/[^\s"'<>]+$/.test(u)||/^da
 function tglAcara(iso,tz){const d=new Date(iso);if(isNaN(d))return "";
   return d.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric",timeZone:tz||"Asia/Makassar"})}
 
+// Motif acara (= gaya undangan klien, KONVENSI) → pola bingkai booth. Motif belum dikenal = polos.
+const MOTIF_POLA={jawa:"sudut",banjar:"sudut",bugis:"sudut","kutai-dayak":"sudut",peranakan:"sudut",
+  pixel:"titik",pesta:"titik","ulang-tahun-anak":"titik",scrapbook:"titik",
+  minimal:"garis",islami:"garis",vinyl:"garis","cat-air":"gelombang"};
+
 function temaDariAcara(cfg){
-  cfg=cfg||{};const th=cfg.theme||{},b=cfg.booth||{},w=b.colors||{};
+  cfg=cfg||{};const th=(g.DK_TEMA?g.DK_TEMA.bersihkan(cfg.theme):cfg.theme)||{},b=cfg.booth||{},w=b.colors||{};
   const pasangan=Array.isArray(cfg.names)?cfg.names.map(s=>String(s||"").trim()).filter(Boolean).join(" & "):"";
-  const templat=TEMPLAT[b.template]?b.template:"garis";
+  const templat=TEMPLAT[b.template]?b.template:(MOTIF_POLA[th.motif]||"polos");
   const fJudul=namaFont(b.font)||namaFont(th.font_display),fIsi=namaFont(th.font_body);
   const paper=hex(w.paper)||hex(th.card)||hex(th.bg)||"#FBF6EC",ink=hex(w.ink)||hex(th.fg)||"#2E2A26",accent=hex(w.accent)||hex(th.accent)||"#D2A955";
   const layouts=(Array.isArray(b.layouts)?b.layouts:[]).filter(l=>GAYA_ACARA.includes(l));
@@ -59,5 +64,5 @@ function cekBingkai(img,layout){
   return {ok:!pesan.length,pesan};
 }
 
-g.BoothAcara={TEMPLAT,POLA,GAYA_ACARA,temaDariAcara,urlFont,cekBingkai,tglAcara,urlBingkai};
+g.BoothAcara={TEMPLAT,POLA,MOTIF_POLA,GAYA_ACARA,temaDariAcara,urlFont,cekBingkai,tglAcara,urlBingkai};
 })(typeof window!=="undefined"?window:globalThis);

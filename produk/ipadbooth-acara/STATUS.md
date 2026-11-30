@@ -17,7 +17,11 @@
 - `m/`: halaman hasil tamu bertema acara (dikirim / unduh / bagikan / minta hapus) lewat booth_photo_get + r2-sign get.
 - Booth lama dari toko teh (booth.js, unggah ke Supabase Storage) sudah dihapus; `index.html` membuka `uji/`.
 
+- Tema: `produk/bersama/tema.js` (DK_TEMA.terapkan) untuk layar kru; bingkai foto ikut warna, huruf, dan motif acara (motif → pola bingkai di `acara.js`).
+- Paket: `events.config.paket['ipadbooth-acara']`. Keliling = kamera belakang, 1 foto, hitung 2; Stand = kamera depan/HP, strip, hitung 3; tidak ada di paket = booth tidak aktif.
+
 ## Belum dibuat
+- Tambahan paket: video gerak berbingkai, cetak di tempat.
 - Slideshow TV di perangkat lain (ambil dari `booth_gallery`).
 - Editor bingkai PNG di halaman pemilik.
 

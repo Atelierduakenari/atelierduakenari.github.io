@@ -11,9 +11,9 @@ const AWALAN="dk-uji-";
    (disalin dari undangan-digital/themes/<gaya>/theme.css). */
 const ACARA=["contoh-pixel","contoh-jawa","contoh-minimal"];
 const BAWAAN_GAYA={
-  pixel:{bg:"#1E2246",fg:"#F7F1E3",accent:"#FFC857",card:"#2B3063",font_display:"Pixelify Sans",font_body:"Pixelify Sans",booth:{template:"titik"}},
-  jawa:{bg:"#F4EBD6",fg:"#3A2412",accent:"#8C6420",card:"#EBDDBE",font_display:"Cormorant Garamond",font_body:"Lora",booth:{template:"sudut"}},
-  minimal:{bg:"#FAFAF7",fg:"#141414",accent:"#9C3D2E",card:"#FAFAF7",font_display:"Bodoni Moda",font_body:"Jost",booth:{template:"garis"}}
+  pixel:{bg:"#1E2246",fg:"#F7F1E3",accent:"#FFC857",card:"#2B3063",font_display:"Pixelify Sans",font_body:"Pixelify Sans"},
+  jawa:{bg:"#F4EBD6",fg:"#3A2412",accent:"#8C6420",card:"#EBDDBE",font_display:"Cormorant Garamond",font_body:"Lora"},
+  minimal:{bg:"#FAFAF7",fg:"#141414",accent:"#9C3D2E",card:"#FAFAF7",font_display:"Bodoni Moda",font_body:"Jost"}
 };
 const TEMA={};
 async function muatAcara(){
@@ -21,12 +21,12 @@ async function muatAcara(){
     try{
       const ev=await (await fetch(`../../undangan-digital/events/${slug}.json`)).json();
       const d=BAWAAN_GAYA[ev.style]||{};
-      TEMA[slug]={names:ev.names,date:ev.date,timezone:ev.timezone,
-        theme:Object.assign({},d,ev.theme||{}),booth:Object.assign({},d.booth,ev.booth||{})};
+      TEMA[slug]={names:ev.names,date:ev.date,timezone:ev.timezone,paket:ev.paket||null,
+        theme:Object.assign({motif:ev.style},d,ev.theme||{}),booth:Object.assign({},ev.booth||{})};
     }catch(e){} // contoh tidak ada = dilewati
   }
   if(!Object.keys(TEMA).length) // cadangan bila Undangan Digital tidak ikut diunggah
-    TEMA.cadangan={names:["Laras","Bima"],date:"2027-02-14T10:00:00+08:00",theme:{bg:"#5E1C26",fg:"#FBF6EC",accent:"#D2A955",card:"#FBF6EC",font_display:"DM Serif Display",font_body:"Jost"},booth:{template:"sudut"}};
+    TEMA.cadangan={names:["Laras","Bima"],date:"2027-02-14T10:00:00+08:00",theme:{bg:"#5E1C26",fg:"#FBF6EC",accent:"#D2A955",card:"#FBF6EC",font_display:"DM Serif Display",font_body:"Jost"}};
   const sel=$("tema");sel.textContent="";
   for(const k of Object.keys(TEMA)){const o=document.createElement("option");o.value=k;o.textContent=TEMA[k].names.join(" & ");sel.appendChild(o)}
   return Object.keys(TEMA)[0];
@@ -43,11 +43,32 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 
 /* ---------- Tema ---------- */
 async function pakaiTema(nama){
+  window.DK_TEMA.terapkan(TEMA[nama].theme); // satu acara = satu tema (produk/bersama/tema.js)
   S.tema=A.temaDariAcara(TEMA[nama]);
+  terapkanPaket(TEMA[nama].paket);
   $("judul-acara").textContent=S.tema.config.title;
   const u=A.urlFont(S.tema);
   if(u&&!document.querySelector(`link[href="${u}"]`)){const l=document.createElement("link");l.rel="stylesheet";l.href=u;document.head.appendChild(l)}
   isiGaya();
+}
+/* Paket (events.config.paket["ipadbooth-acara"]): keliling = kru membawa iPad ke tamu (kamera belakang, 1 foto, hitung 2);
+   stand = booth tetap (kamera depan atau HP di tripod, strip, hitung 3); keliling-stand = semua. null = mode uji (semua). */
+const NAMA_PAKET={keliling:"Keliling",stand:"Stand","keliling-stand":"Keliling + Stand"};
+const SUMBER_PAKET={keliling:["environment"],stand:["user","hp"],"keliling-stand":["user","environment","hp"]};
+function terapkanPaket(semua){
+  const info=$("paket-info"),pilih=document.querySelector(".pilih");
+  S.paket=semua?semua["ipadbooth-acara"]||null:null;S.hitung=3;
+  for(const b of document.querySelectorAll(".opsi"))b.hidden=false;
+  pilih.hidden=false;$("sub-awal").hidden=false;info.hidden=true;
+  if(!semua)return; // mode uji
+  if(!S.paket||!SUMBER_PAKET[S.paket.pilihan]){
+    pilih.hidden=true;$("sub-awal").hidden=true;info.hidden=false;
+    info.textContent="iPadBooth tidak termasuk paket acara ini. Hubungi admin Dua Kenari bila ini keliru.";return}
+  const m=S.paket.pilihan,boleh=SUMBER_PAKET[m];
+  for(const b of document.querySelectorAll(".opsi"))b.hidden=!boleh.includes(b.dataset.sumber);
+  if(m==="keliling"){S.hitung=2;S.gaya="single"}else if(m==="stand")S.gaya="strip3";
+  const tambah=(S.paket.tambahan||[]).filter(t=>typeof t==="string").join(", ");
+  info.textContent=`Paket ${NAMA_PAKET[m]}`+(S.paket.jam?` · ${S.paket.jam} jam`:"")+(tambah?` · tambahan: ${tambah}`:"");info.hidden=false;
 }
 function isiGaya(){
   const box=$("gaya");box.textContent="";
@@ -131,7 +152,7 @@ async function mulai(){
     const n=window.BoothInti.LAYOUT[S.gaya].shots,shots=[];
     for(let i=0;i<n;i++){
       $("ke").textContent=n>1?`Foto ${i+1} dari ${n}`:"";
-      await hitungMundur(3);kilat();
+      await hitungMundur(S.hitung||3);kilat();
       shots.push(S.sumber==="hp"?await jepretHp():K.jepret($("vid")));
       if(i<n-1)await tidur(500);
     }
@@ -198,7 +219,7 @@ async function pasangAcara(slug,code){
   const ev=await KR.rpc("booth_event",{p_slug:slug,p_code:code});
   if(!ev)throw new Error("Alamat acara atau kode perangkat salah, atau acara belum aktif.");
   const c=ev.config||{},d=BAWAAN_GAYA[ev.style]||{};
-  TEMA[slug]={names:c.names,date:c.date,timezone:c.timezone,theme:Object.assign({},d,c.theme||{}),booth:Object.assign({},d.booth,c.booth||{})};
+  TEMA[slug]={names:c.names,date:c.date,timezone:c.timezone,paket:c.paket||{},theme:Object.assign({motif:ev.style},d,c.theme||{}),booth:Object.assign({},c.booth||{})};
   const sel=$("tema");sel.textContent="";const o=document.createElement("option");o.value=slug;o.textContent=(c.names||[slug]).join(" & ");sel.appendChild(o);sel.disabled=true;
   ACR.pasang={slug,code};try{localStorage.setItem(KUNCI_PASANG,JSON.stringify(ACR.pasang))}catch(e){}
   $("pita").textContent="ACARA · "+o.textContent;$("p-lepas").hidden=false;$("qr-tamu").hidden=false;$("catatan-uji").hidden=true;
