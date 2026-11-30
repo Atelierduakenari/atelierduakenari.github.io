@@ -1,0 +1,30 @@
+# Sumber lukisan gaya Jawa
+
+Semua gambar di `adegan/` dan `hiasan/` berasal dari karya antik yang **bebas hak cipta** (domain publik atau CC0). Tidak ada gambar buatan AI dan tidak ada gambar dari undangan orang lain.
+
+Gagasannya satu: **gunungan adalah Mahameru**. Bingkai foto kita berbentuk gunungan, pembukanya gunungan wayang yang terbelah seperti pagelaran dimulai, dan lukisan di baliknya adalah Gunung Semeru (Mahameru) dalam cetakan tahun 1869.
+
+## Adegan (`adegan/`)
+
+| File | Karya asli | Pembuat, tahun | Koleksi | Lisensi | Yang diubah |
+|---|---|---|---|---|---|
+| `latar.webp` | [Gezicht op een dorp en de vulkaan Semeru op Java](https://commons.wikimedia.org/wiki/File:Gezicht_op_een_dorp_en_de_vulkaan_Semeru_op_Java,_Johan_Conrad_Greive,_after_Abraham_Salm,_1869.jpg) | Johan Conrad Greive, setelah lukisan Abraham Salm, 1869 | Rijksmuseum, RP-P-1975-189 | CC0 | Dipotong tegak, langit ditambah di atas untuk tempat nama, warna sedikit diredam |
+| `pintu.webp` | [Goenoengan, Java](https://commons.wikimedia.org/wiki/File:Het_Javaansche_Tooneel_-_Wajang_Poerwa_(page_51_crop).jpg) | Dari buku J. Kats, *Het Javaansche Tooneel I: Wajang Poerwa*, 1923 | Corts Foundation | Domain publik | Diluruskan, dibelah di gagangnya (separuh kiri dicerminkan), ditampilkan sebagai bayangan di kelir yang diterangi lampu |
+| `acara.webp` | [Wayang kulit dengan gamelan, Djokja](https://commons.wikimedia.org/wiki/File:Wayang_Kulit_onder_begeleiding_van_een_Gamelan_orkest_Nederlands-Indie,_wajang_(Djokja)_(titel_op_object),_RP-F-F18042.jpg) | Kassian Céphas, juru foto Keraton Yogyakarta, sekitar 1890–1900 | Rijksmuseum, RP-F-F18042 | CC0 | Dipotong tegak, dicetak satu tinta sogan |
+| `penutup.webp` | [Gezicht op rivier de Solo op Java](https://commons.wikimedia.org/wiki/File:Gezicht_op_rivier_de_Solo_op_Java,_Johan_Conrad_Greive,_naar_Abraham_Salm,_1869.jpg) (Bengawan Solo) | Johan Conrad Greive, setelah Abraham Salm, 1869 | Rijksmuseum | CC0 | Dipotong tegak |
+
+## Hiasan kertas (`hiasan/`)
+
+Kembang telon dan cempaka dari *Flora de Filipinas* karya Francisco Manuel Blanco, edisi 1880–1883 (domain publik). Bunganya dipotong dari halaman; cap perpustakaan, nomor, dan keterangan dibuang; warna sedikit diredam.
+
+| File | Bunga | Pelat asli |
+|---|---|---|
+| `melati-1.webp`, `melati-2.webp` | Melati (*Jasminum sambac*) | [Blanco 1.6](https://commons.wikimedia.org/wiki/File:Jasminum_sambac_Blanco1.6.jpg) |
+| `kenanga.webp` | Kenanga (*Cananga odorata*) | [Blanco 1.221](https://commons.wikimedia.org/wiki/File:Cananga_odorata_Blanco1.221.jpg) |
+| `cempaka.webp` | Cempaka (*Michelia champaca*) | [Blanco 1.191](https://commons.wikimedia.org/wiki/File:Michelia_champaca_Blanco1.191-cropped.jpg) |
+
+## Aturan memakai
+
+- Hiasan bunga hanya di atas **kertas krem** (panel, label, kartu), satu per panel, di pojok. Jangan ditempel di atas lukisan latar.
+- Kamboja tidak dipakai untuk gaya Jawa: di Jawa bunga itu lekat dengan pemakaman.
+- Menambah gambar baru: hanya dari museum atau buku yang lisensinya domain publik atau CC0, dan dicatat di tabel ini.
