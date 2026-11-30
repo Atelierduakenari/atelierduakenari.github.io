@@ -19,33 +19,9 @@
   }
   document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) { session++; show(g.dataset.go); } });
 
-  // ---------- Acara & tema (satu sumber: Undangan Digital) ----------
+  // ---------- Acara, tema, paket (satu sumber: Undangan Digital) ----------
   // DEMO: undangan-digital/events/<slug>.json. LIVE (langkah 2): RPC get_event dari tabel events yang sama.
   const U = '../undangan-digital/';
-  const load = (tag, attrs) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), attrs); el.onload = ok; el.onerror = no; document.head.appendChild(el); });
-
-  // Sama seperti Buku Tamu & QR Digicam: gaya undangan (theme.css) lalu warna/huruf khusus klien dari config.theme.
-  async function applyLook() {
-    const style = /^[a-z0-9-]+$/.test(ev.style || '') ? ev.style : null;
-    const fonts = [];
-    if (style) {
-      document.body.classList.add(`theme-${style}`);
-      await load('link', { rel: 'stylesheet', href: `${U}themes/${style}/theme.css` }).catch(() => {});
-      window.UNDANGAN_THEME = null;
-      await load('script', { src: `${U}themes/${style}/theme.js` }).catch(() => {});
-      if (window.UNDANGAN_THEME?.fonts) fonts.push(window.UNDANGAN_THEME.fonts);
-    }
-    const t = ev.theme || {}, s = document.body.style;
-    for (const k of ['bg', 'fg', 'accent', 'card']) if (/^#[0-9a-f]{3,8}$/i.test(t[k] || '')) s.setProperty(`--${k}`, t[k]);
-    for (const [k, v] of [['font_display', '--font-display'], ['font_body', '--font-body']]) {
-      if (!/^[A-Za-z0-9 ]{2,40}$/.test(t[k] || '')) continue;
-      fonts.push(`https://fonts.googleapis.com/css2?family=${t[k].trim().replace(/ /g, '+')}:wght@400;600&display=swap`);
-      s.setProperty(v, `'${t[k]}', ${k === 'font_display' ? 'serif' : 'system-ui, sans-serif'}`);
-    }
-    await Promise.all(fonts.map((href) => load('link', { rel: 'stylesheet', href }).catch(() => {})));
-    await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 2500))]);
-    $('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--accent').trim();
-  }
 
   async function loadEvent() {
     show('loading');
@@ -59,13 +35,29 @@
       return show('fail');
     }
     const names = ev.names || [];
+    // Satu acara = satu tema: hanya lewat bersama/tema.js. Motif = gaya undangan bila config.theme belum menyebutkannya.
+    const t = window.DK_TEMA.terapkan({ motif: ev.style, ...ev.theme });
+    $('meta[name="theme-color"]').content = t.accent;
+    await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 2500))]);
+
+    // Paket: events.config.paket['telepon-pesan-suara'] = { pilihan: 'satu' | 'gagang', tambahan: ['film-suara'] }.
+    // shortcut: acara CONTOH tanpa paket dianggap 'satu' supaya mockup bisa dicoba; acara sungguhan tanpa paket = tidak aktif.
+    const paket = ev.paket?.['telepon-pesan-suara'] || (ev.is_sample ? { pilihan: params.get('paket') === 'gagang' ? 'gagang' : 'satu' } : null);
+    $('#couple').textContent = $('#wcard-names').textContent = names.join(' & ') || 'Pengantin';
+    $('#sample-tag').hidden = !ev.is_sample;
+    if (!paket) return show('off');
+    const gagang = paket.pilihan === 'gagang';
+    $('#idle-title').textContent = gagang ? 'Angkat gagang telepon' : 'Sentuh untuk menelepon';
+    $('#step-1').textContent = gagang ? 'Angkat gagang' : 'Sentuh layar';
+    $('#start').textContent = gagang ? 'Atau sentuh layar untuk mulai' : 'Mulai menelepon';
+    $('#speak-hint').textContent = gagang ? 'Bicara lewat gagang telepon' : 'Bicara dekat tablet';
+    // Film pesan suara ikut dibeli: tamu perlu tahu suaranya bisa diputar di film itu (persetujuan UU PDP).
+    $('#film-note').hidden = !(paket.tambahan || []).includes('film-suara');
+
     // Pengaturan milik produk ini: events.config.audio_guestbook (KONVENSI). Kosong = nilai bawaan.
     cfg = { max_seconds: 60, dial_tone: 'builtin', text: {}, ...ev.audio_guestbook };
     cfg.greeting_text ??= names.length ? `Halo! Ini ${names.join(' dan ')}. Terima kasih sudah datang. Setelah bunyi tuut, tinggalkan pesan untuk kami ya.` : '';
-    await applyLook();
-    $('#couple').textContent = $('#wcard-names').textContent = names.join(' & ') || 'Pengantin';
     buildDials(names.map((n) => n[0]).join('&') || '♥');
-    $('#sample-tag').hidden = !ev.is_sample;
     $('#max-label').textContent = cfg.max_seconds;
     if (cfg.text.idle) $('#idle-title').textContent = cfg.text.idle;
     document.querySelectorAll('[data-text]').forEach((el) => { if (cfg.text[el.dataset.text]) el.textContent = cfg.text[el.dataset.text]; });
@@ -84,12 +76,12 @@
       el.innerHTML = `<svg viewBox="0 0 200 200" xmlns="${ns}">
         <defs><mask id="holes${k}"><rect width="200" height="200" fill="#fff"/><g fill="#000">${holes}</g></mask></defs>
         <circle cx="100" cy="100" r="99" fill="#cfd0ca" stroke="#6e6f6b" stroke-width="2"/>
-        <circle cx="100" cy="100" r="88" style="fill:var(--bg)"/>
-        <g style="fill:var(--fg)" font-family="Jost, sans-serif" font-size="17" font-weight="600" text-anchor="middle">${nums}</g>
-        <g class="wheel"><circle cx="100" cy="100" r="88" style="fill:var(--fg)" mask="url(#holes${k})"/>
+        <circle cx="100" cy="100" r="88" style="fill:var(--tema-bg)"/>
+        <g style="fill:var(--tema-fg)" font-family="Jost, sans-serif" font-size="17" font-weight="600" text-anchor="middle">${nums}</g>
+        <g class="wheel"><circle cx="100" cy="100" r="88" style="fill:var(--tema-fg)" mask="url(#holes${k})"/>
           <circle cx="100" cy="100" r="88" fill="none" stroke="rgb(255 255 255 / .18)" stroke-width="2"/></g>
-        <circle cx="100" cy="100" r="36" style="fill:var(--bg)" stroke="#6e6f6b" stroke-width="2"/>
-        <text x="100" y="108" text-anchor="middle" font-size="22" style="fill:var(--fg);font-family:var(--font-display)">${label.replace(/[<&>]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' })[c])}</text>
+        <circle cx="100" cy="100" r="36" style="fill:var(--tema-bg)" stroke="#6e6f6b" stroke-width="2"/>
+        <text x="100" y="108" text-anchor="middle" font-size="22" style="fill:var(--tema-fg);font-family:var(--tema-huruf-judul)">${label.replace(/[<&>]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' })[c])}</text>
         <line x1="${sx1}" y1="${sy1}" x2="${sx2}" y2="${sy2}" stroke="#a3a49f" stroke-width="7" stroke-linecap="round"/>
       </svg>`;
     });

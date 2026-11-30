@@ -37,6 +37,13 @@
         <button class="key" id="retry">Coba lagi</button>
       </section>
 
+      <!-- Layanan telepon tidak ada di paket acara ini -->
+      <section class="screen" data-screen="off" hidden>
+        <h1>Telepon belum aktif</h1>
+        <p class="lead">Layanan Telepon Pesan Suara belum masuk paket acara ini.</p>
+        <p class="small">Hubungi Atelier Dua Kenari untuk menambahkannya.</p>
+      </section>
+
       <!-- 1. Diam -->
       <section class="screen idle" data-screen="idle" hidden>
         <div class="cradle" aria-hidden="true">
@@ -46,7 +53,7 @@
         <h1 id="idle-title">Angkat gagang telepon</h1>
         <button class="key key-big" id="start" data-text="idle_hint">Sentuh layar untuk mulai</button>
         <ol class="steps">
-          <li><b>1</b>Angkat gagang</li>
+          <li><b>1</b><span id="step-1">Angkat gagang</span></li>
           <li><b>2</b>Dengar sapaan pengantin</li>
           <li><b>3</b>Bicara setelah bunyi tuut</li>
         </ol>
@@ -56,6 +63,7 @@
       <section class="screen" data-screen="consent" hidden>
         <h1>Pesan Anda akan disimpan untuk pengantin.</h1>
         <p class="small">Suara Anda direkam paling lama <b id="max-label">60</b> detik. Anda bisa minta pesan dihapus kapan saja.</p>
+        <p class="small" id="film-note" hidden>Pesan juga bisa diputar di film pesan suara untuk pengantin.</p>
         <div class="row">
           <button class="key key-ghost" data-go="idle">Batal</button>
           <button class="key" id="agree">Setuju</button>
@@ -90,6 +98,7 @@
           <div class="bar" aria-hidden="true"><i id="bar-fill"></i></div>
           <p class="remain" id="remain">sisa 60 detik</p>
         </div>
+        <p class="small" id="speak-hint">Bicara dekat tablet</p>
         <button class="key key-big key-stop" id="stop">Selesai</button>
       </section>
 
@@ -138,6 +147,7 @@
   <p class="list-empty" id="list-empty" hidden>Belum ada pesan. Pesan pertama akan muncul di sini.</p>
 </dialog>
 
+<script src="../bersama/tema.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
