@@ -35,9 +35,11 @@ for title, p in PARTS:
 out.append('-- ===================== Acara CONTOH untuk uji coba (boleh dihapus kapan saja)')
 PRESET = json.loads(committed('produk/bersama/tema-preset.json'))
 # Sample events get every service at its fullest option so each product can be tried in Supabase.
-PAKET_CONTOH = {'undangan-digital': {'pilihan': 'personal'}, 'telepon-pesan-suara': {'pilihan': 'gagang'},
-                'ipadbooth-acara': {'pilihan': 'keliling-stand', 'jam': 3}, 'qr-digicam': {'pilihan': 'album-tv'},
-                'buku-tamu-digital': {'pilihan': 'polaroid'}, 'serah-terima': {'pilihan': 'standar'}}
+PAKET_CONTOH = {'undangan-digital': {'pilihan': 'personal'},
+                'telepon-pesan-suara': {'pilihan': 'gagang', 'tambahan': ['film-suara', 'foto-penelepon', 'pesan-jauh']},
+                'ipadbooth-acara': {'pilihan': 'keliling-stand', 'jam': 3, 'tambahan': ['video', 'cetak']}, 'qr-digicam': {'pilihan': 'album-tv'},
+                'buku-tamu-digital': {'pilihan': 'polaroid'}, 'wawancara-tamu': {'pilihan': 'keliling', 'jam': 3, 'tambahan': ['film-wawancara', 'pertanyaan-khusus']},
+                'serah-terima': {'pilihan': 'standar'}}
 contoh = subprocess.run(['git', 'ls-tree', '--name-only', 'HEAD', 'produk/undangan-digital/events/'], cwd=root,
                         capture_output=True, check=True, text=True).stdout.split()
 for f in sorted(pathlib.PurePosixPath(x) for x in contoh if pathlib.PurePosixPath(x).name.startswith('contoh-')):
