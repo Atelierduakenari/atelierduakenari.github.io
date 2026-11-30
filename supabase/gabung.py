@@ -50,7 +50,7 @@ for f in sorted(pathlib.PurePosixPath(x) for x in contoh if pathlib.PurePosixPat
     # Missing theme keys fall back to the style's preset, so one sample looks the same in every product.
     base = {k: v for k, v in PRESET.get(style, {}).items() if k != 'nama'}
     ev['theme'] = {**base, **(ev.get('theme') or {})}
-    ev.setdefault('paket', PAKET_CONTOH)
+    ev['paket'] = {**PAKET_CONTOH, **(ev.get('paket') or {})}  # a sample's own packages win, every other service stays on for testing
     cfg = json.dumps(ev, ensure_ascii=False).replace("'", "''")
     out.append(f"insert into public.events(slug, style, config, status, owner) values ('{slug}', '{style}', '{cfg}'::jsonb, 'live', null) "
                "on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';")
