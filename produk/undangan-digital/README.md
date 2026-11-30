@@ -73,6 +73,17 @@ Contoh lengkap ada di `events/contoh-minimal.json`.
 
 Menu lompat (Acara · Info tamu · RSVP · Ucapan · Galeri) otomatis berisi bagian yang ada. Gaya dengan meja jelajah tidak menampilkannya karena mejanya sudah jadi navigasi. Link selain `https://` dan file lokal ditolak, jadi data acara tidak bisa memuat skrip atau gambar dari situs lain.
 
+### Grup tamu dan batas jumlah orang
+
+- `schedule[].groups`: misalnya `["vip"]`. Jadwal itu hanya tampil untuk tamu dengan `guests.grp` yang cocok. Jadwal tanpa `groups` tampil untuk semua tamu.
+- Batas orang per tamu dari `guests.max_pax` (lewat `get_event.guest_max`). Pilihan "Jumlah orang" di RSVP dibatasi ke angka itu, dan server juga memotongnya. Kalau kosong: 10 untuk tamu berkode, 5 untuk link umum.
+- Mode demo: `demo_guests` boleh berisi `"kode": { "name": "...", "grp": "vip", "max": 2 }`. Contohnya ada di `events/contoh-minimal.json` (kode `v1p9`).
+
+### Pratinjau link (WhatsApp, Instagram)
+
+Tombol "Bagikan lewat WhatsApp" memakai `u/s/<gaya>.html?e=<slug>`. Halaman kecil itu berisi gambar pratinjau gaya (`og/og-<gaya>.jpg`, 1200x630, tulisan umum "Anda diundang" tanpa nama atau tanggal) lalu langsung meneruskan tamu ke undangan dengan kode yang sama. Link pribadi juga bisa dikirim dalam bentuk ini: `u/s/<gaya>.html?e=<slug>&u=<kode>`.
+Setelah mengubah tampilan sampul atau menambah gaya, buat ulang gambarnya (server lokal di port 8790 harus jalan): `node produk/undangan-digital/buat-pratinjau.mjs`.
+
 ### QR check-in
 
 Tamu dengan link pribadi (`&u=<kode>`) melihat "QR check-in di lokasi" di bawah RSVP. QR berisi link undangannya sendiri dan dibuat langsung di HP tamu oleh `engine/qr.js`, tanpa layanan luar, jadi kode tamu tidak terkirim ke pihak lain. Tablet check-in cukup memindai QR itu lalu membaca `e` dan `u` dari link. Link umum (tanpa kode) tidak menampilkan QR.

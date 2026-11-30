@@ -34,7 +34,11 @@
       const r = await fetch(`../events/${slug}.json`, { cache: 'no-store' });
       if (!r.ok) throw new Error('not found');
       const ev = await r.json();
-      ev.guest_name = (ev.demo_guests || {})[code] || null;
+      // demo_guests: "kode": "Nama"  atau  "kode": { "name", "grp", "max" } (sama dengan kolom guests.name/grp/max_pax)
+      const g = (ev.demo_guests || {})[code];
+      ev.guest_name = (typeof g === 'string' ? g : g?.name) || null;
+      ev.guest_group = (typeof g === 'object' && g?.grp) || null;
+      ev.guest_max = (typeof g === 'object' && g?.max) || null;
       return ev;
     },
     async rsvp(b) { await wait(500); store.set(`rsvp:${slug}`, b); },
@@ -84,7 +88,9 @@
   }
 
   function schedule() {
-    $('#sched').innerHTML = (ev.schedule || []).map((s) => `
+    // schedule[].groups: only guests in those groups see that item; items without groups are for everyone.
+    const mine = (s) => !Array.isArray(s.groups) || !s.groups.length || s.groups.includes(ev.guest_group);
+    $('#sched').innerHTML = (ev.schedule || []).filter(mine).map((s) => `
       <article class="card">
         <h3>${esc(s.title)}</h3>
         <p>${fmtDate(s.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
@@ -130,9 +136,14 @@
   function rsvp() {
     const f = $('#rsvp-form'), btn = $('#rsvp-btn'), err = $('#rsvp-err'), ok = $('#rsvp-ok');
     if (!code || !ev.guest_name) $('#rsvp-name-wrap').hidden = false;
+    // Number of people is capped per guest (guests.max_pax via get_event.guest_max); open links keep a small default.
+    // Personal guest without guest_max (older database) = 10, same default as the server; open links = 5.
+    const max = Math.max(1, Math.min(20, parseInt(ev.guest_max, 10) || (code && ev.guest_name ? 10 : 5)));
+    f.count.innerHTML = Array.from({ length: max }, (_, i) => `<option${i + 1 === Math.min(2, max) ? ' selected' : ''}>${i + 1}</option>`).join('');
+    $('#count-max').textContent = `maksimal ${max} orang`;
     const prev = live ? null : store.get(`rsvp:${slug}`, null);
     const sync = () => { $('#count-wrap').hidden = f.attend.value === 'no'; };
-    if (prev) { f.attend.value = prev.attend; f.count.value = String(prev.count); ok.textContent = 'Jawaban Anda sudah tersimpan. Anda bisa mengubahnya kapan saja.'; ok.hidden = false; btn.textContent = 'Ubah konfirmasi'; }
+    if (prev) { f.attend.value = prev.attend; f.count.value = String(Math.min(prev.count || 1, max)); ok.textContent = 'Jawaban Anda sudah tersimpan. Anda bisa mengubahnya kapan saja.'; ok.hidden = false; btn.textContent = 'Ubah konfirmasi'; }
     f.addEventListener('change', sync); sync();
     f.addEventListener('submit', async (e) => {
       e.preventDefault(); err.hidden = true; ok.hidden = true;
@@ -219,7 +230,8 @@
   }
 
   function share() {
-    const url = location.origin + location.pathname + `?e=${slug}`;
+    // Share via the style's preview page (u/s/<style>.html) so WhatsApp shows that style's cover image.
+    const url = new URL(`s/${ev.style}.html?e=${slug}`, location.href).href;
     $('#wa-share').href = `https://wa.me/?text=${encodeURIComponent(`Undangan ${ev.names.join(' & ')}: ${url}`)}`;
   }
 

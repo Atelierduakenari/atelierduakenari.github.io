@@ -17,6 +17,16 @@
       "place": "[Nama Gedung], Samarinda",
       "maps_query": "Samarinda",
       "notes": "Parkir di basement gedung, pintu masuk dari jalan samping. [Isi petunjuk dari klien]"
+    },
+    {
+      "title": "Jamuan Keluarga & VIP",
+      "start": "2027-09-11T17:00:00+08:00",
+      "end": "2027-09-11T18:00:00+08:00",
+      "place": "[Ruang VIP], Samarinda",
+      "maps_query": "Samarinda",
+      "groups": [
+        "vip"
+      ]
     }
   ],
   "gift": [
@@ -36,7 +46,12 @@
     "motif": "minimal"
   },
   "demo_guests": {
-    "k7x2": "Kak Mega"
+    "k7x2": "Kak Mega",
+    "v1p9": {
+      "name": "Bapak Direktur & Ibu",
+      "grp": "vip",
+      "max": 2
+    }
   },
   "demo_wishes": [],
   "story": [
