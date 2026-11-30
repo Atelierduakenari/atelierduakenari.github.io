@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dasbor Pemilik · Dua Kenari</title>
+<link rel="icon" href="../ipadbooth-acara/ikon-dk.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="merek"><span class="dk">dk</span><span><em>atelier</em> dua kenari</span></div>
+  <button id="keluar" class="tombol kecil" hidden>Keluar</button>
+</header>
+
+<main>
+  <p id="status" class="status" role="status">Memuat…</p>
+
+  <section id="masuk" class="kartu sempit" hidden>
+    <h1>Dasbor pemilik</h1>
+    <p>Masukkan email pemilik. Kami kirim link masuk ke email itu.</p>
+    <form id="form-masuk">
+      <label>Email <input id="email" type="email" autocomplete="email" required></label>
+      <button class="tombol utama">Kirim link masuk</button>
+    </form>
+    <p id="pesan-masuk" class="catatan" role="status"></p>
+  </section>
+
+  <section id="daftar" hidden>
+    <div class="baris-judul">
+      <h1>Acara</h1>
+      <button id="baru" class="tombol utama">+ Acara baru</button>
+    </div>
+    <div id="ringkas" class="ringkas"></div>
+    <div id="acara" class="grid"></div>
+    <p id="kosong" class="catatan" hidden>Belum ada acara. Tekan "Acara baru" untuk mulai.</p>
+  </section>
+
+  <section id="ubah" hidden>
+    <button id="kembali" class="tombol kecil">← Semua acara</button>
+    <h1 id="judul-ubah">Acara baru</h1>
+    <form id="form-acara" class="kartu">
+      <fieldset>
+        <legend>Nama &amp; waktu</legend>
+        <div class="dua">
+          <label>Nama 1 <input name="nama1" required maxlength="40"></label>
+          <label>Nama 2 <input name="nama2" maxlength="40"></label>
+        </div>
+        <label>Jenis acara <input name="label" value="Undangan Pernikahan" maxlength="60"></label>
+        <div class="dua">
+          <label>Tanggal &amp; jam (WITA) <input name="tanggal" type="datetime-local" required></label>
+          <label>Kota <input name="kota" value="Samarinda" maxlength="40"></label>
+        </div>
+        <label>Alamat link (slug) <input name="slug" required pattern="[a-z0-9-]{3,60}" title="huruf kecil, angka, tanda hubung"></label>
+        <p class="catatan">Contoh: sekar-wisnu. Dipakai di semua link acara, jangan diganti setelah dibagikan.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Tema (satu untuk semua layanan)</legend>
+        <label>Gaya <select name="gaya" id="gaya"></select></label>
+        <div class="warna">
+          <label>Latar <input type="color" name="bg"></label>
+          <label>Teks <input type="color" name="fg"></label>
+          <label>Aksen <input type="color" name="accent"></label>
+          <label>Kartu <input type="color" name="card"></label>
+        </div>
+        <div id="pratinjau" class="pratinjau"><span class="pj-label">UNDANGAN</span><strong class="pj-nama">Nama &amp; Nama</strong><span class="pj-tombol">Konfirmasi</span></div>
+        <button type="button" id="reset-warna" class="tombol kecil">Kembalikan warna gaya</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Paket</legend>
+        <label>Paket gabungan <select id="gabungan"><option value="">Pilih sendiri per layanan</option></select></label>
+        <div id="layanan" class="layanan"></div>
+        <label class="centang"><input type="checkbox" name="kredit" checked> Tampilkan "dibuat oleh dua kenari"</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Status</legend>
+        <select name="status">
+          <option value="draft">Draf (belum bisa dibuka tamu)</option>
+          <option value="live">Live (bisa dibuka tamu)</option>
+          <option value="archived">Arsip (sudah selesai)</option>
+        </select>
+      </fieldset>
+      <button class="tombol utama lebar">Simpan</button>
+      <p id="pesan-simpan" class="catatan" role="status"></p>
+    </form>
+
+    <section id="alat" class="kartu" hidden>
+      <h2>Kode &amp; link acara</h2>
+      <p class="catatan">Kode hanya tampil sekali. Simpan atau langsung kirim ke kru/pengantin.</p>
+      <div class="tombol-baris">
+        <button data-buat="device_new" class="tombol">Kode perangkat (tablet/QR meja)</button>
+        <button data-buat="digicam_new_key" class="tombol">Kode moderasi Digicam</button>
+        <button data-buat="guestbook_new_key" class="tombol">Kode buku tamu pengantin</button>
+        <button data-buat="audio_new_listen_key" class="tombol">Kunci kotak suara</button>
+      </div>
+      <div id="hasil-kode"></div>
+      <h3>Link tetap</h3>
+      <ul id="link-tetap" class="link"></ul>
+      <h3>Perangkat aktif</h3>
+      <ul id="perangkat" class="link"></ul>
+    </section>
+  </section>
+</main>
+<script src="../undangan-digital/config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

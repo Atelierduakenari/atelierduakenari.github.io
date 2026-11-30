@@ -1,0 +1,52 @@
+:root {
+  --marun: #5E1C26; --emas: #D2A955; --krem: #FBF6EC; --kertas: #F4F0E2; --tinta: #2A1A1C; --pudar: #6B5A5C; --garis: #E2D9C6;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--krem); color: var(--tinta); font: 16px/1.5 Jost, system-ui, sans-serif; }
+h1, h2, h3 { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; color: var(--marun); margin: 0 0 .5rem; }
+h1 { font-size: 1.9rem; } h2 { font-size: 1.4rem; } h3 { font-size: 1.1rem; margin-top: 1.25rem; }
+main { max-width: 960px; margin: 0 auto; padding: 1rem 16px 4rem; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: .75rem 16px; border-bottom: 1px solid var(--garis); }
+.merek { display: flex; gap: .6rem; align-items: center; font-family: 'DM Serif Display', serif; color: var(--marun); font-size: 1.1rem; }
+.merek em { font-style: italic; color: #9A7A33; }
+.dk { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--marun); color: var(--krem); font-size: 1rem; }
+.status { color: var(--pudar); }
+.kartu { background: #fff; border: 1px solid var(--garis); border-radius: 14px; padding: 1.25rem; margin-top: 1rem; }
+.sempit { max-width: 440px; margin-inline: auto; }
+.catatan { color: var(--pudar); font-size: .9rem; }
+label { display: block; font-size: .9rem; color: var(--pudar); margin: .5rem 0; }
+input, select { display: block; width: 100%; margin-top: .25rem; min-height: 44px; padding: .5rem .75rem; border: 1px solid var(--garis); border-radius: 10px; font: inherit; color: var(--tinta); background: #fff; }
+input[type=color] { padding: 2px; height: 44px; }
+.centang { display: flex; gap: .5rem; align-items: center; } .centang input { width: auto; min-height: 0; margin: 0; }
+fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; } legend { font-weight: 600; color: var(--marun); margin-bottom: .25rem; }
+.dua { display: grid; gap: 0 1rem; grid-template-columns: 1fr 1fr; }
+.warna { display: grid; gap: 0 .75rem; grid-template-columns: repeat(4, 1fr); }
+.tombol { min-height: 44px; padding: .5rem 1rem; border-radius: 10px; border: 1px solid var(--marun); background: #fff; color: var(--marun); font: inherit; font-weight: 500; cursor: pointer; }
+.tombol:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--emas); outline-offset: 2px; }
+.tombol.utama { background: var(--marun); color: var(--krem); }
+.tombol.kecil { min-height: 40px; padding: .35rem .8rem; font-size: .9rem; }
+.tombol.lebar { width: 100%; }
+.tombol[disabled] { opacity: .5; cursor: wait; }
+.baris-judul { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.ringkas { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+.ringkas span { background: var(--kertas); border-radius: 999px; padding: .25rem .75rem; font-size: .9rem; }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.acara { text-align: left; width: 100%; cursor: pointer; border-left: 8px solid var(--aksen, var(--marun)); }
+.acara h2 { font-size: 1.25rem; margin: 0; }
+.acara .meta { color: var(--pudar); font-size: .9rem; margin: .1rem 0 .6rem; }
+.pakai { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; font-size: .85rem; }
+.pakai b { display: block; font-size: 1.1rem; color: var(--tinta); }
+.lencana { display: inline-block; font-size: .75rem; font-weight: 600; letter-spacing: .04em; padding: .1rem .5rem; border-radius: 999px; background: var(--kertas); color: var(--pudar); }
+.lencana.live { background: #DDEFD9; color: #1F5A2A; }
+.pratinjau { margin: .75rem 0; border-radius: 12px; padding: 1.25rem; text-align: center; display: grid; gap: .35rem; justify-items: center; }
+.pj-label { font-size: .7rem; letter-spacing: .2em; }
+.pj-nama { font-size: 1.6rem; font-weight: 400; }
+.pj-tombol { padding: .3rem 1rem; border-radius: 999px; font-size: .85rem; }
+.layanan { display: grid; gap: 0 1rem; grid-template-columns: 1fr 1fr; }
+.tombol-baris { display: flex; flex-wrap: wrap; gap: .5rem; }
+.kode { background: var(--kertas); border-radius: 10px; padding: .75rem; margin-top: .75rem; }
+.kode code { font-size: 1.3rem; letter-spacing: .08em; color: var(--marun); }
+.link { padding-left: 1.1rem; } .link li { margin: .35rem 0; overflow-wrap: anywhere; }
+.link a { color: var(--marun); }
+@media (max-width: 560px) { .dua, .layanan { grid-template-columns: 1fr; } .warna { grid-template-columns: 1fr 1fr; } }
