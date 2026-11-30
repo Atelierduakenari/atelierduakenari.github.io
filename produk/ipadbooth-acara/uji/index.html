@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="uji.css">
 </head>
 <body>
-<div class="pita">MODE UJI · hasil hanya tersimpan di alat ini</div>
+<div class="pita" id="pita">MODE UJI · hasil hanya tersimpan di alat ini</div>
 
 <!-- 1. Pilih kamera -->
 <section class="layar" id="l-awal">
@@ -25,6 +25,13 @@
     <select id="tema"></select>
   </label>
   <p class="galat" id="galat-awal" hidden></p>
+  <form class="pasang" id="f-pasang" hidden>
+    <b>Pasang ke acara</b>
+    <label>Alamat acara (slug)<input id="p-slug" autocomplete="off" autocapitalize="none" placeholder="laras-bima"></label>
+    <label>Kode perangkat<input id="p-kode" autocomplete="off" autocapitalize="none"></label>
+    <button class="tombol emas">Pasang</button>
+    <button class="kecil" type="button" id="p-lepas" hidden>Lepas dari acara</button>
+  </form>
   <button class="kecil" id="ke-galeri">Galeri &amp; slideshow TV</button>
 </section>
 
@@ -79,11 +86,15 @@
     <a class="tombol emas" id="unduh" download="dua-kenari.jpg">Simpan foto</a>
     <button class="tombol" id="lagi">Foto lagi</button>
   </div>
-  <p class="catatan">Di versi acara, di sini muncul QR untuk tamu. Di mode uji, foto disimpan langsung ke alat ini.</p>
+  <div class="qr-tamu" id="qr-tamu" hidden><div class="qr" id="qr-hasil"></div><p>Pindai untuk mengunduh foto. Fotonya muncul begitu terkirim.</p></div>
+  <p class="catatan" id="antrean"></p>
+  <p class="catatan" id="catatan-uji">Di versi acara, di sini muncul QR untuk tamu. Di mode uji, foto disimpan langsung ke alat ini.</p>
 </section>
 
 <script src="../vendor/qrcode-generator-1.4.4.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../config.js"></script>
+<script src="../kirim.js"></script>
 <script src="../inti.js"></script>
 <script src="../acara.js"></script>
 <script src="../kamera.js"></script>

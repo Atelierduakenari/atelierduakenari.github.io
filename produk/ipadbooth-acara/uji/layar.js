@@ -143,6 +143,11 @@ async function mulai(){
     S.urlHasil=URL.createObjectURL(blob);
     $("hasil-img").src=S.urlHasil;$("unduh").href=S.urlHasil;
     await simpanFoto({id:crypto.randomUUID(),acara:$("tema").value,gaya:S.gaya,t:Date.now(),blob,sembunyi:false});
+    if(ACR.pasang){ // mode acara: antre unggah ke R2, QR tamu langsung (aktif begitu foto terkirim)
+      const {id,share}=await KR.tambah({slug:ACR.pasang.slug,code:ACR.pasang.code,blob,kind:"foto",layout:S.gaya,ext:"jpg"});
+      const url=new URL((CFG.hasilUrl||"../m/")+`?f=${id}&s=${encodeURIComponent(share)}`,location.href).href;
+      const q=qrcode(0,"M");q.addData(url);q.make();$("qr-hasil").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+    }
     $("ke").textContent="";layar("l-hasil");
   }catch(e){$("ke").textContent="Gagal: "+(e.message||e)}
   finally{S.sibuk=false;$("mulai").disabled=false}
@@ -183,6 +188,35 @@ async function mulaiSlide(){
 }
 function tutupSlide(){clearInterval(SL.timer);SL.timer=null;$("l-slide").hidden=true;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});bukaGaleri()}
 
+/* ---------- Mode acara (database dua-kenari + R2) ----------
+   Aktif bila config.js terisi dan perangkat dipasang dengan slug + kode perangkat bersama (event_devices).
+   Kode disimpan di alat supaya kru tidak mengetik ulang; "Lepas dari acara" menghapusnya. */
+const CFG=window.BOOTH_CONFIG||{},KR=window.BoothKirim,ACR={pasang:null};
+const KUNCI_PASANG="dk.booth.pasang";
+function bacaPasang(){try{return JSON.parse(localStorage.getItem(KUNCI_PASANG)||"null")}catch(e){return null}}
+async function pasangAcara(slug,code){
+  const ev=await KR.rpc("booth_event",{p_slug:slug,p_code:code});
+  if(!ev)throw new Error("Alamat acara atau kode perangkat salah, atau acara belum aktif.");
+  const c=ev.config||{},d=BAWAAN_GAYA[ev.style]||{};
+  TEMA[slug]={names:c.names,date:c.date,timezone:c.timezone,theme:Object.assign({},d,c.theme||{}),booth:Object.assign({},d.booth,c.booth||{})};
+  const sel=$("tema");sel.textContent="";const o=document.createElement("option");o.value=slug;o.textContent=(c.names||[slug]).join(" & ");sel.appendChild(o);sel.disabled=true;
+  ACR.pasang={slug,code};try{localStorage.setItem(KUNCI_PASANG,JSON.stringify(ACR.pasang))}catch(e){}
+  $("pita").textContent="ACARA · "+o.textContent;$("p-lepas").hidden=false;$("qr-tamu").hidden=false;$("catatan-uji").hidden=true;
+  await pakaiTema(slug);
+}
+async function siapAcara(){
+  if(!KR.aktif(CFG))return false;
+  KR.mulai(CFG);$("f-pasang").hidden=false;
+  KR.dengar(s=>{$("antrean").textContent=s.menunggu?`${s.menunggu} foto menunggu sinyal untuk dikirim`+(s.galat?` (terakhir: ${s.galat})`:""):`Semua foto terkirim (${s.terkirim})`});
+  const p=bacaPasang();
+  if(p)try{await pasangAcara(p.slug,p.code);return true}catch(e){galat("Belum bisa membuka acara "+p.slug+": "+e.message+" Foto tetap bisa diambil; coba pasang ulang saat ada sinyal.")}
+  return false;
+}
+$("f-pasang").onsubmit=async e=>{e.preventDefault();galat("");
+  const slug=$("p-slug").value.trim().toLowerCase(),code=$("p-kode").value.trim().toLowerCase();
+  try{await pasangAcara(slug,code)}catch(x){galat(x.message)}};
+$("p-lepas").onclick=()=>{try{localStorage.removeItem(KUNCI_PASANG)}catch(e){}location.reload()};
+
 /* ---------- Sambungan tombol ---------- */
 $("ke-galeri").onclick=bukaGaleri;
 $("tutup-galeri").onclick=()=>{lepasUrl();layar("l-awal")};
@@ -194,5 +228,5 @@ $("mulai").onclick=mulai;
 $("lagi").onclick=()=>layar("l-booth");
 $("ganti").onclick=()=>{K.tutup();tutupPeer();S.sumber=null;layar("l-awal")};
 $("batal-sambung").onclick=()=>{tutupPeer();layar("l-awal")};
-muatAcara().then(pakaiTema);
+muatAcara().then(async awal=>{if(!(await siapAcara()))await pakaiTema(awal)});
 })();

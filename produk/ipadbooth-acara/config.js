@@ -1,12 +1,15 @@
 /* =====================================================================
-   PENGATURAN iPADBOOTH
-   Sama dengan kasir/config.js: Project URL dan kunci "publishable" Supabase.
-   Kunci ini memang boleh publik; keamanan diatur di database (booth/setup.sql).
+   PENGATURAN iPADBOOTH ACARA · project Supabase "dua-kenari" (KONVENSI.md)
+   Isi setelah chat utama membuat project + memasang Edge Function r2-sign.
+   - supabaseUrl / supabaseKey: Project URL + kunci "publishable/anon" (boleh publik; keamanan di database).
+   - r2SignUrl: <supabaseUrl>/functions/v1/r2-sign
+   - hasilUrl: halaman hasil tamu (QR). Kosong = folder m/ di sebelah halaman ini.
    JANGAN menaruh kunci "secret" / "service_role" di sini.
-   memoriUrl: alamat halaman QR (hasil pelanggan). Kosongkan = otomatis.
+   Selama kosong, booth berjalan dalam MODE UJI (foto hanya disimpan di alat).
    ===================================================================== */
 window.BOOTH_CONFIG = {
-  supabaseUrl: "https://trqjrhgtvvfviwcdhccp.supabase.co",
-  supabaseKey: "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr",
-  memoriUrl: "https://tokotehtjapduakoi.github.io/booth/m/"
+  supabaseUrl: "",
+  supabaseKey: "",
+  r2SignUrl: "",
+  hasilUrl: ""
 };

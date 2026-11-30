@@ -11,9 +11,13 @@
 - `supabase/booth.sql`: `booth_photos` + RPC + RLS, perangkat memakai tabel bersama `event_devices` (kode perangkat dari `device_new`). Tes: `supabase/tes/uji.mjs` (7/7 lulus di PGlite).
 - Unggah file memakai r2-sign bersama milik chat utama (`produk/bersama/supabase/functions/r2-sign`), folder `events/<slug>/ipadbooth-acara/`.
 
+## Mode acara (siap, menunggu config.js diisi)
+- `kirim.js`: antrean offline IndexedDB → r2-sign (put, ipadbooth-acara) → PUT R2 → booth_photo_add. Diuji dengan server tiruan + sinyal putus 2x.
+- Kru: Pasang ke acara (slug + kode perangkat bersama). QR tamu langsung muncul; foto menyusul saat ada sinyal.
+- `m/`: halaman hasil tamu bertema acara (dikirim / unduh / bagikan / minta hapus) lewat booth_photo_get + r2-sign get.
+- Booth lama dari toko teh (booth.js, unggah ke Supabase Storage) sudah dihapus; `index.html` membuka `uji/`.
+
 ## Belum dibuat
-- Antrean offline sungguhan (IndexedDB → r2-sign → booth_photo_add) di kiosk versi acara.
-- Halaman hasil tamu (`m/`) versi R2 + tombol minta hapus.
 - Slideshow TV di perangkat lain (ambil dari `booth_gallery`).
 - Editor bingkai PNG di halaman pemilik.
 

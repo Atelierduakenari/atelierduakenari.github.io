@@ -63,6 +63,19 @@ test('catat foto idempoten, terhubung ke event_devices; tamu melihat lewat kode 
   assert.equal((await as(null, `select * from booth_gallery('acara-a', $1)`, [code])).length, 1)
 })
 
+test('r2-sign GET: hanya kode bagikan yang cocok untuk semua file, hanya service_role', async () => {
+  const lihat = (slug, key, files) => db.transaction(async (tx) => {
+    await tx.exec('set local role service_role')
+    return Object.values((await tx.query('select booth_boleh_lihat($1,$2,$3)', [slug, key, files])).rows[0])[0]
+  })
+  assert.equal(await lihat('acara-a', SHARE, [KEY]), true)
+  assert.equal(await lihat('acara-b', SHARE, [KEY]), false)
+  assert.equal(await lihat('acara-a', 'salahsalahsalahsalah', [KEY]), false)
+  assert.equal(await lihat('acara-a', SHARE, [KEY, KEY.replace('0d6f', '9999')]), false)
+  assert.equal(await lihat('acara-a', SHARE, []), false)
+  assert.match(await err(as(null, 'select booth_boleh_lihat($1,$2,$3)', ['acara-a', SHARE, [KEY]])), /permission denied/)
+})
+
 test('path file harus di folder ipadbooth-acara milik acara itu', async () => {
   assert.match(await err(add(code, KEY.replace('acara-a', 'acara-b'))), /Lokasi file/)
   assert.match(await err(add(code, KEY.replace('ipadbooth-acara', 'qr-digicam'))), /Lokasi file/)

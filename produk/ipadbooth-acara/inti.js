@@ -1,5 +1,5 @@
 /* iPadBooth · logika murni (tanpa DOM): layout cetak, filter piksel, bahasa, util.
-   Dipakai kiosk (booth.js, komposisi.js), halaman QR, dan uji Node (_uji/test_booth_inti.mjs). */
+   Dipakai kiosk (uji/layar.js, komposisi.js), halaman QR, dan uji Node (_uji/test_booth_inti.mjs). */
 (function(g){
 "use strict";
 

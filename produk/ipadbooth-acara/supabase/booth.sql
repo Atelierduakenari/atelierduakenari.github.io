@@ -111,7 +111,19 @@ begin
   return found;
 end $$;
 
+-- ---------- Pemeriksa untuk r2-sign mode GET (dipanggil dengan service_role) ----------
+-- true hanya bila SEMUA file di p_files adalah foto acara p_slug yang masih tampil dan kode bagikannya = p_key.
+create or replace function public.booth_boleh_lihat(p_slug text, p_key text, p_files text[])
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(array_length(p_files, 1), 0) between 1 and 200
+     and (select count(distinct p.r2_key) from booth_photos p join events e on e.id = p.event_id
+          where e.slug = p_slug and p.status = 'tampil' and p.share_hash = booth__sha(p_key)
+            and p.r2_key = any(p_files)) = (select count(distinct f) from unnest(p_files) f);
+$$;
+
 revoke all on function public.booth__sha(text), public.booth__device(text,text) from public, anon, authenticated;
+revoke all on function public.booth_boleh_lihat(text,text,text[]) from public, anon, authenticated;
+grant execute on function public.booth_boleh_lihat(text,text,text[]) to service_role;
 revoke all on function public.booth_event(text,text),
   public.booth_photo_add(text,text,uuid,text,text,text,text,timestamptz), public.booth_gallery(text,text,timestamptz),
   public.booth_photo_get(uuid,text), public.booth_photo_delete(uuid,text) from public;

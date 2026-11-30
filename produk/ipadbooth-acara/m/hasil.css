@@ -1,0 +1,21 @@
+/* Halaman hasil tamu: warna & huruf dari tema acara (diisi hasil.js), merek kita hanya kredit kecil. */
+:root{--bg:#FBF6EC;--fg:#2E2A26;--ac:#5E1C26;--fd:"DM Serif Display",Georgia,serif;--fb:Jost,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--fg);font:17px/1.55 var(--fb);display:flex;flex-direction:column;
+  padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left))}
+main{flex:1;width:min(560px,100%);margin:0 auto;display:grid;align-content:start;gap:16px}
+h1{font:400 clamp(30px,8vw,44px)/1.1 var(--fd);margin:8px 0 0;text-align:center}
+[hidden]{display:none!important}
+.besar{font:400 24px/1.2 var(--fd);margin:0}
+section p{margin:0 0 8px}
+figure{margin:0;border-radius:10px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.18)}
+figure img{display:block;width:100%;height:auto}
+.aksi{display:flex;gap:10px;flex-wrap:wrap}
+.tombol{flex:1 1 160px;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 20px;border-radius:999px;
+  border:1.5px solid var(--ac);background:transparent;color:var(--ac);font:600 16px var(--fb);text-decoration:none;cursor:pointer}
+.tombol.utama{background:var(--ac);color:var(--bg)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+.hapus{border-top:1px solid color-mix(in srgb,var(--fg) 20%,transparent);padding-top:12px;font-size:15px}
+.hapus summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.kredit{text-align:center;font-size:12px;opacity:.7;padding:24px 0 16px;display:flex;gap:6px;justify-content:center;align-items:center}
+.dk{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;background:#5E1C26;color:#F4F0E2;font:400 11px "DM Serif Display",Georgia,serif}

@@ -3,25 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data: https://*.supabase.co; media-src 'self' https://*.supabase.co; connect-src 'self' https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>Kenanganmu · Tjap Dua Koi</title>
-<meta name="theme-color" content="#08301F">
-<link rel="icon" href="../../favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="../../assets/ikon/web-apple-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="memori.css">
+<title>Foto Booth · Dua Kenari</title>
+<meta name="theme-color" content="#2E2A26">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="hasil.css">
 </head>
 <body>
-<header class="kepala"><img src="../../assets/logo.png" alt="" width="44" height="44"><div><b>Tjap Dua Koi</b><small>Memory Atelier</small></div></header>
-<main id="app" aria-live="polite"><div class="kosong"><div class="putar" aria-hidden="true"></div><p>Membuka kenanganmu…</p></div></main>
-<footer class="kaki"><a href="../../">tokotehtjapduakoi.github.io</a></footer>
+<main id="app" aria-live="polite">
+  <h1 id="judul">Foto booth</h1>
+  <section id="s-muat"><p>Membuka foto…</p></section>
+  <section id="s-kirim" hidden>
+    <p class="besar">Fotomu sedang dikirim.</p>
+    <p>Booth menyimpan foto dulu lalu mengirimnya begitu ada sinyal. Halaman ini memeriksa ulang otomatis; biarkan terbuka atau buka lagi link ini nanti.</p>
+  </section>
+  <section id="s-ada" hidden>
+    <figure><img id="foto" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Foto booth berbingkai"></figure>
+    <div class="aksi"><a class="tombol utama" id="unduh" download="foto-booth.jpg">Unduh foto</a><button class="tombol" id="bagikan" type="button" hidden>Bagikan</button></div>
+    <details class="hapus"><summary>Hapus foto ini dari album acara</summary>
+      <p>Foto akan disembunyikan dari album dan slideshow, lalu dihapus dari server. Ini tidak bisa dibatalkan.</p>
+      <button class="tombol" id="hapus" type="button">Ya, hapus foto saya</button></details>
+  </section>
+  <section id="s-hapus" hidden><p class="besar">Foto ini sudah dihapus.</p><p>Foto tidak lagi tampil di album acara.</p></section>
+  <section id="s-galat" hidden><p class="besar">Foto belum bisa dibuka.</p><p id="galat"></p><button class="tombol" id="coba" type="button">Coba lagi</button></section>
+</main>
+<footer class="kredit"><span class="dk">dk</span> dibuat oleh dua kenari</footer>
 <script src="../config.js"></script>
-<script src="../../kolam/vendor/supabase-2.45.4.js"></script>
-<script src="../inti.js"></script>
-<script src="memori.js"></script>
+<script src="hasil.js"></script>
 </body>
 </html>
