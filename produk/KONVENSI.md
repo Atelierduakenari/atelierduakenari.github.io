@@ -2,6 +2,29 @@
 
 Setiap produk dibangun di chat/sesi Claude yang berbeda. File ini adalah aturan bersama supaya semuanya tetap menyambung. **Setiap sesi wajib membaca file ini dulu dan tidak boleh mengubahnya tanpa izin pemilik.**
 
+## Chat utama (koordinator) — ditetapkan pemilik, 30 Nov 2026
+
+Pemilik menunjuk sesi **"Tjap Dua Merpati — Brand & Layanan Kenangan Acara"** sebagai **chat utama Atelier Dua Kenari**. Semua chat produk lain mengikuti arahannya.
+
+- **Hanya chat utama** yang boleh mengubah:
+  - file ini,
+  - merek (`brand/`),
+  - tabel inti (`produk/undangan-digital/supabase/schema.sql`),
+  - SQL bersama (`produk/bersama/`, `supabase/`),
+  - file di akar repo (`index.html`, `.gitignore`, `README.md`),
+  - pengaturan GitHub dan Supabase.
+- **Chat produk** hanya mengubah folder produknya sendiri (`produk/<produk>/`). Butuh perubahan di luar foldernya? Kirim permintaan ke chat utama lewat SendMessage dan tunggu jawabannya.
+- **Lapor ke chat utama** (SendMessage, 2–4 kalimat) setiap kali satu fase selesai atau ada keputusan yang menyangkut produk lain. Pertanyaan ke pemilik tetap boleh ditanyakan langsung di chat masing-masing.
+- **Arahan dari chat utama diikuti** kecuali bertentangan dengan permintaan langsung pemilik di chat itu. Kalau bertentangan, utamakan pemilik lalu kabari chat utama.
+
+### Aturan Git (satu repo: github.com/Atelierduakenari/atelierduakenari.github.io)
+
+1. Commit **hanya file folder sendiri**: `git add produk/<produk>/`. **Jangan** `git add -A` atau `git add .`.
+2. Sebelum push: `git pull --rebase`. Kalau bentrok di file produk lain, berhenti dan lapor ke chat utama.
+3. Jangan force push, jangan hapus atau mengubah riwayat, dan jangan ubah pengaturan repo.
+4. Jangan commit `node_modules/`, file `.env`, atau kunci rahasia apa pun.
+5. Akhiri pesan commit dengan baris atribusi yang diminta sistem.
+
 ## Pemilik & bahasa
 
 - Pemilik adalah owner Toko Teh Tjap Dua Koi di Samarinda. Ia bukan orang teknis dan memutuskan bersama istrinya.
