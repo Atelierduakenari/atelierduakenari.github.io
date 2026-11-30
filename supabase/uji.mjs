@@ -71,6 +71,15 @@ assert.equal((await sebagai('22222222-2222-2222-2222-222222222222', `select publ
 assert.equal((await sebagai('11111111-1111-1111-1111-111111111111', `select public.klaim_pemilik_pertama() ok`)).rows[0].ok, false); // taken already
 await assert.rejects(anon(`select public.klaim_pemilik_pertama()`), /permission denied/);
 await db.query(`delete from pemilik`); for (const x of pemilikLama) await db.query(`insert into pemilik(user_id) values ($1)`, [x.user_id]);
+// The dashboard's paste-in SQL (app.js sqlPemilik) for an account that is not the owner: it becomes the only owner and takes every event.
+const sqlPemilik = (0, eval)(readFileSync(`${proj}/produk/pemilik/app.js`, 'utf8').match(/const sqlPemilik = (\(id, email\) => `[^`]*`)/)[1]);
+const U2 = '22222222-2222-2222-2222-222222222222', ownerLama = (await db.query(`select id, owner from events`)).rows;
+await db.exec(sqlPemilik(U2, 'b@x'));
+assert.deepEqual((await db.query(`select user_id from pemilik`)).rows.map((x) => x.user_id), [U2]);
+assert.equal((await db.query(`select count(*)::int n from events where owner is distinct from $1`, [U2])).rows[0].n, 0);
+assert.equal((await sebagai(U2, `select public.is_pemilik() ok`)).rows[0].ok, true);
+await db.query(`delete from pemilik`); for (const x of pemilikLama) await db.query(`insert into pemilik(user_id) values ($1)`, [x.user_id]);
+for (const x of ownerLama) await db.query(`update events set owner = $1 where id = $2`, [x.owner, x.id]);
 
 // Grants run first in the bundle, so a product can still take a right away (Telepon: no DELETE on audio_messages).
 const priv = async (t, p) => (await db.query(`select has_table_privilege('authenticated', '${t}', '${p}') ok`)).rows[0].ok;

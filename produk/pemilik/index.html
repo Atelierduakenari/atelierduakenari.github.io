@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="app.css?v=11">
 </head>
 <body>
 <a class="lewati" href="#isi">Langsung ke isi</a>
@@ -40,6 +40,23 @@
       </div>
     </form>
     <p id="pesan-masuk" class="catatan" role="status"></p>
+  </section>
+
+  <section id="v-izin" class="kartu sempit" hidden aria-labelledby="h-izin">
+    <h1 id="h-izin">Akun ini belum jadi pemilik</h1>
+    <p>Anda masuk sebagai <b id="izin-email">akun ini</b>. Kalau ini akun Anda, jadikan pemilik:</p>
+    <ol class="langkah">
+      <li>Tekan <b>Salin kode</b>.</li>
+      <li>Di Supabase buka <b>SQL Editor</b>, tempel kodenya, lalu tekan <b>Run</b>.</li>
+      <li>Kembali ke sini, tekan <b>Muat ulang</b>.</li>
+    </ol>
+    <textarea id="izin-kode" class="kode-sql" rows="6" readonly aria-label="Kode untuk SQL Editor Supabase"></textarea>
+    <div class="tombol-baris">
+      <button id="izin-salin" type="button" class="tombol utama">Salin kode</button>
+      <button id="izin-muat" type="button" class="tombol">Muat ulang</button>
+      <button id="izin-keluar" type="button" class="tombol">Keluar</button>
+    </div>
+    <p class="catatan">Kode ini menjadikan akun di atas satu-satunya pemilik, dan semua acara pindah ke akun ini.</p>
   </section>
 
   <section id="v-beranda" hidden aria-labelledby="h-beranda">
@@ -251,7 +268,7 @@
 
 <script src="../undangan-digital/config.js"></script>
 <script src="../undangan-digital/engine/qr.js"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 <script src="isi.js?v=1"></script>
 <script src="tamu.js?v=2"></script>
 </body>

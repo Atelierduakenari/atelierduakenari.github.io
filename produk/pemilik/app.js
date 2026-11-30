@@ -71,10 +71,7 @@
     // Not the owner yet? While nobody holds the owner role, the first account to log in takes it (klaim_pemilik_pertama).
     const pemilik = (await api('/rest/v1/rpc/is_pemilik', { method: 'POST', body: '{}' }))
       || (await api('/rest/v1/rpc/klaim_pemilik_pertama', { method: 'POST', body: '{}' }).catch(() => false));
-    if (!pemilik) {
-      $('#status').textContent = 'Akun ini belum punya izin pemilik. Minta pemilik utama menambahkan akun Anda.';
-      $('#nav').hidden = false; return;
-    }
+    if (!pemilik) return halamanIzin();
     await api('/rest/v1/rpc/klaim_acara_contoh', { method: 'POST', body: '{}' }).catch(() => {}); // samples become this owner's
     [preset, paket] = await Promise.all(['../bersama/tema-preset.json', '../bersama/paket.json'].map((x) => fetch(x).then((r) => r.json())));
     isiPilihan();
@@ -90,7 +87,7 @@
   const jenis = (a) => a.config?.uji ? 'uji' : a.config?.is_sample ? 'contoh' : 'klien';
 
   // ---------- views & routing ----------
-  const VIEW = ['#v-masuk', '#v-beranda', '#v-acara', '#v-uji', '#v-akun', '#v-detail'];
+  const VIEW = ['#v-masuk', '#v-izin', '#v-beranda', '#v-acara', '#v-uji', '#v-akun', '#v-detail'];
   function tampil(id) {
     for (const v of VIEW) $(v).hidden = v !== id;
     $('#status').hidden = true;
@@ -258,6 +255,29 @@
   // ---------- Akun ----------
   function halamanAkun() { tampil('#v-akun'); $('#akun-email').textContent = sesi?.email || 'pemilik'; }
   $('#keluar').onclick = () => keluarPaksa();
+
+  // ---------- Not the owner yet: show who is signed in, plus the one SQL paste that makes this account the owner ----------
+  // Pasted into the Supabase SQL Editor, so the e-mail (only in the comment) is cut to safe characters and a bad id gets no SQL.
+  const sqlPemilik = (id, email) => `-- Dua Kenari: jadikan ${email} satu-satunya pemilik, semua acara pindah ke akun ini.
+delete from public.pemilik where user_id <> '${id}';
+insert into public.pemilik(user_id) values ('${id}') on conflict do nothing;
+update public.events set owner = '${id}' where owner is distinct from '${id}';
+select email || ' sekarang pemilik' as hasil from auth.users where id = '${id}';`;
+  function halamanIzin() {
+    let t = {};
+    try { t = JSON.parse(atob(sesi.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch {}
+    const email = String(t.email || sesi.email || '').replace(/[^\w.@+-]/g, '');
+    $('#izin-email').textContent = email || 'akun tanpa email';
+    $('#izin-kode').value = /^[0-9a-f-]{36}$/.test(t.sub || '') ? sqlPemilik(t.sub, email) : 'Sesi tidak terbaca. Tekan Keluar, lalu masuk lagi.';
+    tampil('#v-izin');
+  }
+  $('#izin-salin').onclick = async (e) => {
+    const k = $('#izin-kode');
+    try { await navigator.clipboard.writeText(k.value); } catch { k.select(); document.execCommand('copy'); }
+    e.currentTarget.textContent = 'Tersalin';
+  };
+  $('#izin-muat').onclick = () => location.reload();
+  $('#izin-keluar').onclick = () => keluarPaksa();
   $('#keluar-semua').onclick = async () => {
     if (!confirm('Keluar dari semua HP dan laptop yang memakai akun ini?')) return;
     await fetch(`${C.SUPABASE_URL}/auth/v1/logout?scope=global`, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${await token()}` } }).catch(() => {});
