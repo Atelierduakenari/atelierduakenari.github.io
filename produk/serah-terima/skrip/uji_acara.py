@@ -75,7 +75,7 @@ def main():
         a = ["-f", "lavfi", "-i", f"testsrc2=s={w}x{h}:r=30:d=2"] + (["-f", "lavfi", "-i", "sine=f=440:d=2"] if suara else [])
         ff(*a, "-c:v", "libx264", "-pix_fmt", "yuv420p", *(["-c:a", "aac"] if suara else []), str(v))
         taruh("ipadbooth", v)
-    suara = {taruh("telepon-pesan-suara", f): {"nama": n, "detik": None}
+    suara = {taruh("telepon-pesan-suara", f, ext=".weba" if n == "Tante Maya" else None): {"nama": n, "detik": None}  # .weba = audio/webm dari Telepon
              for f, n in zip(sorted((CONTOH / "suara").glob("*.m4a"))[:3], ["Keluarga Hasan", "Tante Maya", "Om Bambang"])}
     k_suara = list(suara)
     suara[k_suara[1]]["jauh"] = True  # pesan suara dari jauh

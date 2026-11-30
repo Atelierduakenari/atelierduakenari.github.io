@@ -33,7 +33,7 @@ ARSIP = Path(os.environ.get("DUA_KENARI_ARSIP", Path.home() / "DuaKenari-Arsip")
 HALAMAN = "https://atelierduakenari.github.io/produk/serah-terima/"
 FOTO = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 VIDEO = {".mp4", ".mov", ".m4v", ".webm"}
-SUARA = {".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".webm"}
+SUARA = {".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".webm", ".weba"}  # Telepon menyimpan audio/webm sebagai .weba
 BULAN = "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split()
 SEMUA_LAYANAN = ["film", "guestbook", "album", "voice", "poster", "interview", "interview_film"]
 # Tidak ikut dihapus dari R2 saat masa simpan habis: kapsul waktu Buku Tamu dibuka minimal 1 tahun setelah acara.
@@ -124,13 +124,17 @@ class Drive:
         cred = Credentials.from_authorized_user_file(str(token), scope) if token.exists() else None
         if not cred or not cred.valid:
             if cred and cred.expired and cred.refresh_token:
-                cred.refresh(Request())
-            else:
+                try:
+                    cred.refresh(Request())
+                except Exception:  # Google Cloud mode "Testing": token mati tiap 7 hari, cukup login lagi di browser
+                    cred = None
+            if not cred or not cred.valid:
                 klien = RAHASIA / "google-client.json"
                 if not klien.exists():
                     raise SystemExit(f"Belum ada {klien}. Ikuti README bagian 'Login Google Drive'.")
                 lapor("Browser akan terbuka. Pilih akun Google Dua Kenari, lalu klik Izinkan.")
-                cred = InstalledAppFlow.from_client_secrets_file(str(klien), scope).run_local_server(port=0)
+                cred = InstalledAppFlow.from_client_secrets_file(str(klien), scope).run_local_server(
+                    port=0, success_message="Selesai. Laptop Dua Kenari sudah terhubung ke Google Drive. Tab ini boleh ditutup.")
             token.write_text(cred.to_json(), encoding="utf-8")
         self.api = build("drive", "v3", credentials=cred, cache_discovery=False)
 
