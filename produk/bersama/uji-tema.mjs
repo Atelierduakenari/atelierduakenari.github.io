@@ -17,4 +17,13 @@ assert.equal(t.font_body, 'Jost', 'nama huruf tidak valid diganti bawaan');
 assert.equal(props['--tema-huruf-judul'], "'Cormorant Garamond', Georgia, serif");
 assert.equal(document.documentElement.dataset.motif, 'jawa');
 assert.match(head[0].href, /family=Cormorant\+Garamond/);
+// Frame and monogram pattern shared by every service.
+const T = window.DK_TEMA, gunungan = 'M.5 0C.6 .1.93 .22 1 .44V1H0V.44C.07 .22.4 .1.5 0Z';
+assert.equal(T.bersihkan({ bingkai: gunungan }).bingkai, gunungan);
+assert.equal(T.bersihkan({ bingkai: '"/><script>' }).bingkai, T.BINGKAI, 'bingkai tidak valid diganti bawaan');
+assert.deepEqual(T.inisial(['sekar', ' Wisnu', '']), ['S', 'W']);
+const p = decodeURIComponent(T.pola({ huruf: ['S', '<W>'], bingkai: gunungan, warna: '#845E1C' }));
+assert.match(p, /^url\("data:image\/svg\+xml,<svg /);
+assert.ok(p.includes(gunungan) && p.includes('S&amp;&lt;W&gt;') && !p.includes('<W>'), 'huruf di-escape, bingkai dipakai');
+assert.ok(decodeURIComponent(T.pola({ bingkai: 'x"/><script>' })).includes(T.BINGKAI), 'bingkai jahat diganti bawaan');
 console.log('OK tema.js');

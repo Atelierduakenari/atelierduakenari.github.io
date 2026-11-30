@@ -57,7 +57,8 @@ Pemilik menunjuk sesi **"Tjap Dua Merpati — Brand & Layanan Kenangan Acara"** 
 - Tabel `events` dan `guests` dibuat oleh `produk/undangan-digital/supabase/schema.sql`. Ini **satu-satunya sumber acara dan tamu**.
 - Produk lain **menambah tabel sendiri** dengan file SQL miliknya (`produk/<produk>/supabase/*.sql`) dan merujuk ke `events.id` / `guests.id`. Contoh nama tabel: `audio_messages`, `booth_photos`, `digicam_photos`, `guestbook_entries`, `deliveries`.
 - **Jangan mengubah kolom tabel inti** tanpa izin pemilik. Kalau butuh data acara tambahan, simpan di `events.config` di bawah kunci milik produkmu (misalnya `config.audio_guestbook`).
-- Tema acara disimpan di `events.config.theme` dengan kunci bersama: `bg`, `fg`, `accent`, `card`, `font_display`, `font_body`, `motif`. Semua produk membaca tema yang sama, jadi satu acara terlihat seragam di semua layanan.
+- Tema acara disimpan di `events.config.theme` dengan kunci bersama: `bg`, `fg`, `accent`, `card`, `font_display`, `font_body`, `motif`, dan `bingkai` (bentuk bingkai gaya sebagai path SVG kotak 1×1; kosong = lengkung). Semua produk membaca tema yang sama, jadi satu acara terlihat seragam di semua layanan.
+- **Pola monogram bersama:** `DK_TEMA.pola({ huruf: DK_TEMA.inisial(acara.names), bingkai: tema.bingkai, warna, alpha })` mengembalikan `url(...)` untuk `background-image`. Pakai ini untuk bingkai booth, sampul buku tamu, dan kemasan, supaya sama dengan undangan.
 
 ### Satu acara = satu tema (wajib, ditetapkan pemilik)
 

@@ -40,6 +40,11 @@ for style, nama in NAMA.items():
         t[k] = t[k] or var(cadangan, name)
     t['font_display'] = t['font_display'] or font(var(cadangan, 'font-display'))
     t['font_body'] = t['font_body'] or font(var(cadangan, 'font-body')) or 'Jost'
+    # The style's frame (bingkai) lives in its theme.js; other services draw the same frame and monogram pattern from it.
+    js = themes / style / 'theme.js'
+    m = re.search(r"bingkai:\s*'([^']+)'", js.read_text(encoding='utf-8-sig')) if js.exists() else None
+    if m:
+        t['bingkai'] = m.group(1)
     missing = [k for k, v in t.items() if not v]
     assert not missing, f'{style}: tidak ada {missing} di theme.css'
     assert all(re.fullmatch(r'#[0-9A-Fa-f]{3,8}', t[k]) for k in ('bg', 'fg', 'accent', 'card')), f'{style}: warna bukan hex'

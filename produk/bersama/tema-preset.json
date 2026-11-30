@@ -17,7 +17,8 @@
     "card": "#EBDDBE",
     "font_display": "Cormorant Garamond",
     "font_body": "Lora",
-    "motif": "jawa"
+    "motif": "jawa",
+    "bingkai": "M.5 0C.6 .1.93 .22 1 .44V1H0V.44C.07 .22.4 .1.5 0Z"
   },
   "bugis": {
     "nama": "Bugis Makassar",
