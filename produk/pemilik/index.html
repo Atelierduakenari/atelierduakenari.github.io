@@ -2,24 +2,33 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#5E1C26">
 <title>Dasbor Pemilik · Dua Kenari</title>
 <link rel="icon" href="../ipadbooth-acara/ikon-dk.svg">
+<link rel="apple-touch-icon" href="../ipadbooth-acara/ikon-dk-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<a class="lewati" href="#isi">Langsung ke isi</a>
 <header class="top">
-  <div class="merek"><span class="dk">dk</span><span><em>atelier</em> dua kenari</span></div>
-  <button id="keluar" class="tombol kecil" hidden>Keluar</button>
+  <a class="merek" href="#beranda" aria-label="Dua Kenari, ke beranda"><span class="dk" aria-hidden="true">dk</span><span><em>atelier</em> dua kenari</span></a>
+  <nav id="nav" class="nav" aria-label="Menu utama" hidden>
+    <a href="#beranda" data-v="beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Beranda</a>
+    <a href="#acara" data-v="acara"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Acara</a>
+    <a href="#uji" data-v="uji"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Uji coba</a>
+    <a href="#akun" data-v="akun"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Akun</a>
+  </nav>
 </header>
 
-<main>
+<main id="isi" tabindex="-1">
   <p id="status" class="status" role="status">Memuat…</p>
 
-  <section id="masuk" class="kartu sempit" hidden>
+  <section id="v-masuk" class="kartu sempit" hidden>
     <h1>Dasbor pemilik</h1>
     <p>Masuk dengan email dan password. Belum punya akun? Isi lalu tekan "Daftar". Akun pertama yang mendaftar otomatis jadi pemilik.</p>
     <form id="form-masuk">
@@ -33,28 +42,74 @@
     <p id="pesan-masuk" class="catatan" role="status"></p>
   </section>
 
-  <section id="daftar" hidden>
-    <div class="baris-judul">
-      <h1>Acara</h1>
-      <button id="baru" class="tombol utama">+ Acara baru</button>
-    </div>
+  <section id="v-beranda" hidden aria-labelledby="h-beranda">
+    <h1 id="h-beranda">Beranda</h1>
+    <p id="sapa" class="catatan"></p>
+    <section class="sorot" aria-labelledby="h-hari-ini">
+      <h2 id="h-hari-ini">Hari ini</h2>
+      <ul id="hari-ini" class="daftar-acara"></ul>
+      <p id="hari-ini-kosong" class="catatan" hidden>Tidak ada acara hari ini.</p>
+    </section>
+    <h2>7 hari ke depan</h2>
+    <ul id="minggu-ini" class="daftar-acara"></ul>
+    <p id="minggu-ini-kosong" class="catatan" hidden>Belum ada acara dalam 7 hari ke depan.</p>
+    <h2>Perlu ditindaklanjuti</h2>
+    <ul id="tindakan" class="daftar-acara"></ul>
+    <p id="tindakan-kosong" class="catatan" hidden>Semua beres.</p>
+    <h2>Ringkasan acara klien</h2>
     <div id="ringkas" class="ringkas"></div>
+  </section>
+
+  <section id="v-acara" hidden aria-labelledby="h-acara">
+    <div class="baris-judul">
+      <h1 id="h-acara">Acara</h1>
+      <a href="#baru" class="tombol utama">+ Acara baru</a>
+    </div>
+    <label class="cari">Cari acara <input id="cari" type="search" placeholder="Nama pengantin, tanggal, atau link" autocomplete="off"></label>
+    <div class="chip-baris" role="group" aria-label="Saring status">
+      <button type="button" class="chip" data-status="" aria-pressed="true">Aktif</button>
+      <button type="button" class="chip" data-status="draft" aria-pressed="false">Draf</button>
+      <button type="button" class="chip" data-status="live" aria-pressed="false">Live</button>
+      <button type="button" class="chip" data-status="archived" aria-pressed="false">Arsip</button>
+    </div>
     <div id="acara" class="grid"></div>
-    <p id="kosong" class="catatan" hidden>Belum ada acara klien. Tekan "Acara baru" untuk mulai.</p>
+    <p id="kosong" class="catatan" hidden>Belum ada acara klien yang cocok. Tekan "Acara baru" untuk mulai.</p>
     <div id="grup-contoh" hidden>
-      <h2 class="sub-judul">Acara contoh untuk uji coba</h2>
-      <p class="catatan">Semua yang Anda coba di link contoh (foto booth, digicam, suara, buku tamu) masuk ke sini.</p>
+      <h2 class="sub-judul">Acara contoh</h2>
+      <p class="catatan">Hasil tes di link contoh (booth, digicam, suara, buku tamu) masuk ke sini.</p>
       <div id="contoh-acara" class="grid"></div>
     </div>
   </section>
 
-  <section id="ubah" hidden>
-    <button id="kembali" class="tombol kecil">← Semua acara</button>
+  <section id="v-uji" hidden aria-labelledby="h-uji">
+    <h1 id="h-uji">Uji coba</h1>
+    <p>Satu ketukan membuat acara uji lengkap dengan semua layanan menyala, kode perangkat, dan semua link. Semua hasil tes langsung terlihat di Pantau.</p>
+    <button id="buat-uji" type="button" class="tombol utama">Mulai uji coba baru</button>
+    <p id="uji-status" class="catatan" role="status"></p>
+    <div id="uji-daftar"></div>
+    <p id="uji-kosong" class="catatan" hidden>Belum ada acara uji.</p>
+    <button id="arsip-uji" type="button" class="tombol kecil" hidden>Arsipkan semua acara uji</button>
+  </section>
+
+  <section id="v-akun" hidden aria-labelledby="h-akun">
+    <h1 id="h-akun">Akun</h1>
+    <div class="kartu">
+      <p>Masuk sebagai <b id="akun-email">pemilik</b>.</p>
+      <p class="catatan">Pasang dasbor di layar utama HP: buka menu browser, lalu pilih "Tambahkan ke Layar Utama".</p>
+      <div class="tombol-baris">
+        <button id="keluar" type="button" class="tombol">Keluar</button>
+        <button id="keluar-semua" type="button" class="tombol">Keluar dari semua perangkat</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-detail" hidden>
+    <nav class="remah" aria-label="Posisi"><a href="#acara">Acara</a><span aria-hidden="true">›</span><span id="remah-nama">Acara baru</span></nav>
     <h1 id="judul-ubah">Acara baru</h1>
     <div id="tab" class="tab" role="tablist" hidden>
-      <button type="button" role="tab" id="t-pantau" aria-controls="pantau" aria-selected="true">Pantau</button>
-      <button type="button" role="tab" id="t-atur" aria-controls="form-acara" aria-selected="false">Atur acara</button>
-      <button type="button" role="tab" id="t-alat" aria-controls="alat" aria-selected="false">Kode &amp; link</button>
+      <a role="tab" id="t-pantau" aria-controls="pantau" aria-selected="true">Pantau</a>
+      <a role="tab" id="t-atur" aria-controls="form-acara" aria-selected="false">Atur acara</a>
+      <a role="tab" id="t-alat" aria-controls="alat" aria-selected="false">Kode &amp; link</a>
     </div>
 
     <section id="pantau" role="tabpanel" aria-labelledby="t-pantau" hidden>
@@ -64,7 +119,13 @@
       </div>
       <div id="pantau-angka" class="ringkas"></div>
       <h2>Foto &amp; video</h2>
-      <p id="foto-kosong" class="catatan" hidden>Belum ada foto dari booth, digicam, atau polaroid buku tamu.</p>
+      <div class="chip-baris" role="group" aria-label="Saring foto">
+        <button type="button" class="chip" data-asal="" aria-pressed="true">Semua</button>
+        <button type="button" class="chip" data-asal="Booth" aria-pressed="false">Booth</button>
+        <button type="button" class="chip" data-asal="Digicam" aria-pressed="false">Digicam</button>
+        <button type="button" class="chip" data-asal="Buku tamu" aria-pressed="false">Buku tamu</button>
+      </div>
+      <p id="foto-kosong" class="catatan" hidden>Belum ada foto di bagian ini.</p>
       <div id="foto" class="galeri"></div>
       <h2>Pesan suara</h2>
       <p id="suara-kosong" class="catatan" hidden>Belum ada pesan suara.</p>
@@ -85,7 +146,7 @@
       <ul id="ucapan" class="daftar"></ul>
     </section>
 
-    <form id="form-acara" class="kartu" role="tabpanel" aria-labelledby="t-atur">
+    <form id="form-acara" class="kartu" role="tabpanel" aria-labelledby="t-atur" hidden>
       <fieldset>
         <legend>Nama &amp; waktu</legend>
         <div class="dua">
@@ -97,8 +158,8 @@
           <label>Tanggal &amp; jam (WITA) <input name="tanggal" type="datetime-local" required></label>
           <label>Kota <input name="kota" value="Samarinda" maxlength="40"></label>
         </div>
-        <label>Alamat link (slug) <input name="slug" required pattern="[a-z0-9-]{3,60}" title="huruf kecil, angka, tanda hubung"></label>
-        <p class="catatan">Contoh: sekar-wisnu. Dipakai di semua link acara, jangan diganti setelah dibagikan.</p>
+        <label>Alamat link <input name="slug" required pattern="[a-z0-9-]{3,60}" title="huruf kecil, angka, tanda hubung"></label>
+        <p class="catatan">Contoh: sekar-wisnu. Dipakai di semua link acara, jadi tidak bisa diganti setelah disimpan.</p>
       </fieldset>
 
       <fieldset>
@@ -123,7 +184,7 @@
 
       <fieldset>
         <legend>Status</legend>
-        <select name="status">
+        <select name="status" aria-label="Status acara">
           <option value="draft">Draf (belum bisa dibuka tamu)</option>
           <option value="live">Live (bisa dibuka tamu)</option>
           <option value="archived">Arsip (sudah selesai)</option>
@@ -131,26 +192,48 @@
       </fieldset>
       <button class="tombol utama lebar">Simpan</button>
       <p id="pesan-simpan" class="catatan" role="status"></p>
+
+      <fieldset id="tindakan-acara" class="tindakan" hidden>
+        <legend>Tindakan lain</legend>
+        <div class="tombol-baris">
+          <a id="duplikat" class="tombol" href="#baru">Duplikat acara</a>
+          <button id="arsipkan" type="button" class="tombol">Arsipkan</button>
+          <button id="hapus-acara" type="button" class="tombol bahaya">Hapus acara</button>
+        </div>
+        <p id="pesan-tindakan" class="catatan" role="status"></p>
+      </fieldset>
     </form>
 
     <section id="alat" class="kartu" role="tabpanel" aria-labelledby="t-alat" hidden>
       <h2>Kode &amp; link acara</h2>
-      <p class="catatan">Kode hanya tampil sekali. Simpan atau langsung kirim ke kru/pengantin.</p>
+      <p class="catatan">Kode hanya tampil sekali. Simpan atau langsung kirim ke kru dan pengantin.</p>
       <div class="tombol-baris">
-        <button data-buat="device_new" class="tombol">Kode perangkat (tablet/QR meja)</button>
-        <button data-buat="digicam_new_key" class="tombol">Kode moderasi Digicam</button>
-        <button data-buat="guestbook_new_key" class="tombol">Kode buku tamu pengantin</button>
-        <button data-buat="audio_new_listen_key" class="tombol">Kunci kotak suara</button>
+        <button type="button" data-buat="device_new" class="tombol">Kode perangkat (tablet/QR meja)</button>
+        <button type="button" data-buat="digicam_new_key" class="tombol">Kode moderasi Digicam</button>
+        <button type="button" data-buat="guestbook_new_key" class="tombol">Kode buku tamu pengantin</button>
+        <button type="button" data-buat="audio_new_listen_key" class="tombol">Kunci kotak suara</button>
       </div>
       <div id="hasil-kode"></div>
-      <h3>Link tetap</h3>
+      <div class="baris-judul"><h3>Link tetap</h3><a id="kirim-semua" class="tombol kecil" target="_blank" rel="noopener">Kirim semua lewat WA</a></div>
       <ul id="link-tetap" class="link"></ul>
       <h3>Perangkat aktif</h3>
       <ul id="perangkat" class="link"></ul>
     </section>
   </section>
 </main>
+
+<dialog id="layar" class="layar" aria-label="Foto layar penuh">
+  <div class="layar-isi" id="layar-isi"></div>
+  <p class="layar-ket" id="layar-ket"></p>
+  <div class="layar-tombol">
+    <button type="button" id="layar-kiri" class="tombol kecil" aria-label="Foto sebelumnya">‹</button>
+    <button type="button" id="layar-tutup" class="tombol kecil">Tutup</button>
+    <button type="button" id="layar-kanan" class="tombol kecil" aria-label="Foto berikutnya">›</button>
+  </div>
+</dialog>
+
 <script src="../undangan-digital/config.js"></script>
+<script src="../undangan-digital/engine/qr.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
