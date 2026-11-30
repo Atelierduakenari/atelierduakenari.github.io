@@ -25,6 +25,10 @@ await anon(`select public.submit_rsvp('contoh-pixel','k7x2','apa saja','no',0)`)
 await anon(`select public.submit_rsvp('contoh-pixel',null,'Andi','yes',2)`);
 const r = (await db.query(`select name, attend, people from rsvps order by name`)).rows;
 assert.equal(r.length, 2); assert.equal(r.find((x) => x.name === 'Ibu Sari & Keluarga').attend, false);
+await db.query(`update guests set max_pax = 2 where code = 'k7x2'`); // per-invitation cap
+assert.equal((await anon(`select public.get_event('contoh-pixel','k7x2') as e`)).rows[0].e.guest_max, 2);
+await anon(`select public.submit_rsvp('contoh-pixel','k7x2','x','yes',5)`);
+assert.equal((await db.query(`select people from rsvps where guest_id is not null`)).rows[0].people, 2);
 
 await anon(`select public.submit_wish('contoh-pixel','k7x2','x','Selamat ya!',false,'')`);
 await anon(`select public.submit_wish('contoh-pixel',null,'Rahasia','Bahagia selalu',true,'')`);

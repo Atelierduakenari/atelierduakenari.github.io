@@ -23,6 +23,8 @@ create table if not exists public.guests (
   grp text,
   unique (event_id, code)
 );
+-- Batas orang per undangan (null = bawaan 10). Ditambah 30 Nov 2026, aman diulang.
+alter table public.guests add column if not exists max_pax smallint check (max_pax between 1 and 20);
 
 create table if not exists public.rsvps (
   id uuid primary key default gen_random_uuid(),
@@ -79,23 +81,23 @@ create or replace function public.get_event(p_slug text, p_code text default nul
 returns jsonb language sql stable security definer set search_path = public as $$
   select e.config || jsonb_build_object(
            'style', e.style,
-           'guest_name', (select g.name from guests g where g.event_id = e.id and g.code = lower(p_code)))
-  from events e where e.slug = p_slug and e.status = 'live';
+           'guest_name', g.name, 'guest_group', g.grp, 'guest_max', coalesce(g.max_pax, 10))
+  from events e left join guests g on g.event_id = e.id and g.code = lower(p_code) where e.slug = p_slug and e.status = 'live';
 $$;
 
 -- RSVP: satu jawaban per tamu (atau per nama bila tanpa kode), bisa diubah.
 create or replace function public.submit_rsvp(p_slug text, p_code text, p_name text, p_attend text, p_count int)
 returns void language plpgsql security definer set search_path = public as $$
-declare v_event uuid; v_guest uuid; v_gname text; v_name text := btrim(coalesce(p_name, ''));
+declare v_event uuid; v_guest uuid; v_gname text; v_max int := 10; v_name text := btrim(coalesce(p_name, ''));
 begin
   select id into v_event from events where slug = p_slug and status = 'live';
   if v_event is null then raise exception 'Undangan tidak ditemukan'; end if;
-  if p_code is not null then select id, name into v_guest, v_gname from guests where event_id = v_event and code = lower(p_code); end if;
+  if p_code is not null then select id, name, coalesce(max_pax, 10) into v_guest, v_gname, v_max from guests where event_id = v_event and code = lower(p_code); end if;
   v_name := coalesce(v_gname, v_name);
   if char_length(v_name) not between 1 and 60 then raise exception 'Nama tidak valid'; end if;
   if p_attend not in ('yes','no') then raise exception 'Pilihan tidak valid'; end if;
   if v_guest is not null then
-    insert into rsvps(event_id, guest_id, name, attend, people) values (v_event, v_guest, v_name, p_attend = 'yes', greatest(0, least(coalesce(p_count,0), 10)))
+    insert into rsvps(event_id, guest_id, name, attend, people) values (v_event, v_guest, v_name, p_attend = 'yes', greatest(0, least(coalesce(p_count,0), v_max)))
     on conflict (event_id, guest_id) where guest_id is not null do update set attend = excluded.attend, people = excluded.people, updated_at = now();
   else
     insert into rsvps(event_id, name, attend, people) values (v_event, v_name, p_attend = 'yes', greatest(0, least(coalesce(p_count,0), 10)))
