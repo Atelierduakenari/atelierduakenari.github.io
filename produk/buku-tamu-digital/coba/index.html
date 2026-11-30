@@ -74,9 +74,13 @@ button:hover,a.b:hover{background:var(--emas);color:var(--marun)}
   <a class="b" id="l-buku" target="_blank" rel="noopener">Buku tamu &amp; PDF</a>
   <a class="b" id="l-poster" target="_blank" rel="noopener">Poster pohon</a>
   <a class="b" id="l-tv" target="_blank" rel="noopener">TV layar penuh</a>
+  <a class="b" id="l-pol" target="_blank" rel="noopener">Tablet polaroid</a>
+  <a class="b" id="l-chk" target="_blank" rel="noopener">Tablet check-in</a>
+  <a class="b" id="l-cap" target="_blank" rel="noopener">Kapsul waktu</a>
   <a class="b" id="l-serah" href="../../serah-terima/index.html?d=contoh-sekar-wisnu" target="_blank" rel="noopener" title="PIN contoh: 123456">Hasil akhir: Serah Terima →</a>
   <button type="button" id="reset">Kosongkan ucapan uji coba</button>
 </nav>
+<p class="note"><b>Coba juga:</b> buka <b>Tablet check-in</b> di tab lain, cari "Rahman", lalu lihat avatar pixel tamu berjalan masuk di bawah layar TV. Di HP tamu, pilih <b>Kapsul waktu</b> untuk pesan yang baru dibuka setahun lagi.</p>
 <p class="note"><b>Satu ekosistem Dua Kenari:</b> ucapan yang ditulis tamu di <b>Undangan Digital</b> juga terbang ke TV. Setelah acara, buku tamu (PDF) dan poster dimasukkan ke halaman <b>Serah Terima</b> untuk pengantin (contoh Sekar &amp; Wisnu, PIN 123456).</p>
 <p class="note">Semua ini <b>mockup untuk uji coba</b>: belum tersambung ke internet/Supabase. Ucapan yang Anda tulis hanya tersimpan di browser ini. Kode moderasi contoh: <b>demo</b>.</p>
 
@@ -99,12 +103,15 @@ button:hover,a.b:hover{background:var(--emas);color:var(--marun)}
     $('#l-buku').href = `../buku/index.html?e=${e}&k=demo`;
     $('#l-poster').href = `../poster/index.html?e=${e}&k=demo`;
     $('#l-tv').href = `../tv/index.html?e=${e}&mode=${m}`;
+    $('#l-pol').href = `../polaroid/index.html?e=${e}&d=demo`;
+    $('#l-chk').href = `../checkin/index.html?e=${e}&d=demo`;
+    $('#l-cap').href = `../kapsul/index.html?e=${e}&k=demo&buka=1`;
   }
   // Gaya undangan punya pasangan mode TV yang paling cocok; tetap bisa diganti.
   $('#ev').addEventListener('change', () => { $('#mode').value = { 'contoh-pixel': 'kenari', 'contoh-jawa': 'lampion', 'contoh-minimal': 'pohon' }[$('#ev').value]; go(); });
   $('#mode').addEventListener('change', go);
   $('#reset').addEventListener('click', () => {
-    try { Object.keys(localStorage).filter((k) => /^(gb|gb-hidden|gb-ok|gb-approval|gb-queue|tv-cache|wish|rsvp):/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch {}
+    try { Object.keys(localStorage).filter((k) => /^(gb|gb-hidden|gb-ok|gb-approval|gb-queue|gb-capsule|gb-checkin|gb-ent-hidden|tv-cache|wish|rsvp):/.test(k)).forEach((k) => localStorage.removeItem(k)); indexedDB.deleteDatabase('buku-tamu-digital'); } catch {}
     go();
   });
   const q = new URLSearchParams(location.search);

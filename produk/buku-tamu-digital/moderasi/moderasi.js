@@ -36,6 +36,9 @@
     $('#open-form').href = BT.url('tulis');
     $('#open-book').href = BT.url('buku', { k: BT.key });
     $('#open-poster').href = BT.url('poster', { k: BT.key });
+    $('#open-polaroid').href = BT.url('polaroid', BT.live ? {} : { d: 'demo' });
+    $('#open-checkin').href = BT.url('checkin', BT.live ? {} : { d: 'demo' });
+    $('#open-capsule').href = BT.url('kapsul', { k: BT.key });
   };
   mode.addEventListener('change', links); links();
 
@@ -51,11 +54,38 @@
   const fail = (m) => { $('#err').textContent = m; $('#err').hidden = !m; };
 
   const waiting = (w) => data.approval && !w.approved && !w.hidden;
+  // Kapsul waktu: jumlah pesan + draf WhatsApp untuk tim (dikirim manual pada tanggalnya).
+  const capDate = () => { const d = new Date(ev.date || Date.now()); d.setFullYear(d.getFullYear() + 1); return BT.fmt(d.toISOString(), { day: 'numeric', month: 'long', year: 'numeric' }); };
+  function capsule() {
+    const n = data.capsules || 0;
+    $('#capsule-info').innerHTML = n ? `<b>${n} pesan</b> terkunci, dibuka <b>${capDate()}</b>.` : 'Belum ada pesan kapsul waktu.';
+    const text = `Selamat ulang tahun pernikahan pertama, ${BT.names()}! Satu tahun lalu tamu kalian menitipkan ${n} pesan di kapsul waktu. Buka di sini: ${BT.url('kapsul', { k: BT.key })}\n\n— Atelier Dua Kenari`;
+    $('#wa-capsule').href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  }
+  const photoKeys = new Map();
+  async function photos() {
+    const list = data.entries || [];
+    // Link foto berlaku 1 jam: dipakai ulang supaya gambar tidak dimuat ulang tiap 5 detik.
+    list.forEach((p) => { if (!p.url && photoKeys.has(p.r2_key)) p.url = photoKeys.get(p.r2_key); });
+    await BT.media(list).catch(() => {});
+    list.forEach((p) => { if (p.url) photoKeys.set(p.r2_key, p.url); });
+    $('#list').innerHTML = list.map((p) => `
+      <li class="mod-item${p.hidden ? ' is-hidden' : ''}" data-photo="${BT.esc(p.id)}">
+        <header><b>${BT.esc(p.name)}</b>${p.hidden ? '<span class="tag warn">disembunyikan</span>' : ''}<small class="muted">${BT.fmt(p.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></header>
+        ${p.url ? `<img src="${BT.esc(p.url)}" alt="Polaroid ${BT.esc(p.name)}" style="width:min(100%,280px);border-radius:6px" loading="lazy">` : '<p class="muted">Foto belum bisa dimuat.</p>'}
+        <div class="acts">${p.hidden ? '<button type="button" class="btn" data-pa="show">Tampilkan lagi</button>' : '<button type="button" class="btn" data-pa="hide">Sembunyikan</button>'}</div>
+      </li>`).join('');
+    $('#empty').hidden = !!list.length;
+    $('#empty').textContent = 'Belum ada polaroid. Tamu membuatnya di tablet polaroid.';
+  }
   function render() {
+    capsule();
     $('#approval').checked = data.approval;
     const all = data.items;
     const counts = { all: all.length, wait: all.filter(waiting).length, hidden: all.filter((w) => w.hidden).length };
+    counts.photos = (data.entries || []).length;
     document.querySelectorAll('.tabs button').forEach((b) => { b.querySelector('span').textContent = `(${counts[b.dataset.f]})`; });
+    if (filter === 'photos') return photos();
     const list = all.filter((w) => filter === 'all' || (filter === 'wait' ? waiting(w) : w.hidden));
     $('#empty').hidden = !!list.length;
     $('#empty').textContent = filter === 'wait' ? 'Tidak ada ucapan yang menunggu.' : filter === 'hidden' ? 'Tidak ada ucapan yang disembunyikan.' : 'Belum ada ucapan.';
@@ -75,6 +105,14 @@
       </li>`).join('');
   }
   $('#list').addEventListener('click', async (e) => {
+    const pb = e.target.closest('button[data-pa]');
+    if (pb) {
+      const id = pb.closest('li').dataset.photo, p = data.entries.find((x) => x.id === id);
+      pb.disabled = true;
+      try { await BT.mod.setEntry(id, pb.dataset.pa); p.hidden = pb.dataset.pa === 'hide'; render(); }
+      catch { pb.disabled = false; fail('Belum tersimpan. Periksa sinyal lalu coba lagi.'); }
+      return;
+    }
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const id = b.closest('li').dataset.id, a = b.dataset.a, w = data.items.find((x) => x.id === id);
     b.disabled = true; fail('');

@@ -30,6 +30,8 @@
   $('#card').classList.add(M.cardSide || 'left');
   document.body.classList.toggle('scene-dark', !!M.sceneDark && !L.dark); // teks di atas langit malam harus terang
   $('#contoh').hidden = !ev.is_sample;
+  const sambut = window.TV_SAMBUT ? TV_SAMBUT(L) : null;   // check-in tamu: avatar pixel disambut di jalur bawah
+  const greeted = new Set();
   const formUrl = BT.url('tulis');
   $('#qr-code').innerHTML = BT.qr(formUrl);
   for (const id of ['#head', '#qr', '#card']) $(id).hidden = false;
@@ -57,6 +59,11 @@
       if (!d) throw new Error('acara tidak live');
       for (const id of d.hidden || []) drop(id);
       for (const w of d.items || []) add(w, !first);
+      for (const a of d.arrivals || []) {
+        if (greeted.has(a.id)) continue;
+        greeted.add(a.id); if (greeted.size > 2000) greeted.delete(greeted.values().next().value);
+        if (!first) sambut?.add(a.name);
+      }
       since = d.now;
       $('#offline').hidden = true;
       save();

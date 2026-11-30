@@ -281,3 +281,17 @@ grant execute on function public.gb_entry_add(text,text,text,text), public.gb_mo
   public.gb_capsule_submit(text,text,text,text), public.gb_capsule_open(text,text), public.gb_checkin(text,text,text) to anon, authenticated;
 grant execute on function public.gb_capsules_due(int), public.gb_capsule_mark_sent(text) to authenticated;
 grant execute on function public.gb_event_by_key(text,text) to service_role;   -- untuk Edge Function r2-sign (mode GET)
+
+-- Check-in tanpa QR: penerima tamu mengetik sebagian nama tamu undangan (maks 10 hasil).
+create or replace function public.gb_guest_search(p_slug text, p_device text, p_q text)
+returns table(code text, name text, checked_in boolean) language plpgsql stable security definer set search_path = public as $$
+declare v_event uuid := device_event(p_slug, p_device);
+begin
+  if v_event is null then raise exception 'Kode perangkat salah'; end if;
+  if char_length(btrim(coalesce(p_q, ''))) < 2 then return; end if;
+  return query select g.code, g.name, exists (select 1 from guestbook_checkins c where c.guest_id = g.id)
+    from guests g where g.event_id = v_event and g.name ilike '%' || replace(replace(btrim(p_q), '%', ''), '_', '') || '%'
+    order by g.name limit 10;
+end $$;
+revoke all on function public.gb_guest_search(text,text,text) from public, anon, authenticated;
+grant execute on function public.gb_guest_search(text,text,text) to anon, authenticated;

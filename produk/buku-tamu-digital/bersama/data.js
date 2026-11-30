@@ -7,6 +7,7 @@ window.BT = (() => {
   const qs = new URLSearchParams(location.search);
   const slug = (qs.get('e') || '').replace(/[^a-z0-9-]/gi, '').toLowerCase();
   const key = (qs.get('k') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+  const device = (qs.get('d') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);   // kode perangkat tablet acara
   const cfg = window.UNDANGAN_CONFIG || {};
   const live = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,6 +29,33 @@ window.BT = (() => {
     return r.status === 204 ? null : r.json();
   }
 
+  // Edge Function bersama r2-sign (produk/bersama/supabase/functions/r2-sign): URL unggah/lihat R2 sementara.
+  async function edge(body) {
+    const r = await fetch(`${cfg.SUPABASE_URL}/functions/v1/r2-sign`, {
+      method: 'POST', headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, product: 'buku-tamu-digital', ...body }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error === 'BAD_CODE' ? 'Kode perangkat salah' : d.error || `HTTP ${r.status}`);
+    return d;
+  }
+
+  // IndexedDB kecil (kunci -> nilai) untuk foto & antrean offline; localStorage terlalu kecil untuk gambar.
+  const idb = (() => {
+    let dbp;
+    const open = () => dbp || (dbp = new Promise((ok, no) => {
+      const r = indexedDB.open('buku-tamu-digital', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+    }));
+    const tx = async (mode, fn) => { const db = await open(); return new Promise((ok, no) => { const t = db.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => ok(q.result); t.onerror = () => no(t.error); }); };
+    return {
+      get: (k) => tx('readonly', (st) => st.get(k)), set: (k, v) => tx('readwrite', (st) => st.put(v, k)),
+      del: (k) => tx('readwrite', (st) => st.delete(k)), keys: (pre) => tx('readonly', (st) => st.getAllKeys()).then((ks) => ks.filter((k) => String(k).startsWith(pre))),
+    };
+  })();
+  const blobUrl = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+
   // ---------- acara ----------
   let ev;
   async function event() {
@@ -40,6 +68,8 @@ window.BT = (() => {
       if (!ev) throw new Error('not found');
     }
     ev.names = ev.names || ['', ''];
+    // Acara contoh: daftar tamu CONTOH tambahan supaya check-in bisa dicoba dengan banyak nama.
+    if (!live && ev.is_sample) ev.demo_guests = { ...api.SAMPLE_GUESTS, ...(ev.demo_guests || {}) };
     ev.guestbook = ev.guestbook || {};
     return ev;
   }
@@ -78,7 +108,16 @@ window.BT = (() => {
   }
 
   // ---------- DEMO store ----------
-  const K = { mine: `gb:${slug}`, inv: `wish:${slug}`, hidden: `gb-hidden:${slug}`, ok: `gb-ok:${slug}`, appr: `gb-approval:${slug}` };
+  const K = { mine: `gb:${slug}`, inv: `wish:${slug}`, hidden: `gb-hidden:${slug}`, ok: `gb-ok:${slug}`, appr: `gb-approval:${slug}`,
+    cap: `gb-capsule:${slug}`, chk: `gb-checkin:${slug}`, entHidden: `gb-ent-hidden:${slug}` };
+  const demoDevice = () => { if (device !== 'demo') throw new Error('Kode perangkat salah'); };
+  async function demoPhotos() {
+    const hidden = store.get(K.entHidden, []);
+    const list = await Promise.all((await idb.keys(`foto:${slug}:`)).map((k) => idb.get(k)));
+    return list.filter(Boolean).map((p) => ({ id: p.id, name: p.name, r2_key: `demo:${p.id}`, url: p.data, at: p.at, hidden: hidden.includes(p.id) }))
+      .sort((a, b) => a.at.localeCompare(b.at));
+  }
+  const capsuleDate = () => { const d = new Date(ev.date || Date.now()); d.setFullYear(d.getFullYear() + 1); return d.toISOString().slice(0, 10); };
   const hash = (s) => { let h = 5381; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
   function demoAll() {
     const base = Date.parse(ev.date || '2027-01-01') - 864e5;
@@ -94,7 +133,7 @@ window.BT = (() => {
 
   // ---------- API ----------
   const api = {
-    live, slug, key, reduce, esc, wait, store, rpc, event, look,
+    live, slug, key, device, reduce, esc, wait, store, rpc, event, look,
     names: () => ev.names.filter(Boolean).join(' & '),
 
     async submit(b) {
@@ -113,7 +152,9 @@ window.BT = (() => {
       const items = demoAll().filter((w) => !hidden.includes(w.id) && (!appr || ok[w.id]))
         .map((w) => ({ id: w.id, name: w.anon ? null : w.name, text: w.text, at: appr ? ok[w.id] : w.at }))
         .filter((w) => !since || w.at > since).sort((a, b) => a.at.localeCompare(b.at));
-      return { now: new Date().toISOString(), items, hidden };
+      const after = since || new Date(Date.now() - 120e3).toISOString();
+      const arrivals = store.get(K.chk, []).filter((c) => c.at > after);
+      return { now: new Date().toISOString(), items, hidden, arrivals };
     },
 
     mod: {
@@ -121,7 +162,12 @@ window.BT = (() => {
         if (live) return rpc('gb_mod_list', { p_slug: slug, p_key: key });
         if (key !== 'demo') throw new Error('Kode moderasi salah');
         const hidden = store.get(K.hidden, []), ok = store.get(K.ok, {});
-        return { approval: demoApproval(), items: demoAll().reverse().map((w) => ({ ...w, hidden: hidden.includes(w.id), approved: !!ok[w.id] })) };
+        return { approval: demoApproval(), items: demoAll().reverse().map((w) => ({ ...w, hidden: hidden.includes(w.id), approved: !!ok[w.id] })),
+          entries: (await demoPhotos()).reverse(), capsules: store.get(K.cap, []).length, checkins: store.get(K.chk, []).length };
+      },
+      async setEntry(id, action) {
+        if (live) return rpc('gb_mod_set_entry', { p_slug: slug, p_key: key, p_id: id, p_action: action });
+        const h = new Set(store.get(K.entHidden, [])); action === 'hide' ? h.add(id) : h.delete(id); store.set(K.entHidden, [...h]);
       },
       async set(id, action) {
         if (live) return rpc('gb_mod_set', { p_slug: slug, p_key: key, p_id: id, p_action: action });
@@ -138,11 +184,84 @@ window.BT = (() => {
 
     // Buku/poster: config acara + semua ucapan yang tampil (urut waktu) + polaroid.
     async book() {
-      if (live) { const b = await rpc('gb_book', { p_slug: slug, p_key: key }); ev = { ...b, names: b.names || ['', ''], guestbook: b.guestbook || {} }; return ev; }
+      if (live) {
+        const b = await rpc('gb_book', { p_slug: slug, p_key: key });
+        ev = { ...b, names: b.names || ['', ''], guestbook: b.guestbook || {} };
+        await api.media(ev.entries || []).catch(() => {});
+        return ev;
+      }
       if (key !== 'demo') throw new Error('Kode moderasi salah');
       await event();
       const hidden = store.get(K.hidden, []);
-      return { ...ev, wishes: demoAll().filter((w) => !hidden.includes(w.id)).map((w) => ({ name: w.anon ? null : w.name, text: w.text, at: w.at })), entries: [] };
+      return { ...ev, wishes: demoAll().filter((w) => !hidden.includes(w.id)).map((w) => ({ name: w.anon ? null : w.name, text: w.text, at: w.at })),
+        entries: (await demoPhotos()).filter((p) => !p.hidden) };
+    },
+
+    // Isi p.url untuk setiap foto (link lihat sementara, 1 jam). DEMO: foto sudah berupa data di perangkat ini.
+    async media(entries) {
+      const need = entries.filter((p) => !p.url && p.r2_key && !p.r2_key.startsWith('demo:'));
+      if (live && need.length) { const { urls } = await edge({ mode: 'get', key, files: need.map((p) => p.r2_key) }); need.forEach((p) => { p.url = urls[p.r2_key]; }); }
+      return entries;
+    },
+
+    // Polaroid: unggah gambar jadi (JPEG) lalu catat di database. Gagal jaringan = TypeError (antre & coba lagi).
+    photo: {
+      async add(blob, name) {
+        if (live) {
+          const up = await edge({ mode: 'put', code: device, ext: 'jpg', size: blob.size });
+          const r = await fetch(up.url, { method: 'PUT', headers: { 'content-type': up.headers['content-type'] }, body: blob });
+          if (!r.ok) throw new Error(`Unggah gagal (${r.status})`);
+          return rpc('gb_entry_add', { p_slug: slug, p_device: device, p_guest: name, p_r2_key: up.key });
+        }
+        demoDevice(); await wait(500);
+        const id = `p-${Date.now().toString(36)}`;
+        await idb.set(`foto:${slug}:${id}`, { id, name, at: new Date().toISOString(), data: await blobUrl(blob) });
+        return id;
+      },
+      queue: {
+        add: (item) => idb.set(`antre:${slug}:${Date.now()}`, item),
+        list: async () => { const ks = await idb.keys(`antre:${slug}:`); return Promise.all(ks.map(async (k) => ({ k, ...(await idb.get(k)) }))); },
+        done: (k) => idb.del(k),
+      },
+    },
+
+    // Kapsul waktu: pesan dikunci sampai ulang tahun pernikahan pertama.
+    capsule: {
+      async submit(b) {
+        if (live) return rpc('gb_capsule_submit', { p_slug: slug, p_name: b.name, p_text: b.text, p_trap: b.trap || null });
+        await wait(400);
+        if (b.trap) return null;
+        const list = store.get(K.cap, []); list.push({ name: b.name, text: b.text, at: new Date().toISOString() }); store.set(K.cap, list.slice(-300));
+        return capsuleDate();
+      },
+      async open() {
+        if (live) return rpc('gb_capsule_open', { p_slug: slug, p_key: key });
+        if (key !== 'demo') throw new Error('Kode moderasi salah');
+        const list = store.get(K.cap, []), on = list.length ? capsuleDate() : null;
+        const preview = qs.has('buka'), opened = on && (preview || new Date().toISOString().slice(0, 10) >= on);
+        return { open_on: on, count: list.length, items: opened ? list : [], preview };
+      },
+    },
+
+    // Check-in di pintu masuk dengan kode undangan tamu (atau cari nama).
+    checkin: {
+      async search(q) {
+        if (live) return rpc('gb_guest_search', { p_slug: slug, p_device: device, p_q: q });
+        demoDevice();
+        const done = store.get(K.chk, []).map((c) => c.code), t = q.trim().toLowerCase();
+        return t.length < 2 ? [] : Object.entries(ev.demo_guests || {}).filter(([, n]) => n.toLowerCase().includes(t)).slice(0, 10)
+          .map(([code, name]) => ({ code, name, checked_in: done.includes(code) }));
+      },
+      async go(code) {
+        if (live) return rpc('gb_checkin', { p_slug: slug, p_device: device, p_code: code });
+        demoDevice(); await wait(300);
+        const c = String(code).toLowerCase().trim(), name = (ev.demo_guests || {})[c];
+        if (!name) throw new Error('Kode tamu tidak ditemukan');
+        const list = store.get(K.chk, []);
+        if (list.some((x) => x.code === c)) return { name, first: false };
+        list.push({ id: `c-${Date.now().toString(36)}`, code: c, name, at: new Date().toISOString() }); store.set(K.chk, list.slice(-1000));
+        return { name, first: true };
+      },
     },
 
     // Kode QR sebagai <svg>. Butuh qrcode-generator (dimuat di halaman); tanpa itu kembalikan link teks.
@@ -186,6 +305,11 @@ window.BT = (() => {
     ['Adik Bungsu', 'Kakak jangan lupa main ke rumah ya. Selamat menikah!'],
     ['Sahabat Kecil', 'Dua puluh tahun berteman, hari ini aku ikut menangis bahagia.'],
   ];
+  // Tamu undangan CONTOH (kode -> nama) untuk mencoba check-in.
+  api.SAMPLE_GUESTS = {
+    a1b2: 'Bapak Hendra & Ibu', c3d4: 'Keluarga Rahman', e5f6: 'Tante Rina', g7h8: 'Dimas & Ayu', j9k1: 'Pak RT Sudirman',
+    m2n3: 'Ibu Ratna', p5q6: 'Teman Kantor (5 orang)', r7s8: 'Sahabat SMA', t9u1: 'Om Budi & Keluarga', v2w3: 'Nenek Siti',
+  };
   // Ucapan CONTOH yang "datang" sendiri di layar TV demo (simulasi tamu menulis).
   api.SIM = [
     ['Tamu Contoh', 'Selamat berbahagia! Doa terbaik untuk kalian berdua.'],

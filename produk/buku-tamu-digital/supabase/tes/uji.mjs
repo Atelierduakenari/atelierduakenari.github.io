@@ -160,3 +160,10 @@ test('check-in: kode tamu undangan -> nama muncul sekali di TV', async () => {
   assert.equal((await one(null, 'select gb_checkin($1, $2, $3)', ['acara-a', dev, 'k7x2'])).first, false)
   assert.deepEqual((await feed(since)).arrivals.map((a) => a.name), ['Ibu Sari & Keluarga'])
 })
+
+test('check-in lewat nama: perlu kode perangkat, hasil terbatas', async () => {
+  assert.match(await err(as(null, 'select * from gb_guest_search($1, $2, $3)', ['acara-a', 'salah123', 'sari'])), /Kode perangkat salah/)
+  const r = await as(null, 'select * from gb_guest_search($1, $2, $3)', ['acara-a', dev, 'SARI'])
+  assert.deepEqual(r, [{ code: 'k7x2', name: 'Ibu Sari & Keluarga', checked_in: true }])
+  assert.equal((await as(null, 'select * from gb_guest_search($1, $2, $3)', ['acara-a', dev, '%'])).length, 0)
+})

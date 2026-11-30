@@ -21,7 +21,23 @@
   $('#loading').hidden = true; $('#main').hidden = false;
 
   const ta = $('#text'), err = $('#err'), btn = $('#send');
-  const left = () => { $('#left').textContent = 280 - ta.value.length; $('#left-wrap').classList.toggle('low', ta.value.length > 250); };
+  // Dua jenis pesan: ucapan (tampil di TV, 280 huruf) atau kapsul waktu (dikunci 1 tahun, 1000 huruf).
+  let kind = 'wish';
+  const MAX = { wish: 280, capsule: 1000 };
+  const capsuleDate = () => { const d = new Date(ev.date || Date.now()); d.setFullYear(d.getFullYear() + 1); return BT.fmt(d.toISOString(), { day: 'numeric', month: 'long', year: 'numeric' }); };
+  $('#capsule-date').textContent = capsuleDate();
+  const setKind = (k) => {
+    kind = k;
+    document.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind === k));
+    $('#capsule-note').hidden = k !== 'capsule';
+    $('#anon-wrap').hidden = k === 'capsule';
+    $('#text-label').textContent = k === 'capsule' ? 'Pesan untuk dibuka 1 tahun lagi' : 'Ucapan';
+    ta.maxLength = MAX[k]; ta.rows = k === 'capsule' ? 6 : 4;
+    btn.textContent = k === 'capsule' ? 'Kunci di kapsul waktu' : 'Kirim ucapan';
+    left();
+  };
+  document.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => setKind(b.dataset.kind)));
+  const left = () => { $('#left').textContent = MAX[kind] - ta.value.length; $('#left-wrap').classList.toggle('low', ta.value.length > MAX[kind] - 30); };
   ta.addEventListener('input', left);
 
   const show = (msg) => { err.textContent = msg; err.hidden = !msg; };
@@ -32,21 +48,29 @@
     const b = { name: $('#name').value.trim(), text: ta.value.trim(), anon: $('#anon').checked, trap: $('#web').value };
     if (!b.name) { show('Tulis nama Anda dulu.'); $('#name').focus(); return; }
     if (b.text.length < 2) { show('Ucapannya masih kosong.'); ta.focus(); return; }
-    btn.disabled = true; btn.textContent = 'Mengirim…';
+    btn.disabled = true; const label = btn.textContent; btn.textContent = 'Mengirim…';
+    if (kind === 'capsule') {
+      try { await BT.capsule.submit(b); done(false, true); }
+      catch (x) { show(offline(x) ? 'Sinyal sedang lemah. Coba kirim lagi sebentar.' : /Terlalu banyak/.test(x.message) ? 'Pesan Anda sudah banyak. Coba lagi beberapa menit lagi.' : 'Pesan belum terkirim. Coba lagi.'); }
+      finally { btn.disabled = false; btn.textContent = label; }
+      if (!kiosk) BT.store.set(NK, b.name);
+      return;
+    }
     try {
       await BT.submit(b);
       done(false);
     } catch (x) {
       if (offline(x)) { const q = BT.store.get(QK, []); q.push(b); BT.store.set(QK, q.slice(-20)); done(true); }
       else show(/Terlalu banyak/.test(x.message) ? 'Ucapan Anda sudah banyak. Coba lagi beberapa menit lagi.' : 'Ucapan belum terkirim. Coba lagi.');
-    } finally { btn.disabled = false; btn.textContent = 'Kirim ucapan'; }
+    } finally { btn.disabled = false; btn.textContent = label; }
     if (!kiosk) BT.store.set(NK, b.name);
   });
 
   let reset;
-  function done(queued) {
+  function done(queued, capsule) {
     $('#form').hidden = true; $('#done').hidden = false;
-    $('#done-msg').textContent = queued ? 'Sinyal sedang lemah. Ucapanmu disimpan di HP ini dan terkirim otomatis begitu ada sinyal.' : 'Ucapanmu sedang terbang ke layar.';
+    $('#done-msg').textContent = capsule ? `Pesanmu terkunci di kapsul waktu dan akan dibuka pengantin pada ${capsuleDate()}.`
+      : queued ? 'Sinyal sedang lemah. Ucapanmu disimpan di HP ini dan terkirim otomatis begitu ada sinyal.' : 'Ucapanmu sedang terbang ke layar.';
     $('#done').focus();
     queue();
     if (kiosk) reset = setTimeout(again, 6000);

@@ -24,17 +24,23 @@
   <h1 class="tulis-names" id="names"></h1>
   <p class="muted" id="lead">Tulis ucapan dan doa. Ucapanmu akan muncul di layar acara.</p>
 
+  <div class="seg-tabs" role="group" aria-label="Jenis pesan">
+    <button type="button" data-kind="wish" aria-pressed="true">Ucapan untuk layar</button>
+    <button type="button" data-kind="capsule" aria-pressed="false">Kapsul waktu</button>
+  </div>
+  <p class="capsule-note" id="capsule-note" hidden>Pesan ini <b>dikunci</b> dan baru dibaca pengantin di <b>ulang tahun pernikahan pertama</b> (<span id="capsule-date"></span>). Tidak tampil di layar acara.</p>
+
   <form id="form" class="form" novalidate>
     <div class="field">
       <label for="name">Nama Anda</label>
       <input id="name" name="name" autocomplete="name" maxlength="60" required>
     </div>
     <div class="field">
-      <label for="text">Ucapan</label>
+      <label for="text" id="text-label">Ucapan</label>
       <textarea id="text" name="text" rows="4" maxlength="280" required></textarea>
       <small class="hint" id="left-wrap"><span id="left">280</span> karakter tersisa</small>
     </div>
-    <label class="choice"><input type="checkbox" id="anon"> Sembunyikan nama saya di layar</label>
+    <label class="choice" id="anon-wrap"><input type="checkbox" id="anon"> Sembunyikan nama saya di layar</label>
     <div class="hp" aria-hidden="true"><label for="web">Situs</label><input id="web" name="website" tabindex="-1" autocomplete="off"></div>
     <p class="err" id="err" role="alert" hidden></p>
     <button type="submit" class="btn btn-primary" id="send">Kirim ucapan</button>

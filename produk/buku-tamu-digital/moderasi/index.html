@@ -46,12 +46,28 @@
       <a class="btn" id="open-book" target="_blank" rel="noopener">Buku tamu &amp; PDF</a>
       <a class="btn" id="open-poster" target="_blank" rel="noopener">Poster pohon</a>
     </div>
+    <div class="mod-bar">
+      <a class="btn" id="open-polaroid" target="_blank" rel="noopener">Tablet polaroid</a>
+      <a class="btn" id="open-checkin" target="_blank" rel="noopener">Tablet check-in</a>
+    </div>
+    <p class="muted" style="margin:0;font-size:14px">Tablet minta <b>kode perangkat</b> dari tim Dua Kenari saat pertama dibuka.</p>
   </nav>
+
+  <section class="links" aria-labelledby="h-capsule">
+    <h2 id="h-capsule" style="margin:0;font:400 22px/1.2 var(--font-display)">Kapsul waktu</h2>
+    <p style="margin:0" id="capsule-info"></p>
+    <div class="mod-bar">
+      <a class="btn" id="open-capsule" target="_blank" rel="noopener">Lihat kapsul</a>
+      <a class="btn" id="wa-capsule" target="_blank" rel="noopener">Siapkan pesan WhatsApp</a>
+    </div>
+    <p class="muted" style="margin:0;font-size:14px">Pada ulang tahun pernikahan pertama, tim Dua Kenari mengirim link kapsul ke pengantin lewat WhatsApp. Isi pesan baru bisa dibaca mulai tanggal itu.</p>
+  </section>
 
   <div class="tabs" role="group" aria-label="Saring ucapan">
     <button type="button" data-f="all" aria-pressed="true">Semua <span></span></button>
     <button type="button" data-f="wait" aria-pressed="false">Menunggu <span></span></button>
     <button type="button" data-f="hidden" aria-pressed="false">Disembunyikan <span></span></button>
+    <button type="button" data-f="photos" aria-pressed="false">Polaroid <span></span></button>
   </div>
   <p class="err" id="err" role="alert" hidden></p>
   <ul class="mod-list" id="list" aria-live="polite"></ul>
