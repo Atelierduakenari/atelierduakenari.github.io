@@ -80,27 +80,31 @@
   async function pantau(a) {
     $('#pantau-status').textContent = 'Memuat…';
     const q = `event_id=eq.${a.id}`;
-    const [booth, digicam, buku, suara, tamu, rsvp, ucapan] = await Promise.all([
+    const [booth, digicam, buku, suara, tamu, rsvp, ucapan, hadiah] = await Promise.all([
       ambil(`/rest/v1/booth_photos?${q}&select=r2_key,kind,status,delete_requested_at,taken_at&order=taken_at.desc&limit=80`),
       ambil(`/rest/v1/digicam_photos?${q}&select=*&order=created_at.desc&limit=80`), // select=* so newer columns (table_label, mission) appear when present
       ambil(`/rest/v1/guestbook_entries?${q}&select=r2_key,guest,kind,hidden,created_at&order=created_at.desc&limit=80`),
       ambil(`/rest/v1/audio_messages?${q}&r2_key=not.is.null&select=*&order=recorded_at.desc&limit=80`), // * so photo_r2_key shows once installed
-      ambil(`/rest/v1/guestbook_checkins?${q}&select=at,guests(name)&order=at.desc&limit=300`),
+      ambil(`/rest/v1/guestbook_checkins?${q}&select=*,guests(name)&order=at.desc&limit=300`), // * : nama/asal/pax from the reception desk when installed
       ambil(`/rest/v1/rsvps?${q}&select=name,attend,people,updated_at&order=updated_at.desc&limit=300`),
       ambil(`/rest/v1/wishes?${q}&select=*&order=created_at.desc&limit=100`),
+      ambil(`/rest/v1/guestbook_gifts?${q}&select=*&order=created_at.desc&limit=300`),
     ]);
+    const namaTamu = Object.fromEntries((tamu || []).map((x) => [x.id, x.guests?.name || x.nama || 'Tamu']));
     const foto = [
       ...(booth || []).map((x) => ({ k: x.r2_key, asal: x.kind === 'video' ? 'Booth video' : 'Booth', t: x.taken_at, redup: x.status !== 'tampil' || !!x.delete_requested_at, video: x.kind === 'video', ket: x.delete_requested_at ? 'Tamu minta hapus' : x.status !== 'tampil' ? 'Disembunyikan' : '' })),
       ...(digicam || []).map((x) => ({ k: x.r2_key, asal: ['Digicam', x.table_label && (/^meja/i.test(x.table_label) ? x.table_label : `Meja ${x.table_label}`)].filter(Boolean).join(' · '), nama: x.mission, t: x.created_at, redup: x.hidden || !x.approved || !!x.delete_requested_at, ket: x.delete_requested_at ? 'Tamu minta hapus' : x.hidden ? 'Disembunyikan' : !x.approved ? 'Menunggu setuju' : '' })),
       ...(buku || []).map((x) => ({ k: x.r2_key, asal: x.kind === 'gambar' ? 'Gambar' : 'Polaroid', t: x.created_at, redup: x.hidden, nama: x.guest })),
     ].sort((p, r) => new Date(r.t) - new Date(p.t)).slice(0, 120);
-    $('#pantau-angka').replaceChildren(...[[foto.length, 'foto & video'], [(suara || []).length, 'pesan suara'], [(tamu || []).length, 'tamu hadir'], [(rsvp || []).filter((r) => r.attend).length, 'RSVP hadir'], [(ucapan || []).length, 'ucapan']]
+    const orang = (tamu || []).reduce((s, x) => s + (x.pax || 1), 0);
+    $('#pantau-angka').replaceChildren(...[[foto.length, 'foto & video'], [(suara || []).length, 'pesan suara'], [(tamu || []).length, `tamu hadir (${orang} orang)`], [(hadiah || []).length, 'hadiah'], [(rsvp || []).filter((r) => r.attend).length, 'RSVP hadir'], [(ucapan || []).length, 'ucapan']]
       .map(([v, n]) => el('span', { textContent: `${v} ${n}` })));
-    isiDaftar('tamu', tamu, (x) => el('li', {}, el('b', { textContent: x.guests?.name || 'Tamu' }), ' ', el('span', { className: 'waktu', textContent: jam(x.at) })));
+    isiDaftar('tamu', tamu, (x) => el('li', {}, el('b', { textContent: x.guests?.name || x.nama || 'Tamu' }),
+      ` · ${x.pax || 1} orang${x.guest_id === null ? ' · tanpa undangan' : ''}${x.asal ? ` · ${x.asal}` : ''} `, el('span', { className: 'waktu', textContent: jam(x.at) })));
     isiDaftar('rsvp', rsvp, (x) => el('li', {}, el('b', { textContent: x.name }), ` · ${x.attend ? `hadir, ${x.people} orang` : 'tidak hadir'} `, el('span', { className: 'waktu', textContent: jam(x.updated_at) })));
     isiDaftar('ucapan', ucapan, (x) => el('li', {}, el('b', { textContent: x.name }), x.anon ? ' (tampil tanpa nama untuk tamu lain)' : '', el('div', { textContent: x.body })));
     let urls = {}, pesan = `Diperbarui ${jam(new Date())}. Otomatis setiap 20 detik.`;
-    const kunci = [...foto.map((f) => f.k), ...(suara || []).flatMap((s) => [s.r2_key, s.photo_r2_key].filter(Boolean))];
+    const kunci = [...foto.map((f) => f.k), ...(suara || []).flatMap((s) => [s.r2_key, s.photo_r2_key].filter(Boolean)), ...(hadiah || []).map((h) => h.r2_key).filter(Boolean)];
     if (kunci.length) try { urls = await tandatangan(a.slug, kunci); } catch (err) { pesan = err.message; }
     isiDaftar('foto', foto, (f) => {
       const media = f.video ? el('video', { src: urls[f.k] || '', muted: true, playsInline: true, preload: 'metadata' }) : el('img', { src: urls[f.k] || '', alt: `${f.asal}${f.nama ? `, ${f.nama}` : ''}, ${jam(f.t)}`, loading: 'lazy', width: 300, height: 400 });
@@ -112,6 +116,11 @@
       el('b', { textContent: s.guest_name || 'Tanpa nama' }), ` · ${Math.round(s.duration)} detik${s.untuk === 'orangtua' ? ' · untuk orang tua' : ''}${s.status === 'hidden' ? ' · disembunyikan' : ''} `,
       el('span', { className: 'waktu', textContent: jam(s.recorded_at) }),
       urls[s.r2_key] ? el('audio', { controls: true, preload: 'none', src: urls[s.r2_key] }) : ''));
+    $('#hadiah-blok').hidden = hadiah === null; // table not installed yet: hide the section
+    isiDaftar('hadiah', hadiah, (h) => el('li', { className: h.r2_key ? 'berfoto' : '' },
+      h.r2_key && urls[h.r2_key] ? el('a', { href: urls[h.r2_key], target: '_blank' }, el('img', { className: 'wajah kotak', src: urls[h.r2_key], alt: `Foto hadiah dari ${namaTamu[h.checkin_id] || 'tamu'}`, width: 56, height: 56, loading: 'lazy' })) : '',
+      el('b', { textContent: namaTamu[h.checkin_id] || 'Tamu' }), ` · ${h.jenis}${h.nominal != null ? ` · Rp${Number(h.nominal).toLocaleString('id-ID')}` : ''} `,
+      el('span', { className: 'waktu', textContent: jam(h.created_at) }), h.catatan ? el('div', { textContent: h.catatan }) : ''));
     $('#pantau-status').textContent = pesan;
   }
   function pilihTab(id) {

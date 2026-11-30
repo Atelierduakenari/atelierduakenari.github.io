@@ -68,4 +68,5 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; } legend { font-weight: 6
 .daftar .waktu { color: var(--pudar); font-size: .85rem; }
 .daftar .wajah { float: left; width: 56px; height: 56px; object-fit: cover; border-radius: 50%; margin-right: .6rem; }
 .daftar li.berfoto { min-height: 76px; }
+.daftar .wajah.kotak { border-radius: 8px; }
 @media (max-width: 560px) { .dua, .layanan { grid-template-columns: 1fr; } .warna { grid-template-columns: 1fr 1fr; } }

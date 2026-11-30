@@ -372,7 +372,7 @@ grant execute on function public.booth_event(text,text),
 -- Urutan: produk/undangan-digital/supabase/schema.sql -> produk/bersama/supabase/perangkat.sql -> file ini.
 -- Tidak mengubah kolom tabel inti. Ucapan tetap di tabel `wishes` milik Undangan Digital.
 -- Pengaturan per acara ada di events.config.guestbook = { "mode": "kenari"|"lampion"|"pohon", "approval": false }.
--- Paket yang dibeli: events.config.paket['buku-tamu-digital'] = { "pilihan": "tv"|"polaroid", "tambahan": ["kapsul","cetak-buku","checkin"] }.
+-- Paket yang dibeli: events.config.paket['buku-tamu-digital'] = { "pilihan": "tv"|"polaroid"|"meja-tamu", "tambahan": ["kapsul","cetak-buku","checkin"] }.
 -- Tanpa paket itu, layanan tidak aktif untuk acara tersebut (KONVENSI: Paket). Fungsi di bawah memeriksanya di server.
 
 create extension if not exists pgcrypto;
@@ -899,6 +899,134 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.gb__entries(uuid, boolean) from public, anon, authenticated;
 
+
+-- =====================================================================================
+-- Meja Penerima Tamu (paket "The Welcome Table": pilihan buku-tamu-digital = "meja-tamu").
+-- Tablet di meja depan: check-in tamu undangan / tamu tanpa undangan, jumlah orang, dan hadiah (foto + catatan).
+-- Data hadiah PRIBADI: tamu & anon tidak bisa membaca; pemilik lewat RLS (events.owner); pengantin lewat kode moderasi.
+-- Nominal amplop hanya disimpan bila events.config.guestbook.catat_nominal = true (keputusan klien).
+-- =====================================================================================
+alter table public.guestbook_checkins alter column guest_id drop not null;
+alter table public.guestbook_checkins add column if not exists nama text check (char_length(nama) between 1 and 80);
+alter table public.guestbook_checkins add column if not exists asal text check (asal in ('keluarga', 'kantor', 'teman', 'lainnya'));
+alter table public.guestbook_checkins add column if not exists pax smallint not null default 1 check (pax between 1 and 50);
+alter table public.guestbook_checkins add column if not exists perangkat_id uuid references public.event_devices(id) on delete set null;
+do $$ begin
+  alter table public.guestbook_checkins add constraint guestbook_checkins_siapa check (guest_id is not null or nama is not null);
+exception when duplicate_object then null; end $$;
+
+create table if not exists public.guestbook_gifts (
+  id uuid primary key default gen_random_uuid(),          -- dibuat tablet (antrean offline: kirim ulang tidak dobel)
+  event_id uuid not null references public.events(id) on delete cascade,
+  checkin_id uuid not null references public.guestbook_checkins(id) on delete cascade,
+  jenis text not null check (jenis in ('amplop', 'kado', 'transfer', 'lainnya')),
+  r2_key text,                                           -- foto hadiah (opsional)
+  catatan text check (char_length(catatan) <= 300),
+  nominal bigint check (nominal >= 0),                   -- rupiah, opsional
+  perangkat_id uuid references public.event_devices(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists guestbook_gifts_checkin on public.guestbook_gifts(checkin_id);
+alter table public.guestbook_gifts enable row level security;
+revoke all on public.guestbook_gifts from anon;
+drop policy if exists owner_gb_gifts on public.guestbook_gifts;
+create policy owner_gb_gifts on public.guestbook_gifts for all to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
+  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+
+-- Acara + perangkat dari kode perangkat, hanya untuk acara live berpaket meja-tamu.
+create or replace function public.gb__meja(p_slug text, p_device text, out v_event uuid, out v_device uuid)
+language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  select e.id, d.id into v_event, v_device from events e join event_devices d on d.event_id = e.id
+  where e.slug = p_slug and e.status = 'live' and not d.revoked
+    and char_length(coalesce(p_device, '')) between 6 and 40 and d.code_hash = crypt(lower(p_device), d.code_hash)
+  limit 1;
+  if v_event is null then raise exception 'Kode perangkat salah'; end if;
+  if not exists (select 1 from events where id = v_event and config #>> '{paket,buku-tamu-digital,pilihan}' = 'meja-tamu') then raise exception 'Tidak termasuk paket'; end if;
+end $$;
+
+-- Cari nama tamu undangan: kini juga untuk meja-tamu (selain tambahan "checkin").
+create or replace function public.gb_guest_search(p_slug text, p_device text, p_q text)
+returns table(code text, name text, checked_in boolean) language plpgsql stable security definer set search_path = public as $$
+declare v_event uuid := device_event(p_slug, p_device);
+begin
+  if v_event is null then raise exception 'Kode perangkat salah'; end if;
+  if not exists (select 1 from events where id = v_event and (config #> '{paket,buku-tamu-digital,tambahan}' ? 'checkin'
+      or config #>> '{paket,buku-tamu-digital,pilihan}' = 'meja-tamu')) then raise exception 'Tidak termasuk paket'; end if;
+  if char_length(btrim(coalesce(p_q, ''))) < 2 then return; end if;
+  return query select g.code, g.name, exists (select 1 from guestbook_checkins c where c.guest_id = g.id)
+    from guests g where g.event_id = v_event and g.name ilike '%' || replace(replace(btrim(p_q), '%', ''), '_', '') || '%'
+    order by g.name limit 10;
+end $$;
+
+-- Catat kedatangan. p_code = tamu undangan; tanpa kode = tamu tanpa undangan (p_nama + p_asal).
+-- p_id dibuat tablet; kirim ulang dari antrean offline hanya memperbarui jumlah orang. Hasil: id check-in untuk hadiah.
+create or replace function public.gb_meja_catat(p_slug text, p_device text, p_id uuid, p_code text, p_nama text, p_asal text, p_pax int)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare m record; v_guest uuid; v_name text; v_id uuid; v_first boolean; v_pax int := least(greatest(coalesce(p_pax, 1), 1), 50);
+begin
+  select * into m from gb__meja(p_slug, p_device);
+  if nullif(btrim(coalesce(p_code, '')), '') is not null then
+    select id, name into v_guest, v_name from guests where event_id = m.v_event and code = lower(btrim(p_code));
+    if v_guest is null then raise exception 'Kode tamu tidak ditemukan'; end if;
+    insert into guestbook_checkins as c (id, event_id, guest_id, pax, perangkat_id) values (coalesce(p_id, gen_random_uuid()), m.v_event, v_guest, v_pax, m.v_device)
+      on conflict (event_id, guest_id) do update set pax = excluded.pax
+      returning c.id, (xmax = 0) into v_id, v_first;
+  else
+    v_name := btrim(coalesce(p_nama, ''));
+    if char_length(v_name) not between 1 and 80 then raise exception 'Nama tidak valid'; end if;
+    if p_asal is not null and p_asal not in ('keluarga', 'kantor', 'teman', 'lainnya') then raise exception 'Asal tidak valid'; end if;
+    if p_id is null then raise exception 'Id tidak valid'; end if;
+    insert into guestbook_checkins as c (id, event_id, nama, asal, pax, perangkat_id) values (p_id, m.v_event, v_name, p_asal, v_pax, m.v_device)
+      on conflict (id) do update set pax = excluded.pax where c.event_id = m.v_event
+      returning c.id, (xmax = 0) into v_id, v_first;
+    if v_id is null then raise exception 'Id tidak valid'; end if;
+  end if;
+  return jsonb_build_object('id', v_id, 'name', v_name, 'first', v_first,
+    'hadiah', (select count(*) from guestbook_gifts where checkin_id = v_id));
+end $$;
+
+-- Catat satu hadiah untuk satu check-in. p_id dibuat tablet (kirim ulang tidak dobel).
+create or replace function public.gb_meja_hadiah(p_slug text, p_device text, p_id uuid, p_checkin uuid, p_jenis text, p_r2_key text, p_catatan text, p_nominal bigint)
+returns uuid language plpgsql volatile security definer set search_path = public as $$
+declare m record; v_nominal boolean;
+begin
+  select * into m from gb__meja(p_slug, p_device);
+  if p_id is null or not exists (select 1 from guestbook_checkins where id = p_checkin and event_id = m.v_event) then raise exception 'Tamu tidak ditemukan'; end if;
+  if coalesce(p_jenis, '') not in ('amplop', 'kado', 'transfer', 'lainnya') then raise exception 'Jenis tidak valid'; end if;
+  if p_r2_key is not null and p_r2_key !~ ('^events/' || p_slug || '/buku-tamu-digital/[0-9-]+/[a-z0-9-]+\.(jpg|png|webp)$') then raise exception 'File tidak valid'; end if;
+  if char_length(coalesce(p_catatan, '')) > 300 then raise exception 'Catatan terlalu panjang'; end if;
+  select coalesce((config #>> '{guestbook,catat_nominal}')::boolean, false) into v_nominal from events where id = m.v_event;
+  insert into guestbook_gifts(id, event_id, checkin_id, jenis, r2_key, catatan, nominal, perangkat_id)
+    values (p_id, m.v_event, p_checkin, p_jenis, p_r2_key, nullif(btrim(coalesce(p_catatan, '')), ''),
+            case when v_nominal and p_nominal >= 0 then p_nominal end, m.v_device)
+    on conflict (id) do nothing;
+  return p_id;
+end $$;
+
+-- Rekap untuk pengantin (kode moderasi): semua yang hadir + hadiahnya. Untuk unduh CSV / PDF ucapan terima kasih.
+create or replace function public.gb_meja_rekap(p_slug text, p_key text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key);
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  return jsonb_build_object(
+    'catat_nominal', (select coalesce((config #>> '{guestbook,catat_nominal}')::boolean, false) from events where id = v_event),
+    'tamu', coalesce((select jsonb_agg(x order by x.at) from (
+      select c.id, coalesce(g.name, c.nama) as nama, c.asal, c.pax, (c.guest_id is not null) as undangan, g.grp as grup, c.at,
+        d.label as perangkat,
+        coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'jenis', h.jenis, 'r2_key', h.r2_key, 'catatan', h.catatan,
+          'nominal', h.nominal, 'at', h.created_at) order by h.created_at) from guestbook_gifts h where h.checkin_id = c.id), '[]') as hadiah
+      from guestbook_checkins c left join guests g on g.id = c.guest_id left join event_devices d on d.id = c.perangkat_id
+      where c.event_id = v_event) x), '[]'));
+end $$;
+
+revoke all on function public.gb__meja(text,text), public.gb_meja_catat(text,text,uuid,text,text,text,int),
+  public.gb_meja_hadiah(text,text,uuid,uuid,text,text,text,bigint), public.gb_meja_rekap(text,text),
+  public.gb_guest_search(text,text,text) from public, anon, authenticated;
+grant execute on function public.gb_meja_catat(text,text,uuid,text,text,text,int), public.gb_meja_hadiah(text,text,uuid,uuid,text,text,text,bigint),
+  public.gb_meja_rekap(text,text), public.gb_guest_search(text,text,text) to anon, authenticated;
 
 
 -- ===================== Serah Terima (produk/serah-terima/supabase/delivery.sql)
