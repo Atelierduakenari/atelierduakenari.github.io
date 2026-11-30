@@ -243,4 +243,5 @@ revoke all on function public.get_event(text,text), public.submit_rsvp(text,text
 grant execute on function public.get_event(text,text), public.submit_rsvp(text,text,text,text,int),
   public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text), public.like_wish(text,uuid),
   public.submit_gift(text,text,text,text,text,text) to anon, authenticated;
+revoke all on function public.reply_wish(uuid,text) from anon;  -- Supabase grants new functions to anon directly, not only via public
 grant execute on function public.reply_wish(uuid,text) to authenticated;
