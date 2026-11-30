@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#5E1C26">
+<title>Kirim Pesan Suara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../dengar/dengar.css">
+<link rel="stylesheet" href="jauh.css">
+</head>
+<body>
+<!-- Pesan suara dari jauh (tambahan 'pesan-jauh'): jauh/?e=<slug>&u=<kode tamu undangan>. Alur: nama → izin → rekam → kirim. -->
+<main class="wrap">
+  <p class="names" id="names"></p>
+
+  <section data-state="loading" aria-live="polite"><p class="lead">Membuka undangan…</p></section>
+
+  <section data-state="off" hidden>
+    <h1 id="off-title">Pesan suara belum tersedia</h1>
+    <p class="lead" id="off-msg">Buka halaman ini dari link undangan Anda.</p>
+  </section>
+
+  <section data-state="name" hidden>
+    <h1>Kirim pesan suara</h1>
+    <p class="lead">Tidak bisa datang? Rekam ucapan dan doa Anda untuk pengantin.</p>
+    <p class="from" id="from-fixed" hidden></p>
+    <label class="sr-only" for="guest-name">Nama Anda</label>
+    <input id="guest-name" class="field" maxlength="60" autocomplete="name" autocapitalize="words" placeholder="Nama Anda" hidden>
+    <!-- Jebakan bot: tidak terlihat dan tidak bisa difokus manusia. Terisi = server pura-pura menerima. -->
+    <input id="website" name="website" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="small" id="consent"></p>
+    <button class="key" id="start">Mulai merekam</button>
+  </section>
+
+  <section data-state="record" hidden>
+    <p class="rec"><span class="rec-dot"></span> Sedang merekam</p>
+    <p class="timer" id="timer" aria-live="off">0:00</p>
+    <div class="level" aria-hidden="true"><i id="level"></i></div>
+    <p class="small" id="remain"></p>
+    <button class="key key-stop" id="stop">Selesai</button>
+  </section>
+
+  <section data-state="review" hidden>
+    <h1>Sudah pas?</h1>
+    <audio id="preview" controls preload="auto"></audio>
+    <p class="small" id="quiet" hidden>Suaranya pelan sekali. Coba rekam ulang lebih dekat ke HP.</p>
+    <button class="key" id="send">Kirim pesan</button>
+    <button class="key key-ghost" id="redo">Rekam ulang</button>
+    <p class="small" id="send-msg" role="status"></p>
+  </section>
+
+  <section data-state="done" hidden>
+    <h1 id="done-title">Terima kasih!</h1>
+    <p class="lead" id="done-msg">Pesan suara Anda sudah sampai ke pengantin.</p>
+    <a class="key" id="listen" href="#" hidden>Dengar ulang &amp; simpan kartu</a>
+    <p class="small" id="listen-note" hidden>Simpan link di atas untuk mendengar ulang atau menghapus pesan Anda.</p>
+  </section>
+
+  <section data-state="fail" hidden>
+    <h1>Mikrofon belum bisa dipakai</h1>
+    <p class="lead" id="fail-msg"></p>
+    <button class="key" id="retry">Coba lagi</button>
+  </section>
+
+  <p class="sample" id="sample" hidden>CONTOH · pesan tidak dikirim ke mana pun</p>
+  <p class="maker"><i class="dk">dk</i> dibuat oleh dua kenari</p>
+</main>
+<script src="../../undangan-digital/config.js"></script>
+<script src="../../bersama/tema.js"></script>
+<script src="jauh.js"></script>
+</body>
+</html>

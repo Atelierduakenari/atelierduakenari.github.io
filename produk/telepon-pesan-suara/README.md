@@ -24,6 +24,7 @@ Ganti `e=` untuk mencoba gaya undangan lain: `contoh-minimal` (Nadia & Fajar), `
 | Alamat | Untuk |
 |---|---|
 | `./?e=<slug>` | Tablet telepon (kios). Tanpa `?e`, membuka acara terakhir (dari layar utama/PWA). `&lang=id+en` untuk mencoba dua bahasa. |
+| `jauh/?e=<slug>&u=<kode tamu>` | Tamu yang tidak datang (tambahan `pesan-jauh`, dari tombol di undangan): nama dari kode undangan, izin, rekam maks. 60 detik, kirim. Tanpa kode perangkat: r2-sign memberi tiket unggah per kode tamu, `register_audio_jauh` hanya menerima file dari tiket itu, maks. 2 pesan per tamu, ada jebakan bot. Pesannya bertanda `sumber = jauh` dan tampil di tab "Dari jauh" kotak suara pengantin. Acara CONTOH = mode uji, tidak dikirim. |
 | `dengar/?e=<slug>&t=<token>` | Tamu (dari QR): dengar ulang, simpan kartu gelombang suara (PNG), hapus pesan sendiri. |
 | `pemilik/` | Pemilik (masuk lewat email): dengar, sembunyikan/tampilkan, hapus (tanda hapus; baris dan file suara/foto dibersihkan skrip Serah Terima), unduh semua (ZIP + daftar.csv), ekspor CSV, buat link pengantin, jejak aktivitas. |
 | `tanda/?e=<slug>` | Papan meja A4 siap cetak, mengikuti tema acara. |

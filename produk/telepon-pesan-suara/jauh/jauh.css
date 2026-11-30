@@ -1,0 +1,19 @@
+/* Tambahan untuk jauh/ di atas ../dengar/dengar.css (tema acara lewat bersama/tema.js). */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.trap { position: absolute; left: -10000px; width: 1px; height: 1px; opacity: 0; }
+.field {
+  width: 100%; max-width: 360px; min-height: 52px; padding: 10px 16px; text-align: center;
+  border: 2px solid color-mix(in srgb, var(--tema-fg) 30%, transparent); border-radius: 14px;
+  background: var(--tema-kartu); color: var(--tema-fg); font: 500 20px var(--tema-huruf-teks);
+}
+.field:focus-visible { outline: 3px solid var(--tema-aksen); outline-offset: 2px; }
+.from { margin: 0; font: 400 26px/1.2 var(--tema-huruf-judul); }
+.rec { margin: 0; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #b3261e; color: #fff; font-weight: 600; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: kedip 1s steps(2) infinite; }
+@keyframes kedip { 50% { opacity: .2; } }
+.timer { margin: 0; font: 400 64px/1 var(--tema-huruf-judul); font-variant-numeric: tabular-nums; }
+.level { width: 100%; max-width: 320px; height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--tema-fg) 15%, transparent); overflow: hidden; }
+.level i { display: block; height: 100%; width: 0; background: var(--tema-aksen); transition: width .08s linear; }
+.key-stop { background: #b3261e; color: #fff; min-width: 220px; min-height: 64px; font-size: 20px; }
+a.key { display: inline-grid; place-items: center; text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } .level i { transition: none; } }

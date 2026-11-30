@@ -52,7 +52,7 @@
     ev = events.find((e) => e.id === $('#event').value);
     const k = keyOf(ev.slug);
     $('#link').value = k ? linkOf(ev.slug, k) : '';
-    msgs = await api(`/rest/v1/audio_messages?event_id=eq.${ev.id}&select=id,guest_name,duration,mime,status,recorded_at,r2_key,photo_r2_key,phone,untuk,delete_requested_at&order=recorded_at.asc`);
+    msgs = await api(`/rest/v1/audio_messages?event_id=eq.${ev.id}&select=id,guest_name,duration,mime,status,recorded_at,r2_key,photo_r2_key,phone,untuk,sumber,delete_requested_at&order=recorded_at.asc`);
     const ready = msgs.filter((m) => m.status === 'ready');
     $('#summary').textContent = `${msgs.length} pesan · ${ready.length} tampil · total ${fmt(ready.reduce((s, m) => s + Number(m.duration), 0))}`;
     $('#empty').hidden = msgs.length > 0;
@@ -60,7 +60,7 @@
       const tr = document.createElement('tr'); tr.className = m.status === 'hidden' ? 'hidden' : '';
       const td = (t) => Object.assign(document.createElement('td'), { textContent: t });
       const st = m.status === 'pending' ? 'belum terunggah' : m.status === 'hidden' ? (m.delete_requested_at ? 'dihapus' : 'disembunyikan') : 'tampil';
-      const who = `${m.guest_name || 'Tanpa nama'}${m.untuk === 'orangtua' ? ' (untuk orang tua)' : ''}${m.phone ? ` · ${m.phone}` : ''}`;
+      const who = `${m.guest_name || 'Tanpa nama'}${m.untuk === 'orangtua' ? ' (untuk orang tua)' : ''}${m.sumber === 'jauh' ? ' · dari jauh' : ''}${m.phone ? ` · ${m.phone}` : ''}`;
       const act = document.createElement('td');
       const b = (label, cls, fn) => { const x = Object.assign(document.createElement('button'), { className: `btn sm ${cls}`, textContent: label }); x.onclick = fn; act.append(x); };
       if (m.status === 'ready') b('▶', 'ghost', () => play(m));
@@ -99,8 +99,8 @@
     loadEvent();
   }
 
-  const csvRows = () => [['waktu', 'tamu', 'untuk', 'telepon', 'durasi_detik', 'status', 'file', 'foto'],
-    ...msgs.map((m) => [m.recorded_at, m.guest_name || '', m.untuk, m.phone || '', m.duration, m.status, m.r2_key || '', m.photo_r2_key || ''])]
+  const csvRows = () => [['waktu', 'tamu', 'untuk', 'sumber', 'telepon', 'durasi_detik', 'status', 'file', 'foto'],
+    ...msgs.map((m) => [m.recorded_at, m.guest_name || '', m.untuk, m.sumber || 'telepon', m.phone || '', m.duration, m.status, m.r2_key || '', m.photo_r2_key || ''])]
     .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const save = (blob, name) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); a.click(); };
 

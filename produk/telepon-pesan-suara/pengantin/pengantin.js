@@ -43,7 +43,7 @@
           if (!r.ok) throw new Error('r2');
           Object.assign(urls, (await r.json()).urls);
         }
-        everything = info.messages.map((m) => ({ name: m.guest_name, at: m.recorded_at, dur: m.duration, src: urls[m.r2_key], photo: urls[m.photo_r2_key], phone: m.phone, untuk: m.untuk || 'pengantin' }));
+        everything = info.messages.map((m) => ({ name: m.guest_name, at: m.recorded_at, dur: m.duration, src: urls[m.r2_key], photo: urls[m.photo_r2_key], phone: m.phone, untuk: m.sumber === 'jauh' ? 'jauh' : m.untuk || 'pengantin' }));
       } else {
         $('#sample').hidden = false;
         info = await fetch(`../../undangan-digital/events/${slug}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
@@ -56,7 +56,10 @@
       $('#names').textContent = (info.names || []).join(' & ');
       $('.maker').hidden = info.kredit === false;
       // Pesan untuk orang tua mempelai (no. 87) di kotak terpisah; tab hanya muncul bila ada.
-      $('#tabs').hidden = !everything.some((m) => m.untuk === 'orangtua');
+      // Pesan dari jauh (tambahan 'pesan-jauh') juga di kotak terpisah.
+      const ada = (b) => everything.some((m) => m.untuk === b);
+      $('[data-box="orangtua"]').hidden = !ada('orangtua'); $('[data-box="jauh"]').hidden = !ada('jauh');
+      $('#tabs').hidden = !ada('orangtua') && !ada('jauh');
       render();
     } catch (e) {
       $('#fail-msg').textContent = !navigator.onLine ? 'Sedang offline. Sambungkan internet, lalu coba lagi.'
