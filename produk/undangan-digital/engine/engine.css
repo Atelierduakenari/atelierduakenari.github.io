@@ -317,3 +317,17 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .cover-mono .lencana{--lencana-w:168px;color:inherit}
 .closing-mono .lencana{--lencana-w:168px;margin-bottom:18px}
 .closing.ber-foto .closing-mono .lencana,.pita-gelap .closing-mono .lencana{color:#F3D9A0}
+
+/* susunan sampul berfoto lain (ev.sampul), supaya tiap gaya tidak terlihat seperti template yang sama */
+.cover.sampul-setengah{align-items:end;background:var(--bg);color:var(--fg);padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.cover.sampul-setengah .cover-foto{height:56%;bottom:auto}
+.cover.sampul-setengah::after{inset:auto 0 44% 0;height:18%;background:linear-gradient(transparent,var(--bg))}
+.cover.sampul-setengah .cover-names{color:var(--accent)}
+.cover.sampul-setengah .cover-to{color:var(--muted)}.cover.sampul-setengah .cover-to b{color:var(--fg)}
+.cover.sampul-atas{align-items:start;padding-top:calc(72px + env(safe-area-inset-top))}
+.cover.sampul-atas::after{background:linear-gradient(rgba(12,8,4,.78) 8%,transparent 46%,transparent 70%,rgba(12,8,4,.6))}
+.cover.sampul-atas .cover-inner{min-height:calc(100svh - 150px);align-content:space-between}
+/* sampul lengkung selalu di atas warna gelap: teks memakai warna kertas gaya */
+.cover.sampul-lengkung{color:var(--bg)}
+.cover.sampul-lengkung .cover-names,.cover.sampul-lengkung .cover-to b{color:var(--bg)!important}
+.cover.sampul-lengkung .cover-to{color:color-mix(in srgb,var(--bg) 80%,transparent)!important}

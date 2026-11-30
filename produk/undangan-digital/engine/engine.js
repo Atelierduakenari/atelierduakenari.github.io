@@ -280,6 +280,8 @@
     } else if (img(p.cover) && !adegan) {
       $('#cover').insertAdjacentHTML('afterbegin', img(p.cover, true).replace('<img ', '<img class="cover-foto" '));
       $('#cover').classList.add('ber-foto');
+      // ev.sampul: 'penuh' (bawaan, nama di bawah), 'setengah' (foto separuh atas, nama di kertas), 'atas' (nama di atas foto)
+      if (['setengah', 'atas'].includes(ev.sampul)) $('#cover').classList.add(`sampul-${ev.sampul}`);
       $('.cover-kicker').hidden = true; // the photo leads: no badge over the faces, no capital kicker
     } else if (!adegan && (tanpa || ev.monogram === true)) { $('#cover-mono').innerHTML = lencana(); $('#cover-mono').hidden = false; $('.cover-kicker').hidden = true; }
     if (img(p.hero)) { $('#hero-foto').innerHTML = bingkai(p.hero); $('#hero-foto').hidden = false; }

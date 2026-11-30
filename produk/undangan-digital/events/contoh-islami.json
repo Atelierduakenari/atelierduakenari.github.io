@@ -50,87 +50,63 @@
   ],
   "photos": {
     "cover": {
-      "src": "https://images.unsplash.com/photo-1650377509454-1bbd8392e122?w=1080&q=70&auto=format&fit=crop",
-      "alt": "Foto contoh: pasangan pengantin berbusana adat",
+      "src": "https://images.unsplash.com/photo-1771539552926-3adb525631a0?w=1080&q=70&auto=format&fit=crop",
+      "alt": "Foto contoh: pasangan tertawa memegang buku nikah",
+      "w": 1080,
+      "h": 744,
+      "pos": "50% 40%"
+    },
+    "hero": {
+      "src": "https://images.unsplash.com/photo-1779144962387-9670037ff44a?w=1080&q=70&auto=format&fit=crop",
+      "alt": "Foto contoh: pasangan berbusana putih saling menatap",
       "w": 1080,
       "h": 1620,
       "pos": "50% 30%"
     },
-    "hero": {
-      "src": "https://images.unsplash.com/photo-1650377509488-724221735c19?w=1080&q=70&auto=format&fit=crop",
-      "alt": "Foto contoh: pasangan pengantin berdiri berdampingan",
-      "w": 1080,
-      "h": 1620,
-      "pos": "50% 35%"
-    },
     "countdown": {
-      "src": "https://images.unsplash.com/photo-1541700513212-79f419c0221d?w=1080&q=70&auto=format&fit=crop",
+      "src": "https://images.unsplash.com/photo-1779144999758-4062528dd799?w=1080&q=70&auto=format&fit=crop",
       "alt": ""
     },
-    "venue": {
-      "src": "https://images.unsplash.com/photo-1610425303802-f09737e52e28?w=1080&q=70&auto=format&fit=crop",
-      "alt": "Foto contoh: pendopo joglo dengan kursi tamu di taman",
-      "w": 1080,
-      "h": 1440
-    },
     "closing": {
-      "src": "https://images.unsplash.com/photo-1650472185090-a8cfdd9a38d3?w=1080&q=70&auto=format&fit=crop",
+      "src": "https://images.unsplash.com/photo-1779144976308-7b71cf8be3a9?w=1080&q=70&auto=format&fit=crop",
       "alt": ""
     }
   },
   "gallery": [
     {
-      "src": "https://images.unsplash.com/photo-1650472185090-a8cfdd9a38d3?w=1080&q=70&auto=format&fit=crop",
-      "alt": "Foto contoh: pasangan duduk berdua",
+      "src": "https://images.unsplash.com/photo-1771539552926-3adb525631a0?w=1080&q=70&auto=format&fit=crop",
+      "alt": "Foto contoh: pasangan tertawa",
+      "w": 1080,
+      "h": 744
+    },
+    {
+      "src": "https://images.unsplash.com/photo-1779021713653-013f45488c9e?w=1080&q=70&auto=format&fit=crop",
+      "alt": "Foto contoh: pasangan berdampingan",
+      "w": 1080,
+      "h": 1415
+    },
+    {
+      "src": "https://images.unsplash.com/photo-1779144999758-4062528dd799?w=1080&q=70&auto=format&fit=crop",
+      "alt": "Foto contoh: pengantin wanita menatap jauh",
       "w": 1080,
       "h": 1620
     },
     {
-      "src": "https://images.unsplash.com/photo-1551843326-629cf58c42a5?w=1080&q=70&auto=format&fit=crop",
-      "alt": "Foto contoh: pengantin wanita berbusana emas",
+      "src": "https://images.unsplash.com/photo-1779144976308-7b71cf8be3a9?w=1080&q=70&auto=format&fit=crop",
+      "alt": "Foto contoh: pasangan tersenyum",
       "w": 1080,
-      "h": 1620
-    },
-    {
-      "src": "https://images.unsplash.com/photo-1673073220743-ee78b02eb029?w=1080&q=70&auto=format&fit=crop",
-      "alt": "Foto contoh: tangan pengantin berhias henna",
-      "w": 1080,
-      "h": 1620
-    },
-    {
-      "src": "https://images.unsplash.com/photo-1650377509488-724221735c19?w=1080&q=70&auto=format&fit=crop",
-      "alt": "Foto contoh: pasangan pengantin berdiri",
-      "w": 1080,
-      "h": 1620
-    },
-    {
-      "src": "https://images.unsplash.com/photo-1673073206031-5294044a9433?w=1080&q=70&auto=format&fit=crop",
-      "alt": "Foto contoh: pengantin wanita tersenyum",
-      "w": 1080,
-      "h": 1620
+      "h": 1529
     }
   ],
   "couple": [
     {
       "full_name": "Aisyah",
-      "parents": "Putri dari Bapak Hadi Santoso & Ibu Ratna Wulandari",
-      "photo": {
-        "src": "https://images.unsplash.com/photo-1650377509428-11e7fe8614a9?w=1080&h=1440&q=70&auto=format&fit=crop",
-        "alt": "Foto contoh: potret pengantin wanita",
-        "w": 1080,
-        "h": 1440,
-        "pos": "50% 20%"
-      }
+      "parents": "Putri dari Bapak Hadi Santoso & Ibu Ratna Wulandari"
     },
     {
       "full_name": "Fikri",
-      "parents": "Putra dari Bapak Suryo Pranoto & Ibu Endah Lestari",
-      "photo": {
-        "src": "https://images.unsplash.com/photo-1650377509488-724221735c19?rect=560,1760,1560,2080&w=1080&q=70&auto=format",
-        "alt": "Foto contoh: potret pengantin pria",
-        "w": 1080,
-        "h": 1440
-      }
+      "parents": "Putra dari Bapak Suryo Pranoto & Ibu Endah Lestari"
     }
-  ]
+  ],
+  "sampul": "setengah"
 }
