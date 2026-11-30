@@ -38,7 +38,7 @@ function temaDariAcara(cfg){
       fontDisplay:fJudul?`"${fJudul}",Georgia,serif`:null,fontBody:fIsi?`"${fIsi}",system-ui,sans-serif`:null,
       title:String(b.title!=null?b.title:pasangan).slice(0,60),
       subtitle:String(b.subtitle!=null?b.subtitle:(cfg.date?tglAcara(cfg.date,cfg.timezone):"")).slice(0,60),
-      showLogo:false,filter:b.filter||"asli",merek:b.hide_brand!==true},
+      showLogo:false,filter:b.filter||"galeri",merek:b.hide_brand!==true},
     layouts:layouts.length?layouts:GAYA_ACARA.slice(),
     frames,
     ui:{bg:hex(th.bg)||"#2E2A26",fg:hex(th.fg)||"#FBF6EC",accent,fontDisplay:fJudul,fontBody:fIsi}

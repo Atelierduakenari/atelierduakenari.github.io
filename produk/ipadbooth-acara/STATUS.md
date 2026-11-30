@@ -33,3 +33,9 @@ Belum diuji di iPad/HP sungguhan dan di Supabase/R2 sungguhan.
 - Database: `supabase/wawancara.sql` (tabel `booth_interviews`, RPC `wawancara_add`, `wawancara_jumlah`), tes `supabase/tes/uji-wawancara.mjs` (3 lulus).
 - Gating: `config.paket['wawancara-tamu']`; penghitung sewa dari `jam`; statistik klip HP ini / acara / boleh IG.
 - Belum: uji di HP sungguhan; SQL belum dijalankan di Supabase.
+
+## Warna gaya galeri (2026-12-01, referensi IG pemilik)
+- `inti.js` FILTER: Hangat Galeri (bawaan), Marun Malam, Hitam Putih, Kabut Cahaya, Film Krem, Asli. Mesin: titik hitam matte, roll-off sorot, rona bayang/sorot, merah dikuatkan + hijau dikalemkan; efek kanvas glow/vinyet/grain (`efekKanvas`, tanpa ctx.filter).
+- Booth: pilihan warna di bawah gaya (pratinjau CSS di kamera + vinyet), diingat per acara; bisa diganti di layar tinjau tanpa foto ulang. Bawaan acara: `events.config.booth.filter`.
+- Video gerak: warna lewat ctx.filter (Chrome); Safari tanpa warna.
+- Acara contoh tanpa paket booth tetap memakai paket contoh supaya bisa dicoba.

@@ -23,7 +23,8 @@ function dariEvent(ev,style){ // events.config → bentuk yang dipakai booth
   const th=Object.assign({},PRESET[style]||{},ev.theme||{});
   if(!th.motif)th.motif=style;delete th.nama;
   return {names:ev.names,date:ev.date,timezone:ev.timezone,contoh:!!ev.is_sample,kredit:ev.kredit!==false,
-    paket:ev.paket||(ev.is_sample?PAKET_CONTOH:null),theme:th,booth:Object.assign({},ev.booth||{})};
+    paket:ev.is_sample&&!(ev.paket||{})["ipadbooth-acara"]?Object.assign({},ev.paket,PAKET_CONTOH):ev.paket||null, // acara contoh selalu bisa dicoba
+    theme:th,booth:Object.assign({},ev.booth||{})};
 }
 async function muatAcara(){
   try{PRESET=await (await fetch("../../bersama/tema-preset.json")).json()}catch(e){PRESET={}}
@@ -59,7 +60,7 @@ async function pakaiTema(nama){
   const u=A.urlFont(S.tema);
   if(u&&!document.querySelector(`link[href="${u}"]`)){const l=document.createElement("link");l.rel="stylesheet";l.href=u;document.head.appendChild(l)}
   $("pita").textContent=ACR.pasang?(t.contoh?"CONTOH · ":"ACARA · ")+S.tema.config.title:(t.contoh?"CONTOH · MODE UJI · hasil hanya di alat ini":"MODE UJI");
-  S.overlay={};isiGaya();
+  S.overlay={};S.warna=null;isiGaya();
 }
 /* Paket (events.config.paket["ipadbooth-acara"]): keliling = kru membawa iPad ke tamu (kamera belakang, 1 foto, hitung 2);
    stand = booth tetap (kamera depan atau HP di tripod, strip, hitung 3); keliling-stand = semua. null = mode uji tanpa paket. */
@@ -80,7 +81,24 @@ function terapkanPaket(semua){
   if(m==="keliling"){S.hitung=2;S.gaya="single"}else if(m==="stand")S.gaya="strip3";
   info.textContent=`Paket ${NAMA_PAKET[m]}`+(S.paket.jam?` · ${S.paket.jam} jam`:"")+(S.tambahan.length?` · tambahan: ${S.tambahan.join(", ")}`:"");info.hidden=false;
 }
+/* Warna foto (gaya galeri, referensi pemilik). Bawaan dari events.config.booth.filter, pilihan kru diingat per acara. */
+const kunciWarna=()=>"dk.booth.warna."+S.acara;
+function warnaAktif(){
+  if(!S.warna){let w=null;try{w=localStorage.getItem(kunciWarna())}catch(e){}
+    S.warna=I.FILTER[w]?w:(I.FILTER[S.tema.config.filter]?S.tema.config.filter:"galeri")}
+  return S.warna;
+}
+function isiWarna(id,saatPilih){
+  const box=$(id),aktif=warnaAktif();box.textContent="";
+  const daftar=I.FILTER_GALERI.includes(aktif)?I.FILTER_GALERI:[aktif].concat(I.FILTER_GALERI);
+  for(const w of daftar){const b=document.createElement("button");b.type="button";b.role="radio";b.textContent=I.FILTER[w].nama;
+    b.setAttribute("aria-checked",String(w===aktif));
+    b.onclick=()=>{S.warna=w;try{localStorage.setItem(kunciWarna(),w)}catch(e){}isiWarna(id,saatPilih);if(saatPilih)saatPilih(w)};box.appendChild(b)}
+  const f=I.FILTER[aktif];$("vid").style.filter=f.css||"none"; // pratinjau kira-kira; hasil akhir diproses per piksel
+  $("cermin").style.setProperty("--vinyet",String(f.vinyet||0));
+}
 function isiGaya(){
+  isiWarna("warna");
   const box=$("gaya");box.textContent="";
   if(!S.tema.layouts.includes(S.gaya))S.gaya=S.tema.layouts[0];
   for(const g of S.tema.layouts){const b=document.createElement("button");b.type="button";b.role="radio";b.textContent=NAMA_GAYA[g]||g;
@@ -202,12 +220,12 @@ async function mulai(){
     }
     $("ke").textContent="Merangkai…";
     await siapFont();
-    const atur=gelap?{brightness:1.25,contrast:1.06,saturation:1.04}:null;
+    const atur=Object.assign({filter:warnaAktif()},gelap?{brightness:1.25,contrast:1.06,saturation:1.04}:{});
     const o={layout:S.gaya,shots,config:S.tema.config,mirror:S.mirror,tanggal:true,lang:"id",waktu:new Date(),atur,overlay:await bingkaiPng(S.gaya)};
     const cv=KO.rangkai(o);
     const blob=await KO.keJpeg(cv,0.86); // 0.86: hemat kuota, tetap tajam untuk cetak 4x6 (FITUR 122)
-    S.hasil={blob,cv,o,video:null};
-    if(S.videoMentah){$("ke").textContent="Membuat video berbingkai…";S.hasil.video=await videoBerbingkai(S.videoMentah,cv,o).catch(()=>null);S.videoMentah=null}
+    S.hasil={blob,cv,o,video:null,mentah:S.videoMentah};S.videoMentah=null;
+    if(S.hasil.mentah){$("ke").textContent="Membuat video berbingkai…";S.hasil.video=await videoBerbingkai(S.hasil.mentah,cv,o).catch(()=>null)}
     tampilTinjau();
   }catch(e){$("ke").textContent="Gagal: "+(e.message||e)}
   finally{if(rek)rek.batal();S.sibuk=false;$("mulai").disabled=false}
@@ -223,8 +241,9 @@ async function videoBerbingkai(mentah,cv,o){
   await new Promise((ok,gagal)=>{v.onloadeddata=ok;v.onerror=()=>gagal(new Error("video"));setTimeout(ok,3000)});
   const rec=new MediaRecorder(c.captureStream(24),{mimeType:mime,videoBitsPerSecond:2000000}),potong=[];
   rec.ondataavailable=e=>{if(e.data&&e.data.size)potong.push(e.data)};
+  const css=(I.FILTER[(o.atur||{}).filter]||{}).css||"none"; // warna video: ctx.filter bila didukung (Chrome); Safari tanpa warna
   const gambar=()=>{x.drawImage(cv,0,0,c.width,c.height);
-    if(v.videoWidth){const p=I.potongCover(v.videoWidth,v.videoHeight,s.w,s.h);x.save();
+    if(v.videoWidth){const p=I.potongCover(v.videoWidth,v.videoHeight,s.w,s.h);x.save();if("filter" in x)x.filter=css;
       if(o.mirror){x.translate((s.x+s.w)*sk,s.y*sk);x.scale(-1,1);x.drawImage(v,p.sx,p.sy,p.sw,p.sh,0,0,s.w*sk,s.h*sk)}
       else x.drawImage(v,p.sx,p.sy,p.sw,p.sh,s.x*sk,s.y*sk,s.w*sk,s.h*sk);x.restore()}
     if(o.overlay)x.drawImage(o.overlay,0,0,c.width,c.height)};
@@ -241,11 +260,19 @@ function tampilTinjau(){
   const hv=$("hasil-vid");
   if(S.hasil.video){S.urlVideo=URL.createObjectURL(S.hasil.video);hv.src=S.urlVideo;hv.hidden=false;$("hasil-img").hidden=true;hv.play().catch(()=>{})}
   else{hv.hidden=true;hv.removeAttribute("src");$("hasil-img").hidden=false;S.urlVideo=null}
+  isiWarna("warna-tinjau",gantiWarnaHasil);$("warna-tinjau").hidden=false;
   $("aksi-tinjau").hidden=false;$("aksi-selesai").hidden=true;$("qr-tamu").hidden=true;$("f-wa").hidden=true;$("catatan-uji").hidden=true;
   $("ke").textContent="";layar("l-hasil");
 }
+/* Ganti warna setelah foto diambil: rangkai ulang dari jepretan asli (tanpa foto ulang). */
+async function gantiWarnaHasil(w){
+  const h=S.hasil;if(!h||S.sibuk)return;S.sibuk=true;$("pakai").disabled=true;
+  try{h.o.atur=Object.assign({},h.o.atur,{filter:w});h.cv=KO.rangkai(h.o);h.blob=await KO.keJpeg(h.cv,0.86);
+    if(h.mentah)h.video=await videoBerbingkai(h.mentah,h.cv,h.o).catch(()=>null);tampilTinjau()}
+  finally{S.sibuk=false;$("pakai").disabled=false}
+}
 async function pakai(){
-  const h=S.hasil;if(!h)return;$("pakai").disabled=true;
+  const h=S.hasil;if(!h)return;$("pakai").disabled=true;$("warna-tinjau").hidden=true;
   try{
     await simpanFoto({id:crypto.randomUUID(),acara:S.acara,gaya:S.gaya,t:Date.now(),blob:h.blob,video:h.video||null,sembunyi:false});
     $("unduh").href=S.urlHasil;$("cetak").hidden=!S.tambahan.includes("cetak");

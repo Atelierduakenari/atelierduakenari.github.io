@@ -47,16 +47,31 @@ function potongCover(sw,sh,dw,dh){
 
 /* ---------- Filter ----------
    Diproses per piksel (Safari iPad belum andal mendukung ctx.filter). */
+/* Gaya warna "galeri" (referensi pemilik: foto pernikahan editorial) memakai kolom tambahan:
+   hitam = titik hitam diangkat (matte), putih = batas sorot (roll-off), bayang/sorot = rona [r,g,b] di bayangan/sorotan,
+   merah = kekuatan warna merah/marun, hijau = kekuatan warna hijau (daun dibuat kalem),
+   glow/grain/vinyet = efek kanvas (lihat efekKanvas), css = pratinjau kira-kira di layar kamera. */
 const FILTER={
-  asli:{},
-  hangat:{r:1.07,b:0.9,s:1.05},
-  sejuk:{r:0.93,b:1.08,s:0.95},
-  mono:{s:0,c:1.08},
-  sepia:{sepia:1,c:1.02},
-  pudar:{c:0.86,s:0.82,lift:22},
-  cerah:{br:1.07,c:1.08,s:1.15}
+  asli:{nama:"Asli",css:"none"},
+  galeri:{nama:"Hangat Galeri",c:1.08,s:0.9,hitam:14,putih:244,bayang:[10,3,-6],sorot:[10,4,-10],merah:1.18,hijau:0.72,vinyet:0.28,grain:0.035,
+    css:"contrast(1.06) saturate(0.92) sepia(0.14) brightness(1.01)"},
+  marun:{nama:"Marun Malam",br:0.93,c:1.2,s:0.85,hitam:6,putih:246,bayang:[12,-3,2],sorot:[8,3,-8],merah:1.4,hijau:0.55,vinyet:0.5,grain:0.05,
+    css:"contrast(1.18) saturate(0.95) sepia(0.12) brightness(0.92)"},
+  galerimono:{nama:"Hitam Putih",s:0,c:1.28,br:1.02,hitam:10,putih:248,sorot:[5,3,0],vinyet:0.3,grain:0.08,
+    css:"grayscale(1) contrast(1.28)"},
+  kabut:{nama:"Kabut Cahaya",br:1.04,c:0.86,s:0.85,hitam:24,putih:250,sorot:[10,6,0],bayang:[4,2,0],glow:0.4,grain:0.03,
+    css:"contrast(0.86) saturate(0.84) brightness(1.08) sepia(0.08)"},
+  film:{nama:"Film Krem",c:0.95,s:0.8,hitam:24,putih:238,bayang:[-5,4,9],sorot:[12,6,-5],merah:1.05,hijau:0.85,vinyet:0.22,grain:0.1,
+    css:"contrast(0.94) saturate(0.8) sepia(0.2) brightness(1.03)"},
+  hangat:{nama:"Hangat",r:1.07,b:0.9,s:1.05,css:"sepia(0.15) saturate(1.1)"},
+  sejuk:{nama:"Sejuk",r:0.93,b:1.08,s:0.95,css:"saturate(0.95) hue-rotate(-8deg)"},
+  mono:{nama:"Mono",s:0,c:1.08,css:"grayscale(1) contrast(1.08)"},
+  sepia:{nama:"Sepia",sepia:1,c:1.02,css:"sepia(1)"},
+  pudar:{nama:"Pudar",c:0.86,s:0.82,lift:22,css:"contrast(0.86) saturate(0.82) brightness(1.06)"},
+  cerah:{nama:"Cerah",br:1.07,c:1.08,s:1.15,css:"brightness(1.07) contrast(1.08) saturate(1.15)"}
 };
-const FILTER_URUT=["asli","hangat","sejuk","mono","sepia","pudar","cerah"];
+const FILTER_URUT=["galeri","marun","galerimono","kabut","film","asli","hangat","sejuk","mono","sepia","pudar","cerah"];
+const FILTER_GALERI=["galeri","marun","galerimono","kabut","film","asli"]; // yang ditawarkan di layar booth
 const jepit=v=>v<0?0:v>255?255:v;
 
 /* data: Uint8ClampedArray RGBA. atur: {filter, brightness, contrast, saturation} dengan 1 = netral (0.5..1.5). */
@@ -65,21 +80,57 @@ function filterPiksel(data,atur){
   const br=(f.br||1)*((atur&&atur.brightness)||1),c=(f.c||1)*((atur&&atur.contrast)||1);
   const s=(f.s===undefined?1:f.s)*((atur&&atur.saturation)||1);
   const rk=f.r||1,bk=f.b||1,sep=f.sepia||0,lift=f.lift||0;
-  if(br===1&&c===1&&s===1&&rk===1&&bk===1&&!sep&&!lift)return data;
+  const hitam=f.hitam||0,putih=f.putih||255,by=f.bayang,so=f.sorot,mr=f.merah||1,hj=f.hijau||1;
+  const galeri=hitam||putih!==255||by||so||mr!==1||hj!==1;
+  if(br===1&&c===1&&s===1&&rk===1&&bk===1&&!sep&&!lift&&!galeri)return data;
+  const rentang=(putih-hitam)/255;
   for(let i=0;i<data.length;i+=4){
     let r=data[i]*br,gg=data[i+1]*br,b=data[i+2]*br;
     r=(r-128)*c+128;gg=(gg-128)*c+128;b=(b-128)*c+128;
     const y=0.299*r+0.587*gg+0.114*b;
-    r=y+(r-y)*s;gg=y+(gg-y)*s;b=y+(b-y)*s;
+    let sat=s;
+    if(mr!==1||hj!==1){ // saturasi per warna: merah/marun dikuatkan, hijau dikalemkan
+      const wm=(r-(gg>b?gg:b))/255,wh=(gg-(r>b?r:b))/255;
+      if(wm>0)sat*=1+(mr-1)*Math.min(1,wm*2.5);if(wh>0)sat*=1+(hj-1)*Math.min(1,wh*3);
+    }
+    r=y+(r-y)*sat;gg=y+(gg-y)*sat;b=y+(b-y)*sat;
     r*=rk;b*=bk;
     if(sep){const r0=r,g0=gg,b0=b;
       r=r0*(1-0.607*sep)+g0*0.769*sep+b0*0.189*sep;
       gg=r0*0.349*sep+g0*(1-0.314*sep)+b0*0.168*sep;
       b=r0*0.272*sep+g0*0.534*sep+b0*(1-0.869*sep)}
     if(lift){r=lift+r*(255-lift)/255;gg=lift+gg*(255-lift)/255;b=lift+b*(255-lift)/255}
+    if(galeri){
+      const l=(y<0?0:y>255?255:y)/255,wb=(1-l)*(1-l),ws=l*l;
+      if(by){r+=by[0]*wb;gg+=by[1]*wb;b+=by[2]*wb}
+      if(so){r+=so[0]*ws;gg+=so[1]*ws;b+=so[2]*ws}
+      r=hitam+jepit(r)*rentang;gg=hitam+jepit(gg)*rentang;b=hitam+jepit(b)*rentang;
+    }
     data[i]=jepit(r);data[i+1]=jepit(gg);data[i+2]=jepit(b);
   }
   return data;
+}
+
+/* Efek setelah warna, di kanvas ukuran w x h: glow (cahaya lembut menyebar dari bagian terang), vinyet, grain film.
+   Tanpa ctx.filter (Safari): blur dibuat dengan mengecilkan lalu membesarkan gambar. acak = fungsi 0..1 (tes bisa memberi seed). */
+function efekKanvas(ctx,w,h,nama,buatKanvas,acak){
+  const f=FILTER[nama]||{};acak=acak||Math.random;
+  if(f.glow){
+    const k=buatKanvas(Math.max(8,Math.round(w/24)),Math.max(8,Math.round(h/24))),kx=k.getContext("2d");
+    kx.drawImage(ctx.canvas,0,0,w,h,0,0,k.width,k.height);
+    ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=f.glow;ctx.imageSmoothingQuality="high";
+    ctx.drawImage(k,0,0,w,h);ctx.restore();
+  }
+  if(f.vinyet){
+    const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*0.35,w/2,h/2,Math.hypot(w,h)/2);
+    g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,`rgba(20,10,8,${f.vinyet})`);
+    ctx.save();ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore();
+  }
+  if(f.grain){
+    const d=ctx.getImageData(0,0,w,h),p=d.data,a=f.grain*255;
+    for(let i=0;i<p.length;i+=4){const n=(acak()-0.5)*a;p[i]=jepit(p[i]+n);p[i+1]=jepit(p[i+1]+n);p[i+2]=jepit(p[i+2]+n)}
+    ctx.putImageData(d,0,0);
+  }
 }
 
 /* ---------- Receipt Studio (kenangan, BUKAN bukti bayar) ---------- */
@@ -193,7 +244,7 @@ const tokenSah=s=>/^[0-9a-f]{32}$/.test(String(s||""));
 // Halaman QR memakai fragmen (#token): token tidak terkirim ke server web/log/referer.
 const urlMemori=(dasar,token)=>String(dasar).replace(/#.*$/,"")+"#"+token;
 
-const BoothInti={LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,filterPiksel,TEMA_DASAR,temaCfg,FONT,
+const BoothInti={LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,FILTER_GALERI,filterPiksel,efekKanvas,TEMA_DASAR,temaCfg,FONT,
   STRUK,STRUK_URUT,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;

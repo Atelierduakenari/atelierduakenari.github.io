@@ -30,7 +30,7 @@ h1{font-size:clamp(40px,10vw,72px)}h2{font-size:clamp(28px,7vw,44px)}
 
 /* booth: HP berdiri = kamera atas, kendali bawah; miring/iPad lebar = kamera kiri, kendali kanan */
 .booth{justify-content:flex-start;gap:12px}
-.cermin{position:relative;width:100%;flex:1;min-height:0;max-height:calc(100dvh - 260px);border-radius:22px;overflow:hidden;background:#000}
+.cermin{position:relative;width:100%;flex:1;min-height:0;max-height:calc(100dvh - 310px);border-radius:22px;overflow:hidden;background:#000}
 .cermin video{width:100%;height:100%;object-fit:cover;display:block}
 .cermin.balik video{transform:scaleX(-1)}
 .hitung{position:absolute;inset:0;display:grid;place-items:center;font:400 min(40vw,260px)/1 "DM Serif Display",Georgia,serif;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.5);pointer-events:none}
@@ -119,3 +119,8 @@ dialog input{min-height:48px;border-radius:12px;border:1px solid var(--garis);ba
   body.mencetak>*{display:none!important}
   body.mencetak #cetak-img{display:block!important;width:4in;height:6in;object-fit:contain}
 }
+/* Warna foto: vinyet pratinjau di layar kamera + pilihan warna (lebih kecil dari gaya) */
+.cermin::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--vinyet,0);
+  background:radial-gradient(ellipse at center,transparent 45%,rgba(20,10,8,1) 100%)}
+.warna button{min-height:40px;padding:6px 14px;font-size:14px}
+#warna-tinjau{justify-content:center;flex-wrap:wrap;margin:4px auto 0;overflow:visible}
