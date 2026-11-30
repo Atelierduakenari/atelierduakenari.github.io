@@ -92,8 +92,9 @@
     });
   }
 
-  function adeganBagian(main, base) {
-    const BAGIAN = { hero: 'latar.webp', schedule: 'acara.webp', share: 'penutup.webp' };
+  function adeganBagian(main, base, daftar) {
+    const BAGIAN = Object.fromEntries(Object.entries({ hero: 'latar.webp', schedule: 'acara.webp', share: 'penutup.webp' })
+      .filter(([, f]) => !daftar || daftar.includes(f.replace('.webp', ''))));
     const pasang = async (sec, file) => { if (await ada(base + file)) { sec.style.setProperty('--adegan', `url("${base}${file}")`); sec.classList.add('ad-ber-adegan'); } };
     const io = 'IntersectionObserver' in window ? new IntersectionObserver((list) => list.forEach((en) => {
       if (en.isIntersecting) { pasang(en.target, BAGIAN[en.target.dataset.adegan]); io.unobserve(en.target); }
@@ -110,15 +111,17 @@
     const jenis = 'partikel' in cfg ? cfg.partikel : Object.hasOwn(PARTIKEL, ev.style) ? PARTIKEL[ev.style] : 'kelopak';
     const base = `../themes/${ev.style}/adegan/`;
     const latar = await ada(base + 'latar.webp');
+    // theme.adegan.lapisan = ['latar', 'pintu', 'depan', ...]: the files this style really has, so nothing else is fetched (no 404s).
+    const daftar = Array.isArray(cfg.lapisan) ? cfg.lapisan : null;
     const nama = ['tengah-kiri', 'tengah-kanan', 'depan', 'pintu'];
     const punya = {};
-    if (latar) (await Promise.all(nama.map((n) => ada(`${base}${n}.webp`)))).forEach((ok, i) => { punya[nama[i]] = ok; });
+    if (latar) (await Promise.all(nama.map((n) => (daftar ? daftar.includes(n) : ada(`${base}${n}.webp`))))).forEach((ok, i) => { punya[nama[i]] = ok; });
 
     const lamaDecorate = theme.decorate;
     theme.decorate = (main, e) => {
       lamaDecorate?.(main, e);
       muncul(main); partikel(jenis); ketuk(main, jenis); tombolDress(main, e);
-      if (latar) adeganBagian(main, base);
+      if (latar) adeganBagian(main, base, daftar);
     };
     const coverAsal = theme.cover;
     theme.cover = (cover, e) => { coverAsal?.(cover, e); burungSampul(cover, jenis); };

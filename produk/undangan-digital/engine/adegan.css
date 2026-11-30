@@ -75,7 +75,7 @@ body:has(.ad-partikel) main{position:relative;z-index:1}
 .ad-jalan .ad-belah.ad-kiri{transform:translateX(-102%)}.ad-jalan .ad-belah.ad-kanan{transform:translateX(102%)}
 
 /* scene behind a section (hero / schedule / closing), lazy-loaded into --adegan */
-.ad-ber-adegan{position:relative;isolation:isolate}
+.ad-ber-adegan{position:relative;isolation:isolate;overflow:clip}
 .ad-ber-adegan::before{content:"";position:absolute;inset:0 -24px;z-index:-1;background:var(--adegan) center/cover no-repeat;opacity:.35;
   -webkit-mask:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
 .hero.ad-ber-adegan::before{opacity:.5}

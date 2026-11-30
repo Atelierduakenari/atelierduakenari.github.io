@@ -42,3 +42,26 @@
 .theme-jawa .sec.quote blockquote{font-style:italic}
 .theme-jawa .sec.quote cite{font-family:'Marcellus',serif;letter-spacing:.08em}
 .theme-jawa .wish-list li{background:#FBF4E4}
+
+/* Unggulan (1 Des 2026, dibandingkan dengan Leafitation Vintage Jawa dan Satu Momen Java Maroon 3D di 375 px):
+   isi sebagai panel krem berbingkai emas ganda di atas latar sogan bermotif kawung, judul script besar, mempelai satu per baris. */
+.theme-jawa main{background-color:var(--sogan);padding-top:14px;
+  background-image:radial-gradient(ellipse 34% 46% at 50% 0,rgba(201,154,69,.13) 98%,transparent 100%),radial-gradient(ellipse 34% 46% at 50% 100%,rgba(201,154,69,.13) 98%,transparent 100%),
+    radial-gradient(ellipse 46% 34% at 0 50%,rgba(201,154,69,.13) 98%,transparent 100%),radial-gradient(ellipse 46% 34% at 100% 50%,rgba(201,154,69,.13) 98%,transparent 100%);
+  background-size:64px 64px}
+.theme-jawa main>.sec:not(.quote):not(.ber-foto):not(.pita-gelap){max-width:536px;margin:0 max(14px,calc(50% - 268px)) 22px;padding:56px 22px;background:var(--bg);border-radius:10px;
+  box-shadow:0 0 0 1px var(--gold),0 0 0 6px var(--bg),0 0 0 7px rgba(201,154,69,.8),0 10px 28px rgba(0,0,0,.35)}
+.theme-jawa main>.sec.hero{border-radius:999px 999px 10px 10px / 210px 210px 10px 10px;padding-top:44px}
+.theme-jawa main>.sec.quote,.theme-jawa main>.sec.ber-foto,.theme-jawa main>.sec.pita-gelap{margin-bottom:22px}
+.theme-jawa .jump{padding:0 16px 22px}
+.theme-jawa .jump a{color:#F4EBD6;border-color:rgba(201,154,69,.6)}
+.theme-jawa .credit{color:#E6D6B8}
+.theme-jawa .sec h2{font-size:clamp(34px,10vw,46px);margin-bottom:26px}
+.theme-jawa .huruf-script .sec h2,.huruf-script.theme-jawa .sec h2{font-size:clamp(40px,12vw,54px)}
+/* mempelai: satu orang per baris, foto lengkung besar, "&" di antaranya */
+.theme-jawa .couple-row{grid-template-columns:1fr;gap:12px}
+.theme-jawa .mempelai .bingkai{width:min(74%,290px);margin:0 auto 6px}
+.theme-jawa .mempelai h3{font-size:clamp(30px,8.4vw,40px)}
+.theme-jawa .mempelai:first-child::after{content:"&";display:block;margin:22px 0 4px;font:italic 400 52px/1 var(--font-display);color:var(--gold)}
+/* in scene mode the cover box stays sogan so the light names stay readable over the painting */
+.theme-jawa .ad-cover .cover-inner{background:rgba(74,44,23,.86)}
