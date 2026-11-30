@@ -134,3 +134,14 @@ button, a.btn-primary { font: inherit; }
   background-size: 36px 36px;
 }
 [data-motif="minimal"] { --radius: 0px; }
+
+/* Status kiriman, minta hapus, memuat */
+.queue { margin: 0; text-align: center; font-size: 13px; color: #c9beb2; min-height: 18px; }
+.queue[data-state="offline"] { color: #ffb35c; }
+.queue[data-state="ok"] { color: #9fd4a6; }
+.delete-mine { align-self: center; color: #e9dfd3; }
+.delete-confirm { background: var(--dark-2); border-radius: 10px; padding: 16px; display: grid; gap: 12px; line-height: 1.5; }
+.delete-confirm p { margin: 0; }
+.delete-confirm .row { display: flex; gap: 10px; flex-wrap: wrap; }
+.delete-confirm .btn-primary { flex: 1; min-width: 180px; }
+#loading { justify-content: center; }

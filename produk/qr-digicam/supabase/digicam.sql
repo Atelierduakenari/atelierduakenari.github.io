@@ -25,6 +25,7 @@ create table if not exists public.digicam_photos (
   created_at timestamptz not null default now(),
   shown_at timestamptz not null default now()            -- kapan foto mulai boleh tampil (diperbarui saat disetujui)
 );
+alter table public.digicam_photos add column if not exists delete_requested_at timestamptz;  -- tamu minta hapus (UU PDP)
 create index if not exists digicam_photos_event_time on public.digicam_photos(event_id, shown_at desc);
 create index if not exists digicam_photos_session on public.digicam_photos(event_id, guest_session);
 
@@ -114,6 +115,20 @@ returns jsonb language sql stable security definer set search_path = public as $
   ) end;
 $$;
 
+-- Tamu minta semua fotonya dihapus (UU PDP): langsung disembunyikan dari TV & album, ditandai untuk dihapus
+-- permanen dari R2 oleh pemilik. Mengembalikan jumlah foto yang terkena.
+create or replace function public.digicam_minta_hapus(p_slug text, p_code text, p_session text)
+returns int language plpgsql volatile security definer set search_path = public, extensions as $$
+declare v_event uuid := device_event(p_slug, p_code); v_n int;
+begin
+  if v_event is null then raise exception 'QR acara tidak dikenali'; end if;
+  if coalesce(p_session, '') !~ '^[A-Za-z0-9-]{16,64}$' then raise exception 'Sesi tamu tidak valid'; end if;
+  update digicam_photos set hidden = true, delete_requested_at = coalesce(delete_requested_at, now())
+   where event_id = v_event and guest_session = digicam__session(p_session);
+  get diagnostics v_n = row_count;
+  return v_n;
+end $$;
+
 -- Untuk Edge Function r2-sign (GET): boleh membuat URL lihat sementara bila kode QR acara cocok
 -- dan SEMUA file yang diminta adalah foto acara ini yang sedang tampil (tidak disembunyikan, sudah disetujui).
 -- Dipakai slideshow TV dan album acara. Hanya service_role.
@@ -130,6 +145,8 @@ $$;
 
 -- Supabase memberi anon hak execute secara bawaan, jadi dicabut dulu lalu diberi seperlunya.
 revoke all on function public.digicam__session(text), public.digicam__shown(), public.digicam__paket(jsonb), public.register_photo(text,text,text,text),
-  public.get_slideshow(text,timestamptz), public.digicam_boleh_lihat(text,text,text[]) from public, anon, authenticated;
-grant execute on function public.register_photo(text,text,text,text), public.get_slideshow(text,timestamptz) to anon, authenticated;
+  public.get_slideshow(text,timestamptz), public.digicam_boleh_lihat(text,text,text[]),
+  public.digicam_minta_hapus(text,text,text) from public, anon, authenticated;
+grant execute on function public.register_photo(text,text,text,text), public.get_slideshow(text,timestamptz),
+  public.digicam_minta_hapus(text,text,text) to anon, authenticated;
 grant execute on function public.digicam_boleh_lihat(text,text,text[]) to service_role;   -- untuk Edge Function r2-sign

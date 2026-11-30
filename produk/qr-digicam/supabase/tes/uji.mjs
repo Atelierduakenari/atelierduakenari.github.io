@@ -121,3 +121,12 @@ test('paket: tanpa qr-digicam kamera mati; paket album tanpa slideshow TV', asyn
   const ok = await db.transaction(async (tx) => { await tx.exec('set local role service_role'); return (await tx.query('select digicam_boleh_lihat($1,$2,$3) as ok', ['acara-album', cAlbum, [key(31, 'acara-album')]])).rows[0].ok })
   assert.equal(ok, true, 'album acara tetap bisa dilihat')
 })
+
+test('tamu minta hapus: semua fotonya hilang dari TV, sesi lain tidak terkena', async () => {
+  assert.match(await err(one(null, 'select digicam_minta_hapus($1,$2,$3)', ['acara-a', 'salahkode', S2])), /QR acara/)
+  const sebelum = (await show()).items.length
+  assert.equal(await one(null, 'select digicam_minta_hapus($1,$2,$3)', ['acara-a', code, S2]), 1)
+  assert.equal((await show()).items.length, sebelum - 1)
+  const r = await as(O, 'select count(*)::int n from digicam_photos where delete_requested_at is not null')
+  assert.equal(r[0].n, 1, 'hanya foto sesi S2 yang ditandai')
+})

@@ -1,5 +1,5 @@
-// QR Digicam · Langkah 1: kamera + efek kamera sekali pakai + cap tanggal (lokal saja, belum unggah).
-// Alamat: ?e=<slug acara>.
+// QR Digicam: kamera bernuansa kamera sekali pakai di HP tamu. Foto disimpan di HP (kirim.js) lalu diunggah ke R2.
+// Alamat QR meja: ?e=<slug acara>&k=<kode perangkat acara>. Tanpa Supabase di config.js = mode contoh (hanya di HP).
 // Mode MOCKUP (tanpa kamera, tanpa menyimpan apa pun): tambah &uji=1. Opsional &layar=kamera|album untuk langsung ke layar itu.
 (() => {
   const $ = (s) => document.querySelector(s);
@@ -12,8 +12,16 @@
   const get = (k) => { try { return store.getItem(`digicam:${slug}:${k}`); } catch { return null; } };
   const set = (k, v) => { try { store.setItem(`digicam:${slug}:${k}`, v); } catch {} };
 
-  let ev, shots, used, facing = 'environment', stream = null, busy = false, framed = true;
-  const album = []; // shortcut: hanya di memori, hilang saat halaman ditutup; Langkah 2 pindah ke IndexedDB + antrean unggah
+  const code = (q.get('k') || '').trim();
+  const CFG = window.UNDANGAN_CONFIG || {};
+  const LIVE = !TEST && !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+  const Rol = window.DigicamRol;
+
+  let ev, shots, used = 0, facing = 'environment', stream = null, busy = false, framed = true;
+  const album = []; // object URL jepretan di HP ini, urut terbaru dulu (mode mockup: hanya di memori)
+  // Sesi tamu: acak per HP per acara. Server hanya menyimpan hash-nya; dipakai untuk jatah & minta hapus.
+  let sesi = get('sesi');
+  if (!sesi) { sesi = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); set('sesi', sesi); }
   const show = (id) => {
     document.querySelectorAll('.screen').forEach((s) => (s.hidden = s.id !== id));
     document.body.classList.toggle('is-dark', $('#' + id).classList.contains('dark'));
@@ -123,10 +131,10 @@
       // kedip hitam seperti rana menutup
       const bl = $('#blink'); bl.hidden = true; void bl.offsetWidth; bl.hidden = false; setTimeout(() => (bl.hidden = true), 220);
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
+      if (!TEST) await Rol.tambah({ slug, code, sesi, blob }); // tersimpan di HP dulu, unggah menyusul
       const url = URL.createObjectURL(blob);
       album.unshift(url);
-      used++;
-      set('used', used);
+      used = Math.max(used + 1, album.length);
       updateCounter();
       renderStrip();
       // hasil muncul sebentar di layar ("dicuci"), lalu kembali ke kamera
@@ -157,6 +165,7 @@
   function openAlbum() {
     const n = album.length;
     $('#album-sub').textContent = `${n} dari ${shots} jepretan · tersimpan di HP ini`;
+    $('#delete-mine').hidden = n === 0 || TEST;
     // urut seperti lembar kontak: jepretan pertama di kiri atas, nomor ala tepi film
     $('#album-grid').innerHTML = album.slice().reverse().map((u, i) =>
       `<button data-src="${u}" aria-label="Buka jepretan ${i + 1}"><img src="${u}" alt=""><span>${String(i + 1).padStart(2, '0')}A ▸</span></button>`).join('');
@@ -240,14 +249,25 @@
   async function init() {
     try {
       if (!/^[a-z0-9-]{3,60}$/.test(slug)) throw new Error('slug');
-      // Mode demo: data acara dari undangan-digital (satu sumber acara). Langkah 2: dari Supabase get_event.
-      ev = window.DK_EVENTS?.[slug];
+      if (LIVE) { // acara sungguhan: dari Supabase (fungsi get_event milik Undangan Digital)
+        if (code.length < 6) throw new Error('kode');
+        const r = await fetch(`${CFG.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/rpc/get_event`, { method: 'POST',
+          headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_slug: slug, p_code: null }) });
+        ev = r.ok ? await r.json() : null;
+        if (!ev) throw new Error('404');
+      }
+      // Mode contoh: data acara dari undangan-digital/events (satu sumber acara).
+      if (!ev) ev = window.DK_EVENTS?.[slug];
       if (!ev) {
         const r = await fetch(`${U}events/${slug}.json`, { cache: 'no-store' });
         if (!r.ok) throw new Error('404');
         ev = await r.json();
       }
-    } catch { show('error'); return; }
+    } catch (e) {
+      if (e.message === 'kode') { $('#error p').textContent = 'QR ini tidak lengkap. Pindai lagi QR yang ada di meja.'; }
+      show('error'); return;
+    }
 
     await applyTheme();
     if (!['album', 'album-tv'].includes(paket())) {
@@ -264,7 +284,15 @@
       };
     }
     shots = Math.max(1, Math.min(99, ev.digicam?.shots || 24));
-    used = Math.min(shots, +(get('used') || 0) || 0);
+    if (!TEST) { // rol film di HP ini (bertahan walau halaman ditutup) + antrean unggah
+      for (const r of (await Rol.foto(slug)).reverse()) album.push(URL.createObjectURL(r.blob));
+      used = album.length;
+      Rol.dengar(renderQueue);
+      Rol.mulai({ slug, url: LIVE ? CFG.SUPABASE_URL : '', key: CFG.SUPABASE_ANON_KEY,
+        onJatah: (h) => { if (h?.used > used) { used = h.used; updateCounter(); } } });
+      renderStrip();
+    }
+    if (ev.kredit === false) document.querySelectorAll('.brand').forEach((b) => (b.hidden = true)); // paket premium tanpa kredit
     setFramed(ev.digicam?.frame !== false);
     $('#contoh').hidden = !ev.is_sample || TEST;
     $('#ev-names').textContent = $('#svg-names').textContent = $('#ev-mini').textContent = eventTitle();
@@ -295,6 +323,30 @@
 
   $('#agree').onclick = () => { set('ok', '1'); openCamera(); };
   $('#ask-delete').onclick = (e) => { e.preventDefault(); $('#delete-info').hidden = false; };
+  $('#delete-mine').onclick = () => { $('#delete-confirm').hidden = false; $('#delete-yes').focus(); };
+  $('#delete-no').onclick = () => ($('#delete-confirm').hidden = true);
+  $('#delete-yes').onclick = async () => {
+    const out = $('#delete-result');
+    if (!LIVE) { out.textContent = 'Mode contoh: tidak ada foto yang terkirim, jadi tidak ada yang perlu dihapus.'; return; }
+    if (!navigator.onLine) { out.textContent = 'Butuh sinyal. Coba lagi saat HP terhubung internet.'; return; }
+    $('#delete-yes').disabled = true;
+    try {
+      const n = await Rol.rpc('digicam_minta_hapus', { p_slug: slug, p_code: code, p_session: sesi });
+      out.textContent = `Beres. ${n} foto Anda sudah disembunyikan dari album & TV, dan akan dihapus permanen oleh panitia.`;
+    } catch { out.textContent = 'Gagal mengirim permintaan. Coba lagi sebentar lagi.'; }
+    finally { $('#delete-yes').disabled = false; }
+  };
+
+  // Status kiriman yang selalu terlihat (KONVENSI: tampilkan status antrean dengan jelas).
+  function renderQueue(st) {
+    const el = $('#queue');
+    if (!st.live) { el.textContent = 'Mode contoh: foto hanya disimpan di HP ini.'; el.dataset.state = 'contoh'; return; }
+    if (st.menunggu && !st.online) { el.textContent = `Tidak ada sinyal · ${st.menunggu} foto aman di HP, dikirim otomatis nanti`; el.dataset.state = 'offline'; }
+    else if (st.menunggu) { el.textContent = `Mengirim ${st.menunggu} foto ke album acara…`; el.dataset.state = 'kirim'; }
+    else if (st.terkirim) { el.textContent = `✓ ${st.terkirim} foto sudah masuk album acara`; el.dataset.state = 'ok'; }
+    else { el.textContent = st.online ? '' : 'Tidak ada sinyal. Foto tetap bisa diambil.'; el.dataset.state = st.online ? '' : 'offline'; }
+    if (st.ditolak) el.textContent += ` · ${st.ditolak} foto tidak diterima album`;
+  }
   $('#shutter').onclick = snap;
   $('#frame-btn').onclick = () => { setFramed(!framed); $('#status').textContent = framed ? 'Bingkai acara: nyala' : 'Bingkai acara: mati'; };
   document.addEventListener('keydown', (e) => { if (!$('#cam').hidden && (e.key === ' ' || e.key === 'Enter') && document.activeElement === document.body) { e.preventDefault(); snap(); } });
