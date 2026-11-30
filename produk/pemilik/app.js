@@ -11,7 +11,7 @@
   const PAKET_UJI = {
     'undangan-digital': { pilihan: 'personal' },
     'buku-tamu-digital': { pilihan: 'meja-tamu', tambahan: ['kapsul', 'cetak-buku', 'checkin'] },
-    'telepon-pesan-suara': { pilihan: 'gagang', tambahan: ['film-suara', 'foto-penelepon'] },
+    'telepon-pesan-suara': { pilihan: 'gagang', tambahan: ['film-suara', 'foto-penelepon', 'pesan-jauh'] },
     'ipadbooth-acara': { pilihan: 'keliling-stand', jam: 3, tambahan: ['video', 'cetak'] },
     'qr-digicam': { pilihan: 'album-tv' },
     'wawancara-tamu': { pilihan: 'keliling', jam: 3, tambahan: ['film-wawancara', 'pertanyaan-khusus'] },
@@ -176,6 +176,8 @@
   // ---------- Links (fixed + with codes), each with a QR and one WhatsApp message for all ----------
   function tautan(a, kode = {}) {
     const e = encodeURIComponent(a.slug), pk = a.config?.paket || {}, L = [['Undangan', u(`undangan-digital/u/?e=${e}`)]];
+    if (kode.tamu) L.push(['Undangan pribadi tamu uji', u(`undangan-digital/u/?e=${e}&u=${kode.tamu}`)]);
+    if (kode.tamu && (pk['telepon-pesan-suara']?.tambahan || []).includes('pesan-jauh')) L.push(['Pesan suara dari jauh (tamu uji)', u(`telepon-pesan-suara/jauh/?e=${e}&u=${kode.tamu}`)]);
     if (pk['buku-tamu-digital']) {
       L.push(['Buku tamu: formulir tamu', u(`buku-tamu-digital/tulis/?e=${e}`)], ['Buku tamu: layar TV', u(`buku-tamu-digital/tv/?e=${e}&mode=kenari`)]);
       if (kode.dev && pk['buku-tamu-digital'].pilihan === 'meja-tamu') L.push(['Meja penerima tamu (tablet)', u(`buku-tamu-digital/meja/?e=${e}&d=${kode.dev}`)]);
@@ -233,7 +235,10 @@
       st.textContent = 'Membuat kode…';
       const rpc = (fn, args) => api(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) }).catch(() => null);
       const [dev, digi, gb, suara] = await Promise.all([rpc('device_new', { p_slug: slug, p_label: 'Perangkat uji' }), rpc('digicam_new_key', { p_slug: slug }), rpc('guestbook_new_key', { p_slug: slug }), rpc('audio_new_listen_key', { p_slug: slug })]);
-      simpanLokal(`dk-uji:${slug}`, { dev, digi, gb, suara });
+      // One test guest, so personal-link features (RSVP name, QR check-in, remote voice message) can be tried too.
+      const tamu = Math.random().toString(36).slice(2, 8);
+      await api('/rest/v1/guests', { method: 'POST', body: JSON.stringify({ event_id: a.id, code: tamu, name: 'Tamu Uji' }) }).catch(() => null);
+      simpanLokal(`dk-uji:${slug}`, { dev, digi, gb, suara, tamu });
       if (suara) try { localStorage.setItem(`telepon-kunci:${slug}`, suara); } catch {}
       acara.unshift(a);
       st.textContent = 'Acara uji siap. Buka link di bawah dari HP atau tablet, lalu lihat hasilnya di Pantau.';
