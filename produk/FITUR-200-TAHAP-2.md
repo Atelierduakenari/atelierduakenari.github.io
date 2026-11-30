@@ -7,6 +7,10 @@ Semua fitur di bawah **belum terpasang**. Fitur yang sudah ada (daftar `FITUR-20
 - **Tingkat:** D = Dasar · M = Menengah · L = Lanjut
 - **Untuk:** P = Pemilik · K = Kru · C = Klien (pengantin) · T = Tamu
 
+## Status
+
+- **Selesai 30 Nov 2026 (dasbor v2, commit a7eec57 + 5c349ef):** A1, A2, A3, A4, A5, A6, A7, A8, A11, A12, A18, A19, A21, A22 (acara uji diarsipkan, tidak dihapus), A24, A27, A28, dan H193 sebagian (tombol keluar dari semua perangkat). Sudah diuji di layar HP 375 px dengan data tiruan; belum dengan akun asli.
+
 ## Urutan yang disarankan (kualitas dulu)
 
 1. **Dasbor mudah dinavigasi** (A1–A8, A18–A24): menu tetap, beranda "hari ini", cari dan saring acara, login tidak keluar sendiri.
