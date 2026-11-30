@@ -8,8 +8,8 @@
    Selama kosong, booth berjalan dalam MODE UJI (foto hanya disimpan di alat).
    ===================================================================== */
 window.BOOTH_CONFIG = {
-  supabaseUrl: "",
-  supabaseKey: "",
+  supabaseUrl: "https://vbeueqssgurlxbtbdxtg.supabase.co",
+  supabaseKey: "sb_publishable_TnKLnhGmMRoltpwcptwmCQ_mC6z4WhG",
   r2SignUrl: "",
   hasilUrl: ""
 };
