@@ -284,7 +284,8 @@
       if (['setengah', 'atas'].includes(ev.sampul)) $('#cover').classList.add(`sampul-${ev.sampul}`);
       $('.cover-kicker').hidden = true; // the photo leads: no badge over the faces, no capital kicker
     } else if (!adegan && (tanpa || ev.monogram === true)) { $('#cover-mono').innerHTML = lencana(); $('#cover-mono').hidden = false; $('.cover-kicker').hidden = true; }
-    if (img(p.hero)) { $('#hero-foto').innerHTML = bingkai(p.hero); $('#hero-foto').hidden = false; }
+    if (img(p.hero)) { $('#hero-foto').innerHTML = bingkai(p.hero, true); // eager: it is the first thing seen after the opening
+      $('#hero-foto').hidden = false; }
     else if (tanpa) { $('#hero-mono').innerHTML = monogram(); $('#hero-mono').hidden = false; }
     $('#closing-mono').innerHTML = lencana();
     const couple = (ev.couple || []).filter((c) => c && c.full_name);
