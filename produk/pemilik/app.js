@@ -1,5 +1,6 @@
 // Dasbor pemilik Atelier Dua Kenari: semua acara, nama/tanggal, tema (satu untuk semua layanan), paket, kode & link, dan pemakaian.
 // Masuk lewat link email (sesi 'dk-owner', sama dengan halaman pemilik Telepon & Serah Terima). Data dijaga RLS: pemilik hanya melihat acaranya.
+// Links open in a new tab WITHOUT noopener on purpose: same origin, so the 'dk-owner' sessionStorage login carries over.
 (() => {
   const $ = (s) => document.querySelector(s);
   const C = window.UNDANGAN_CONFIG || {};
@@ -26,6 +27,11 @@
     if (h.get('access_token')) { try { sessionStorage.setItem('dk-owner', h.get('access_token')); } catch {} history.replaceState(null, '', location.pathname); }
     try { tok = sessionStorage.getItem('dk-owner'); } catch {}
     if (!tok) return tampil('#masuk');
+    if (!(await api('/rest/v1/rpc/is_pemilik', { method: 'POST', body: '{}' }))) {
+      $('#keluar').hidden = false;
+      $('#status').textContent = 'Akun ini belum punya izin pemilik. Minta pemilik utama menambahkan akun Anda.';
+      return;
+    }
     [preset, paket] = await Promise.all(['../bersama/tema-preset.json', '../bersama/paket.json'].map((u) => fetch(u).then((r) => r.json())));
     isiPilihan();
     $('#keluar').hidden = false;
@@ -160,7 +166,7 @@
 
   async function muatAlat(a) {
     $('#hasil-kode').replaceChildren();
-    $('#link-tetap').replaceChildren(...linkTetap(a).map(([n, h]) => el('li', {}, `${n}: `, el('a', { href: h, textContent: h, target: '_blank', rel: 'noopener' }))));
+    $('#link-tetap').replaceChildren(...linkTetap(a).map(([n, h]) => el('li', {}, `${n}: `, el('a', { href: h, textContent: h, target: '_blank' }))));
     const alat = await api(`/rest/v1/event_devices?event_id=eq.${a.id}&revoked=eq.false&select=id,label,created_at&order=created_at.desc`).catch(() => []);
     $('#perangkat').replaceChildren(...(alat.length ? alat.map((d) => {
       const cabut = el('button', { className: 'tombol kecil', type: 'button', textContent: 'Cabut' });
@@ -183,16 +189,28 @@
       }[fn];
       if (fn === 'audio_new_listen_key') try { localStorage.setItem(`telepon-kunci:${a.slug}`, kode); } catch {}
       $('#hasil-kode').prepend(el('div', { className: 'kode' }, el('code', { textContent: kode }),
-        el('ul', { className: 'link' }, ...link.map(([n, h]) => el('li', {}, `${n}: `, el('a', { href: h, textContent: h, target: '_blank', rel: 'noopener' }))))));
+        el('ul', { className: 'link' }, ...link.map(([n, h]) => el('li', {}, `${n}: `, el('a', { href: h, textContent: h, target: '_blank' }))))));
       if (fn === 'device_new') muatAlat(a);
     } catch (err) { alert(`Gagal membuat kode: ${err.message}`); }
   }
 
+  // Email + password, so no Supabase settings are needed. Sign-up may send a confirmation email; after confirming, sign in here.
   $('#form-masuk').onsubmit = async (e) => {
     e.preventDefault();
-    const back = location.href.split('#')[0];
-    const r = await fetch(`${C.SUPABASE_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(back)}`, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('#email').value, create_user: false }) }).catch(() => null);
-    $('#pesan-masuk').textContent = r?.ok ? 'Cek email Anda, lalu ketuk link masuknya.' : 'Gagal mengirim. Pastikan email ini sudah terdaftar sebagai pemilik di Supabase.';
+    const daftar = e.submitter?.value === 'daftar', pesan = $('#pesan-masuk');
+    const back = encodeURIComponent(location.href.split('#')[0]);
+    const url = daftar ? `${C.SUPABASE_URL}/auth/v1/signup?redirect_to=${back}` : `${C.SUPABASE_URL}/auth/v1/token?grant_type=password`;
+    e.submitter.disabled = true; pesan.textContent = 'Sebentar…';
+    const r = await fetch(url, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('#email').value.trim(), password: $('#sandi').value }) }).catch(() => null);
+    e.submitter.disabled = false;
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (j.access_token) { try { sessionStorage.setItem('dk-owner', j.access_token); } catch {} location.reload(); return; }
+    if (daftar && r?.ok) { pesan.textContent = 'Akun dibuat. Buka email Anda dan ketuk link konfirmasi (kalau halaman sesudahnya error, abaikan saja), lalu kembali ke sini dan tekan Masuk.'; return; }
+    const m = `${j.msg || j.error_description || j.message || ''}`;
+    pesan.textContent = /not confirmed/i.test(m) ? 'Email belum dikonfirmasi. Ketuk link di email Anda dulu, lalu Masuk.'
+      : /invalid/i.test(m) ? 'Email atau password salah.'
+      : /registered|exists/i.test(m) ? 'Email ini sudah terdaftar. Tekan Masuk.'
+      : `Gagal: ${m || 'tidak bisa menghubungi server'}`;
   };
   $('#keluar').onclick = () => { try { sessionStorage.removeItem('dk-owner'); } catch {} location.reload(); };
   $('#baru').onclick = () => buka(null);

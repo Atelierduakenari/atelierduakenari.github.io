@@ -62,9 +62,29 @@ alter table public.wishes enable row level security;
 
 revoke all on public.events, public.guests, public.rsvps, public.wishes from anon;
 
+-- Pemilik (admin) Dua Kenari. Akun PERTAMA yang mendaftar otomatis jadi pemilik; akun lain tidak bisa membuat acara.
+-- Tambah pemilik lain lewat SQL Editor: insert into public.pemilik(user_id) select id from auth.users where email = '...';
+create table if not exists public.pemilik (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.pemilik enable row level security;
+drop policy if exists pemilik_diri on public.pemilik;
+create policy pemilik_diri on public.pemilik for select to authenticated using (user_id = auth.uid());
+create or replace function public.is_pemilik() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from pemilik where user_id = auth.uid());
+$$;
+create or replace function public.pemilik_pertama() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from pemilik) then insert into pemilik(user_id) values (new.id); end if;
+  return new;
+end $$;
+drop trigger if exists dk_pemilik_pertama on auth.users;
+create trigger dk_pemilik_pertama after insert on auth.users for each row execute function public.pemilik_pertama();
+
 drop policy if exists owner_events on public.events;
 create policy owner_events on public.events for all to authenticated
-  using (owner = auth.uid()) with check (owner = auth.uid());
+  using (owner = auth.uid()) with check (owner = auth.uid() and public.is_pemilik());
 
 drop policy if exists owner_guests on public.guests;
 create policy owner_guests on public.guests for all to authenticated
