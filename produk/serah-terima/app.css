@@ -175,3 +175,23 @@ dialog img{width:100%;height:calc(100svh - 84px);object-fit:contain;display:bloc
 [data-motif=scrapbook] .poster-card img,[data-motif=scrapbook] .page{transform:rotate(-.6deg)}
 .sec h2+.sub{margin-top:6px}
 .sec .sub+*{margin-top:24px}
+
+/* ---------- tambahan backlog ---------- */
+.tanpa-kredit .made-by,.tanpa-kredit .brand{display:none!important} /* events.config.kredit === false (paket premium) */
+.stats{font-size:14px;color:var(--muted);margin-top:-4px}
+.grid li{position:relative}
+.grid li.fav::after{content:"♥";position:absolute;top:6px;right:8px;color:#fff;font-size:18px;text-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}
+.fav-box{margin:22px auto 0;max-width:420px;padding:14px 16px;border:1px dashed var(--line);border-radius:14px;font-size:14px;color:var(--muted)}
+.fav-box b{color:var(--fg)}
+.fav-box .btn{margin-top:10px}
+#lb-fav[aria-pressed=true]{color:#ff6b81;border-color:#ff6b81}
+.review{max-width:420px;margin:24px auto 0;text-align:left}
+.review fieldset{border:0;margin:0 0 8px;padding:0}
+.review legend{font-size:14px;color:var(--muted);margin-bottom:8px}
+.star-row{display:inline-flex;flex-direction:row-reverse;gap:2px}
+.star-row input{position:absolute;opacity:0;width:1px;height:1px}
+.star-row label{font-size:36px;line-height:1;color:var(--line);cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center}
+.star-row input:checked~label,.star-row label:hover,.star-row label:hover~label{color:var(--accent)}
+.star-row input:focus-visible+label{outline:3px solid var(--accent);border-radius:8px}
+.izin label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.izin input{width:20px;height:20px;accent-color:var(--accent)}

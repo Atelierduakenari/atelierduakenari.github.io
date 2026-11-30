@@ -9,8 +9,10 @@
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const token = params.get('d') || (LIVE ? '' : 'contoh-jawa');
+  // Link contoh (contoh-<gaya>) selalu memakai data contoh, juga setelah Supabase tersambung. Link pengantin = token acak 36 huruf.
+  const DEMO = !LIVE || /^contoh-[a-z0-9-]+$/.test(token);
   const PAGE = 24;
-  let demo, data, photos = [], shown = 0, lbIndex = 0;
+  let demo, data, photos = [], shown = 0, lbIndex = 0, pinNow = null;
 
   const show = (el, on = true) => { el.hidden = !on; };
   function fail(msg) { $('#state').innerHTML = `<p>${msg}</p>`; show($('#state')); }
@@ -26,16 +28,16 @@
     return r.json();
   }
   async function getCover() {
-    if (LIVE) return rpc('delivery_cover', { p_token: token });
+    if (!DEMO) return rpc('delivery_cover', { p_token: token });
     const get = (url) => fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const [ev, files] = await Promise.all([get(`${U}events/${token}.json`), get(`contoh/${token}.json`)]);
     if (!ev || !files) return null;
-    const event = { label: ev.label, names: ev.names, date: ev.date, timezone: ev.timezone, tz_label: ev.tz_label, theme: ev.theme || {}, style: ev.style, paket: ev.paket };
+    const event = { label: ev.label, names: ev.names, date: ev.date, timezone: ev.timezone, tz_label: ev.tz_label, theme: ev.theme || {}, style: ev.style, paket: ev.paket, kredit: ev.kredit };
     demo = { pin: files.pin, data: { event, manifest: files.manifest, drive_url: files.drive_url, status: 'ready', purge_after: files.purge_after } };
-    return { label: ev.label, names: ev.names, theme: event.theme, style: ev.style };
+    return { label: ev.label, names: ev.names, theme: event.theme, style: ev.style, kredit: ev.kredit };
   }
   async function unlock(pin) {
-    if (LIVE) return rpc('open_delivery', { p_token: token, p_pin: pin });
+    if (!DEMO) return rpc('open_delivery', { p_token: token, p_pin: pin });
     return pin === demo.pin ? demo.data : { error: 'pin', left: 4 };
   }
 
@@ -101,7 +103,7 @@
         if (!res || res.error === 'not_found') msg.textContent = 'Halaman ini tidak ditemukan.';
         else if (res.error === 'locked') msg.textContent = 'Terlalu banyak percobaan. Coba lagi 15 menit lagi.';
         else if (res.error === 'pin') msg.textContent = `PIN belum cocok. Sisa ${res.left} kali percobaan.`;
-        else { try { sessionStorage.setItem(`st:${token}`, JSON.stringify(res)); } catch {} render(res); }
+        else { pinNow = pin; try { sessionStorage.setItem(`st:${token}`, JSON.stringify(res)); sessionStorage.setItem(`stp:${token}`, pin); } catch {} render(res); }
       } catch { msg.textContent = navigator.onLine ? 'Gagal terhubung. Coba lagi sebentar.' : 'Tidak ada internet. Sambungkan dulu, lalu coba lagi.'; }
       btn.disabled = false;
     });
@@ -112,6 +114,7 @@
     data = res;
     const ev = res.event; let m = res.manifest || {};
     applyTheme(ev.theme, ev.style);
+    document.documentElement.classList.toggle('tanpa-kredit', ev.kredit === false);
     show($('#gate'), false); show($('#state'), false); show($('#isi'));
     $('#h-names').textContent = names(ev);
     document.title = `Kenangan ${names(ev)}`;
@@ -126,13 +129,16 @@
     if (boleh('film') && m.film?.file) { add('film', 'Film ucapan'); renderFilm(m.film); }
     if (boleh('guestbook') && (m.guestbook?.pdf || m.guestbook?.pages?.length)) { add('guestbook', 'Buku tamu'); renderBook(m.guestbook); }
     if (boleh('album') && m.album?.photos?.length) { add('album', 'Album foto'); renderAlbum(m.album); }
-    if (boleh('voice') && m.voice?.length) { add('voice', 'Surat suara'); renderVoice(m.voice); }
+    if (boleh('voice') && m.voice?.length) { add('voice', 'Surat suara'); renderVoice(m.voice, m.voice_zip); }
     if (boleh('poster') && m.poster?.length) { add('poster', 'Poster'); renderPoster(m.poster); }
     if (!boleh('album')) m = { ...m, album: undefined }; // kartu terima kasih tanpa foto & link album
+    renderStats(m.stats, boleh);
+    renderUlang(ev);
+    renderUlasan();
     chips.push('<a href="#thanks">Kartu terima kasih</a>');
     $('#chips').innerHTML = chips.join('');
     renderDrive(res);
-    renderCard(ev, m);
+    renderCard(ev, m, ev.kredit !== false);
     $('#isi').focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -143,6 +149,7 @@
     else box.innerHTML = `<iframe src="https://drive.google.com/file/d/${encodeURIComponent(f.file.id)}/preview" allow="autoplay; fullscreen" allowfullscreen title="Film ucapan" loading="lazy"></iframe>`;
     const a = $('#film-dl'); a.href = fileUrl(f.file);
     a.textContent = `Unduh film${f.duration ? ` · ${dur(f.duration)}` : ''}${f.file.size ? ` · ${mb(f.file.size)}` : ''}`;
+    if (f.highlight) { const h = $('#hl-dl'); h.href = fileUrl(f.highlight); h.textContent = `Unduh highlight 60 detik (Instagram)${f.highlight.size ? ` · ${mb(f.highlight.size)}` : ''}`; show(h); }
   }
 
   function renderBook(g) {
@@ -170,12 +177,17 @@
     const zip = $('#zip');
     if (al.zip) { zip.href = fileUrl(al.zip); zip.textContent = `Unduh semua foto (ZIP${al.zip.size ? ` · ${mb(al.zip.size)}` : ''})`; } else show(zip, false);
     $('#more').onclick = morePhotos;
+    if (al.folder_url && /^https:/.test(al.folder_url)) {
+      const b = $('#album-share'); show(b);
+      b.onclick = () => bagikan(`Foto-foto acara ${names(data.event)}`, al.folder_url);
+    }
     morePhotos();
+    updateFav();
     $('#grid').addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (b) openLb(+b.dataset.i); });
   }
   function morePhotos() {
     const html = photos.slice(shown, shown + PAGE).map((p, k) =>
-      `<li><button type="button" data-i="${shown + k}" aria-label="Lihat foto ${shown + k + 1}"><img src="${esc(thumbUrl(p, 600))}" alt="" loading="lazy"></button></li>`).join('');
+      `<li${favs.has(fkey(p)) ? ' class="fav"' : ''}><button type="button" data-i="${shown + k}" aria-label="Lihat foto ${shown + k + 1}"><img src="${esc(thumbUrl(p, 600))}" alt="" loading="lazy"></button></li>`).join('');
     $('#grid').insertAdjacentHTML('beforeend', html);
     shown = Math.min(photos.length, shown + PAGE);
     show($('#more'), shown < photos.length);
@@ -185,11 +197,19 @@
     const p = photos[lbIndex];
     $('#lb-frame').replaceChildren(Object.assign(new Image(), { src: thumbUrl(p, 1600), alt: `Foto ${lbIndex + 1} dari ${photos.length}` }));
     $('#lb-dl').href = fileUrl(p);
+    $('#lb-fav').setAttribute('aria-pressed', String(favs.has(fkey(p))));
+    $('#lb-fav').textContent = favs.has(fkey(p)) ? '♥' : '♡';
     if (!$('#lightbox').open) $('#lightbox').showModal();
   }
   $('#lb-prev').onclick = () => openLb(lbIndex - 1);
   $('#lb-next').onclick = () => openLb(lbIndex + 1);
   $('#lb-close').onclick = () => $('#lightbox').close();
+  $('#lb-fav').onclick = () => {
+    const k = fkey(photos[lbIndex]);
+    favs.has(k) ? favs.delete(k) : favs.add(k);
+    try { localStorage.setItem(`fav:${token}`, JSON.stringify([...favs])); } catch {}
+    openLb(lbIndex); updateFav();
+  };
   $('#lightbox').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') openLb(lbIndex - 1); if (e.key === 'ArrowRight') openLb(lbIndex + 1); });
   let touchX = null;
   $('#lightbox').addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
@@ -200,8 +220,9 @@
 
   const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
-  function renderVoice(list) {
+  function renderVoice(list, zip) {
     const player = $('#player'), ol = $('#voices');
+    if (zip) { const z = $('#voice-zip'); z.href = fileUrl(zip); z.textContent = `Unduh semua pesan suara (ZIP${zip.size ? ` · ${mb(zip.size)}` : ''})`; show(z); }
     ol.innerHTML = list.map((v, i) => `
       <li class="voice">
         <button class="play" type="button" data-i="${i}" aria-label="Putar pesan dari ${esc(v.guest || 'tamu')}">${ICON_PLAY}</button>
@@ -246,8 +267,84 @@
       : `File asli juga ada di server kami sampai ${when || 'masa simpan berakhir'}. Setelah itu hanya ada di Google Drive, jadi sebaiknya unduh juga salinannya.`;
   }
 
+  // ---------- 195 statistik kenangan ----------
+  function renderStats(st, boleh) {
+    if (!st) return;
+    const bagian = [[boleh('album') && st.foto, 'foto'], [boleh('voice') && st.pesan_suara, 'pesan suara'],
+      [boleh('guestbook') && st.ucapan, 'ucapan'], [st.tamu, 'tamu']].filter(([n]) => n > 0);
+    if (!bagian.length) return;
+    $('#h-stats').textContent = bagian.map(([n, l]) => `${n.toLocaleString('id-ID')} ${l}`).join(' · ');
+    show($('#h-stats'));
+  }
+
+  // ---------- bagikan (Web Share, atau WhatsApp) ----------
+  async function bagikan(judul, url) {
+    if (navigator.share) { try { await navigator.share({ title: judul, text: judul, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${judul}: ${url}`)}`, '_blank', 'noopener');
+  }
+
+  // ---------- 199 pilihan foto untuk album cetak ----------
+  const fkey = (p) => p.id || p.name || p.src;
+  let favs = new Set();
+  try { favs = new Set(JSON.parse(localStorage.getItem(`fav:${token}`) || '[]')); } catch {}
+  function updateFav() {
+    const n = favs.size;
+    $('#fav-info').textContent = n ? `${n} foto dipilih.` : '';
+    show($('#fav-send'), n > 0);
+    document.querySelectorAll('#grid li').forEach((li) => {
+      const i = +li.querySelector('button').dataset.i; li.classList.toggle('fav', favs.has(fkey(photos[i])));
+    });
+  }
+  $('#fav-send').onclick = async () => {
+    const r = await kirimUmpanBalik({ p_favorit: [...favs] });
+    if (r) $('#fav-msg').textContent = `Terkirim: ${favs.size} foto. Kami akan menghubungi kalian untuk album cetaknya.`;
+  };
+
+  // ---------- 200 ulasan + izin dipakai sebagai contoh ----------
+  async function kirimUmpanBalik(isi) {
+    const msg = isi.p_favorit ? $('#fav-msg') : $('#rv-msg');
+    if (DEMO) {
+      try { localStorage.setItem(`umpan:${token}`, JSON.stringify({ ...JSON.parse(localStorage.getItem(`umpan:${token}`) || '{}'), ...isi })); } catch {}
+      msg.textContent = 'Mode contoh: tersimpan di HP ini saja.';
+      return false;
+    }
+    if (!pinNow) { msg.textContent = 'Buka ulang halaman ini dengan PIN, lalu kirim lagi.'; return false; }
+    try {
+      const r = await rpc('kirim_umpan_balik', { p_token: token, p_pin: pinNow, p_rating: null, p_body: null, p_izin: null, p_favorit: null, ...isi });
+      if (r?.error) { msg.textContent = r.error === 'locked' ? 'Terlalu banyak percobaan. Coba lagi nanti.' : 'Gagal mengirim. Buka ulang halaman dengan PIN.'; return false; }
+      return true;
+    } catch { msg.textContent = 'Gagal mengirim. Periksa internet lalu coba lagi.'; return false; }
+  }
+  function renderUlasan() {
+    $('#review').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = e.target, rating = f.rating.value ? +f.rating.value : null;
+      if (!rating && !$('#rv-text').value.trim()) { $('#rv-msg').textContent = 'Pilih bintang atau tulis ulasan dulu.'; return; }
+      const ok = await kirimUmpanBalik({ p_rating: rating, p_body: $('#rv-text').value.trim() || null, p_izin: f.izin.value });
+      if (ok) $('#rv-msg').textContent = 'Terima kasih! Ulasan kalian sudah kami terima.';
+    };
+  }
+
+  // ---------- 196 pengingat ulang tahun pernikahan (.ics, berulang tiap tahun) ----------
+  function renderUlang(ev) {
+    if (!ev.date) { show($('#ulang'), false); return; }
+    $('#ics').onclick = () => {
+      const url = `${location.origin}${location.pathname}?d=${encodeURIComponent(token)}`;
+      const ics = (s) => String(s).replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
+      const hari = ev.date.slice(0, 10).replace(/-/g, '');
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+      const teks = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Atelier Dua Kenari//Serah Terima//ID', 'BEGIN:VEVENT',
+        `UID:${token}-ulang-tahun@duakenari`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${hari}`, 'RRULE:FREQ=YEARLY',
+        `SUMMARY:${ics(`Ulang tahun pernikahan ${names(ev)}`)}`, `DESCRIPTION:${ics(`Buka lagi kenangan hari bahagia kalian: ${url}`)}`, `URL:${url}`,
+        'BEGIN:VALARM', 'TRIGGER:PT9H', 'ACTION:DISPLAY', `DESCRIPTION:${ics('Hari ini ulang tahun pernikahan kalian')}`, 'END:VALARM',
+        'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([teks], { type: 'text/calendar' })), download: 'ulang-tahun-pernikahan.ics' });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+  }
+
   // ---------- kartu terima kasih ----------
-  function renderCard(ev, m) {
+  function renderCard(ev, m, kredit = true) {
     const cv = $('#card'), ctx = cv.getContext('2d'), msgEl = $('#card-msg');
     const css = getComputedStyle(document.documentElement);
     const v = (k) => css.getPropertyValue(k).trim();
@@ -293,8 +390,7 @@
         ctx.fillText(new Date(ev.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ev.timezone || 'Asia/Makassar' }).toUpperCase(), W / 2, 1210);
         ctx.letterSpacing = '0px';
       }
-      ctx.globalAlpha = .55; ctx.fillStyle = fg; ctx.font = `400 20px ${fb}`;
-      ctx.fillText('dibuat oleh dua kenari', W / 2, 1270); ctx.globalAlpha = 1;
+      if (kredit) { ctx.globalAlpha = .55; ctx.fillStyle = fg; ctx.font = `400 20px ${fb}`; ctx.fillText('dibuat oleh dua kenari', W / 2, 1270); ctx.globalAlpha = 1; }
     }
     document.fonts.ready.then(draw);
     msgEl.addEventListener('input', draw);
@@ -316,16 +412,18 @@
   // ---------- mulai ----------
   (async () => {
     if (!/^[a-z0-9-]{6,64}$/.test(token)) return fail('Link ini tidak lengkap. Buka lagi link dari pesan WhatsApp kami.');
-    show($('#sample'), !LIVE);
-    if (!LIVE) $('.gate-help').textContent = 'Mode contoh: PIN-nya 123456.';
+    show($('#sample'), DEMO);
+    if (DEMO) $('.gate-help').textContent = 'Mode contoh: PIN-nya 123456.';
     try {
       const cover = await getCover();
       if (!cover) return fail('Halaman kenangan ini tidak ditemukan atau belum siap.');
       await applyTheme(cover.theme, cover.style);
+      document.documentElement.classList.toggle('tanpa-kredit', cover.kredit === false);
+      try { pinNow = sessionStorage.getItem(`stp:${token}`); } catch {}
       let cached = null; try { cached = JSON.parse(sessionStorage.getItem(`st:${token}`)); } catch {}
       if (cached?.event) return render(cached);
       // Hanya mode CONTOH: ?pin=123456 langsung membuka (untuk uji & screenshot). Mode live selalu minta PIN.
-      if (!LIVE && params.get('pin') === demo.pin) return render(demo.data);
+      if (DEMO && params.get('pin') === demo.pin) { pinNow = demo.pin; return render(demo.data); }
       renderGate(cover);
     } catch {
       fail(navigator.onLine ? 'Gagal memuat. Coba muat ulang halaman.' : 'Tidak ada internet. Sambungkan dulu, lalu muat ulang.');

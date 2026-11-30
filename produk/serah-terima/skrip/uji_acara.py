@@ -28,6 +28,10 @@ R2 = ROOT / "lokal" / "r2" / "events" / SLUG
 hasil = []
 
 
+def bagian(m):
+    return set(m) - {"stats", "voice_zip"}  # bagian halaman saja
+
+
 def cek(nama, ok, info=""):
     hasil.append(ok)
     print(("  LOLOS  " if ok else "  GAGAL  ") + nama + (f"  ({info})" if info else ""))
@@ -78,12 +82,14 @@ def main():
         taruh("buku-tamu-digital", p, nama=f"halaman-{i + 1:03}.jpg")
     taruh("buku-tamu-digital", CONTOH / "poster-pohon.png", nama="poster-pohon.png")
     disembunyikan = [booth_foto[2]]  # tamu minta fotonya dihapus
+    kapsul = R2 / "buku-tamu-digital" / "kapsul" / "pesan-1.m4a"  # kapsul waktu: tidak boleh ikut dihapus
+    kapsul.parent.mkdir(parents=True); shutil.copy(sorted((CONTOH / "suara").glob("*.m4a"))[0], kapsul)
 
     acara = json.loads((PRODUK / "undangan-digital" / "events" / f"{SLUG}.json").read_text(encoding="utf-8"))
     acara["serah_terima"] = {"retention_days": 60}
     db = {"events": {SLUG: {"style": acara["style"], "status": "live", "config": acara}},
           "tamu": {SLUG: ["Bapak Rudi & Keluarga", "Dimas & Laras", "Nadia"]},
-          "suara": suara, "disembunyikan": disembunyikan}
+          "suara": suara, "disembunyikan": disembunyikan, "ucapan": 26}
     (ROOT / "lokal" / "db.json").write_text(json.dumps(db, ensure_ascii=False), encoding="utf-8")
     total_r2 = len(list(R2.rglob("*.*")))
     print(f"{total_r2} file di R2 tiruan, 1 disembunyikan\n")
@@ -96,7 +102,7 @@ def main():
     m = r["row"]["manifest"]
     cek("arsip Drive lengkap", r["cocok"] == r["wajib"] == total_r2 - 1, f"{r['cocok']}/{r['wajib']}")
     cek("foto disembunyikan TIDAK ikut", disembunyikan[0] not in json.dumps(json.loads((ROOT / "lokal" / "drive" / "_index.json").read_text())))
-    cek("isi halaman: film, buku tamu, album, suara, poster", set(m) == {"film", "guestbook", "album", "voice", "poster"}, ",".join(m))
+    cek("isi halaman: film, buku tamu, album, suara, poster", bagian(m) == {"film", "guestbook", "album", "voice", "poster"}, ",".join(m))
     cek("album 10 foto + ZIP", m["album"]["count"] == 10 and "zip" in m["album"], m["album"]["count"])
     cek("3 pesan suara dengan nama", [v["guest"] for v in m["voice"]] == ["Keluarga Hasan", "Tante Maya", "Om Bambang"])
     cek("buku tamu: PDF + halaman flipbook", "pdf" in m["guestbook"] and len(m["guestbook"]["pages"]) >= 2)
@@ -104,6 +110,13 @@ def main():
     cek("masa simpan 60 hari", r["row"]["retention_days"] == 60 and r["row"]["purge_after"][:10] > r["row"]["ready_at"][:10])
     film_dur = m["film"]["duration"]
     cek("film ucapan jadi", film_dur > 10, f"{film_dur} dtk")
+    hl = next((ROOT / "arsip" / SLUG / "hasil").glob("Highlight*.mp4"), None)
+    info = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration",
+                                      "-of", "json", str(hl)], capture_output=True, text=True).stdout) if hl else {}
+    cek("highlight Instagram tegak <= 60 dtk", bool(hl) and info["streams"][0]["height"] > info["streams"][0]["width"]
+        and float(info["format"]["duration"]) <= 60 and "highlight" in m["film"], f"{float(info.get('format', {}).get('duration', 0)):.0f} dtk")
+    cek("ZIP pesan suara (unduh per bagian)", "voice_zip" in m)
+    cek("statistik kenangan", m.get("stats", {}).get("foto") == 10 and m["stats"]["pesan_suara"] == 3 and m["stats"]["ucapan"] == 26, m.get("stats"))
     drive1 = isi_drive()
 
     print("\n2. Dijalankan ulang (tidak boleh dobel)")
@@ -132,14 +145,14 @@ def main():
     dbj["events"][SLUG]["config"]["paket"] = {"buku-tamu-digital": {"pilihan": "tv"}, "qr-digicam": {"pilihan": "album"}, "serah-terima": {"pilihan": "standar"}}
     (ROOT / "lokal" / "db.json").write_text(json.dumps(dbj, ensure_ascii=False), encoding="utf-8")
     r4, out, _ = jalan("siapkan", SLUG)
-    cek("tanpa Telepon & Booth video: halaman hanya buku tamu, poster, album", set(r4["row"]["manifest"]) == {"guestbook", "poster", "album"},
+    cek("tanpa Telepon & Booth video: halaman hanya buku tamu, poster, album", bagian(r4["row"]["manifest"]) == {"guestbook", "poster", "album"},
         ",".join(r4["row"]["manifest"]))
     cek("arsip Drive tetap lengkap (semua file asli)", r4["cocok"] == r4["wajib"])
     dbj = json.loads((ROOT / "lokal" / "db.json").read_text(encoding="utf-8"))
     dbj["events"][SLUG]["config"]["paket"] = {"telepon-pesan-suara": {"pilihan": "satu", "tambahan": ["film-suara"]}}
     (ROOT / "lokal" / "db.json").write_text(json.dumps(dbj, ensure_ascii=False), encoding="utf-8")
     r5, out, _ = jalan("siapkan", SLUG)
-    cek("Telepon + tambahan film-suara: film & surat suara", set(r5["row"]["manifest"]) == {"film", "voice"}, ",".join(r5["row"]["manifest"]))
+    cek("Telepon + tambahan film-suara: film & surat suara", bagian(r5["row"]["manifest"]) == {"film", "voice"}, ",".join(r5["row"]["manifest"]))
 
     print("\n5. Penghapusan aman")
     _, out, kode = jalan("hapus", SLUG, "--ya")
@@ -151,7 +164,7 @@ def main():
     _, out, kode = jalan("hapus", SLUG, "--ya", "--paksa")
     sisa = len(list(R2.rglob("*.*"))) if R2.exists() else 0
     dbj = json.loads((ROOT / "lokal" / "db.json").read_text(encoding="utf-8"))
-    cek("R2 kosong setelah dihapus", kode == 0 and sisa == 0, f"sisa {sisa}")
+    cek("R2 kosong setelah dihapus, kecuali kapsul waktu", kode == 0 and sisa == 1 and kapsul.exists(), f"sisa {sisa}")
     cek("status serah terima 'purged', acara 'archived'", dbj["deliveries"][SLUG]["status"] == "purged" and dbj["events"][SLUG]["status"] == "archived")
     cek("arsip Drive tetap ada", len(isi_drive()) == len(drive1))
     _, out, _ = jalan("pengingat")

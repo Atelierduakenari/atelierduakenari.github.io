@@ -35,6 +35,8 @@ VIDEO = {".mp4", ".mov", ".m4v", ".webm"}
 SUARA = {".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".webm"}
 BULAN = "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split()
 SEMUA_LAYANAN = ["film", "guestbook", "album", "voice", "poster"]
+# Tidak ikut dihapus dari R2 saat masa simpan habis: kapsul waktu Buku Tamu dibuka minimal 1 tahun setelah acara.
+SIMPAN_LAMA = ("buku-tamu-digital/kapsul/",)
 
 
 def lapor(*a):
@@ -259,15 +261,19 @@ class Supabase:
 
     def disembunyikan(self, event_id):
         """r2_key yang disembunyikan pemilik atau diminta hapus tamu: tidak diarsipkan."""
-        q = [f"/rest/v1/booth_photos?event_id=eq.{event_id}&or=(status.neq.tampil,delete_requested_at.not.is.null)&select=r2_key",
-             f"/rest/v1/digicam_photos?event_id=eq.{event_id}&hidden=is.true&select=r2_key",
-             f"/rest/v1/audio_messages?event_id=eq.{event_id}&status=eq.hidden&select=r2_key",
-             f"/rest/v1/guestbook_entries?event_id=eq.{event_id}&hidden=is.true&select=r2_key"]
+        e = f"event_id=eq.{event_id}&select=r2_key"
+        q = [f"/rest/v1/booth_photos?{e}&status=neq.tampil", f"/rest/v1/booth_photos?{e}&delete_requested_at=not.is.null",
+             f"/rest/v1/digicam_photos?{e}&hidden=is.true", f"/rest/v1/digicam_photos?{e}&delete_requested_at=not.is.null",
+             f"/rest/v1/audio_messages?{e}&status=eq.hidden", f"/rest/v1/audio_messages?{e}&delete_requested_at=not.is.null",
+             f"/rest/v1/guestbook_entries?{e}&hidden=is.true"]
         keys = set()
         for jalur in q:  # tabel yang belum dibuat produknya dilewati
             for x in self._req("GET", jalur, boleh_gagal=True) or []:
                 keys.add(x["r2_key"])
         return keys
+
+    def jumlah_ucapan(self, event_id):
+        return len(self._req("GET", f"/rest/v1/wishes?event_id=eq.{event_id}&hidden=is.false&select=id", boleh_gagal=True) or [])
 
     def info_suara(self, event_id):
         r = self._req("GET", f"/rest/v1/audio_messages?event_id=eq.{event_id}&select=*", boleh_gagal=True) or []
@@ -314,6 +320,9 @@ class DBLokal:
 
     def info_suara(self, event_id):
         return self.d.get("suara", {})
+
+    def jumlah_ucapan(self, event_id):
+        return self.d.get("ucapan", 0)
 
     def serahan(self, event_id):
         return self.d.setdefault("deliveries", {}).get(event_id)
@@ -428,6 +437,7 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
     folder = ARSIP / slug
     asli, hasil = folder / "asli", folder / "hasil"
     nama_pasangan = " & ".join(cfg.get("names") or [slug])
+    merek = "" if cfg.get("kredit") is False else "dibuat oleh dua kenari"  # paket premium tanpa kredit
     tgl = (cfg.get("date") or datetime.now().isoformat())[:10]
 
     # ---- 1. unduh dari R2 (lewati yang sudah ada & ukurannya sama) ----
@@ -457,7 +467,7 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
     video = [o for o in berkas if o["jenis"] == "video"]
 
     # ---- 2. film ucapan ----
-    film_path = None
+    film_path = highlight = None
     if "film" in layanan and (video or suara):
         lapor("\n2/5  Membuat film ucapan …")
         musik = musik or next((p for p in sorted(folder.glob("musik.*"))), None)
@@ -468,7 +478,11 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
         tamu = db.tamu(ev["id"]) + [k["nama"] for k in klip if k.get("nama")]
         film_path, dur, lewat = film.buat_film(klip, hasil / "Film Ucapan.mp4", folder / "kerja-film", tema_acara(ev),
                                               nama_pasangan, tanggal_indo(tgl).upper(), tamu, musik,
-                                              "tegak" if tegak else "lebar", lapor=lambda m: lapor("    " + m))
+                                              "tegak" if tegak else "lebar", lapor=lambda m: lapor("    " + m), merek=merek)
+        highlight = film.buat_highlight(klip, hasil / "Highlight 60 detik.mp4", folder / "kerja-film", tema_acara(ev), nama_pasangan,
+                                        tanggal_indo(tgl).upper(), musik, merek, lapor=lambda m: None)
+        if highlight:
+            lapor(f"     highlight Instagram: {film.probe(highlight)[0]:.0f} detik, tegak 9:16")
         lapor(f"     film jadi: {int(dur // 60)} menit {int(dur % 60)} detik" + (f", {len(lewat)} klip rusak dilewati: {', '.join(lewat)}" if lewat else ""))
     else:
         lapor("\n2/5  Film ucapan: tidak dipesan / tidak ada klip, dilewati")
@@ -491,6 +505,21 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
             tmp.replace(zip_path)
             cat.write_text(json.dumps(tanda))
             lapor(f"     {len(foto)} foto, {zip_path.stat().st_size / 1e6:.0f} MB")
+
+    suara_zip = None
+    if "voice" in layanan and suara:
+        suara_zip = hasil / "Pesan Suara.zip"
+        tanda = [[o["key"], o["size"]] for o in suara]
+        cat = suara_zip.with_suffix(".json")
+        if not (suara_zip.exists() and cat.exists() and json.loads(cat.read_text()) == tanda):
+            tmp = suara_zip.with_suffix(".part")
+            tmp.parent.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as z:
+                for i, o in enumerate(suara, 1):
+                    siapa = (info_suara.get(o["key"]) or {}).get("nama")
+                    z.write(o["path"], f"{i:03d} - {aman(siapa) if siapa else 'tamu'}{o['path'].suffix.lower()}")
+            tmp.replace(suara_zip)
+            cat.write_text(json.dumps(tanda))
 
     # ---- 4. Google Drive ----
     lapor("\n4/5  Mengunggah ke Google Drive …")
@@ -535,6 +564,8 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
         berkas.append(o)
     film_id = unggah(film_path, "Film Ucapan.mp4", None, "hasil/film-ucapan.mp4") if film_path else None
     zip_id = unggah(zip_path, "Album Foto.zip", None, "hasil/album-foto.zip") if zip_path else None
+    suara_zip_id = unggah(suara_zip, "Pesan Suara.zip", None, "hasil/pesan-suara.zip") if suara_zip else None
+    hl_id = unggah(highlight, "Highlight 60 detik.mp4", None, "hasil/highlight.mp4") if highlight else None
     drive.bagikan(f_acara)  # siapa pun yang punya link bisa melihat (link hanya ada di balik PIN)
     lapor(f"     {naik[0]} file diunggah, {naik[1]} sudah ada (dilewati)")
 
@@ -549,6 +580,8 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
     manifest = {}
     if film_id:
         manifest["film"] = {"file": {"id": film_id, "size": film_path.stat().st_size}, "duration": round(film.probe(film_path)[0])}
+        if hl_id:
+            manifest["film"]["highlight"] = {"id": hl_id, "size": highlight.stat().st_size}
     bt = [o for o in berkas if o["layanan"] == "bukutamu"]
     pdf = next((o for o in bt if o["jenis"] == "pdf"), None)
     hal = sorted((o for o in bt if o["jenis"] == "halaman"), key=lambda o: o["key"])
@@ -560,6 +593,10 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
     if suara and "voice" in layanan:
         manifest["voice"] = [{"file": F(o), "guest": (info_suara.get(o["key"]) or {}).get("nama"),
                               "duration": (info_suara.get(o["key"]) or {}).get("detik") or round((film.probe(o["path"]) or [0])[0])} for o in suara]
+    if suara_zip_id:
+        manifest["voice_zip"] = {"id": suara_zip_id, "size": suara_zip.stat().st_size}
+    manifest["stats"] = {"foto": len(foto), "pesan_suara": len(suara), "video": len(video), "ucapan": db.jumlah_ucapan(ev["id"]),
+                         "tamu": len(set(db.tamu(ev["id"])))}
     pos = [o for o in bt if o["jenis"] == "poster"]
     if pos and "poster" in layanan:
         manifest["poster"] = [{"title": "Poster Pohon Kenangan" if "pohon" in o["key"].lower() else "Poster kenangan", "file": F(o)} for o in pos]
@@ -639,7 +676,10 @@ def hapus(ctx, slug, ya=False, paksa=False):
     if not ya:
         if input(f"Ketik HAPUS untuk menghapus {len(semua)} file '{slug}' dari R2: ").strip() != "HAPUS":
             raise SystemExit("Dibatalkan.")
-    r2.hapus([o["key"] for o in semua])
+    tetap = [o["key"] for o in semua if o["key"].split("/", 2)[2].startswith(SIMPAN_LAMA)]
+    r2.hapus([o["key"] for o in semua if o["key"] not in tetap])
+    if tetap:
+        lapor(f"{len(tetap)} file kapsul waktu TIDAK dihapus (disimpan minimal 1 tahun).")
     db.simpan_serahan(ev["id"], {"status": "purged", "purged_at": datetime.now(timezone.utc).isoformat(),
                                  "drive_file_count": len(semua) - len(sembunyi & {o['key'] for o in semua})})
     db.arsipkan_acara(ev["id"])

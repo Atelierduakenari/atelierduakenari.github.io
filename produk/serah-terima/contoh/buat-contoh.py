@@ -1,7 +1,7 @@
 """Membuat file CONTOH untuk mockup halaman serah terima (foto, buku tamu, poster, pesan suara, film).
 Jalankan:  python contoh/buat-contoh.py   (butuh Pillow + ffmpeg). Semua file diberi label CONTOH.
 """
-import json, math, random, re, subprocess, shutil
+import json, math, random, re, subprocess, shutil, sys, zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -222,6 +222,21 @@ def main():
        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(OUT / "film-ucapan.mp4"))
     m["film"] = {"file": {"src": "contoh/media/film-ucapan.mp4", "size": (OUT / "film-ucapan.mp4").stat().st_size},
                  "poster": {"src": "contoh/media/film-judul.png"}, "duration": total}
+
+    # unduh per bagian: ZIP pesan suara
+    with zipfile.ZipFile(OUT / "pesan-suara.zip", "w", zipfile.ZIP_STORED) as z:
+        for i, v in enumerate(m["voice"], 1):
+            z.write(OUT / v["file"]["src"].removeprefix("contoh/media/"), f"{i:03d} - {v['guest']}.m4a")
+    m["voice_zip"] = {"src": "contoh/media/pesan-suara.zip", "size": (OUT / "pesan-suara.zip").stat().st_size}
+    # highlight tegak untuk Instagram, dibuat mesin film yang sama dengan skrip sungguhan
+    sys.path.insert(0, str(HERE.parent / "skrip"))
+    import film as mesin
+    hl = mesin.buat_highlight([{"path": OUT / "film-ucapan.mp4", "jenis": "video"}], OUT / "highlight.mp4", OUT / "_kerja",
+                              {**T, **(ACARA.get("theme") or {})}, NAMES, TANGGAL, lapor=lambda *_: None)
+    shutil.rmtree(OUT / "_kerja", ignore_errors=True)
+    m["film"]["highlight"] = {"src": "contoh/media/highlight.mp4", "size": hl.stat().st_size}
+    m["stats"] = {"foto": len(photos), "pesan_suara": len(m["voice"]), "video": 6, "ucapan": len(WISHES), "tamu": len(guests)}
+    (OUT / "highlight.json").unlink(missing_ok=True)
 
     out = {"pin": BASE["pin"], "manifest": m, "drive_url": BASE["drive_url"], "purge_after": BASE["purge_after"]}
     (HERE / f"{SLUG}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")

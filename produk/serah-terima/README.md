@@ -7,7 +7,7 @@ Status: **mockup + skrip sudah jadi dan lolos uji tanpa internet.** Belum dicoba
 ## Coba dulu (mockup)
 
 - Di HP: **https://atelierduakenari.github.io/produk/serah-terima/?d=contoh-jawa**. PIN contohnya `123456`.
-- Halaman pengingat masa simpan: **https://atelierduakenari.github.io/produk/serah-terima/pemilik.html**
+- Halaman pengingat masa simpan: **https://atelierduakenari.github.io/produk/serah-terima/pemilik.html?contoh=1** (tanpa `?contoh=1` = minta login pemilik)
 - Screenshot HP ada di folder `screenshot/`.
 
 Acara contohnya `contoh-jawa` (Sekar & Wisnu), sama dengan Undangan Digital dan Buku Tamu. Warna dan huruf mengikuti gaya undangan klien.

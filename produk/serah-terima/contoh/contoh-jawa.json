@@ -244,7 +244,22 @@
    "poster": {
     "src": "contoh/media/film-judul.png"
    },
-   "duration": 32
+   "duration": 32,
+   "highlight": {
+    "src": "contoh/media/highlight.mp4",
+    "size": 669547
+   }
+  },
+  "voice_zip": {
+   "src": "contoh/media/pesan-suara.zip",
+   "size": 756382
+  },
+  "stats": {
+   "foto": 30,
+   "pesan_suara": 6,
+   "video": 6,
+   "ucapan": 6,
+   "tamu": 12
   }
  },
  "drive_url": "https://drive.google.com/",

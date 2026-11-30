@@ -109,17 +109,18 @@ class Film:
         return hashlib.sha1("|".join(map(str, (VERSI, self.format, self.bg, self.fg, self.ac) + bagian)).encode()).hexdigest()[:16]
 
     # ---------- segmen ----------
-    def klip_video(self, src, nama=None):
+    def klip_video(self, src, nama=None, mulai=0.0, maks=MAKS_KLIP):
         src = Path(src)
-        out = self.kerja / f"v-{self._kunci(sidik(src), nama)}.mp4"
+        out = self.kerja / f"v-{self._kunci(sidik(src), nama, mulai, maks)}.mp4"
         if out.exists():
             return out
         p = probe(src)
         if not p or not p[1] or p[0] < 1:
             return None  # rusak / terlalu pendek: lewati, jangan gagalkan seluruh film
-        dur = min(p[0], MAKS_KLIP)
+        mulai = mulai if p[0] - mulai >= 2 else 0.0
+        dur = min(p[0] - mulai, maks)
         W, H = self.W, self.H
-        args = ["-i", str(src.resolve())]
+        args = (["-ss", f"{mulai:.2f}"] if mulai else []) + ["-i", str(src.resolve())]
         if not p[2]:
             args += ["-f", "lavfi", "-t", f"{dur:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
         a = "1:a" if not p[2] else "0:a"
@@ -197,7 +198,7 @@ class Film:
         atas = self._tulis(judul, "judul", H // 12, self.fg, f"{H * 18 // 100}", ":alpha='min(1,t/1)'")
         daftar = self._tulis("\n".join(nama_nama) or " ", "isi", uk, self.fg, f"h*0.42+{H * 0.12:.0f}-max(0\\,t-3)*{laju:.2f}",
                              f":line_spacing={int(uk * 0.6)}")
-        bawah = self._tulis(merek, "isi", H // 32, self.ac, f"h-{H // 10}")
+        bawah = self._tulis(merek or " ", "isi", H // 32, self.ac, f"h-{H // 10}")
         # nama bergulir hanya terlihat di bawah judul: tutup area atas dengan warna latar
         fc = (f"[0:v]{daftar},drawbox=x=0:y=0:w=iw:h={H * 36 // 100}:color={self.bg}:t=fill,{atas},"
               f"drawbox=x=0:y={H - H // 6}:w=iw:h={H // 6}:color={self.bg}:t=fill,{bawah},"
@@ -242,7 +243,8 @@ class Film:
         return hasil
 
 
-def buat_film(klip, hasil, kerja, tema, nama_pasangan, tanggal, nama_tamu, musik=None, format="lebar", lapor=print):
+def buat_film(klip, hasil, kerja, tema, nama_pasangan, tanggal, nama_tamu, musik=None, format="lebar", lapor=print,
+              merek="dibuat oleh dua kenari"):
     """klip: daftar dict {path, jenis: 'video'|'suara', nama} sudah urut waktu. Mengembalikan (path, durasi, dilewati)."""
     periksa_ffmpeg()
     f = Film(kerja, tema, format)
@@ -261,6 +263,27 @@ def buat_film(klip, hasil, kerja, tema, nama_pasangan, tanggal, nama_tamu, musik
             dilewati.append(Path(k["path"]).name)
         if i % 10 == 0 or i == len(klip):
             lapor(f"  klip {i}/{len(klip)} siap")
-    seg.append(f.kredit("Terima kasih", nama_tamu))
+    seg.append(f.kredit("Terima kasih", nama_tamu, merek))
     out = f.rangkai(seg, hasil, musik, lapor)
     return out, probe(out)[0], dilewati
+
+
+def buat_highlight(klip, hasil, kerja, tema, nama_pasangan, tanggal, musik=None, merek="dibuat oleh dua kenari", lapor=print):
+    """Video tegak 9:16 maksimal 60 detik untuk Instagram pengantin: judul, potongan 4,5 detik dari
+    paling banyak 10 klip video (tersebar dari awal sampai akhir acara), penutup. None bila tidak ada klip video."""
+    periksa_ffmpeg()
+    video = [k for k in klip if k["jenis"] == "video"]
+    if not video:
+        return None
+    langkah = max(1, len(video) // 10)
+    pilih = video[::langkah][:10]
+    f = Film(kerja, tema, "tegak")
+    seg = [f.kartu([(nama_pasangan, "judul", 0.055, "fg"), (tanggal, "isi", 0.022, "ac")], dur=3.5, kunci="hl-pembuka")]
+    for k in pilih:
+        try:
+            seg.append(f.klip_video(k["path"], None, mulai=0.5, maks=4.5))
+        except RuntimeError:
+            pass
+    seg.append(f.kartu([("TERIMA KASIH", "isi", 0.022, "ac"), (nama_pasangan, "judul", 0.05, "fg")] +
+                       ([(merek, "isi", 0.016, "ac")] if merek else []), dur=4, kunci="hl-tutup"))
+    return f.rangkai(seg, hasil, musik, lapor)
