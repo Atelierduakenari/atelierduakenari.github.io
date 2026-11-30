@@ -67,7 +67,7 @@ Kode moderasi dan kode perangkat untuk DEMO sama-sama `demo`.
 - **F (Buku Tamu):**
   - No. 153–170, 172, 173, 177, 178, 179.
   - No. 165: filter kata kasar. Ucapan berkata kasar ditahan dari TV sampai disetujui.
-  - No. 170: pesan suara di buku. QR-nya dari `config.guestbook.link_suara`.
+  - No. 170: pesan suara di buku. QR-nya ke kotak suara pengantin milik Telepon (`produk/telepon-pesan-suara/pengantin/?e=<slug>&k=<kunci>`). Isi `config.guestbook.kunci_suara` dengan kunci dari `audio_new_listen_key`, atau isi link lengkapnya di `config.guestbook.link_suara`.
   - No. 172: penghitung tamu hadir.
   - No. 173: ★ sorotan pengantin.
   - No. 177: musik latar, memakai lagu undangan atau musik gaya undangan.

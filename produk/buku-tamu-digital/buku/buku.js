@@ -61,7 +61,11 @@
   // Pesan suara (Telepon Pesan Suara) dan polaroid: tampil bila datanya sudah ada.
   // 170. Pesan suara dari Telepon Pesan Suara: daftar nama + satu QR ke kotak surat suara pengantin
   // (link diisi tim di events.config.guestbook.link_suara; file suara tetap privat di R2).
-  const voices = ev.voices || [], link = ev.guestbook?.link_suara;
+  // Format dari Telepon: produk/telepon-pesan-suara/pengantin/?e=<slug>&k=<kunci audio_new_listen_key>.
+  // Boleh diisi link lengkap, atau cukup kuncinya saja di config.guestbook.kunci_suara (link dibuat di sini).
+  const kunci = ev.guestbook?.kunci_suara;
+  const link = ev.guestbook?.link_suara || (kunci ? new URL(`../../telepon-pesan-suara/pengantin/?e=${encodeURIComponent(BT.slug)}&k=${encodeURIComponent(kunci)}`, location.href).href : null);
+  const voices = ev.voices || [];
   const dur = (d) => `${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, '0')}`;
   if (voices.length) for (let i = 0; i < voices.length; i += 14)
     page('pg-media', `<h2>Pesan suara</h2>
