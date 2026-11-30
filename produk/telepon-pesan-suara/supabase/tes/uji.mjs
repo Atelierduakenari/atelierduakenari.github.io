@@ -1,0 +1,116 @@
+// Tes database Telepon Pesan Suara: schema Undangan + perangkat bersama + audio.sql di PGlite (Postgres lokal).
+// Jalankan dari folder ini: node --test uji.mjs  (memakai PGlite yang sudah dipasang di buku-tamu-digital/supabase/tes).
+import { PGlite } from '../../../buku-tamu-digital/supabase/tes/node_modules/@electric-sql/pglite/dist/index.js'
+import { pgcrypto } from '../../../buku-tamu-digital/supabase/tes/node_modules/@electric-sql/pglite/dist/contrib/pgcrypto.js'
+import { readFileSync } from 'node:fs'
+import { test, before } from 'node:test'
+import assert from 'node:assert/strict'
+
+const f = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
+const O = '00000000-0000-0000-0000-0000000000a1', X = '00000000-0000-0000-0000-0000000000b2'
+const M1 = '11111111-2222-4333-8444-555555555551', M2 = '11111111-2222-4333-8444-555555555552'
+const T1 = 'tokenDengarTamuSatu1234', T2 = 'tokenDengarTamuDua12345'
+const key = (slug, n) => `events/${slug}/telepon-pesan-suara/2027-09-11/aaaaaaaa-bbbb-4ccc-8ddd-00000000000${n}.webm`
+const K1 = key('acara-a', 1), K2 = key('acara-a', 2)
+let db, code, listen
+
+async function as(who, sql, params = []) {
+  return db.transaction(async (tx) => {
+    if (who === null) await tx.exec('set local role anon')
+    else if (who === 'svc') await tx.exec('set local role service_role')
+    else await tx.exec(`set local role authenticated; select set_config('request.jwt.claim.sub', '${who}', true)`)
+    return (await tx.query(sql, params)).rows
+  })
+}
+const err = async (p) => { try { await p } catch (e) { return String(e.message) } return 'NO_ERROR' }
+const one = async (who, sql, params) => Object.values((await as(who, sql, params))[0])[0]
+const reg = (c, id, tok, k, extra = [null, null]) =>
+  one(null, `select register_audio('acara-a', $1, $2, $3, $4, 12.34, 'audio/webm;codecs=opus', $5, $6, now())`, [c, id, tok, k, ...extra])
+
+before(async () => {
+  db = new PGlite({ extensions: { pgcrypto } })
+  await db.exec(f('../../../buku-tamu-digital/supabase/tes/shim.sql'))
+  await db.exec('create schema if not exists extensions; grant usage on schema extensions to anon, authenticated;')
+  await db.exec(f('../../../undangan-digital/supabase/schema.sql'))
+  await db.exec(f('../../../bersama/supabase/perangkat.sql'))
+  await db.exec(f('../audio.sql'))
+  await db.exec(f('../audio.sql')) // aman dijalankan ulang
+  await db.query(`insert into auth.users(id, email) values ($1, 'o@x.test'), ($2, 'x@x.test')`, [O, X])
+  await as(O, `insert into events(slug, style, status, config) values ('acara-a', 'minimal', 'live', '{"names":["Nadia","Fajar"]}')`)
+  await as(O, `insert into guests(event_id, code, name) select id, 'k7x2', 'Tante Rina' from events where slug = 'acara-a'`)
+  await as(X, `insert into events(slug, style, status) values ('acara-b', 'minimal', 'live')`)
+  code = await one(O, `select device_new('acara-a', 'Telepon 1')`)
+})
+
+test('tamu tidak bisa membaca atau menulis tabel langsung', async () => {
+  for (const t of ['audio_messages', 'audio_listen_keys'])
+    assert.match(await err(as(null, `select * from ${t}`)), /permission denied/, t)
+  assert.match(await err(as(null, `select audio_boleh_lihat('acara-a', 'x', array['y'])`)), /permission denied/)
+})
+
+test('kode perangkat salah ditolak', async () => {
+  assert.match(await err(reg('salahsalah', M1, T1, null)), /Kode perangkat salah/)
+})
+
+test('pesan offline: pending dulu, lalu ready; kirim ulang tidak dobel', async () => {
+  assert.equal((await one(null, `select get_my_message($1)`, [T1])).status, 'dikirim')
+  assert.equal(await reg(code, M1, T1, null, ['K7X2', 'nama ketikan']), 'pending')
+  assert.equal((await one(null, `select get_my_message($1)`, [T1])).status, 'dikirim')
+  assert.equal(await reg(code, M1, T1, K1, ['K7X2', 'nama ketikan']), 'ready')
+  assert.equal(await reg(code, M1, T1, K1, ['K7X2', 'nama ketikan']), 'ready')
+  assert.equal(await one(O, `select count(*)::int from audio_messages`), 1)
+  const m = await one(null, `select get_my_message($1)`, [T1])
+  assert.equal(m.status, 'ada'); assert.equal(m.r2_key, K1); assert.equal(m.guest_name, 'Tante Rina') // nama dari QR undangan
+  assert.deepEqual(m.names, ['Nadia', 'Fajar'])
+})
+
+test('id pesan tidak bisa diambil alih dengan token lain', async () => {
+  assert.match(await err(reg(code, M1, 'tokenLainYangBeda12345', K1)), /sudah dipakai/)
+})
+
+test('path file harus di folder telepon acara itu', async () => {
+  assert.match(await err(reg(code, M2, T2, key('acara-b', 2))), /Lokasi file/)
+  assert.match(await err(reg(code, M2, T2, K2.replace('telepon-pesan-suara', 'ipadbooth-acara'))), /Lokasi file/)
+  assert.equal(await reg(code, M2, T2, K2, [null, 'Om Bambang']), 'ready')
+})
+
+test('r2-sign: token tamu hanya membuka file miliknya sendiri', async () => {
+  assert.equal(await one('svc', `select audio_boleh_lihat('acara-a', $1, $2)`, [T1, [K1]]), true)
+  assert.equal(await one('svc', `select audio_boleh_lihat('acara-a', $1, $2)`, [T1, [K2]]), false)
+  assert.equal(await one('svc', `select audio_boleh_lihat('acara-a', $1, $2)`, [T1, [K1, K2]]), false)
+  assert.equal(await one('svc', `select audio_boleh_lihat('acara-b', $1, $2)`, [T1, [K1]]), false)
+})
+
+test('pengantin: kunci dengar rahasia membuka semua pesan acaranya', async () => {
+  assert.match(await err(as(X, `select audio_new_listen_key('acara-a')`)), /tidak ditemukan/)
+  listen = await one(O, `select audio_new_listen_key('acara-a')`)
+  assert.equal(listen.length, 32)
+  assert.match(await err(as(null, `select audio_inbox('acara-a', 'kunci-salah')`)), /Link dengar salah/)
+  const box = await one(null, `select audio_inbox('acara-a', $1)`, [listen])
+  assert.equal(box.messages.length, 2); assert.equal(box.messages[0].guest_name, 'Tante Rina')
+  assert.equal(await one('svc', `select audio_boleh_lihat('acara-a', $1, $2)`, [listen, [K1, K2]]), true)
+  assert.equal(await one('svc', `select audio_boleh_lihat('acara-a', $1, $2)`, [listen, [K1, key('acara-a', 9)]]), false)
+  const old = listen
+  listen = await one(O, `select audio_new_listen_key('acara-a')`) // ganti kunci: yang lama mati
+  assert.match(await err(as(null, `select audio_inbox('acara-a', $1)`, [old])), /Link dengar salah/)
+})
+
+test('tamu minta hapus: hilang dari kotak suara dan link', async () => {
+  assert.equal(await one(null, `select delete_my_message($1)`, [T2]), true)
+  assert.equal((await one(null, `select get_my_message($1)`, [T2])).status, 'dihapus')
+  assert.equal((await one(null, `select audio_inbox('acara-a', $1)`, [listen])).messages.length, 1)
+  assert.equal(await one('svc', `select audio_boleh_lihat('acara-a', $1, $2)`, [T2, [K2]]), false)
+})
+
+test('pemilik bisa menyembunyikan dan menghapus; pemilik lain tidak melihat', async () => {
+  assert.equal((await as(X, `select id from audio_messages`)).length, 0)
+  await as(O, `update audio_messages set status = 'hidden' where id = $1`, [M1])
+  assert.equal((await one(null, `select audio_inbox('acara-a', $1)`, [listen])).messages.length, 0)
+  await as(O, `delete from audio_messages where id = $1`, [M2])
+  assert.equal(await one(O, `select count(*)::int from audio_messages`), 1)
+})
+
+test('perangkat dicabut: berhenti menerima', async () => {
+  await as(O, `update event_devices set revoked = true`)
+  assert.match(await err(reg(code, '33333333-2222-4333-8444-555555555553', 'tokenTigaTamu123456', null)), /Kode perangkat salah/)
+})
