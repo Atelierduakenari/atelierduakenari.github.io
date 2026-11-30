@@ -368,7 +368,8 @@
     if (cover) {
       const img = new Image(); img.crossOrigin = 'anonymous';
       img.onload = () => { photo = img; draw(); };
-      img.src = thumbUrl(cover, 1200);
+      // drive.google.com/thumbnail menolak CORS, jadi tidak bisa digambar ke canvas; lh3.googleusercontent.com bisa
+      img.src = cover.id && !cover.src ? `https://lh3.googleusercontent.com/d/${encodeURIComponent(cover.id)}=w1200` : thumbUrl(cover, 1200);
     }
     function wrap(text, maxW) {
       const words = text.split(/\s+/), lines = []; let line = '';

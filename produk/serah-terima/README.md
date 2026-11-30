@@ -2,7 +2,7 @@
 
 "Kado penutup" untuk pengantin: satu halaman berisi film ucapan, wawancara tamu, buku tamu, album foto, pesan suara, poster, dan kartu terima kasih. Semua file juga diarsipkan ke Google Drive.
 
-Status: **mockup + skrip sudah jadi dan lolos uji tanpa internet.** Belum dicoba dengan R2, Google Drive, dan Supabase sungguhan, karena kuncinya belum dipasang.
+Status: **sudah dicoba sungguhan (1 Des 2026)** dari laptop pemilik dengan R2, Supabase, dan Google Drive, memakai acara contoh `contoh-jawa`: 14 file diarsipkan ke Drive, 8 file tersembunyi tidak ikut, film dibuat dari pesan suara, halaman terbuka dengan PIN. Kuncinya sudah terpasang di laptop pemilik.
 
 ## Coba dulu (mockup)
 
@@ -60,10 +60,10 @@ Huruf film: kalau tema klien memakai huruf Google (misalnya Cormorant Garamond),
 ### 4. Login Google Drive (sekali)
 1. Buka console.cloud.google.com dan buat project "Dua Kenari".
 2. **APIs & Services > Library**: aktifkan **Google Drive API**.
-3. **Google Auth Platform > Get started**: pilih External dan isi nama aplikasi. Lalu buka **Audience > Publish app**. Kalau tidak dipublikasikan, login kedaluwarsa setiap 7 hari. Izin `drive.file` tidak butuh verifikasi Google.
+3. **Google Auth Platform > Get started**: pilih External dan isi nama aplikasi. Biarkan statusnya **Testing** (tombol Publish app mewajibkan website, halaman kebijakan privasi, dan domain terverifikasi). Lalu di **Audience > Test users** tambahkan email Google Dua Kenari. Dalam mode Testing, login Drive kedaluwarsa tiap 7 hari: skrip akan membuka browser lagi sendiri, cukup klik Izinkan.
 4. **Clients > Create client**: pilih jenis **Desktop app**, lalu unduh JSON-nya.
 5. Simpan file itu sebagai `C:\Users\<nama>\.dua-kenari\google-client.json`.
-6. Saat pertama kali menjalankan `siapkan`, browser terbuka. Pilih akun Google Dua Kenari, lalu klik Izinkan. Skrip hanya bisa melihat file yang ia buat sendiri (izin `drive.file`), bukan seluruh isi Drive Anda.
+6. Saat pertama kali menjalankan `siapkan`, browser terbuka. Pilih akun Google Dua Kenari, klik **Lanjutkan** pada peringatan "Google belum memverifikasi aplikasi ini" (aplikasinya memang milik Dua Kenari sendiri), lalu klik Izinkan. Skrip hanya bisa melihat file yang ia buat sendiri (izin `drive.file`), bukan seluruh isi Drive Anda.
 
 ### 5. Database
 Pemilik cukup menjalankan file gabungan `supabase/JALANKAN-PERTAMA.sql` di Supabase SQL Editor. Isi `supabase/delivery.sql` sudah ikut di dalamnya. Setiap kali Serah Terima mengubah `delivery.sql`, chat utama merakit ulang file gabungan itu, dan pemilik menjalankannya lagi (aman diulang).
@@ -95,6 +95,5 @@ Uji ini memakai 50 klip campuran: tegak/miring, iPhone (HEVC, 60 fps, metadata p
 
 ## Belum ada
 
-- Uji dengan akun R2, Drive, dan Supabase sungguhan (menunggu kunci dipasang).
 - Gambar halaman flipbook dari PDF Buku Tamu dibuat otomatis. Sekarang halaman-halaman itu ikut kalau Buku Tamu mengunggah `halaman-001.jpg` dan seterusnya ke R2, atau kalau ditaruh di folder `tambahan\`.
 - iPadbooth versi lama menyimpan foto di penyimpanan Supabase (`booth`), bukan di R2. Foto dari versi itu belum ikut terunduh.
