@@ -10,6 +10,7 @@ Semua fitur di bawah **belum terpasang**. Fitur yang sudah ada (daftar `FITUR-20
 ## Status
 
 - **Selesai 30 Nov 2026 (dasbor v2, commit a7eec57 + 5c349ef):** A1, A2, A3, A4, A5, A6, A7, A8, A11, A12, A18, A19, A21, A22 (acara uji diarsipkan, tidak dihapus), A24, A27, A28, dan H193 sebagian (tombol keluar dari semua perangkat). Sudah diuji di layar HP 375 px dengan data tiruan; belum dengan akun asli.
+- **Selesai 30 Nov 2026 (tab Isi undangan, 51819a8):** B31, B32, B33, B35, B36, B37, B38, B39, B40, dan B34 sebagian (unggah lagu, belum potong bagian lagu). Foto dan lagu disimpan di Supabase Storage publik `undangan/<slug>/`.
 
 ## Urutan yang disarankan (kualitas dulu)
 
