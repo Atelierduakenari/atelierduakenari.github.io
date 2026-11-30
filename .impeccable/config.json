@@ -74,6 +74,24 @@
         ],
         "createdAt": "2026-11-30T07:23:50.213Z",
         "reason": "claude: cream #F4F0E2/#FBF6EC is the brand palette fixed in produk/KONVENSI.md"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "produk/qr-digicam/index.html"
+        ],
+        "createdAt": "2026-11-30T08:09:41.162Z",
+        "reason": "Brand rule in produk/KONVENSI.md: fallback cream #FBF6EC is the Dua Kenari brand colour from shared produk/bersama/tema.js; real events use the client's theme"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/mockups/tema/pratinjau.html"
+        ],
+        "createdAt": "2026-11-30T08:14:12.656562Z",
+        "reason": "claude: internal theme preview sheet; cream backdrop is brand palette from produk/KONVENSI.md"
       }
     ]
   }
