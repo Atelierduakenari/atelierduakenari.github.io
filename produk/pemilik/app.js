@@ -81,8 +81,8 @@
     $('#pantau-status').textContent = 'Memuat…';
     const q = `event_id=eq.${a.id}`;
     const [booth, digicam, buku, suara, tamu, rsvp, ucapan] = await Promise.all([
-      ambil(`/rest/v1/booth_photos?${q}&select=r2_key,kind,status,taken_at&order=taken_at.desc&limit=80`),
-      ambil(`/rest/v1/digicam_photos?${q}&select=r2_key,hidden,created_at&order=created_at.desc&limit=80`),
+      ambil(`/rest/v1/booth_photos?${q}&select=r2_key,kind,status,delete_requested_at,taken_at&order=taken_at.desc&limit=80`),
+      ambil(`/rest/v1/digicam_photos?${q}&select=r2_key,hidden,approved,delete_requested_at,created_at&order=created_at.desc&limit=80`),
       ambil(`/rest/v1/guestbook_entries?${q}&select=r2_key,guest,kind,hidden,created_at&order=created_at.desc&limit=80`),
       ambil(`/rest/v1/audio_messages?${q}&r2_key=not.is.null&select=r2_key,guest_name,duration,status,phone,untuk,recorded_at&order=recorded_at.desc&limit=80`),
       ambil(`/rest/v1/guestbook_checkins?${q}&select=at,guests(name)&order=at.desc&limit=300`),
@@ -90,8 +90,8 @@
       ambil(`/rest/v1/wishes?${q}&select=*&order=created_at.desc&limit=100`),
     ]);
     const foto = [
-      ...(booth || []).map((x) => ({ k: x.r2_key, asal: x.kind === 'video' ? 'Booth video' : 'Booth', t: x.taken_at, redup: x.status !== 'tampil', video: x.kind === 'video' })),
-      ...(digicam || []).map((x) => ({ k: x.r2_key, asal: 'Digicam', t: x.created_at, redup: x.hidden })),
+      ...(booth || []).map((x) => ({ k: x.r2_key, asal: x.kind === 'video' ? 'Booth video' : 'Booth', t: x.taken_at, redup: x.status !== 'tampil' || !!x.delete_requested_at, video: x.kind === 'video', ket: x.delete_requested_at ? 'Tamu minta hapus' : x.status !== 'tampil' ? 'Disembunyikan' : '' })),
+      ...(digicam || []).map((x) => ({ k: x.r2_key, asal: 'Digicam', t: x.created_at, redup: x.hidden || !x.approved || !!x.delete_requested_at, ket: x.delete_requested_at ? 'Tamu minta hapus' : x.hidden ? 'Disembunyikan' : !x.approved ? 'Menunggu setuju' : '' })),
       ...(buku || []).map((x) => ({ k: x.r2_key, asal: x.kind === 'gambar' ? 'Gambar' : 'Polaroid', t: x.created_at, redup: x.hidden, nama: x.guest })),
     ].sort((p, r) => new Date(r.t) - new Date(p.t)).slice(0, 120);
     $('#pantau-angka').replaceChildren(...[[foto.length, 'foto & video'], [(suara || []).length, 'pesan suara'], [(tamu || []).length, 'tamu hadir'], [(rsvp || []).filter((r) => r.attend).length, 'RSVP hadir'], [(ucapan || []).length, 'ucapan']]
@@ -104,7 +104,8 @@
     if (kunci.length) try { urls = await tandatangan(a.slug, kunci); } catch (err) { pesan = err.message; }
     isiDaftar('foto', foto, (f) => {
       const media = f.video ? el('video', { src: urls[f.k] || '', muted: true, playsInline: true, preload: 'metadata' }) : el('img', { src: urls[f.k] || '', alt: `${f.asal}${f.nama ? `, ${f.nama}` : ''}, ${jam(f.t)}`, loading: 'lazy', width: 300, height: 400 });
-      return el('a', { href: urls[f.k] || '#', target: '_blank', className: f.redup ? 'redup' : '', title: f.redup ? 'Disembunyikan atau diminta hapus' : '' }, media, el('span', { className: 'asal', textContent: f.asal }));
+      const ket = f.ket || (f.redup ? 'Disembunyikan' : '');
+      return el('a', { href: urls[f.k] || '#', target: '_blank', className: f.redup ? 'redup' : '', title: ket }, media, el('span', { className: 'asal', textContent: ket ? `${f.asal} · ${ket}` : f.asal }));
     });
     isiDaftar('suara', suara, (s) => el('li', {},
       el('b', { textContent: s.guest_name || 'Tanpa nama' }), ` · ${Math.round(s.duration)} detik${s.untuk === 'orangtua' ? ' · untuk orang tua' : ''}${s.status === 'hidden' ? ' · disembunyikan' : ''} `,
