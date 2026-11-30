@@ -47,7 +47,14 @@ Tahap 1–3 sudah dibangun dan dicek di browser:
 
 Tes database lolos 10/10. **Baca `README.md` dulu**: di sana ada daftar halaman, cara tes, dan bagian "Belum dibuat". Bagian rencana di bawah ini sudah dikerjakan dan tinggal menjadi referensi.
 
-Langkah berikutnya: **tahap 4**. Isinya polaroid + `r2-sign`, kapsul waktu (tanyakan dulu ke pemilik cara kirimnya), dan avatar check-in. Setelah itu uji 5 jam di laptop lama dan smart TV.
+Update: **tahap 4 juga sudah dibuat** sebagai mockup:
+- polaroid + tanda tangan;
+- kapsul waktu (dikirim lewat WhatsApp oleh tim);
+- check-in avatar pixel;
+- `r2-sign` + kode perangkat bersama;
+- alat paket Serah Terima.
+
+Tes: DB 15/15, r2-sign 3/3. Ikuti aturan chat utama di `KONVENSI.md`: ubah hanya `produk/buku-tamu-digital/`. Langkah berikutnya: uji dengan Supabase/R2 sungguhan dan di perangkat acara.
 
 ## Yang SUDAH dibuat (rencana awal)
 

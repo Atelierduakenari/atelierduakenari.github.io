@@ -225,6 +225,13 @@ window.BT = (() => {
       },
     },
 
+    // Antrean ucapan offline di IndexedDB (KONVENSI: Hari acara). Bertahan walau browser HP ditutup.
+    wishQueue: {
+      add: (b) => idb.set(`antre-ucapan:${slug}:${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, b),
+      list: async () => { const ks = (await idb.keys(`antre-ucapan:${slug}:`)).sort(); return Promise.all(ks.map(async (k) => ({ k, ...(await idb.get(k)) }))); },
+      done: (k) => idb.del(k),
+    },
+
     // Kapsul waktu: pesan dikunci sampai ulang tahun pernikahan pertama.
     capsule: {
       async submit(b) {

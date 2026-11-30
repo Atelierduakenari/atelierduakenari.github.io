@@ -2,7 +2,16 @@
 
 Ini layanan yang dijual Dua Kenari ke klien. Tim Dua Kenari yang menjalankan semuanya: klien (pengantin) tidak punya akun, cukup menerima link dan kode moderasi.
 
-Status: **tahap 1–3 selesai**. Sudah ada formulir HP, layar TV dengan 3 mode, moderasi, buku tamu + PDF, dan poster. Tahap 4 belum dibuat (lihat bagian akhir).
+Status: **tahap 1–4 selesai sebagai mockup**:
+- formulir HP + kapsul waktu;
+- layar TV dengan 3 mode + sambutan check-in;
+- moderasi;
+- buku tamu + PDF;
+- poster;
+- tablet polaroid + tanda tangan;
+- tablet check-in avatar pixel.
+
+Belum tersambung ke Supabase/R2 sungguhan, dan belum diuji di perangkat acara asli.
 
 ## Coba di laptop (MOCKUP, belum website sungguhan)
 
@@ -25,14 +34,17 @@ Servernya harus dijalankan dari folder `produk/`, bukan dari folder `buku-tamu-d
 
 | Alamat | Untuk siapa | Isi |
 |---|---|---|
-| `tulis/?e=<slug>` | Tamu (HP, dari QR) | Isi nama + ucapan (maks. 280 huruf), pilihan sembunyikan nama, jebakan anti-spam. Kalau sinyal putus, ucapan disimpan di HP lalu terkirim sendiri. |
+| `tulis/?e=<slug>` | Tamu (HP, dari QR) | Isi nama + ucapan (maks. 280 huruf), pilihan sembunyikan nama, jebakan anti-spam. Kalau sinyal putus, ucapan disimpan di HP (IndexedDB) lalu terkirim sendiri. Tab **Kapsul waktu**: pesan (maks. 1000 huruf) yang baru dibuka setahun lagi. |
 | `tulis/?e=<slug>&kiosk=1` | Tablet di meja tamu | Sama, tapi nama tidak diingat dan formulir kosong lagi setelah 6 detik. |
 | `tv/?e=<slug>&mode=kenari` | Layar TV | Layar penuh, mengambil ucapan baru tiap 5 detik, ada QR ke formulir. Mode: `kenari`, `lampion`, `pohon`. |
 | `moderasi/?e=<slug>&k=<kode>` | Pengantin / kru | Menyembunyikan ucapan, mengaktifkan "tampil setelah disetujui", dan link ke TV/buku/poster. |
 | `buku/?e=<slug>&k=<kode>` | Pengantin | Flipbook + tombol Unduh PDF (A5, ikut tema acara). |
 | `poster/?e=<slug>&k=<kode>` | Pengantin | Poster Pohon Tumbuh berisi semua nama: PNG A4 300 dpi, atau dicetak. |
+| `kapsul/?e=<slug>&k=<kode>` | Pengantin | Kapsul waktu: terkunci (jumlah pesan + hitung mundur) sampai ulang tahun pernikahan pertama, lalu terbuka. Server yang menjaga tanggalnya. |
+| `polaroid/?e=<slug>&d=<kode perangkat>` | Tablet di acara | Izin → foto (hitung mundur 3 detik) → nama + tanda tangan jari → polaroid jadi masuk buku tamu. Tanpa sinyal: disimpan di tablet lalu diunggah otomatis. |
+| `checkin/?e=<slug>&d=<kode perangkat>` | Tablet penerima tamu | Cari nama tamu undangan, ketik kode undangan, atau pindai QR undangan (Chrome Android). Avatar pixel tamu lalu berjalan masuk di TV dengan namanya. |
 
-Kode moderasi untuk DEMO adalah `demo`.
+Kode moderasi dan kode perangkat untuk DEMO sama-sama `demo`.
 
 ## Satu sumber ucapan
 
@@ -53,22 +65,45 @@ Buku Tamu adalah salah satu layanan pernikahan Dua Kenari. Ia memakai data, tema
 | Layanan | Hubungannya dengan Buku Tamu |
 |---|---|
 | **Undangan Digital** | Pemilik data acara (`events`), tamu (`guests`), dan ucapan (`wishes`). Ucapan dari undangan ikut tampil di TV. Gaya dan tema undangan dipakai di semua halaman Buku Tamu, jadi satu acara terlihat seragam. Contoh acaranya juga sama: Laras & Bima, Sekar & Wisnu, Nadia & Fajar. |
-| **Serah Terima** | Menerima hasil Buku Tamu setelah acara: `buku-tamu.pdf` (tombol Unduh PDF otomatis memakai nama ini) dan `poster-pohon.png`. Kedua file diunggah ke folder Drive klien `Dua Kenari / <tanggal> <nama acara>/`. Flipbook di Serah Terima butuh gambar per halaman (`halaman-001.jpg`, …), yang dibuat dari PDF oleh skrip laptop Serah Terima. |
+| **Serah Terima** | Menerima hasil Buku Tamu lewat folder `tambahan\` milik skrip Serah Terima: `buku-tamu.pdf`, `halaman-001.jpg`, dst., dan `poster-pohon.png`. Alat `alat/paket-serah-terima.py` membuat gambar halaman dari PDF langsung ke folder itu (lihat di bawah). Polaroid di R2 (`events/<slug>/buku-tamu-digital/…`) ikut masuk album oleh skrip Serah Terima. |
 | **Telepon Pesan Suara** | Pesan suara akan masuk ke buku sebagai QR "pindai untuk mendengar" setelah tabel `audio_messages` dibuat. Buku sudah siap (`voices`). |
-| **iPadBooth / QR Digicam** | Polaroid + tanda tangan (tahap 4) memakai Edge Function `r2-sign` yang sama untuk unggah ke R2. |
+| **iPadBooth / QR Digicam / Telepon** | Kode perangkat (`produk/bersama/supabase/perangkat.sql`) dan Edge Function `r2-sign` (`produk/bersama/supabase/functions/r2-sign/`) dibuat untuk dipakai bersama semua layanan. Buku Tamu yang pertama memakainya. Folder `produk/bersama/` sekarang dikelola chat utama. |
 
 Di mockup **Simulasi acara**, HP tamu bisa dipindah antara *QR buku tamu* dan *Undangan digital*. Ada juga tombol ke hasil akhir di Serah Terima (contoh Sekar & Wisnu, PIN 123456).
 
 ## Menyambungkan Supabase (sekali, setelah Undangan Digital)
 
 1. Pastikan `undangan-digital/supabase/schema.sql` sudah dijalankan.
-2. Di SQL Editor, jalankan `supabase/guestbook.sql`.
+2. Jalankan `produk/bersama/supabase/perangkat.sql` (kode perangkat bersama).
+3. Di SQL Editor, jalankan `supabase/guestbook.sql`.
 3. Untuk setiap acara, login sebagai pemilik lalu jalankan:
    ```sql
    select guestbook_new_key('<slug-acara>');
    ```
    Hasilnya adalah **kode moderasi** untuk pengantin. Simpan baik-baik: yang tersimpan di database hanya hash-nya, jadi kode ini tidak bisa dilihat lagi. Kalau hilang, jalankan perintah yang sama untuk membuat kode baru; kode lama otomatis tidak berlaku.
-4. Acara harus berstatus `live` supaya formulir dan TV jalan.
+4. Untuk setiap tablet (polaroid, check-in), buat kode perangkat:
+   ```sql
+   select device_new('<slug-acara>', 'Tablet polaroid');
+   ```
+   Kode ini hanya tampil sekali. Tablet dibuka dengan `polaroid/?e=<slug>&d=<kode>`.
+5. Pasang Edge Function `r2-sign` untuk unggah foto ke R2. Langkah dan secrets-nya ada di bagian atas file `produk/bersama/supabase/functions/r2-sign/index.ts`. Kunci R2 hanya disimpan di secrets Supabase.
+6. Acara harus berstatus `live` supaya formulir dan TV jalan.
+
+## Kapsul waktu: dikirim lewat WhatsApp oleh tim
+
+Pilihan ini dibuat karena tidak butuh layanan email berbayar, dan bisa diganti kapan saja. Caranya:
+1. Setiap minggu, login sebagai pemilik di SQL Editor, lalu jalankan `select * from gb_capsules_due(14);`. Hasilnya: acara yang kapsulnya jatuh tempo dalam 14 hari.
+2. Pada tanggalnya, buka moderasi acara itu → **Siapkan pesan WhatsApp**. Teks dan link kapsul sudah terisi, tinggal kirim ke pengantin.
+3. Tandai sudah dikirim: `select gb_capsule_mark_sent('<slug>');`.
+
+## Setelah acara: paket untuk Serah Terima
+
+1. Buka **Buku tamu & PDF**, lalu tekan **Unduh PDF**. Filenya bernama `buku-tamu.pdf`.
+2. Sekali pasang: `pip install pymupdf`. Lalu jalankan:
+   ```powershell
+   python "produk/buku-tamu-digital/alat/paket-serah-terima.py" "<Downloads>/buku-tamu.pdf" "<folder acara serah terima>/tambahan"
+   ```
+3. Salin `poster-pohon.png` (dari halaman Poster) ke folder `tambahan` yang sama.
 
 ## Keamanan (sudah dites)
 
@@ -80,24 +115,32 @@ npm install
 npm test
 ```
 
-Hasil 30 Nov 2026: **10/10 lolos**. Yang dites:
+Hasil 30 Nov 2026: **15/15 lolos**. Yang dites:
 - tamu tidak bisa membaca tabel;
 - kode moderasi yang salah atau dari acara lain ditolak;
 - ucapan yang disembunyikan hilang dari TV;
 - mode persetujuan jalan;
 - kode lama tidak berlaku lagi;
-- fungsi khusus pemilik tidak bisa dipanggil tamu.
+- fungsi khusus pemilik tidak bisa dipanggil tamu;
+- polaroid butuh kode perangkat, dan file harus berada di folder acara itu sendiri (tidak bisa memakai `../`);
+- kapsul waktu terkunci sampai tanggalnya, dan hanya pemilik yang melihat jadwal kirim;
+- check-in: kode tamu dicek, setiap tamu disambut sekali, pencarian nama butuh kode perangkat.
+
+Tes `r2-sign` ada di `produk/bersama/supabase/tes/` dan lolos **3/3**:
+- path file mengikuti KONVENSI;
+- file acara lain, `..`, dan tipe/ukuran aneh ditolak;
+- ukuran dan tipe file ikut ditandatangani.
 
 Saat tes ditemukan satu celah dan sudah diperbaiki. Supabase memberi tamu (anon) izin menjalankan semua fungsi secara bawaan, jadi `guestbook.sql` kini mencabut izin itu secara eksplisit.
 
-## Belum dibuat (tahap 4) dan alasannya
+## Belum ada / perlu diuji
 
-| Fitur | Yang dibutuhkan dulu |
+| Hal | Keterangan |
 |---|---|
-| Polaroid + tanda tangan | Edge Function `r2-sign` untuk unggah ke R2. Fungsi ini belum ada di produk mana pun. Tabel `guestbook_entries` sudah siap, dan buku sudah menampilkan polaroid kalau datanya ada. |
-| Kapsul waktu | Cara mengirim pesan di ulang tahun pernikahan (WhatsApp atau email). Tabel `time_capsule` sudah siap. **Perlu keputusan pemilik.** |
-| Check-in avatar pixel | Sistem QR check-in dari Undangan Digital (Fase 4 undangan). |
-| Pesan suara di buku | Tabel `audio_messages` dari produk Telepon Pesan Suara. Buku sudah bisa menampilkan QR suara (`voices`). |
+| Uji dengan Supabase + R2 sungguhan | Belum ada project `dua-kenari` dan kunci R2. Unggah polaroid dan link foto baru dites logikanya, belum dites ke R2 asli. |
+| Uji di perangkat acara | iPad/tablet Android untuk polaroid (kamera + tanda tangan), Chrome Android untuk pindai QR check-in, dan TV 5 jam. |
+| QR di undangan untuk check-in | Undangan belum menampilkan QR tamu. Untuk sementara penerima tamu mencari nama atau mengetik kode undangan. Permintaan ke Undangan Digital dikirim lewat chat utama. |
+| Pesan suara di buku | Menunggu tabel `audio_messages` dari Telepon Pesan Suara. Buku sudah siap (`voices`). |
 
 ## Catatan teknis
 

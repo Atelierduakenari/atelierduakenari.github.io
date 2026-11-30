@@ -1,6 +1,6 @@
 // Formulir ucapan di HP tamu (dari QR di layar TV / meja tamu).
 // ?kiosk=1 untuk tablet di meja tamu: nama tidak diingat, formulir kosong lagi setelah 6 detik.
-// Tanpa sinyal: ucapan disimpan di HP (antrean) dan dikirim otomatis begitu online.
+// Tanpa sinyal: ucapan disimpan di HP (antrean IndexedDB) dan dikirim otomatis begitu online.
 (async () => {
   const $ = (s) => document.querySelector(s);
   const kiosk = new URLSearchParams(location.search).has('kiosk');
@@ -60,7 +60,7 @@
       await BT.submit(b);
       done(false);
     } catch (x) {
-      if (offline(x)) { const q = BT.store.get(QK, []); q.push(b); BT.store.set(QK, q.slice(-20)); done(true); }
+      if (offline(x)) { try { await BT.wishQueue.add(b); } catch { const q = BT.store.get(QK, []); q.push(b); BT.store.set(QK, q.slice(-20)); } done(true); }
       else show(/Terlalu banyak/.test(x.message) ? 'Ucapan Anda sudah banyak. Coba lagi beberapa menit lagi.' : 'Ucapan belum terkirim. Coba lagi.');
     } finally { btn.disabled = false; btn.textContent = label; }
     if (!kiosk) BT.store.set(NK, b.name);
@@ -89,15 +89,17 @@
   async function flush() {
     if (flushing) return; flushing = true;
     try {
-      let q = BT.store.get(QK, []);
-      while (q.length) {
-        try { await BT.submit(q[0]); } catch (x) { if (offline(x)) break; } // error lain (mis. batas spam) = buang supaya antrean tidak macet
-        q = q.slice(1); BT.store.set(QK, q);
+      // Antrean lama (versi sebelumnya, localStorage) dipindah ke IndexedDB sekali.
+      for (const b of BT.store.get(QK, [])) await BT.wishQueue.add(b).catch(() => {});
+      BT.store.set(QK, []);
+      for (const it of await BT.wishQueue.list()) {
+        try { await BT.submit(it); } catch (x) { if (offline(x)) break; } // error lain (mis. batas spam) = buang supaya antrean tidak macet
+        await BT.wishQueue.done(it.k);
       }
-    } finally { flushing = false; queue(); }
+    } catch {} finally { flushing = false; queue(); }
   }
-  function queue() {
-    const n = BT.store.get(QK, []).length, el = $('#queue');
+  async function queue() {
+    const n = (await BT.wishQueue.list().catch(() => [])).length + BT.store.get(QK, []).length, el = $('#queue');
     el.hidden = !n;
     el.textContent = n ? `${n} ucapan menunggu sinyal untuk dikirim…` : '';
   }

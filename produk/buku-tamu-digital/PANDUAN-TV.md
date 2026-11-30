@@ -49,3 +49,18 @@ Waktu pasang ±15 menit. Lakukan **paling lambat 1 jam sebelum tamu datang**.
 
 - Jalan terus selama 5 jam di laptop lama dan smart TV. Lakukan uji coba sekali di toko sebelum acara pertama.
 - Browser bawaan smart TV, karena sebagian tidak mendukung layar penuh atau Wake Lock. Kalau ragu, pakai laptop + HDMI.
+
+## Tablet polaroid & check-in (kalau dipesan)
+
+1. Minta kode perangkat ke pemilik. Kode dibuat dengan `device_new`, satu kode per tablet per acara.
+2. **Tablet polaroid:**
+   - Buka `.../buku-tamu-digital/polaroid/index.html?e=<slug>&d=<kode>`, lalu izinkan kamera.
+   - Taruh di meja dengan cahaya terang dari depan tamu.
+   - Pasang ke layar utama ("Tambahkan ke Layar Utama") dan aktifkan *Guided Access* (iPad) atau *Sematkan layar* (Android) supaya tamu tidak bisa keluar.
+3. **Tablet check-in** (di meja penerima tamu):
+   - Buka `.../buku-tamu-digital/checkin/index.html?e=<slug>&d=<kode>`.
+   - Penerima tamu mengetik sebagian nama tamu, lalu ketuk namanya. Avatar pixel tamu akan berjalan masuk di bagian bawah TV.
+4. Tes sebelum tamu datang:
+   - Ambil satu polaroid. Polaroid itu harus muncul di moderasi, tab **Polaroid**. Sembunyikan setelah tes.
+   - Lakukan satu check-in. Avatarnya harus muncul di TV.
+5. Pesan **"… menunggu sinyal untuk diunggah"** di pojok tablet: biarkan tablet tetap menyala dan terhubung. Foto terkirim sendiri begitu ada sinyal.
