@@ -176,6 +176,8 @@ textarea:focus-visible { outline: 3px solid var(--emas); outline-offset: 2px; }
 
 details.kartu > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--marun); }
 .baris-tamu { display: grid; gap: .3rem; }
+.baris-tamu .tombol-baris { gap: .35rem; }
+.baris-tamu .tombol-baris .tombol { padding: .35rem .6rem; }
 
 .kaki { max-width: 960px; margin: 0 auto; padding: 0 16px calc(var(--nav-h) + 1.5rem + env(safe-area-inset-bottom)); color: var(--pudar); font-size: .8rem; }
 @media (min-width: 900px) { .kaki { padding-bottom: 2rem; } }
