@@ -8,6 +8,9 @@ const { PGlite } = await import(pathToFileURL(`${proj}/produk/buku-tamu-digital/
 const { pgcrypto } = await import(pathToFileURL(`${proj}/produk/buku-tamu-digital/supabase/tes/node_modules/@electric-sql/pglite/dist/contrib/pgcrypto.js`).href);
 const db = new PGlite({ extensions: { pgcrypto } });
 await db.exec(readFileSync(`${proj}/produk/buku-tamu-digital/supabase/tes/shim.sql`, 'utf8'));
+// Like real Supabase: pgcrypto lives in schema "extensions", and auth.role() exists.
+await db.exec(`create schema if not exists extensions; create extension if not exists pgcrypto with schema extensions;
+  create or replace function auth.role() returns text language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), current_user::text) $$;`);
 const sql = readFileSync(`${proj}/supabase/JALANKAN-PERTAMA.sql`, 'utf8');
 await db.exec(sql);
 await db.exec(sql); // must be safe to run twice
