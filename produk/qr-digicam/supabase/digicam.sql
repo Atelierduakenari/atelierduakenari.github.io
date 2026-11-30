@@ -1,0 +1,113 @@
+-- QR Digicam · Atelier Dua Kenari: foto jepretan tamu, Row Level Security, dan fungsi RPC.
+-- Jalankan SETELAH produk/undangan-digital/supabase/schema.sql dan produk/bersama/supabase/perangkat.sql. Aman dijalankan ulang.
+--
+-- Cara kerjanya:
+--  * QR di meja berisi ?e=<slug>&k=<kode perangkat>. Pemilik membuat kode itu dengan device_new('<slug>', 'QR meja').
+--    HP tamu memakai kode yang sama untuk minta URL unggah ke Edge Function r2-sign (product 'qr-digicam').
+--  * Tiap HP membuat sendiri "sesi tamu" acak (disimpan di HP). Yang disimpan di database hanya hash-nya.
+--  * Antrean offline boleh mengirim ulang: register_photo idempoten per r2_key, jadi jepretan tidak dihitung dua kali.
+--  * Pengaturan per acara di events.config.digicam: { "shots": 24, "approval": false }.
+--      shots    = jatah jepretan per sesi tamu (1–99, bawaan 24)
+--      approval = true: foto baru tampil di TV/album setelah disetujui pemilik/pengantin
+--  * Tamu (anon) tidak menyentuh tabel; hanya fungsi di bawah. Pemilik (login) mengelola foto acaranya lewat RLS.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.digicam_photos (
+  id uuid primary key,                                   -- sama dengan nama file di R2 (dibuat r2-sign)
+  event_id uuid not null references public.events(id) on delete cascade,
+  guest_session text not null check (guest_session ~ '^[0-9a-f]{64}$'),   -- sha256 sesi tamu, bukan aslinya
+  r2_key text not null unique,
+  hidden boolean not null default false,                 -- disembunyikan dari TV & album
+  approved boolean not null default true,                -- false = menunggu persetujuan (bila acara memakai approval)
+  created_at timestamptz not null default now(),
+  shown_at timestamptz not null default now()            -- kapan foto mulai boleh tampil (diperbarui saat disetujui)
+);
+create index if not exists digicam_photos_event_time on public.digicam_photos(event_id, shown_at desc);
+create index if not exists digicam_photos_session on public.digicam_photos(event_id, guest_session);
+
+-- ---------- Row Level Security ----------
+alter table public.digicam_photos enable row level security;
+revoke all on public.digicam_photos from anon;
+
+drop policy if exists owner_digicam_photos on public.digicam_photos;
+create policy owner_digicam_photos on public.digicam_photos for all to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
+  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+
+-- Foto yang baru disetujui ikut terambil TV berikutnya (TV mengambil berdasarkan shown_at, bukan created_at).
+create or replace function public.digicam__shown() returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.approved and not new.hidden and (not old.approved or old.hidden) then new.shown_at := now(); end if;
+  return new;
+end $$;
+drop trigger if exists digicam_photos_shown on public.digicam_photos;
+create trigger digicam_photos_shown before update of approved, hidden on public.digicam_photos
+  for each row execute function public.digicam__shown();
+
+-- ---------- Bantuan internal ----------
+create or replace function public.digicam__session(p text) returns text language sql immutable
+set search_path = public, extensions as $$ select encode(digest(coalesce(p, ''), 'sha256'), 'hex') $$;
+
+-- ---------- Tamu ----------
+-- Catat satu jepretan setelah filenya masuk R2. Mengembalikan hitungan jatah sesi ini: {"used": 3, "shots": 24}.
+create or replace function public.register_photo(p_slug text, p_code text, p_session text, p_r2_key text)
+returns jsonb language plpgsql volatile security definer set search_path = public, extensions as $$
+declare
+  v_event uuid := device_event(p_slug, p_code);
+  v_cfg jsonb; v_shots int; v_approval boolean; v_sess text; v_used int; v_total int; v_id uuid;
+begin
+  if v_event is null then raise exception 'QR acara tidak dikenali'; end if;
+  if coalesce(p_session, '') !~ '^[A-Za-z0-9-]{16,64}$' then raise exception 'Sesi tamu tidak valid'; end if;
+  -- Hanya file acara ini, di folder qr-digicam, nama file = uuid dari r2-sign.
+  if coalesce(p_r2_key, '') !~ ('^events/' || p_slug || '/qr-digicam/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(jpg|webp)$') then
+    raise exception 'Lokasi file tidak valid'; end if;
+  v_id := substring(p_r2_key from '([0-9a-f-]{36})\.[a-z]+$')::uuid;
+
+  select config into v_cfg from events where id = v_event;
+  v_shots := greatest(1, least(99, coalesce((v_cfg #>> '{digicam,shots}')::int, 24)));
+  v_approval := coalesce((v_cfg #>> '{digicam,approval}')::boolean, false);
+  v_sess := digicam__session(p_session);
+
+  -- Satu sesi diproses bergantian, supaya dua unggahan bersamaan tidak melewati jatah.
+  perform pg_advisory_xact_lock(hashtext(v_event::text || v_sess));
+
+  if not exists (select 1 from digicam_photos where r2_key = p_r2_key) then
+    select count(*) into v_used from digicam_photos where event_id = v_event and guest_session = v_sess;
+    if v_used >= v_shots then raise exception 'Rol film habis'; end if;
+    -- Batas kasar per acara, menahan penyalahgunaan QR yang tersebar.
+    select count(*) into v_total from digicam_photos where event_id = v_event;
+    if v_total >= 20000 then raise exception 'Album acara penuh'; end if;
+    insert into digicam_photos(id, event_id, guest_session, r2_key, approved)
+    values (v_id, v_event, v_sess, p_r2_key, not v_approval)
+    on conflict (r2_key) do nothing;
+  elsif not exists (select 1 from digicam_photos where r2_key = p_r2_key and event_id = v_event and guest_session = v_sess) then
+    raise exception 'Lokasi file tidak valid';
+  end if;
+
+  select count(*) into v_used from digicam_photos where event_id = v_event and guest_session = v_sess;
+  return jsonb_build_object('used', v_used, 'shots', v_shots);
+end $$;
+
+-- Slideshow TV: foto yang tampil (tidak disembunyikan & sudah disetujui), terbaru setelah p_since.
+-- TV memanggil ulang dengan p_since = nilai "now" sebelumnya. "hidden" = id foto yang baru disembunyikan,
+-- supaya TV bisa membuangnya dari antrean. null bila acara tidak ditemukan / tidak live.
+create or replace function public.get_slideshow(p_slug text, p_since timestamptz default null)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with ev as (select id from events where slug = p_slug and status = 'live')
+  select case when not exists (select 1 from ev) then null else jsonb_build_object(
+    'now', now(),
+    'items', coalesce((select jsonb_agg(p order by p.at) from (
+       select d.id, d.r2_key, d.shown_at as at from digicam_photos d join ev on ev.id = d.event_id
+       where not d.hidden and d.approved and d.shown_at > coalesce(p_since, '-infinity')
+       order by d.shown_at desc limit 200) p), '[]'),
+    'hidden', coalesce((select jsonb_agg(h.id) from (
+       select d.id from digicam_photos d join ev on ev.id = d.event_id
+       where d.hidden or not d.approved order by d.created_at desc limit 2000) h), '[]')
+  ) end;
+$$;
+
+-- Supabase memberi anon hak execute secara bawaan, jadi dicabut dulu lalu diberi seperlunya.
+revoke all on function public.digicam__session(text), public.digicam__shown(), public.register_photo(text,text,text,text),
+  public.get_slideshow(text,timestamptz) from public, anon, authenticated;
+grant execute on function public.register_photo(text,text,text,text), public.get_slideshow(text,timestamptz) to anon, authenticated;

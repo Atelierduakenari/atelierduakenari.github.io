@@ -1,0 +1,100 @@
+// Tes database QR Digicam: schema Undangan + perangkat bersama + digicam.sql di PGlite (Postgres lokal).
+// Jalankan dari folder ini: node --test uji.mjs   (memakai PGlite yang sudah terpasang di produk/buku-tamu-digital/supabase/tes)
+import { readFileSync } from 'node:fs'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import { test, before } from 'node:test'
+import assert from 'node:assert/strict'
+
+const root = fileURLToPath(new URL('../../../../', import.meta.url))
+const f = (p) => readFileSync(root + p, 'utf8')
+const lib = root + 'produk/buku-tamu-digital/supabase/tes/node_modules/@electric-sql/pglite/dist/'
+const { PGlite } = await import(pathToFileURL(lib + 'index.js').href)
+const { pgcrypto } = await import(pathToFileURL(lib + 'contrib/pgcrypto.js').href)
+
+const O = '00000000-0000-0000-0000-0000000000a1', X = '00000000-0000-0000-0000-0000000000b2'
+let db, code, codeB
+async function as(uid, sql, params = []) {
+  return db.transaction(async (tx) => {
+    if (uid === null) await tx.exec('set local role anon')
+    else await tx.exec(`set local role authenticated; select set_config('request.jwt.claim.sub', '${uid}', true)`)
+    return (await tx.query(sql, params)).rows
+  })
+}
+const err = async (p) => { try { await p } catch (e) { return String(e.message) } return 'NO_ERROR' }
+const one = async (uid, sql, params) => Object.values((await as(uid, sql, params))[0])[0]
+const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+const key = (n, slug = 'acara-a') => `events/${slug}/qr-digicam/2027-02-14/${uuid(n)}.jpg`
+const reg = (sess, n, c = code, slug = 'acara-a') => one(null, 'select register_photo($1, $2, $3, $4)', [slug, c, sess, key(n, slug)])
+const show = (since = null, slug = 'acara-a') => one(null, 'select get_slideshow($1, $2)', [slug, since])
+const S1 = 'sesi-tamu-satu-0001', S2 = 'sesi-tamu-dua-00002'
+
+before(async () => {
+  db = new PGlite({ extensions: { pgcrypto } })
+  await db.exec(f('produk/buku-tamu-digital/supabase/tes/shim.sql'))
+  await db.exec(f('produk/undangan-digital/supabase/schema.sql'))
+  await db.exec(f('produk/bersama/supabase/perangkat.sql'))
+  await db.exec(f('produk/qr-digicam/supabase/digicam.sql'))
+  await db.exec(f('produk/qr-digicam/supabase/digicam.sql')) // aman dijalankan ulang
+  await db.query(`insert into auth.users(id, email) values ($1, 'o@x.test'), ($2, 'x@x.test')`, [O, X])
+  await as(O, `insert into events(slug, style, status, config) values ('acara-a', 'pixel', 'live', '{"digicam":{"shots":3}}'), ('acara-draft', 'pixel', 'draft', '{}')`)
+  await as(X, `insert into events(slug, style, status, config) values ('acara-b', 'jawa', 'live', '{"digicam":{"approval":true}}')`)
+  code = await one(O, `select device_new('acara-a', 'QR meja')`)
+  codeB = await one(X, `select device_new('acara-b', 'QR meja')`)
+})
+
+test('tamu (anon) tidak bisa membaca atau menulis tabel langsung', async () => {
+  assert.match(await err(as(null, 'select * from digicam_photos')), /permission denied/)
+  assert.match(await err(as(null, `insert into digicam_photos(id, event_id, guest_session, r2_key) values ('${uuid(99)}', '${uuid(1)}', '${'a'.repeat(64)}', 'x')`)), /permission denied/)
+})
+
+test('kode QR salah atau acara draft ditolak', async () => {
+  assert.match(await err(reg(S1, 1, 'salahkode')), /QR acara tidak dikenali/)
+  assert.match(await err(reg(S1, 1, code, 'acara-draft')), /QR acara tidak dikenali/)
+})
+
+test('jepretan tercatat, hitungan jatah benar, kirim ulang tidak dihitung dua kali', async () => {
+  assert.deepEqual(await reg(S1, 1), { used: 1, shots: 3 })
+  assert.deepEqual(await reg(S1, 1), { used: 1, shots: 3 }, 'antrean offline mengirim ulang')
+  assert.deepEqual(await reg(S1, 2), { used: 2, shots: 3 })
+  assert.deepEqual(await reg(S1, 3), { used: 3, shots: 3 })
+  assert.match(await err(reg(S1, 4)), /Rol film habis/)
+  assert.deepEqual(await reg(S1, 3), { used: 3, shots: 3 }, 'kirim ulang foto lama tetap boleh saat jatah habis')
+  assert.deepEqual(await reg(S2, 5), { used: 1, shots: 3 }, 'sesi lain punya jatah sendiri')
+  const raw = await as(O, 'select guest_session from digicam_photos limit 1')
+  assert.match(raw[0].guest_session, /^[0-9a-f]{64}$/, 'yang disimpan hanya hash sesi')
+})
+
+test('file acara lain, folder lain, atau milik sesi lain ditolak', async () => {
+  assert.match(await err(one(null, 'select register_photo($1,$2,$3,$4)', ['acara-a', code, S2, key(6, 'acara-b')])), /Lokasi file/)
+  assert.match(await err(one(null, 'select register_photo($1,$2,$3,$4)', ['acara-a', code, S2, `events/acara-a/ipadbooth-acara/2027-02-14/${uuid(7)}.jpg`])), /Lokasi file/)
+  assert.match(await err(reg(S2, 1)), /Lokasi file/, 'r2_key milik sesi lain')
+  assert.match(await err(reg('pendek', 8)), /Sesi tamu/)
+})
+
+test('slideshow: foto terbaru, since tidak mengulang, foto disembunyikan pemilik hilang', async () => {
+  const a = await show()
+  assert.equal(a.items.length, 4)
+  assert.equal((await show(a.now)).items.length, 0)
+  assert.equal(await show(null, 'acara-draft'), null)
+  assert.equal(await show(null, 'tidak-ada'), null)
+  await as(O, `update digicam_photos set hidden = true where id = $1`, [uuid(2)])
+  const b = await show()
+  assert.equal(b.items.length, 3)
+  assert.ok(b.hidden.includes(uuid(2)))
+})
+
+test('pemilik lain tidak bisa melihat atau mengubah foto acara ini', async () => {
+  assert.equal((await as(X, 'select * from digicam_photos')).length, 0)
+  await as(X, `update digicam_photos set hidden = false where id = $1`, [uuid(2)])
+  assert.equal((await as(O, 'select hidden from digicam_photos where id = $1', [uuid(2)]))[0].hidden, true)
+})
+
+test('acara dengan persetujuan: foto baru tampil di TV setelah disetujui', async () => {
+  assert.deepEqual(await reg(S1, 20, codeB, 'acara-b'), { used: 1, shots: 24 })
+  const a = await show(null, 'acara-b')
+  assert.equal(a.items.length, 0)
+  assert.ok(a.hidden.includes(uuid(20)))
+  await as(X, `update digicam_photos set approved = true where id = $1`, [uuid(20)])
+  const b = await show(a.now, 'acara-b')
+  assert.equal(b.items.length, 1, 'TV yang sudah berjalan ikut mendapat foto yang baru disetujui')
+})
