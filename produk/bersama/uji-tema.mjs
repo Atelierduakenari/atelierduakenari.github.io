@@ -26,4 +26,17 @@ const p = decodeURIComponent(T.pola({ huruf: ['S', '<W>'], bingkai: gunungan, wa
 assert.match(p, /^url\("data:image\/svg\+xml,<svg /);
 assert.ok(p.includes(gunungan) && p.includes('S&amp;&lt;W&gt;') && !p.includes('<W>'), 'huruf di-escape, bingkai dipakai');
 assert.ok(decodeURIComponent(T.pola({ bingkai: 'x"/><script>' })).includes(T.BINGKAI), 'bingkai jahat diganti bawaan');
+// Event badge: names on top, "EST. dd.mm.yyyy · KOTA" below, monogram in the frame; everything escaped.
+const L = T.lencana({ huruf: ['S', 'W'], nama: ['Sekar', 'Wisnu'], tanggal: '2027-06-06T09:00:00+08:00', kota: 'Samarinda', bingkai: gunungan, warna: '#845E1C' });
+assert.match(L, /^<svg [^>]*role="img"/);
+assert.ok(L.includes('SEKAR &amp; WISNU') && L.includes('EST. 06.06.2027 · SAMARINDA') && L.includes(gunungan), 'nama, tanggal, kota, bingkai');
+const jahat = T.lencana({ huruf: ['<'], nama: ['<script>'], kota: '"/><x', tanggal: 'bukan tanggal', bingkai: '"/>', warna: '"/><y', huruf_judul: "x'/><z" });
+assert.ok(!/<script|<x|<y|<z/.test(jahat) && jahat.includes(T.BINGKAI) && !jahat.includes('EST.'), 'semua isian di-escape, tanpa tanggal tidak ada EST.');
+const fs = (svg) => [...svg.matchAll(/font-size="(\d+)"[^>]*><textPath/g)].map((m) => +m[1]);
+assert.ok(fs(L)[0] === 19 && fs(L)[1] >= 10 && fs(L)[1] <= 14, 'nama pendek memakai ukuran penuh, busur bawah menyesuaikan panjang');
+const panjang = T.lencana({ nama: ['Andi Nurul Fadhilah', 'Muhammad Rizal'], tanggal: '2027-01-20', kota: 'Kutai Kartanegara' });
+assert.ok(panjang.includes('>ANDI NURUL FADHILAH &amp; MUHAMMAD RIZAL<') || panjang.includes('>ANDI &amp; MUHAMMAD<'), 'nama panjang utuh atau kata pertama');
+assert.ok(fs(panjang).every((n) => n >= 10), 'huruf cincin tidak lebih kecil dari 10');
+const sangat = T.lencana({ nama: ['Raden Ajeng Sekar Ayuningtyas Kusumawardhani', 'Raden Mas Wisnu Aji Pradana Hadiningrat'], tanggal: '2027-01-20', kota: 'Kabupaten Kutai Kartanegara Kalimantan Timur' });
+assert.ok(sangat.includes('>RADEN &amp; RADEN<') && sangat.includes('>EST. 20.01.2027<'), 'nama sangat panjang pakai kata pertama, kota panjang dibuang');
 console.log('OK tema.js');

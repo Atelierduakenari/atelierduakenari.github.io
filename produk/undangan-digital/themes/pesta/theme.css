@@ -1,15 +1,15 @@
 /* Pesta & Sweet Seventeen: deep plum night, champagne gold, a touch of rose. Client colours override the variables (party themes vary a lot). */
 .theme-pesta{
   --bg:#1A0F24; --fg:#F7EFFA; --muted:#CDB9DA; --accent:#F2C14E; --on-accent:#1A0F24; --card:#2A1A3A; --line:rgba(242,193,78,.25);
-  --rose:#E86A92;
+ 
   --radius:10px; --font-display:'Righteous',system-ui,sans-serif; --font-body:'Jost',system-ui,sans-serif; --display-size:clamp(50px,15vw,80px);
 }
 .theme-pesta .cover{background:radial-gradient(ellipse 70% 50% at 50% 0,rgba(242,193,78,.18),transparent 70%),
   repeating-linear-gradient(90deg,#5A1630 0 18px,#6E1C3B 18px 36px)}
 .theme-pesta .cover-inner{background:rgba(26,15,36,.9);padding:40px 24px;border-radius:16px;border:1px solid var(--line)}
 .theme-pesta .cover-names,.theme-pesta .hero .names{color:var(--accent);text-shadow:0 0 18px rgba(242,193,78,.45)}
-.theme-pesta .hero .names .amp{color:var(--rose)}
-.theme-pesta .cover-kicker,.theme-pesta .kicker{color:var(--rose)}
+.theme-pesta .hero .names .amp{color:var(--accent)}
+.theme-pesta .cover-kicker,.theme-pesta .kicker{color:var(--accent)}
 .theme-pesta .hero{background:radial-gradient(circle at 50% 20%,rgba(232,106,146,.18),transparent 60%)}
 .theme-pesta .card,.theme-pesta .cd div,.theme-pesta .wish-list li{border:1px solid var(--line)}
 

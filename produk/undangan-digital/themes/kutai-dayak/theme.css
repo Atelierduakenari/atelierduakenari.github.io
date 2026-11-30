@@ -2,7 +2,7 @@
    Cultural note: abstract carving tendrils only; confirm with the client's family (see README). */
 .theme-kutai-dayak{
   --bg:#141110; --fg:#F4EFE6; --muted:#CFC3B2; --accent:#E3B23C; --on-accent:#141110; --card:#221C19; --line:rgba(227,178,60,.28);
-  --red:#B23A2E;
+ 
   --radius:0px; --font-display:'Tenor Sans',system-ui,sans-serif; --font-body:'Jost',system-ui,sans-serif; --display-size:clamp(40px,12vw,64px);
   --band:repeating-linear-gradient(90deg,#E3B23C 0 10px,#141110 10px 14px,#B23A2E 14px 24px,#141110 24px 28px);
 }
@@ -12,7 +12,7 @@
 .theme-kutai-dayak .cover-inner{padding:40px 24px;background:rgba(20,17,16,.82);border-top:8px solid transparent;border-bottom:8px solid transparent;
   border-image:var(--band) 8}
 .theme-kutai-dayak .cover-names,.theme-kutai-dayak .hero .names{letter-spacing:.04em;text-transform:uppercase}
-.theme-kutai-dayak .hero .names .amp{color:var(--red);text-transform:none}
+.theme-kutai-dayak .hero .names .amp{color:var(--accent);text-transform:none}
 .theme-kutai-dayak .sec h2{letter-spacing:.06em;text-transform:uppercase;font-size:clamp(22px,6vw,28px)}
 .theme-kutai-dayak .sec h2::after{content:"";display:block;height:8px;width:96px;margin:14px auto 0;background:var(--band)}
 .theme-kutai-dayak .card,.theme-kutai-dayak .cd div,.theme-kutai-dayak .wish-list li{border:1px solid var(--line)}

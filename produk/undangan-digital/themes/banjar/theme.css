@@ -2,7 +2,7 @@
    Cultural note: sasirangan motifs here are everyday textile patterns; confirm colours/motif with the client's family (see README). */
 .theme-banjar{
   --bg:#F6F1E7; --fg:#21312A; --muted:#55645C; --accent:#1F5E4A; --on-accent:#FFFFFF; --card:#ECE4D3; --line:rgba(33,49,42,.18);
-  --kunyit:#E8A317; --ungu:#6B3C7A;
+ 
   --radius:10px; --font-display:'Prata',Georgia,serif; --font-body:'Jost',system-ui,sans-serif; --display-size:clamp(42px,12vw,66px);
 }
 .sasirangan{background-color:#1F5E4A;background-image:
@@ -11,11 +11,11 @@
   linear-gradient(315deg,#6B3C7A 25%,transparent 25%),linear-gradient(45deg,#6B3C7A 25%,transparent 25%);
   background-size:28px 28px,32px 32px,32px 32px,32px 32px,32px 32px;background-position:14px 14px,0 0,0 0,16px 16px,16px 16px}
 .theme-banjar .cover-inner{background:#F6F1E7;padding:40px 24px;border-radius:14px;box-shadow:0 16px 36px rgba(0,0,0,.35)}
-.theme-banjar .cover-kicker,.theme-banjar .kicker{color:var(--ungu)}
-.theme-banjar .hero .names .amp,.theme-banjar .cover-names .amp{color:var(--kunyit)}
+.theme-banjar .cover-kicker,.theme-banjar .kicker{color:var(--accent)}
+.theme-banjar .hero .names .amp,.theme-banjar .cover-names .amp{color:var(--accent)}
 .theme-banjar .sec h2::after{content:"";display:block;width:84px;height:10px;margin:12px auto 0;
-  background:linear-gradient(135deg,var(--kunyit) 25%,transparent 25%) 0 0/10px 10px,linear-gradient(225deg,var(--kunyit) 25%,transparent 25%) 0 0/10px 10px}
-.theme-banjar .card{border-top:4px solid var(--kunyit)}
+  background:linear-gradient(135deg,var(--accent) 25%,transparent 25%) 0 0/10px 10px,linear-gradient(225deg,var(--accent) 25%,transparent 25%) 0 0/10px 10px}
+.theme-banjar .card{border:1px solid var(--line)}
 
 /* opening: bundle with ties, ties loosen, cloth unfurls to fill the screen */
 .bj-stage{position:absolute;inset:0;display:grid;place-items:center;background:#F6F1E7;overflow:hidden}

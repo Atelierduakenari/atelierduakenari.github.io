@@ -1,7 +1,7 @@
 /* Surat & Perangko: aged airmail paper, ink-blue handwriting feel, a teal stamp and a red postmark. Client colours override the variables. */
 .theme-surat{
   --bg:#F3EAD8; --fg:#2B2A3A; --muted:#5E5A62; --accent:#2F4A7A; --on-accent:#FFFFFF; --card:#EADFC8; --line:rgba(43,42,58,.2);
-  --stamp:#5E8C7A; --post:#B3402F;
+  --post:#B3402F;
   --radius:2px; --font-display:'IM Fell English',Georgia,serif; --font-body:'Jost',system-ui,sans-serif; --display-size:clamp(44px,13vw,68px);
   --airmail:repeating-linear-gradient(135deg,#B3402F 0 14px,#F3EAD8 14px 24px,#2F4A7A 24px 38px,#F3EAD8 38px 48px);
 }
@@ -13,7 +13,7 @@
 .st-postmark{position:absolute;top:18px;right:52px;width:76px;height:76px;border:2px solid var(--post);border-radius:50%;display:grid;place-content:center;text-align:center;
   color:var(--post);font:700 9px/1.3 'Courier Prime',monospace;letter-spacing:.06em;transform:rotate(-14deg);opacity:.85}
 .st-postmark i{font-style:normal}
-.theme-surat .cover-kicker,.theme-surat .kicker{font-family:'Courier Prime',monospace;letter-spacing:.12em;color:var(--post)}
+.theme-surat .cover-kicker,.theme-surat .kicker{font-family:'Courier Prime',monospace;letter-spacing:.12em;color:var(--accent)}
 .theme-surat .cover-names,.theme-surat .hero .names{font-style:italic;color:var(--accent)}
 .theme-surat .cover-to{font-family:'Courier Prime',monospace}
 .theme-surat .sec h2{font-style:italic}

@@ -3,7 +3,7 @@
    Cultural note: gunungan, pendopo and gebyok are common Javanese wedding decor; confirm with the client's family (see README). */
 .theme-jawa-keraton{
   --bg:#F1E6CF; --fg:#2E1C14; --muted:#6B5443; --accent:#6E1E24; --on-accent:#F8EEDA; --card:#EADCBF; --line:rgba(110,30,36,.25);
-  --gold:#B98B3E; --leaf:#4F5B3A;
+  --gold:#B98B3E;
   --radius:4px; --font-display:'Cormorant Garamond',Georgia,serif; --font-body:'Lora',Georgia,serif; --display-size:clamp(46px,13vw,72px);
   background-image:radial-gradient(rgba(110,30,36,.05) 1px,transparent 1.2px);background-size:7px 7px;
 }

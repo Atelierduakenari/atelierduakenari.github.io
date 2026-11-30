@@ -34,6 +34,39 @@
     return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   }
 
+  // Event badge: monogram in the middle, the couple's names around the top, "EST." + wedding date (+ city) around the bottom.
+  // The wedding date is the day the new family is founded. Returns an <svg> string (inline it, or wrap it as a data URL).
+  // lencana({ huruf: ['S','W'], nama: ['Sekar','Wisnu'], tanggal: '2027-06-06', kota: 'Samarinda', bingkai, warna, huruf_judul })
+  // Draw it at 160 px or larger: below that the ring text is unreadable, so use the plain monogram in the frame instead.
+  // Ring text is sized to fit its arc (top about 283 px, bottom about 301 px); long names fall back to each first name,
+  // and a long city is dropped from the bottom ring.
+  function lencana({ huruf = [], nama = [], tanggal = '', kota = '', bingkai = BINGKAI, warna = '#000', huruf_judul = 'Georgia, serif' } = {}) {
+    const x = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(tanggal));
+    const tgl = m ? `${m[3]}.${m[2]}.${m[1]}` : '';
+    const muat = (teks, busur, maks) => Math.min(maks, Math.floor((busur * 0.92 / Math.max(1, [...teks].length) - 2) / 0.72));
+    const nm = (Array.isArray(nama) ? nama : []).map((n) => String(n).trim()).filter(Boolean);
+    let atas = nm.join(' & ').toLocaleUpperCase('id').slice(0, 60), fa = muat(atas, 283, 19);
+    if (fa < 10) { atas = nm.map((n) => n.split(/\s+/)[0]).join(' & ').toLocaleUpperCase('id').slice(0, 60); fa = Math.max(9, muat(atas, 283, 19)); }
+    const k = String(kota || '').trim().toLocaleUpperCase('id').slice(0, 40);
+    let bawah = tgl ? `EST. ${tgl}${k ? ` · ${k}` : ''}` : k, fb = muat(bawah, 301, 14);
+    if (fb < 10 && tgl) { bawah = `EST. ${tgl}`; fb = muat(bawah, 301, 14); }
+    fb = Math.max(9, fb);
+    const w = x(warna), path = x(JALUR.test(bingkai) ? bingkai : BINGKAI), f = x(HURUF.test(String(huruf_judul).replace(/[,']/g, '')) ? huruf_judul : 'Georgia, serif');
+    const id = 'lc' + [...(atas + bawah)].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7).toString(36);
+    const ini = x(huruf.join('&'));
+    const label = x([atas, tgl, kota].filter(Boolean).join(', '));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Lencana ${label}">`
+      + `<defs><path id="${id}a" d="M30 120a90 90 0 0 1 180 0"/><path id="${id}b" d="M24 120a96 96 0 0 0 192 0"/></defs>`
+      + `<g fill="none" stroke="${w}"><circle cx="120" cy="120" r="116" stroke-width="2"/><circle cx="120" cy="120" r="70" stroke-width="1"/></g>`
+      + `<g fill="${w}" font-family="${f}" text-anchor="middle" letter-spacing="2">`
+      + `<text font-size="${fa}"><textPath href="#${id}a" startOffset="50%">${x(atas)}</textPath></text>`
+      + `<text font-size="${fb}" dominant-baseline="hanging"><textPath href="#${id}b" startOffset="50%">${x(bawah)}</textPath></text>`
+      + `<circle cx="22" cy="120" r="2.5"/><circle cx="218" cy="120" r="2.5"/></g>`
+      + `<path d="${path}" transform="translate(92 78) scale(56 72)" fill="none" stroke="${w}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`
+      + `<text x="120" y="${ini.length > 7 ? 136 : 140}" text-anchor="middle" font-family="${f}" font-size="${ini.length > 7 ? 18 : 24}" fill="${w}">${ini}</text></svg>`;
+  }
+
   function terapkan(theme, root = document.documentElement) {
     const t = bersihkan(theme);
     const s = root.style;
@@ -50,5 +83,5 @@
     return t;
   }
 
-  window.DK_TEMA = { BAWAAN, BINGKAI, bersihkan, terapkan, inisial, pola };
+  window.DK_TEMA = { BAWAAN, BINGKAI, bersihkan, terapkan, inisial, pola, lencana };
 })();

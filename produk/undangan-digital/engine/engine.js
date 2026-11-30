@@ -244,24 +244,20 @@
     return `<img src="${esc(src)}" alt="${esc(f.alt || '')}" width="${+f.w || 1080}" height="${+f.h || 1440}"${pos} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
   };
   // Identity motif: one frame shape per style (theme.bingkai, path in a 0..1 box), used for every portrait.
-  const BINGKAI = 'M0 1V.34C0 .15.22 0 .5 0S1 .15 1 .34V1Z';
+  const TEMA = window.DK_TEMA || {}; // produk/bersama/tema.js: shared frame, initials, monogram pattern, event badge
+  const BINGKAI = TEMA.BINGKAI || 'M0 1V.34C0 .15.22 0 .5 0S1 .15 1 .34V1Z';
   const bingkai = (f, eager) => (img(f, eager) ? `${img(f, eager)}<svg class="bingkai-garis" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="${theme.bingkai || BINGKAI}" vector-effect="non-scaling-stroke"/></svg>` : '');
   const latarFoto = (sec, f) => { const src = f && safeUrl(f.src, true); if (!src) return; sec.style.setProperty('--foto', `url("${src.replace(/["\\()]/g, '')}")`); sec.classList.add('ber-foto'); };
   // Monogram: inisial pasangan dari nama, di dalam bingkai khas gaya (garis ganda). Dipakai di sampul, pemisah, penutup.
-  const inisial = () => ev.names.map((n) => [...String(n).trim()][0] || '').filter(Boolean).map((c) => c.toLocaleUpperCase('id'));
+  const inisial = () => (TEMA.inisial ? TEMA.inisial(ev.names) : ev.names.map((n) => [...String(n).trim()][0] || '').filter(Boolean).map((c) => c.toLocaleUpperCase('id')));
   const garis = (dobel) => `<svg class="bingkai-garis" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="${theme.bingkai || BINGKAI}" vector-effect="non-scaling-stroke"/>${dobel ? `<path d="${theme.bingkai || BINGKAI}" transform="translate(.07 .06) scale(.86 .9)" vector-effect="non-scaling-stroke"/>` : ''}</svg>`;
   const monogram = (huruf = inisial()) => `<div class="monogram" aria-hidden="true">${garis(true)}<span>${huruf.map(esc).join('<i>&amp;</i>')}</span></div>`;
-  // Pola monogram: inisial pasangan di dalam bingkai gaya, diulang selang-seling. Fungsi murni (tanpa data acara) supaya
-  // layanan lain bisa memakainya untuk bingkai booth, sampul buku tamu, kemasan: window.DK_POLA({ huruf, bingkai, warna, alpha }).
-  const polaMonogram = ({ huruf = [], bingkai: d = BINGKAI, warna = '#000', alpha = 0.2 } = {}) => {
-    const x = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const t = x(huruf.join('&')), w = x(warna), path = x(d);
-    const satu = (tx, ty) => `<g transform="translate(${tx} ${ty})"><path d="${path}" transform="scale(34 44)" fill="none" stroke="${w}" stroke-opacity="${alpha}" stroke-width="1" vector-effect="non-scaling-stroke"/>`
-      + `<text x="17" y="33" text-anchor="middle" font-family="Georgia,serif" font-size="${t.length > 7 ? 9 : 12}" fill="${w}" fill-opacity="${alpha}">${t}</text></g>`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="112" viewBox="0 0 96 112">${satu(7, 6)}${satu(55, 62)}${satu(55, -50)}</svg>`;
-    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-  };
-  window.DK_POLA = polaMonogram;
+  // Pola monogram dan lencana acara ada di produk/bersama/tema.js supaya layanan lain memakai fungsi yang sama.
+  const polaMonogram = (o) => (TEMA.pola ? TEMA.pola(o) : 'none');
+  window.DK_POLA = TEMA.pola;
+  // Lencana acara: monogram di tengah, nama melingkar, "EST." + tanggal nikah + kota (ev.city). Warna ikut CSS (currentColor).
+  const lencana = () => (TEMA.lencana ? `<div class="lencana">${TEMA.lencana({ huruf: inisial(), nama: ev.names, tanggal: ev.date, kota: ev.city,
+    bingkai: theme.bingkai || BINGKAI, warna: 'currentColor', huruf_judul: getComputedStyle(document.body).getPropertyValue('--font-display').trim() || 'Georgia, serif' })}</div>` : monogram());
   // Sulur di pojok sampul lengkung (gambar sendiri; gaya bisa mengganti lewat theme.sudut).
   const SUDUT = '<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 116C20 80 44 58 84 48"/><path d="M30 76C26 60 32 44 46 38"/><path d="M58 56C60 42 70 32 84 30"/><path d="M84 48c10-2 20 2 26 10"/></g><g fill="currentColor"><path d="M46 38c-10-2-16 4-16 12 8 0 14-4 16-12z"/><path d="M84 30c-6-8-14-8-20-2 6 6 14 6 20 2z"/><path d="M110 58c-2 10-10 14-18 12 2-8 8-12 18-12z"/><path d="M30 76c-9 2-12 10-9 17 7-3 10-9 9-17z"/><circle cx="66" cy="54" r="3"/><circle cx="16" cy="104" r="3.5"/></g></svg>';
   function photos() {
@@ -280,13 +276,15 @@
       $('#cover').insertAdjacentHTML('afterbegin', `<div class="lengkung-lapis" aria-hidden="true"><figure class="bingkai lengkung-foto">${bingkai(p.cover, true)}</figure>
         ${['kiri-atas', 'kanan-atas', 'kiri-bawah', 'kanan-bawah'].map((k) => `<span class="sudut sudut-${k}">${theme.sudut || SUDUT}</span>`).join('')}</div>`);
       $('#cover').classList.add('sampul-lengkung');
+      $('.cover-kicker').hidden = true; // the arch photo leads; no capital kicker
     } else if (img(p.cover) && !adegan) {
       $('#cover').insertAdjacentHTML('afterbegin', img(p.cover, true).replace('<img ', '<img class="cover-foto" '));
       $('#cover').classList.add('ber-foto');
-    } else if (!adegan && (tanpa || ev.monogram === true)) { $('#cover-mono').innerHTML = monogram(); $('#cover-mono').hidden = false; }
+      $('.cover-kicker').hidden = true; // the photo leads: no badge over the faces, no capital kicker
+    } else if (!adegan && (tanpa || ev.monogram === true)) { $('#cover-mono').innerHTML = lencana(); $('#cover-mono').hidden = false; $('.cover-kicker').hidden = true; }
     if (img(p.hero)) { $('#hero-foto').innerHTML = bingkai(p.hero); $('#hero-foto').hidden = false; }
     else if (tanpa) { $('#hero-mono').innerHTML = monogram(); $('#hero-mono').hidden = false; }
-    $('#closing-mono').innerHTML = monogram();
+    $('#closing-mono').innerHTML = lencana();
     const couple = (ev.couple || []).filter((c) => c && c.full_name);
     if (couple.length) {
       const ig = (h) => { const u = String(h || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, ''); return /^[A-Za-z0-9._]{1,30}$/.test(u) ? u : null; };

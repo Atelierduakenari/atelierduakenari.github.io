@@ -2,18 +2,18 @@
    Cultural note: 囍 is shown on doors only for weddings; confirm with the client's family (see README). */
 .theme-peranakan{
   --bg:#FBF3E6; --fg:#3B1210; --muted:#6E4A42; --accent:#A8231F; --on-accent:#FFF6E8; --card:#F3E4CF; --line:rgba(59,18,16,.18);
-  --gold:#C9973F; --jade:#2D7F78;
+ 
   --radius:4px; --font-display:'Yeseva One',Georgia,serif; --font-body:'Jost',system-ui,sans-serif; --display-size:clamp(42px,12vw,66px);
 }
 /* four-petal Peranakan tile */
 .ubin{background-color:#F3E4CF;background-size:64px 64px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23F3E4CF'/%3E%3Cg fill='%23A8231F'%3E%3Cellipse cx='32' cy='16' rx='7' ry='12'/%3E%3Cellipse cx='32' cy='48' rx='7' ry='12'/%3E%3Cellipse cx='16' cy='32' rx='12' ry='7'/%3E%3Cellipse cx='48' cy='32' rx='12' ry='7'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='6' fill='%23C9973F'/%3E%3Cg fill='%232D7F78'%3E%3Cpath d='M0 0h10L0 10zM64 0v10L54 0zM0 64v-10l10 10zM64 64H54l10-10z'/%3E%3C/g%3E%3Crect width='64' height='64' fill='none' stroke='%23C9973F' stroke-width='1'/%3E%3C/svg%3E")}
-.theme-peranakan .cover-inner{background:#FBF3E6;padding:40px 24px;border:3px double var(--gold);box-shadow:0 16px 36px rgba(59,18,16,.35)}
-.theme-peranakan .cover-kicker,.theme-peranakan .kicker{color:var(--jade)}
+.theme-peranakan .cover-inner{background:#FBF3E6;padding:40px 24px;border:3px double var(--accent);box-shadow:0 16px 36px rgba(59,18,16,.35)}
+.theme-peranakan .cover-kicker,.theme-peranakan .kicker{color:var(--accent)}
 .theme-peranakan .cover-names,.theme-peranakan .hero .names{color:var(--accent)}
-.theme-peranakan .hero .names .amp{color:var(--gold)}
+.theme-peranakan .hero .names .amp{color:var(--accent)}
 .theme-peranakan .sec h2{color:var(--accent)}
-.theme-peranakan .sec h2::after{content:"";display:block;width:16px;height:16px;margin:12px auto 0;background:var(--gold);border-radius:50% 0;transform:rotate(45deg)}
-.theme-peranakan .card{border:1px solid var(--line);border-bottom:4px solid var(--jade)}
+.theme-peranakan .sec h2::after{content:"";display:block;width:16px;height:16px;margin:12px auto 0;background:var(--accent);border-radius:50% 0;transform:rotate(45deg)}
+.theme-peranakan .card{border:1px solid var(--line)}
 
 /* opening: carved doors swing open */
 .pk-stage{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;perspective:1200px}

@@ -306,6 +306,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 @media (prefers-reduced-motion:reduce){.sudut,.lengkung-foto,.hero-mono .monogram{animation:none}}
 
 /* pola monogram pasangan (engine.js → --pola-gelap / --pola-terang): latar pita gelap dan sampul lengkung, tepi kredit */
-.sec.quote,.sec.pita-gelap{background-image:var(--pola-gelap,none);background-size:96px 112px}
+/* pattern shows at the edges only: a plain soft centre behind the text (QC chat utama) */
+.sec.quote,.sec.pita-gelap{background-image:radial-gradient(ellipse 62% 58% at 50% 50%,var(--gelap) 55%,transparent 100%),var(--pola-gelap,none);background-size:auto,96px 112px}
 .cover.sampul-lengkung{background-color:var(--gelap)!important;background-image:var(--pola-gelap,none)!important;background-size:96px 112px!important}
 .credit{border-top:0;background:var(--pola-terang,none) top center/72px 84px repeat-x;padding-top:96px}
+
+/* lencana acara (DK_TEMA.lencana): sampul dan penutup */
+.lencana{width:var(--lencana-w,120px);margin:0 auto;color:var(--accent)}
+.lencana svg{display:block;width:100%;height:auto}
+.cover-mono .lencana{--lencana-w:168px;color:inherit}
+.closing-mono .lencana{--lencana-w:168px;margin-bottom:18px}
+.closing.ber-foto .closing-mono .lencana,.pita-gelap .closing-mono .lencana{color:#F3D9A0}
