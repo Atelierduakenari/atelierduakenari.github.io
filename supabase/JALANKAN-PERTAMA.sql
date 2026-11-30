@@ -304,7 +304,19 @@ begin
   return found;
 end $$;
 
+-- ---------- Pemeriksa untuk r2-sign mode GET (dipanggil dengan service_role) ----------
+-- true hanya bila SEMUA file di p_files adalah foto acara p_slug yang masih tampil dan kode bagikannya = p_key.
+create or replace function public.booth_boleh_lihat(p_slug text, p_key text, p_files text[])
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(array_length(p_files, 1), 0) between 1 and 200
+     and (select count(distinct p.r2_key) from booth_photos p join events e on e.id = p.event_id
+          where e.slug = p_slug and p.status = 'tampil' and p.share_hash = booth__sha(p_key)
+            and p.r2_key = any(p_files)) = (select count(distinct f) from unnest(p_files) f);
+$$;
+
 revoke all on function public.booth__sha(text), public.booth__device(text,text) from public, anon, authenticated;
+revoke all on function public.booth_boleh_lihat(text,text,text[]) from public, anon, authenticated;
+grant execute on function public.booth_boleh_lihat(text,text,text[]) to service_role;
 revoke all on function public.booth_event(text,text),
   public.booth_photo_add(text,text,uuid,text,text,text,text,timestamptz), public.booth_gallery(text,text,timestamptz),
   public.booth_photo_get(uuid,text), public.booth_photo_delete(uuid,text) from public;
@@ -777,7 +789,7 @@ set search_path = public, extensions as $$ select encode(digest(coalesce(p, ''),
 create or replace function public.audio__key_ok(p_slug text, p_key text) returns boolean
 language sql immutable as $$
   -- KONVENSI: events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext> (id dibuat r2-sign, bukan id pesan)
-  select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(webm|m4a|mp4|ogg|mp3)$')
+  select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(weba|webm|m4a|mp4|ogg|mp3)$')
 $$;
 
 -- ---------- Tablet telepon ----------
@@ -1015,13 +1027,32 @@ returns jsonb language sql stable security definer set search_path = public as $
   ) end;
 $$;
 
+-- Untuk Edge Function r2-sign (GET): boleh membuat URL lihat sementara bila kode QR acara cocok
+-- dan SEMUA file yang diminta adalah foto acara ini yang sedang tampil (tidak disembunyikan, sudah disetujui).
+-- Dipakai slideshow TV dan album acara. Hanya service_role.
+create or replace function public.digicam_boleh_lihat(p_slug text, p_key text, p_files text[])
+returns boolean language sql stable security definer set search_path = public, extensions as $$
+  with ev as (select device_event(p_slug, p_key) as id)
+  select (select id from ev) is not null
+     and coalesce(cardinality(p_files), 0) between 1 and 200
+     and not exists (
+       select 1 from unnest(p_files) f
+       where not exists (select 1 from digicam_photos d
+                         where d.r2_key = f and d.event_id = (select id from ev) and not d.hidden and d.approved));
+$$;
+
 -- Supabase memberi anon hak execute secara bawaan, jadi dicabut dulu lalu diberi seperlunya.
 revoke all on function public.digicam__session(text), public.digicam__shown(), public.register_photo(text,text,text,text),
-  public.get_slideshow(text,timestamptz) from public, anon, authenticated;
+  public.get_slideshow(text,timestamptz), public.digicam_boleh_lihat(text,text,text[]) from public, anon, authenticated;
 grant execute on function public.register_photo(text,text,text,text), public.get_slideshow(text,timestamptz) to anon, authenticated;
+grant execute on function public.digicam_boleh_lihat(text,text,text[]) to service_role;   -- untuk Edge Function r2-sign
 
 
 -- ===================== Acara CONTOH untuk uji coba (boleh dihapus kapan saja)
+insert into public.events(slug, style, config, status, owner) values ('contoh-banjar', 'banjar', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Siti Rahmah", "Ahmad Fauzi"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-04-24T09:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Bismillah. Dengan rahmat Allah, kami menyatukan dua keluarga.", "source": "Siti & Fauzi"}, "schedule": [{"title": "Akad Nikah", "start": "2027-04-24T09:00:00+08:00", "end": "2027-04-24T10:00:00+08:00", "place": "[Nama Masjid], Samarinda", "maps_query": "Samarinda"}, {"title": "Bausung & Resepsi", "start": "2027-04-24T11:00:00+08:00", "end": "2027-04-24T15:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
+insert into public.guests(event_id, code, name) select id, 'k7x2', 'Bapak Hasan & Keluarga' from public.events where slug = 'contoh-banjar' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.events(slug, style, config, status, owner) values ('contoh-bugis', 'bugis', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Andi Nurul", "Rizal"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-11-13T09:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Dengan memohon ridho Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir di hari bahagia kami.", "source": "Nurul & Rizal"}, "schedule": [{"title": "Akad Nikah", "start": "2027-11-13T09:00:00+08:00", "end": "2027-11-13T10:00:00+08:00", "place": "[Nama Masjid], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-11-13T19:00:00+08:00", "end": "2027-11-13T22:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
+insert into public.guests(event_id, code, name) select id, 'k7x2', 'Puang Hasnah & Keluarga' from public.events where slug = 'contoh-bugis' on conflict (event_id, code) do update set name = excluded.name;
 insert into public.events(slug, style, config, status, owner) values ('contoh-cat-air', 'cat-air', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Kirana", "Bayu"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-06-19T16:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Kami memilih merayakan di taman, di antara bunga dan orang-orang yang kami sayangi.", "source": "Kirana & Bayu"}, "schedule": [{"title": "Pemberkatan & Garden Party", "start": "2027-06-19T16:00:00+08:00", "end": "2027-06-19T20:00:00+08:00", "place": "[Nama Taman], Samarinda", "maps_query": "Samarinda"}], "theme": {}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
 insert into public.guests(event_id, code, name) select id, 'k7x2', 'Kak Mega & Keluarga' from public.events where slug = 'contoh-cat-air' on conflict (event_id, code) do update set name = excluded.name;
 insert into public.events(slug, style, config, status, owner) values ('contoh-islami', 'islami', '{"is_sample": true, "label": "Walimatul ''Ursy", "names": ["Aisyah", "Fikri"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-10-15T08:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Dan di antara tanda-tanda kebesaran-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.", "source": "QS. Ar-Rum: 21"}, "schedule": [{"title": "Akad Nikah", "start": "2027-10-15T08:00:00+08:00", "end": "2027-10-15T09:00:00+08:00", "place": "[Nama Masjid], Samarinda", "maps_query": "Samarinda"}, {"title": "Walimah", "start": "2027-10-15T11:00:00+08:00", "end": "2027-10-15T13:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
@@ -1032,6 +1063,8 @@ insert into public.events(slug, style, config, status, owner) values ('contoh-ku
 insert into public.guests(event_id, code, name) select id, 'k7x2', 'Bapak Markus & Keluarga' from public.events where slug = 'contoh-kutai-dayak' on conflict (event_id, code) do update set name = excluded.name;
 insert into public.events(slug, style, config, status, owner) values ('contoh-minimal', 'minimal', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Nadia", "Fajar"], "date": "2027-09-11T18:30:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "schedule": [{"title": "Pemberkatan & Resepsi", "start": "2027-09-11T18:30:00+08:00", "end": "2027-09-11T21:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "gift": [{"bank": "[Nama Bank]", "holder": "[Nama Pemilik Rekening]", "number": "[Nomor Rekening]"}], "theme": {}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
 insert into public.guests(event_id, code, name) select id, 'k7x2', 'Kak Mega' from public.events where slug = 'contoh-minimal' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.events(slug, style, config, status, owner) values ('contoh-peranakan', 'peranakan', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Mei Lan", "Kevin"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-02-06T11:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Terima kasih telah menjadi bagian dari perjalanan kami. Kehadiran Anda adalah berkah bagi kedua keluarga.", "source": "Mei Lan & Kevin"}, "schedule": [{"title": "Upacara Teh (Tea Pai)", "start": "2027-02-06T11:00:00+08:00", "end": "2027-02-06T13:00:00+08:00", "place": "[Rumah Keluarga], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-02-06T18:30:00+08:00", "end": "2027-02-06T21:30:00+08:00", "place": "[Nama Restoran], Samarinda", "maps_query": "Samarinda"}], "theme": {}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
+insert into public.guests(event_id, code, name) select id, 'k7x2', 'Om Hendra & Keluarga' from public.events where slug = 'contoh-peranakan' on conflict (event_id, code) do update set name = excluded.name;
 insert into public.events(slug, style, config, status, owner) values ('contoh-pesta', 'pesta', '{"is_sample": true, "label": "Sweet Seventeen", "names": ["Alya"], "date": "2027-07-30T19:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Satu malam, lampu disko, dan playlist yang sudah aku siapkan dari bulan lalu.", "source": "Alya"}, "schedule": [{"title": "Party", "start": "2027-07-30T19:00:00+08:00", "end": "2027-07-30T23:00:00+08:00", "place": "[Nama Tempat], Samarinda", "maps_query": "Samarinda"}], "theme": {}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
 insert into public.guests(event_id, code, name) select id, 'k7x2', 'Nayla' from public.events where slug = 'contoh-pesta' on conflict (event_id, code) do update set name = excluded.name;
 insert into public.events(slug, style, config, status, owner) values ('contoh-pixel', 'pixel', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Laras", "Bima"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-02-14T10:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Player 2 telah bergabung. Petualangan baru dimulai.", "source": "Laras & Bima"}, "schedule": [{"title": "Akad Nikah", "start": "2027-02-14T10:00:00+08:00", "end": "2027-02-14T11:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-02-14T19:00:00+08:00", "end": "2027-02-14T21:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
