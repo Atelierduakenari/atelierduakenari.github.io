@@ -1,0 +1,8 @@
+﻿# Atelier Dua Kenari · file yang tidak ikut diunggah
+node_modules/
+__pycache__/
+.env
+.env.*
+*.local
+.DS_Store
+Thumbs.db

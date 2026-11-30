@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Atelier Dua Kenari Produk</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=DM+Serif+Display&family=Jost:wght@400;500;600&display=block">
+<style>
+/* Brand lock (logo 20): marun tile, cream "dk" in DM Serif Display, round gold canary. One 1080x1080 sheet per ?v=, screenshotted to PNG. */
+:root{--m:#5E1C26;--m2:#4A1520;--g:#D2A955;--g2:#B8914A;--c:#F4F0E2;--c2:#FBF6EC;--ink:#2A1A1C;--mut:#7A6A5E}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1080px;overflow:hidden}
+body{background:var(--c);display:grid;place-items:center;font-family:'Jost',sans-serif;color:var(--ink)}
+[hidden]{display:none!important}
+.ds{font-family:'DM Serif Display',serif;letter-spacing:-.01em;line-height:.9}
+.it{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:500}
+.bird{display:inline-block;width:1em;height:.75em}.bird svg{width:100%;height:100%;display:block;overflow:visible}
+.flip{transform:scaleX(-1)}
+/* logo parts */
+.tile{background:var(--m);border-radius:22%;display:grid;place-items:center;color:var(--c2)}
+.tile .ds{position:relative;display:inline-block}
+.tile .ds .bird{position:absolute;color:var(--g);font-size:.34em;right:-.1em;top:-.1em}
+.lock{display:flex;align-items:center;gap:.5em}
+.lock .wm{display:grid;line-height:1}
+.lock .wm .it{color:var(--g2);font-size:.42em;margin-bottom:.02em;padding-left:.04em}
+.lock .wm .ds{color:var(--m);font-size:1em}
+.on-dark .lock .wm .ds{color:var(--c2)}.on-dark .lock .wm .it{color:var(--g)}
+.on-dark .tile{background:var(--c2);color:var(--m)}
+/* devices */
+.phone{width:400px;height:820px;border-radius:58px;background:#1D1416;padding:14px;box-shadow:0 30px 70px rgba(0,0,0,.25)}
+.phone .scr{width:100%;height:100%;border-radius:46px;overflow:hidden;position:relative}
+.tab{width:900px;height:640px;border-radius:44px;background:#1D1416;padding:20px;box-shadow:0 30px 70px rgba(0,0,0,.25)}
+.tab .scr{width:100%;height:100%;border-radius:28px;overflow:hidden;position:relative}
+.cap{position:absolute;left:0;right:0;bottom:44px;text-align:center;font-size:20px;letter-spacing:.3em;text-transform:uppercase;color:var(--mut)}
+.mini{display:flex;align-items:center;gap:10px;font-size:20px}
+.mini .tile{width:40px;height:40px;font-size:24px;border-radius:10px}
+.mini b{font-family:'DM Serif Display',serif;font-weight:400;font-size:24px;color:var(--m)}
+
+/* P0 logo set */
+#p0{width:1000px;display:grid;gap:40px;justify-items:center}
+#p0 .row{display:flex;gap:40px;align-items:center}
+#p0 .big{width:300px;height:300px;font-size:200px}
+#p0 .card{background:var(--c2);border-radius:28px;padding:44px 56px;display:grid;place-items:center}
+#p0 .card.dark{background:var(--m)}
+#p0 .l1{font-size:86px}#p0 .l1 .tile{width:1.5em;height:1.5em;font-size:1em}#p0 .l1 .tile .ds{font-size:.82em}
+#p0 .stack{display:grid;justify-items:center;gap:20px}
+#p0 .stack .tile{width:150px;height:150px;font-size:100px}
+#p0 .stack .it{font-size:40px;color:var(--g)}#p0 .stack .ds{font-size:66px;color:var(--c2)}
+
+/* P1 invitation */
+.inv{background:var(--m);height:100%;color:var(--c2);display:grid;align-content:start;justify-items:center;padding:70px 34px 0;text-align:center;gap:18px}
+.inv .pair{font-size:58px;color:var(--g);display:flex;gap:6px}
+.inv small{font-size:15px;letter-spacing:.34em;text-transform:uppercase;color:var(--g)}
+.inv h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:62px;line-height:.95}
+.inv h2 .it{display:block;font-size:40px;color:var(--g);margin:6px 0}
+.inv .date{font-size:20px;letter-spacing:.12em;border-top:1px solid rgba(244,240,226,.3);border-bottom:1px solid rgba(244,240,226,.3);padding:14px 0;width:100%}
+.inv .to{background:var(--c2);color:var(--m);border-radius:22px;padding:18px;width:100%;font-size:17px}
+.inv .to b{display:block;font-family:'DM Serif Display',serif;font-weight:400;font-size:28px;margin-top:4px}
+.inv .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.inv .btn{border-radius:16px;padding:16px 8px;font-size:17px;font-weight:600}
+.inv .btn.p{background:var(--g);color:var(--m2)}.inv .btn.s{border:1.5px solid var(--g);color:var(--g)}
+/* P7: the same invitation in three client themes; our brand shrinks to a credit line. */
+#p7{display:flex;gap:26px;transform:scale(.82)}
+#p7 .phone{width:330px;height:700px;border-radius:50px;padding:12px}
+#p7 .inv{padding:50px 22px 0;gap:12px;background:var(--tb);color:var(--tt)}
+#p7 .inv h2{font-family:var(--tf);font-size:44px}#p7 .inv .date{font-size:16px;padding:10px 0}#p7 .inv .to{padding:12px;font-size:15px}#p7 .inv .to b{font-size:22px}#p7 .inv .btn{font-size:14px;padding:12px 6px}#p7 .mono{width:70px!important;height:70px!important;font-size:28px!important}#p7 .inv h2 .it{color:var(--ta)}
+#p7 .inv small,#p7 .inv .mono{color:var(--ta)}
+#p7 .inv .date{border-color:color-mix(in srgb,var(--tt) 30%,transparent)}
+#p7 .inv .to{background:var(--tc);color:var(--tt2)}
+#p7 .inv .btn.p{background:var(--ta);color:var(--tb)}#p7 .inv .btn.s{border-color:var(--ta);color:var(--ta)}
+#p7 .mono{width:86px;height:86px;border-radius:50%;border:1.5px solid;display:grid;place-items:center;font-family:var(--tf);font-size:34px}
+#p7 .credit{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:center;align-items:center;gap:6px;font-size:12px;color:var(--tt);opacity:.75}
+#p7 .credit .tile{width:18px;height:18px;border-radius:5px;font-size:11px}
+#p7 .lbl{text-align:center;font-size:20px;color:var(--mut);margin-top:18px;letter-spacing:.06em}
+.t-sage{--tb:#5F7461;--tt:#F5F1E6;--ta:#E3CF9C;--tc:#F5F1E6;--tt2:#3F4E41;--tf:'Cormorant Garamond',serif}
+.t-navy{--tb:#1D2742;--tt:#F2EDE2;--ta:#D6BE8E;--tc:#F2EDE2;--tt2:#1D2742;--tf:'DM Serif Display',serif}
+.t-rose{--tb:#FBF4F0;--tt:#6E3B45;--ta:#B9747F;--tc:#FFFFFF;--tt2:#6E3B45;--tf:'Cormorant Garamond',serif}
+.contoh{position:absolute;top:18px;right:20px;font-size:13px;letter-spacing:.1em;background:rgba(0,0,0,.35);color:#fff;border-radius:20px;padding:5px 10px}
+
+/* P2 audio guestbook */
+.ag{background:var(--c2);height:100%;display:grid;grid-template-columns:1fr 1fr}
+.ag .l{background:var(--m);color:var(--c2);display:grid;align-content:center;justify-items:center;gap:22px;padding:40px}
+.ag .ring{width:250px;height:250px;border-radius:50%;border:2px solid rgba(210,169,85,.55);outline:1px solid rgba(210,169,85,.3);outline-offset:18px;display:grid;place-items:center}
+.ag .ring .bird{font-size:150px;color:var(--g)}
+.ag .l p{font-size:22px;text-align:center;line-height:1.4;max-width:300px}
+.ag .r{display:grid;align-content:center;gap:24px;padding:40px 36px;min-width:0}
+.ag h3{font-family:'DM Serif Display',serif;font-weight:400;font-size:38px;color:var(--m);line-height:1.05}
+.ag .wave{display:flex;align-items:center;gap:4px;height:90px;overflow:hidden}.ag .wave i{width:6px;flex:none;border-radius:4px;background:var(--m);display:block}
+.ag .bar{height:8px;border-radius:4px;background:#E6DCCB;position:relative}.ag .bar::after{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;border-radius:4px;background:var(--g2)}
+.ag .t{display:flex;justify-content:space-between;font-size:20px;color:var(--mut)}
+.ag .rec{display:flex;align-items:center;gap:12px;font-size:20px;color:var(--m);font-weight:600}.ag .rec i{width:16px;height:16px;border-radius:50%;background:#C0392B;display:block}
+
+/* P3 iPadBooth frame */
+#p3{display:flex;gap:46px;align-items:center}
+.frame{background:var(--c2);padding:26px 26px 0;width:420px;box-shadow:0 24px 60px rgba(0,0,0,.2);transform:rotate(-3deg)}
+.frame + .frame{transform:rotate(3deg)}
+.frame .ph{height:470px;background:linear-gradient(160deg,#C9A782,#8E5A4C 60%,#4A1520);display:grid;place-items:center;color:rgba(255,255,255,.75);font-size:18px;letter-spacing:.2em;text-transform:uppercase}
+.frame .ft{display:flex;align-items:center;justify-content:space-between;padding:20px 4px 24px}
+.frame .ft .mini .tile{width:44px;height:44px;font-size:27px}
+.frame .ft .mini b{white-space:nowrap;font-size:22px}
+.frame .ft>span{font-size:17px;color:var(--mut);letter-spacing:.06em}
+.frame.dark{background:var(--m)}.frame.dark .ft>span{color:var(--g)}.frame.dark .mini b{color:var(--c2)}.frame.dark .mini .tile{background:var(--c2);color:var(--m)}
+
+/* P4 QR digicam */
+.cam{background:#141012;height:100%;display:grid;grid-template-rows:auto 1fr auto;color:#fff}
+.cam .top{display:flex;justify-content:space-between;align-items:center;padding:60px 26px 16px;font-size:17px}
+.cam .vf{margin:0 16px;border-radius:18px;background:linear-gradient(170deg,#D8B68E,#9C6650 55%,#3E1A20);position:relative;display:grid;place-items:center;color:rgba(255,255,255,.7);font-size:16px;letter-spacing:.2em;text-transform:uppercase}
+.cam .vf .stamp{position:absolute;right:18px;bottom:16px;font-family:'Courier New',monospace;font-size:24px;color:#FF9A3C;letter-spacing:.08em}
+.cam .vf .grid{position:absolute;inset:0;background:linear-gradient(90deg,transparent 33%,rgba(255,255,255,.18) 33.3%,transparent 33.6%,transparent 66.4%,rgba(255,255,255,.18) 66.6%,transparent 67%)}
+.cam .bot{display:flex;justify-content:space-around;align-items:center;padding:30px 0 46px}
+.cam .shut{width:86px;height:86px;border-radius:50%;background:var(--g);box-shadow:0 0 0 6px #141012,0 0 0 9px var(--g)}
+.cam .thumb{width:52px;height:52px;border-radius:12px;background:linear-gradient(160deg,#C9A782,#5E1C26)}
+.cam .fx{font-size:15px;letter-spacing:.16em;color:var(--g)}
+
+/* P5 digital guestbook on TV */
+.tv{width:980px;height:600px;border-radius:22px;background:#141012;padding:16px;box-shadow:0 30px 70px rgba(0,0,0,.25)}
+.tv .scr{width:100%;height:100%;border-radius:10px;background:radial-gradient(ellipse at 50% 30%,#6B2330,#3A1219 70%);position:relative;overflow:hidden;color:var(--c2)}
+.tv .ttl{position:absolute;left:0;right:0;top:34px;text-align:center}
+.tv .ttl .it{font-size:30px;color:var(--g)}.tv .ttl h3{font-family:'DM Serif Display',serif;font-weight:400;font-size:52px}
+.tv .msg{position:absolute;display:flex;align-items:flex-start;gap:10px;max-width:300px}
+.tv .msg .bird{font-size:44px;color:var(--g);flex:none}
+.tv .msg p{background:rgba(251,246,236,.94);color:var(--ink);border-radius:16px 16px 16px 4px;padding:10px 14px;font-size:16px;line-height:1.35}
+.tv .msg p b{display:block;color:var(--m);font-size:14px}
+.tv .qr{position:absolute;right:24px;bottom:22px;display:flex;align-items:center;gap:12px;font-size:15px;color:var(--g)}
+.tv .qr i{width:70px;height:70px;background:var(--c2);border-radius:8px;display:block;background-image:repeating-linear-gradient(0deg,var(--m) 0 6px,transparent 6px 12px),repeating-linear-gradient(90deg,var(--m) 0 6px,transparent 6px 12px);background-blend-mode:multiply}
+
+/* P6 stationery */
+#p6{position:relative;width:1000px;height:900px}
+.bc{position:absolute;width:520px;height:300px;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.2);padding:40px}
+.bc.f{left:40px;top:90px;background:var(--m);display:grid;place-items:center;transform:rotate(-6deg)}
+.bc.b{left:420px;top:330px;background:var(--c2);transform:rotate(4deg);display:grid;align-content:space-between}
+.bc.b .n{font-family:'DM Serif Display',serif;font-size:34px;color:var(--m)}.bc.b .n small{display:block;font-family:'Jost';font-size:16px;letter-spacing:.2em;text-transform:uppercase;color:var(--g2);margin-top:6px}
+.bc.b .ct{font-size:17px;color:var(--mut);line-height:1.6}
+.stk{position:absolute;width:210px;height:210px;border-radius:50%;background:var(--g);display:grid;place-items:center;color:var(--m);box-shadow:0 14px 30px rgba(0,0,0,.2)}
+.stk .ds{font-size:110px;position:relative}.stk .ds .bird{position:absolute;font-size:38px;right:-14px;top:-12px;color:var(--c2)}
+.seal{position:absolute;left:110px;top:560px;width:380px;height:250px;background:#EDE3D0;box-shadow:0 18px 40px rgba(0,0,0,.18);transform:rotate(-2deg)}
+.seal::before{content:"";position:absolute;left:0;right:0;top:0;height:125px;background:linear-gradient(to bottom right,transparent 49.6%,#E2D5BE 50%) left/50% 100% no-repeat,linear-gradient(to bottom left,transparent 49.6%,#E2D5BE 50%) right/50% 100% no-repeat}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><symbol id="b" viewBox="0 0 40 30"><circle cx="16" cy="16" r="14" fill="currentColor"/><path d="M28.5 11 L39 15.5 L28.5 20 Z" fill="currentColor"/><circle cx="21" cy="12" r="2.4" fill="var(--eye,#5E1C26)"/></symbol></svg>
+
+<!-- P0 logo set -->
+<div id="p0" hidden>
+  <div class="row">
+    <div class="tile big"><span class="ds">dk<span class="bird"><svg><use href="#b"/></svg></span></span></div>
+    <div class="stack card dark" style="width:560px;height:300px"><div class="it">atelier</div><div class="ds">dua kenari</div></div>
+  </div>
+  <div class="card" style="width:1000px"><div class="lock l1"><div class="tile"><span class="ds">dk<span class="bird"><svg><use href="#b"/></svg></span></span></div><div class="wm"><span class="it">atelier</span><span class="ds">dua kenari</span></div></div></div>
+</div>
+
+<!-- P1 digital invitation -->
+<div id="p1" hidden><div class="phone"><div class="scr"><span class="contoh">CONTOH</span><div class="inv">
+  <div class="pair"><span class="bird"><svg><use href="#b"/></svg></span><span class="bird flip"><svg><use href="#b"/></svg></span></div>
+  <small>Undangan Pernikahan</small>
+  <h2>Laras<span class="it">&amp;</span>Bima</h2>
+  <div class="date">SABTU · 14 · 02 · 2027</div>
+  <div class="to">Kepada Yth.<b>Ibu Sari &amp; Keluarga</b></div>
+  <div class="btns"><div class="btn p">Konfirmasi Hadir</div><div class="btn s">Lihat Lokasi</div></div>
+</div></div></div></div>
+
+<!-- P7 one invitation, three client themes -->
+<div id="p7" hidden>
+  <div class="t-sage"><div class="phone"><div class="scr"><span class="contoh">CONTOH</span><div class="inv"><div class="mono">L·B</div><small>Undangan Pernikahan</small><h2>Laras<span class="it">&amp;</span>Bima</h2><div class="date">SABTU · 14 · 02 · 2027</div><div class="to">Kepada Yth.<b>Ibu Sari &amp; Keluarga</b></div><div class="btns"><div class="btn p">Konfirmasi Hadir</div><div class="btn s">Lihat Lokasi</div></div></div><div class="credit"><span class="tile"><span class="ds">dk</span></span>dibuat oleh dua kenari</div></div></div><div class="lbl">Taman Sage</div></div>
+  <div class="t-navy"><div class="phone"><div class="scr"><span class="contoh">CONTOH</span><div class="inv"><div class="mono">D·A</div><small>Undangan Pernikahan</small><h2>Dinda<span class="it">&amp;</span>Arya</h2><div class="date">MINGGU · 06 · 06 · 2027</div><div class="to">Kepada Yth.<b>Bapak Rudi</b></div><div class="btns"><div class="btn p">Konfirmasi Hadir</div><div class="btn s">Lihat Lokasi</div></div></div><div class="credit"><span class="tile"><span class="ds">dk</span></span>dibuat oleh dua kenari</div></div></div><div class="lbl">Biru Malam</div></div>
+  <div class="t-rose"><div class="phone"><div class="scr"><span class="contoh">CONTOH</span><div class="inv"><div class="mono">N·F</div><small>Undangan Pernikahan</small><h2>Nadia<span class="it">&amp;</span>Fajar</h2><div class="date">SABTU · 11 · 09 · 2027</div><div class="to">Kepada Yth.<b>Kak Mega</b></div><div class="btns"><div class="btn p">Konfirmasi Hadir</div><div class="btn s">Lihat Lokasi</div></div></div><div class="credit"><span class="tile"><span class="ds">dk</span></span>dibuat oleh dua kenari</div></div></div><div class="lbl">Mawar Pudar</div></div>
+</div>
+
+<!-- P2 audio guestbook on a tablet -->
+<div id="p2" hidden><div class="tab"><div class="scr"><div class="ag">
+  <div class="l"><div class="ring"><span class="bird"><svg><use href="#b"/></svg></span></div><p>Angkat gagang telepon, dengarkan sapaan pengantin, lalu tinggalkan pesan.</p></div>
+  <div class="r"><div class="mini"><span class="tile"><span class="ds">dk</span></span><b>dua kenari</b></div><h3>Pesan untuk Laras &amp; Bima</h3>
+    <div class="rec"><i></i>Merekam</div>
+    <div class="wave" id="wave"></div>
+    <div class="bar"></div><div class="t"><span>0:37</span><span>maks 1:00</span></div></div>
+</div></div></div></div>
+
+<!-- P3 iPadBooth frames -->
+<div id="p3" hidden>
+  <div class="frame"><div class="ph">foto tamu</div><div class="ft"><div class="mini"><span class="tile"><span class="ds">dk</span></span><b>dua kenari</b></div><span>14 · 02 · 27</span></div></div>
+  <div class="frame dark"><div class="ph">foto tamu</div><div class="ft"><div class="mini"><span class="tile"><span class="ds">dk</span></span><b>dua kenari</b></div><span>KEPT FOREVER</span></div></div>
+</div>
+
+<!-- P4 QR digicam on a guest's phone -->
+<div id="p4" hidden><div class="phone"><div class="scr"><div class="cam">
+  <div class="top"><div class="mini"><span class="tile" style="width:34px;height:34px;font-size:20px;border-radius:9px"><span class="ds">dk</span></span><b style="color:#fff;font-size:21px">digicam</b></div><span style="color:var(--g)">24 / 36</span></div>
+  <div class="vf"><div class="grid"></div>bidikan tamu<span class="stamp">'27 02 14</span></div>
+  <div class="bot"><span class="thumb"></span><span class="shut"></span><span class="fx">RETRO</span></div>
+</div></div></div></div>
+
+<!-- P5 digital guestbook on the venue TV -->
+<div id="p5" hidden><div class="tv"><div class="scr">
+  <div class="ttl"><div class="it">buku tamu</div><h3>Laras &amp; Bima</h3></div>
+  <div class="msg" style="left:60px;top:190px"><span class="bird"><svg><use href="#b"/></svg></span><p><b>Tante Rina</b>Selamat menempuh hidup baru, semoga langgeng sampai kakek nenek.</p></div>
+  <div class="msg" style="left:520px;top:160px"><span class="bird flip"><svg><use href="#b"/></svg></span><p><b>Dimas</b>Bro akhirnya! Bahagia selalu.</p></div>
+  <div class="msg" style="left:300px;top:330px"><span class="bird"><svg><use href="#b"/></svg></span><p><b>Keluarga Hasan</b>Doa terbaik untuk kalian berdua.</p></div>
+  <div class="msg" style="left:640px;top:360px"><span class="bird flip"><svg><use href="#b"/></svg></span><p><b>Putri</b>Cantik banget hari ini!</p></div>
+  <div class="qr"><span>pindai untuk<br>kirim ucapan</span><i></i></div>
+</div></div></div>
+
+<!-- P6 business card, sticker, envelope -->
+<div id="p6" hidden>
+  <div class="seal"></div>
+  <div class="stk" style="left:220px;top:600px;width:150px;height:150px"><span class="ds" style="font-size:78px">dk<span class="bird" style="font-size:28px;right:-10px;top:-8px"><svg><use href="#b"/></svg></span></span></div>
+  <div class="bc f"><div class="lock" style="font-size:64px"><div class="tile" style="width:1.4em;height:1.4em;background:var(--c2);color:var(--m)"><span class="ds" style="font-size:.8em">dk<span class="bird"><svg><use href="#b"/></svg></span></span></div><div class="wm"><span class="it" style="color:var(--g)">atelier</span><span class="ds" style="color:var(--c2)">dua kenari</span></div></div></div>
+  <div class="bc b"><div class="n">[Nama Pemilik]<small>Founder</small></div><div class="ct">[Nomor WhatsApp]<br>@duakenari · duakenari.id<br>Samarinda</div></div>
+  <div class="stk" style="left:760px;top:80px"><span class="ds">dk<span class="bird"><svg><use href="#b"/></svg></span></span></div>
+</div>
+
+<script>
+const w=document.getElementById('wave');if(w)for(let i=0;i<46;i++){const e=document.createElement('i');e.style.height=(14+Math.abs(Math.sin(i*.7)*Math.cos(i*.23))*76)+'px';e.style.opacity=i<29?1:.25;w.appendChild(e)}
+document.getElementById('p'+(new URLSearchParams(location.search).get('v')||'0')).hidden=false;
+</script>
+</body></html>

@@ -1,0 +1,248 @@
+// Mesin undangan: membaca ?e=<slug>&u=<kode tamu>, memuat data acara + gaya, lalu mengisi halaman.
+// Mode DEMO (config kosong): data dari ../events/<slug>.json, RSVP & ucapan disimpan di localStorage HP tamu.
+// Mode SUPABASE: semua lewat fungsi RPC di supabase/schema.sql (tamu tidak pernah menulis tabel langsung).
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const qs = new URLSearchParams(location.search);
+  const slug = (qs.get('e') || '').replace(/[^a-z0-9-]/gi, '');
+  const code = (qs.get('u') || '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
+  const cfg = window.UNDANGAN_CONFIG || {};
+  const live = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- data ----------
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} },
+  };
+  async function rpc(fn, args) {
+    const r = await fetch(`${cfg.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || `HTTP ${r.status}`);
+    return r.status === 204 ? null : r.json();
+  }
+  const api = live ? {
+    async event() { const d = await rpc('get_event', { p_slug: slug, p_code: code || null }); if (!d) throw new Error('not found'); return d; },
+    rsvp: (b) => rpc('submit_rsvp', { p_slug: slug, p_code: code || null, p_name: b.name, p_attend: b.attend, p_count: b.count }),
+    wish: (b) => rpc('submit_wish', { p_slug: slug, p_code: code || null, p_name: b.name, p_text: b.text, p_anon: b.anon, p_trap: b.trap }),
+    wishes: () => rpc('get_wishes', { p_slug: slug }),
+  } : {
+    async event() {
+      const r = await fetch(`../events/${slug}.json`, { cache: 'no-store' });
+      if (!r.ok) throw new Error('not found');
+      const ev = await r.json();
+      ev.guest_name = (ev.demo_guests || {})[code] || null;
+      return ev;
+    },
+    async rsvp(b) { await wait(500); store.set(`rsvp:${slug}`, b); },
+    async wish(b) {
+      await wait(500);
+      if (b.trap) return;
+      const list = store.get(`wish:${slug}`, []);
+      list.unshift({ name: b.anon ? null : b.name, text: b.text, at: new Date().toISOString() });
+      store.set(`wish:${slug}`, list.slice(0, 50));
+    },
+    async wishes() { return [...store.get(`wish:${slug}`, []), ...(ev.demo_wishes || [])]; },
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // ---------- helpers ----------
+  let ev, guest, theme;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const get = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
+  const fmtDate = (iso, opt) => new Intl.DateTimeFormat('id-ID', { timeZone: ev.timezone || 'Asia/Makassar', ...opt }).format(new Date(iso));
+  const load = (tag, attrs) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), attrs); el.onload = ok; el.onerror = no; document.head.appendChild(el); });
+
+  function applyTheme() {
+    document.body.classList.add(`theme-${ev.style}`);
+    for (const [k, v] of Object.entries(ev.theme || {})) if (/^[a-z-]+$/.test(k)) document.documentElement.style.setProperty(`--${k}`, v);
+    document.title = `${ev.names.join(' & ')} · Undangan`;
+    $('meta[name="theme-color"]').content = (ev.theme && ev.theme.bg) || getComputedStyle(document.body).backgroundColor;
+  }
+
+  function bind() {
+    const names = ev.names.map(esc);
+    const vals = {
+      label: ev.label || 'Undangan Pernikahan',
+      names: names.join(' &amp; '),
+      'names-break': `${names[0]}${names[1] ? `<span class="amp">&amp;</span>${names[1]}` : ''}`,
+      guest: esc(guest),
+      parents: esc(ev.parents || ''),
+      'date-long': fmtDate(ev.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    };
+    document.querySelectorAll('[data-bind]').forEach((el) => {
+      const k = el.dataset.bind;
+      el.innerHTML = k in vals ? (k === 'label' ? esc(vals[k]) : vals[k]) : esc(get(ev, k));
+    });
+    document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !get(ev, el.dataset.if); });
+    if (!ev.parents) $('.parents').hidden = true;
+  }
+
+  function schedule() {
+    $('#sched').innerHTML = (ev.schedule || []).map((s) => `
+      <article class="card">
+        <h3>${esc(s.title)}</h3>
+        <p>${fmtDate(s.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <p class="muted">${fmtDate(s.start, { hour: '2-digit', minute: '2-digit' })}${s.end ? ` – ${fmtDate(s.end, { hour: '2-digit', minute: '2-digit' })}` : ''} ${esc(ev.tz_label || 'WITA')}</p>
+        <p>${esc(s.place)}</p>
+        <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.maps_query || s.place)}">Buka di Google Maps</a>
+      </article>`).join('');
+    $('#ics').onclick = () => {
+      const z = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//dua kenari//undangan//ID'];
+      for (const s of ev.schedule || []) lines.push('BEGIN:VEVENT', `UID:${slug}-${z(s.start)}@duakenari`, `DTSTAMP:${z(new Date().toISOString())}`, `DTSTART:${z(s.start)}`, `DTEND:${z(s.end || s.start)}`, `SUMMARY:${s.title} ${ev.names.join(' & ')}`, `LOCATION:${s.place}`, 'END:VEVENT');
+      lines.push('END:VCALENDAR');
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar' })), download: `${slug}.ics` });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+  }
+
+  function countdown() {
+    const t = new Date(ev.date).getTime();
+    const tick = () => {
+      let d = Math.max(0, t - Date.now());
+      if (!d) { $('#cd').hidden = true; $('#cd-done').hidden = false; return; }
+      const set = (k, v) => { $(`[data-cd="${k}"]`).textContent = v; };
+      set('d', Math.floor(d / 864e5)); set('h', Math.floor(d / 36e5) % 24); set('m', Math.floor(d / 6e4) % 60); set('s', Math.floor(d / 1e3) % 60);
+    };
+    tick(); setInterval(tick, 1000);
+  }
+
+  function gift() {
+    if (!ev.gift) return;
+    $('#gift').innerHTML = ev.gift.map((g, i) => `
+      <article class="card"><h3>${esc(g.bank)}</h3><p>${esc(g.holder)}</p><p class="acct" id="acct-${i}">${esc(g.number)}</p>
+      <button type="button" class="btn btn-ghost copy" data-copy="${i}">Salin nomor</button></article>`).join('');
+    $('#gift').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-copy]'); if (!b) return;
+      const txt = $(`#acct-${b.dataset.copy}`).textContent;
+      try { await navigator.clipboard.writeText(txt); b.textContent = 'Tersalin ✓'; } catch { b.textContent = 'Salin manual: ' + txt; }
+      setTimeout(() => { b.textContent = 'Salin nomor'; }, 2500);
+    });
+  }
+
+  function rsvp() {
+    const f = $('#rsvp-form'), btn = $('#rsvp-btn'), err = $('#rsvp-err'), ok = $('#rsvp-ok');
+    if (!code || !ev.guest_name) $('#rsvp-name-wrap').hidden = false;
+    const prev = live ? null : store.get(`rsvp:${slug}`, null);
+    const sync = () => { $('#count-wrap').hidden = f.attend.value === 'no'; };
+    if (prev) { f.attend.value = prev.attend; f.count.value = String(prev.count); ok.textContent = 'Jawaban Anda sudah tersimpan. Anda bisa mengubahnya kapan saja.'; ok.hidden = false; btn.textContent = 'Ubah konfirmasi'; }
+    f.addEventListener('change', sync); sync();
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); err.hidden = true; ok.hidden = true;
+      const name = (ev.guest_name || $('#rsvp-name').value).trim();
+      if (!name) { err.textContent = 'Tulis nama Anda dulu.'; err.hidden = false; $('#rsvp-name').focus(); return; }
+      if (!f.attend.value) { err.textContent = 'Pilih apakah Anda bisa hadir.'; err.hidden = false; return; }
+      btn.disabled = true; btn.textContent = 'Mengirim…';
+      try {
+        await api.rsvp({ name, attend: f.attend.value, count: f.attend.value === 'yes' ? +f.count.value : 0 });
+        ok.textContent = f.attend.value === 'yes' ? 'Terima kasih! Kami tunggu kehadiran Anda.' : 'Terima kasih sudah memberi kabar.';
+        ok.hidden = false; btn.textContent = 'Ubah konfirmasi';
+      } catch { err.textContent = 'Gagal terkirim. Periksa sinyal lalu coba lagi.'; err.hidden = false; btn.textContent = 'Kirim konfirmasi'; }
+      btn.disabled = false;
+    });
+  }
+
+  async function wishes() {
+    const list = $('#wish-list'), empty = $('#wish-empty');
+    const render = (arr) => {
+      list.innerHTML = arr.map((w) => `<li><b>${esc(w.name || 'Tamu')}</b><p>${esc(w.text)}</p></li>`).join('');
+      empty.hidden = arr.length > 0;
+    };
+    list.innerHTML = '<li class="muted">Memuat ucapan…</li>';
+    try { render(await api.wishes()); } catch { list.innerHTML = ''; empty.textContent = 'Ucapan belum bisa dimuat. Coba muat ulang halaman.'; empty.hidden = false; }
+    const f = $('#wish-form'), btn = $('#wish-btn'), err = $('#wish-err'), ta = $('#wish-text');
+    if (!code || !ev.guest_name) $('#wish-name-wrap').hidden = false;
+    ta.addEventListener('input', () => { $('#wish-left').textContent = 280 - ta.value.length; });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); err.hidden = true;
+      const name = (ev.guest_name || $('#wish-name').value).trim(), text = ta.value.trim();
+      if (!name) { err.textContent = 'Tulis nama Anda dulu.'; err.hidden = false; $('#wish-name').focus(); return; }
+      if (text.length < 2) { err.textContent = 'Ucapan masih kosong.'; err.hidden = false; ta.focus(); return; }
+      btn.disabled = true; btn.textContent = 'Mengirim…';
+      try {
+        await api.wish({ name, text, anon: $('#wish-anon').checked, trap: $('#wish-web').value });
+        ta.value = ''; $('#wish-left').textContent = 280;
+        render(await api.wishes());
+      } catch { err.textContent = 'Gagal terkirim. Periksa sinyal lalu coba lagi.'; err.hidden = false; }
+      btn.disabled = false; btn.textContent = 'Kirim ucapan';
+    });
+  }
+
+  function share() {
+    const url = location.origin + location.pathname + `?e=${slug}`;
+    $('#wa-share').href = `https://wa.me/?text=${encodeURIComponent(`Undangan ${ev.names.join(' & ')}: ${url}`)}`;
+  }
+
+  function music() {
+    // The owner's own song (ev.music: a file in /musik or a full URL) wins over a theme's built-in tune.
+    let m = theme.music;
+    if (ev.music) {
+      const a = new Audio(ev.music); a.loop = true; a.preload = 'none';
+      m = { start: () => a.play().catch(() => {}), stop: () => a.pause() };
+    }
+    if (!m) return;
+    const b = $('#music'); b.hidden = false;
+    let on = true;
+    b.onclick = () => { on = !on; on ? m.start() : m.stop(); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Matikan musik' : 'Nyalakan musik'); };
+    m.start();
+  }
+
+  // Optional explorable board (theme.hub): drawn objects on the theme's art jump to existing sections.
+  function hub() {
+    const h = theme.hub;
+    if (!h) return;
+    const board = $('#hub-board'), back = $('#to-hub'), seen = new Set();
+    const target = (t) => { const el = $(`.sec.${t}`); return el && !el.hidden ? el : null; };
+    if (h.title) $('#h-hub').textContent = h.title;
+    if (h.hint) $('#hub-hint').textContent = h.hint;
+    board.innerHTML = `<img src="../themes/${ev.style}/${h.art}" alt="${esc(h.alt || '')}">` + h.spots.filter((s) => target(s.to)).map((s) =>
+      `<button type="button" class="hub-spot" data-to="${s.to}" style="left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%"><span class="hub-tag">${esc(s.label)}</span></button>`).join('');
+    board.addEventListener('click', (e) => {
+      const b = e.target.closest('.hub-spot'); if (!b) return;
+      seen.add(b.dataset.to); b.classList.add('seen'); b.setAttribute('aria-label', `${b.textContent} (sudah dibuka)`);
+      back.hidden = false;
+      target(b.dataset.to).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    });
+    back.addEventListener('click', (e) => { e.preventDefault(); $('#hub').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
+    $('#hub').hidden = false;
+  }
+
+  async function open() {
+    $('#open').disabled = true;
+    const stage = $('#stage');
+    if (!reduce && theme.open) { stage.hidden = false; try { await theme.open(stage, ev, guest); } catch {} }
+    stage.hidden = true; stage.innerHTML = '';
+    $('#cover').hidden = true; $('#main').hidden = false;
+    theme.decorate?.($('#main'), ev);
+    $('#main').focus({ preventScroll: true }); scrollTo(0, 0);
+    music();
+  }
+
+  async function boot() {
+    try {
+      if (!slug) throw new Error('no slug');
+      ev = await api.event();
+      guest = ev.guest_name || 'Tamu Undangan';
+      applyTheme();
+      await load('link', { rel: 'stylesheet', href: `../themes/${ev.style}/theme.css` });
+      await load('script', { src: `../themes/${ev.style}/theme.js` });
+      theme = window.UNDANGAN_THEME || {};
+      if (theme.fonts) await load('link', { rel: 'stylesheet', href: theme.fonts }).catch(() => {});
+      await document.fonts?.ready;
+      bind(); schedule(); countdown(); gift(); rsvp(); wishes(); share(); hub();
+      if (theme.openLabel) $('#open').textContent = theme.openLabel;
+      theme.cover?.($('#cover'), ev);
+      $('#contoh').hidden = !ev.is_sample;
+      $('#loading').hidden = true; $('#cover').hidden = false;
+      $('#open').addEventListener('click', open);
+    } catch (e) {
+      console.warn(e);
+      $('#loading').hidden = true; $('#failed').hidden = false;
+    }
+  }
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();
+})();

@@ -1,0 +1,105 @@
+-- Serah Terima Kenangan · Atelier Dua Kenari
+-- Jalankan SETELAH produk/undangan-digital/supabase/schema.sql (butuh tabel events).
+-- Supabase Dashboard > SQL Editor > tempel > Run. Aman dijalankan ulang.
+-- Prinsip: pengantin (anon) tidak menyentuh tabel. Hanya 2 fungsi: delivery_cover (sampul tanpa isi) dan open_delivery (isi, butuh PIN).
+-- Skrip laptop pemilik memakai service_role key yang disimpan di laptop pemilik (BUKAN di repo / website).
+
+create extension if not exists pgcrypto with schema extensions;
+
+create table if not exists public.deliveries (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null unique references public.events(id) on delete cascade,
+  token text not null unique default encode(extensions.gen_random_bytes(18), 'hex'),  -- link rahasia: ?d=<token>
+  pin_hash text,                                    -- bcrypt; PIN asli tidak pernah disimpan di database
+  drive_url text,                                   -- folder Google Drive acara
+  film_url text,                                    -- pratinjau film ucapan di Drive
+  manifest jsonb not null default '{}'::jsonb,      -- daftar isi halaman (id file Drive per layanan), diisi skrip
+  status text not null default 'preparing' check (status in ('preparing','ready','purged')),
+  retention_days int not null default 75 check (retention_days between 60 and 90),
+  ready_at timestamptz,                             -- kapan halaman diserahkan
+  purge_after timestamptz,                          -- ready_at + retention_days (diisi otomatis)
+  r2_file_count int,                                -- jumlah file acara di R2 saat diarsipkan
+  drive_file_count int,                             -- jumlah file asli yang terbukti ada di Drive
+  purged_at timestamptz,
+  failed_pins int not null default 0,
+  locked_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.deliveries_touch() returns trigger language plpgsql as $$
+begin
+  new.updated_at := now();
+  if new.ready_at is not null then new.purge_after := new.ready_at + make_interval(days => new.retention_days); end if;
+  return new;
+end $$;
+drop trigger if exists deliveries_touch on public.deliveries;
+create trigger deliveries_touch before insert or update on public.deliveries for each row execute function public.deliveries_touch();
+
+-- ---------- Row Level Security ----------
+alter table public.deliveries enable row level security;
+revoke all on public.deliveries from anon;
+
+drop policy if exists owner_deliveries on public.deliveries;
+create policy owner_deliveries on public.deliveries for all to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
+  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+
+-- Pengingat masa simpan untuk halaman pemilik (RLS tetap berlaku karena security_invoker).
+create or replace view public.delivery_reminders with (security_invoker = true) as
+  select d.event_id, e.slug, e.config->'names' as names, e.config->>'date' as event_date,
+         d.status, d.ready_at, d.purge_after, d.r2_file_count, d.drive_file_count,
+         ceil(extract(epoch from (d.purge_after - now())) / 86400)::int as days_left
+  from public.deliveries d join public.events e on e.id = d.event_id
+  where d.status = 'ready';
+revoke all on public.delivery_reminders from anon;
+
+-- ---------- Fungsi untuk pengantin ----------
+-- Sampul halaman (nama + tema) supaya layar PIN sudah bertema. Tidak berisi file apa pun.
+create or replace function public.delivery_cover(p_token text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('label', e.config->>'label', 'names', e.config->'names', 'style', e.style, 'theme', coalesce(e.config->'theme', '{}'::jsonb))
+  from deliveries d join events e on e.id = d.event_id
+  where d.token = p_token and d.status in ('ready','purged');
+$$;
+
+-- Buka isi halaman dengan PIN. 5 kali salah = terkunci 15 menit.
+-- Sengaja mengembalikan {error} alih-alih raise, supaya hitungan salah PIN tidak ikut dibatalkan.
+create or replace function public.open_delivery(p_token text, p_pin text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare d deliveries; v_cfg jsonb; v_style text;
+begin
+  select * into d from deliveries where token = p_token and status in ('ready','purged') for update;
+  if not found then return jsonb_build_object('error', 'not_found'); end if;
+  if d.locked_until is not null and d.locked_until > now() then
+    return jsonb_build_object('error', 'locked', 'until', d.locked_until);
+  end if;
+  if d.pin_hash is null or p_pin is null or crypt(p_pin, d.pin_hash) <> d.pin_hash then
+    update deliveries set failed_pins = case when d.failed_pins + 1 >= 5 then 0 else d.failed_pins + 1 end,
+                          locked_until = case when d.failed_pins + 1 >= 5 then now() + interval '15 minutes' else null end
+     where id = d.id;
+    return jsonb_build_object('error', 'pin', 'left', greatest(0, 4 - d.failed_pins));
+  end if;
+  update deliveries set failed_pins = 0, locked_until = null where id = d.id;
+  select config, style into v_cfg, v_style from events where id = d.event_id;
+  return jsonb_build_object(
+    'event', jsonb_build_object('label', v_cfg->>'label', 'names', v_cfg->'names', 'date', v_cfg->>'date',
+                                'timezone', v_cfg->>'timezone', 'tz_label', v_cfg->>'tz_label', 'style', v_style, 'theme', coalesce(v_cfg->'theme', '{}'::jsonb)),
+    'manifest', d.manifest, 'drive_url', d.drive_url, 'film_url', d.film_url,
+    'status', d.status, 'purge_after', d.purge_after);
+end $$;
+
+-- PIN baru (dipanggil skrip pemilik). Hanya service_role atau pemilik acara.
+create or replace function public.set_delivery_pin(p_event uuid, p_pin text)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if p_pin !~ '^[0-9]{6}$' then raise exception 'PIN harus 6 angka'; end if;
+  if coalesce(auth.role(), '') <> 'service_role'
+     and not exists (select 1 from events where id = p_event and owner = auth.uid()) then
+    raise exception 'Bukan acara Anda';
+  end if;
+  update deliveries set pin_hash = crypt(p_pin, gen_salt('bf')), failed_pins = 0, locked_until = null where event_id = p_event;
+end $$;
+
+revoke all on function public.delivery_cover(text), public.open_delivery(text,text), public.set_delivery_pin(uuid,text) from public;
+grant execute on function public.delivery_cover(text), public.open_delivery(text,text) to anon, authenticated;
+grant execute on function public.set_delivery_pin(uuid,text) to authenticated, service_role;

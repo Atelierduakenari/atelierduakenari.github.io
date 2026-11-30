@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Buku Tamu</title>
+<link rel="stylesheet" href="../bersama/dasar.css">
+<link rel="stylesheet" href="buku.css">
+<script src="../../undangan-digital/config.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+<script src="../bersama/contoh.js" defer></script>
+<script src="../bersama/data.js" defer></script>
+<script src="buku.js" defer></script>
+</head>
+<body class="bt-page buku">
+<div id="loading" class="state" role="status">Menyusun buku tamu…</div>
+<div id="failed" class="state" role="alert" hidden><p id="failed-msg">Buku tamu belum bisa dibuka.</p></div>
+
+<form id="login" class="login form" hidden>
+  <h1>Buku tamu</h1>
+  <p class="muted">Masukkan kode moderasi dari tim Dua Kenari.</p>
+  <div class="field"><label for="code">Kode</label><input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
+  <p class="err" id="login-err" role="alert" hidden></p>
+  <button class="btn btn-primary" type="submit">Buka buku</button>
+</form>
+
+<div class="toolbar" id="toolbar" hidden>
+  <button type="button" class="btn" id="prev" aria-label="Halaman sebelumnya">‹</button>
+  <p id="pos" aria-live="polite"></p>
+  <button type="button" class="btn" id="next" aria-label="Halaman berikutnya">›</button>
+  <button type="button" class="btn btn-primary" id="pdf">Unduh PDF</button>
+</div>
+<p class="pdf-hint" id="pdf-hint" hidden>Di jendela cetak, pilih <b>Simpan sebagai PDF</b>. Ukuran kertas A5, centang <b>Grafik latar</b>.</p>
+
+<div class="viewer" id="viewer" hidden><div class="spread" id="spread"><div id="book" class="book"></div></div></div>
+<span class="contoh" id="contoh" hidden>CONTOH</span>
+</body>
+</html>

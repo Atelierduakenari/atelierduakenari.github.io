@@ -1,0 +1,158 @@
+/* Uji iPadBooth · layar (iPad atau HP). Kamera: alat ini (depan/belakang) atau HP lain lewat WebRTC (PeerJS).
+   Tanpa database: hasil dirangkai di alat ini lalu disimpan. Kamera HP mengirim foto resolusi penuh saat jepret. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const A=window.BoothAcara,K=window.BoothKamera,KO=window.BoothKomposisi;
+const AWALAN="dk-uji-";
+
+/* Satu ekosistem: acara contoh diambil dari Undangan Digital (events/contoh-*.json), jadi booth memakai
+   nama, tanggal, dan tema yang sama dengan undangannya. events.theme kosong = warna bawaan gaya undangan
+   (disalin dari undangan-digital/themes/<gaya>/theme.css). */
+const ACARA=["contoh-pixel","contoh-jawa","contoh-minimal"];
+const BAWAAN_GAYA={
+  pixel:{bg:"#1E2246",fg:"#F7F1E3",accent:"#FFC857",card:"#2B3063",font_display:"Pixelify Sans",font_body:"Pixelify Sans",booth:{template:"titik"}},
+  jawa:{bg:"#F4EBD6",fg:"#3A2412",accent:"#8C6420",card:"#EBDDBE",font_display:"Cormorant Garamond",font_body:"Lora",booth:{template:"sudut"}},
+  minimal:{bg:"#FAFAF7",fg:"#141414",accent:"#9C3D2E",card:"#FAFAF7",font_display:"Bodoni Moda",font_body:"Jost",booth:{template:"garis"}}
+};
+const TEMA={};
+async function muatAcara(){
+  for(const slug of ACARA){
+    try{
+      const ev=await (await fetch(`../../undangan-digital/events/${slug}.json`)).json();
+      const d=BAWAAN_GAYA[ev.style]||{};
+      TEMA[slug]={names:ev.names,date:ev.date,timezone:ev.timezone,
+        theme:Object.assign({},d,ev.theme||{}),booth:Object.assign({},d.booth,ev.booth||{})};
+    }catch(e){} // contoh tidak ada = dilewati
+  }
+  if(!Object.keys(TEMA).length) // cadangan bila Undangan Digital tidak ikut diunggah
+    TEMA.cadangan={names:["Laras","Bima"],date:"2027-02-14T10:00:00+08:00",theme:{bg:"#5E1C26",fg:"#FBF6EC",accent:"#D2A955",card:"#FBF6EC",font_display:"DM Serif Display",font_body:"Jost"},booth:{template:"sudut"}};
+  const sel=$("tema");sel.textContent="";
+  for(const k of Object.keys(TEMA)){const o=document.createElement("option");o.value=k;o.textContent=TEMA[k].names.join(" & ");sel.appendChild(o)}
+  return Object.keys(TEMA)[0];
+}
+const NAMA_GAYA={single:"1 foto",strip2:"Strip 2",strip3:"Strip 3",strip4:"Strip 4",grid4:"Kolase 4",receipt:"Struk",poster:"Poster film",tiket:"Tiket konser"};
+
+const S={tema:null,gaya:"strip3",sumber:null,mirror:false,peer:null,conn:null,kode:null,tunggu:{},sibuk:false,kunci:null,urlHasil:null};
+
+function layar(id){for(const s of document.querySelectorAll(".layar"))s.hidden=s.id!==id;kunciLayar()}
+function galat(t){const p=$("galat-awal");p.textContent=t;p.hidden=!t}
+
+async function kunciLayar(){try{if(!S.kunci&&navigator.wakeLock)S.kunci=await navigator.wakeLock.request("screen");S.kunci.onrelease=()=>{S.kunci=null}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")kunciLayar()});
+
+/* ---------- Tema ---------- */
+async function pakaiTema(nama){
+  S.tema=A.temaDariAcara(TEMA[nama]);
+  $("judul-acara").textContent=S.tema.config.title;
+  const u=A.urlFont(S.tema);
+  if(u&&!document.querySelector(`link[href="${u}"]`)){const l=document.createElement("link");l.rel="stylesheet";l.href=u;document.head.appendChild(l)}
+  isiGaya();
+}
+function isiGaya(){
+  const box=$("gaya");box.textContent="";
+  if(!S.tema.layouts.includes(S.gaya))S.gaya=S.tema.layouts[0];
+  for(const g of S.tema.layouts){const b=document.createElement("button");b.type="button";b.role="radio";b.textContent=NAMA_GAYA[g]||g;
+    b.setAttribute("aria-checked",String(g===S.gaya));b.onclick=()=>{S.gaya=g;isiGaya()};box.appendChild(b)}
+}
+async function siapFont(){
+  const f=[S.tema.ui.fontDisplay,S.tema.ui.fontBody,"DM Serif Display","Jost"].filter(Boolean);
+  try{await Promise.all(f.flatMap(n=>[document.fonts.load(`400 40px "${n}"`),document.fonts.load(`600 40px "${n}"`)]))}catch(e){}
+}
+
+/* ---------- Kamera alat ini ---------- */
+async function kameraSendiri(hadap){
+  try{await K.buka($("vid"),hadap)}catch(e){
+    galat(e.kode==="izin"?"Kamera tidak diizinkan. Buka pengaturan browser, izinkan kamera, lalu coba lagi.":
+      e.kode==="tidak-ada"?"Kamera ini tidak ditemukan di alat ini.":"Kamera tidak bisa dibuka: "+e.message);return}
+  S.sumber=hadap;S.mirror=hadap==="user";
+  $("sumber-info").textContent=hadap==="user"?"Kamera depan alat ini":"Kamera belakang alat ini";
+  masukBooth();
+}
+
+/* ---------- Kamera HP lain ---------- */
+function buatKode(){const h="ABCDEFGHJKMNPQRSTUVWXYZ23456789",b=new Uint8Array(6);crypto.getRandomValues(b);return [...b].map(v=>h[v%h.length]).join("")}
+function status(t){$("status-sambung").textContent=t}
+function tutupPeer(){try{S.conn&&S.conn.close()}catch(e){}try{S.peer&&S.peer.destroy()}catch(e){}S.peer=S.conn=null}
+
+function kameraHp(){
+  if(typeof Peer==="undefined"){galat("Fitur kamera HP butuh internet. Sambungkan alat ini ke WiFi/hotspot lalu muat ulang.");return}
+  K.tutup();tutupPeer();layar("l-sambung");
+  S.kode=buatKode();$("kode").textContent=S.kode;
+  const url=new URL("kamera.html?k="+S.kode,location.href).href;
+  const q=qrcode(0,"M");q.addData(url);q.make();$("qr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});
+  status("Menyiapkan sambungan…");
+  const p=S.peer=new Peer(AWALAN+S.kode);
+  p.on("open",()=>status("Siap. Pindai QR dengan HP kamera."));
+  p.on("error",e=>{
+    if(e.type==="unavailable-id")return kameraHp(); // kode bentrok, buat ulang
+    status(e.type==="network"||e.type==="server-error"||e.type==="socket-error"?"Tidak tersambung ke internet. Cek WiFi/hotspot.":"Gangguan sambungan: "+e.type)});
+  p.on("disconnected",()=>{if(S.peer===p&&!p.destroyed)try{p.reconnect()}catch(e){}});
+  p.on("connection",c=>{
+    if(S.conn&&S.conn.open)S.conn.close(); // satu HP kamera saja
+    S.conn=c;
+    c.on("data",terimaData);
+    c.on("close",()=>{if(S.conn===c&&S.sumber==="hp"){$("sumber-info").textContent="HP kamera terputus";$("ke").textContent="HP terputus. Buka lagi halaman kamera di HP."}});
+  });
+  p.on("call",call=>{
+    status("HP tersambung, menunggu gambar…");
+    call.answer();
+    call.on("stream",async st=>{
+      const v=$("vid");v.srcObject=st;v.muted=true;await v.play().catch(()=>{});
+      S.sumber="hp";$("sumber-info").textContent="Kamera HP · kode "+S.kode;$("ke").textContent="";
+      masukBooth();
+    });
+  });
+}
+function terimaData(d){
+  if(!d||typeof d!=="object")return;
+  if(d.t==="info"){S.mirror=!!d.depan;$("l-booth").querySelector(".cermin").classList.toggle("balik",S.mirror)}
+  if(d.t==="foto"&&S.tunggu[d.id]){S.tunggu[d.id](d.buf);delete S.tunggu[d.id]}
+}
+// Minta foto resolusi penuh dari HP; bila tidak datang 8 detik, ambil bingkai video yang diterima.
+async function jepretHp(){
+  const v=$("vid");
+  if(!S.conn||!S.conn.open)return K.jepret(v);
+  const id=Math.random().toString(36).slice(2);
+  const buf=await new Promise(ok=>{S.tunggu[id]=ok;S.conn.send({t:"jepret",id});setTimeout(()=>{if(S.tunggu[id]){delete S.tunggu[id];ok(null)}},8000)});
+  if(!buf)return K.jepret(v);
+  try{return await createImageBitmap(new Blob([buf],{type:"image/jpeg"}))}catch(e){return K.jepret(v)}
+}
+
+/* ---------- Booth ---------- */
+function masukBooth(){galat("");$("l-booth").querySelector(".cermin").classList.toggle("balik",S.mirror);layar("l-booth")}
+const tidur=ms=>new Promise(r=>setTimeout(r,ms));
+async function hitungMundur(n){const h=$("hitung");for(let i=n;i>0;i--){h.textContent=i;await tidur(900)}h.textContent=""}
+function kilat(){const k=$("kilat");k.classList.add("on");requestAnimationFrame(()=>requestAnimationFrame(()=>k.classList.remove("on")))}
+
+async function mulai(){
+  if(S.sibuk)return;S.sibuk=true;$("mulai").disabled=true;
+  try{
+    const n=window.BoothInti.LAYOUT[S.gaya].shots,shots=[];
+    for(let i=0;i<n;i++){
+      $("ke").textContent=n>1?`Foto ${i+1} dari ${n}`:"";
+      await hitungMundur(3);kilat();
+      shots.push(S.sumber==="hp"?await jepretHp():K.jepret($("vid")));
+      if(i<n-1)await tidur(500);
+    }
+    $("ke").textContent="Merangkai…";
+    await siapFont();
+    const cv=KO.rangkai({layout:S.gaya,shots,config:S.tema.config,mirror:S.mirror,tanggal:true,lang:"id",waktu:new Date()});
+    const blob=await KO.keJpeg(cv,0.9);
+    if(S.urlHasil)URL.revokeObjectURL(S.urlHasil);
+    S.urlHasil=URL.createObjectURL(blob);
+    $("hasil-img").src=S.urlHasil;$("unduh").href=S.urlHasil;
+    $("ke").textContent="";layar("l-hasil");
+  }catch(e){$("ke").textContent="Gagal: "+(e.message||e)}
+  finally{S.sibuk=false;$("mulai").disabled=false}
+}
+
+/* ---------- Sambungan tombol ---------- */
+for(const b of document.querySelectorAll(".opsi"))b.onclick=()=>{galat("");const s=b.dataset.sumber;s==="hp"?kameraHp():kameraSendiri(s)};
+$("tema").onchange=e=>pakaiTema(e.target.value);
+$("mulai").onclick=mulai;
+$("lagi").onclick=()=>layar("l-booth");
+$("ganti").onclick=()=>{K.tutup();tutupPeer();S.sumber=null;layar("l-awal")};
+$("batal-sambung").onclick=()=>{tutupPeer();layar("l-awal")};
+muatAcara().then(pakaiTema);
+})();

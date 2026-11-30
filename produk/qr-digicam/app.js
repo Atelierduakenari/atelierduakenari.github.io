@@ -1,0 +1,317 @@
+// QR Digicam · Langkah 1: kamera + efek kamera sekali pakai + cap tanggal (lokal saja, belum unggah).
+// Alamat: ?e=<slug acara>.
+// Mode MOCKUP (tanpa kamera, tanpa menyimpan apa pun): tambah &uji=1. Opsional &layar=kamera|album untuk langsung ke layar itu.
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const q = new URLSearchParams(location.search);
+  const slug = (q.get('e') || location.hash.slice(1) || (window.DK_EVENTS ? 'contoh-pixel' : '')).toLowerCase();
+  const TEST = q.get('uji') === '1';
+  const MAX_EDGE = 1600; // hemat kuota tamu
+  // Mode mockup tidak menyimpan apa-apa, jadi tiap layar mockup mulai dari awal.
+  const store = TEST ? { getItem: () => null, setItem() {} } : localStorage;
+  const get = (k) => { try { return store.getItem(`digicam:${slug}:${k}`); } catch { return null; } };
+  const set = (k, v) => { try { store.setItem(`digicam:${slug}:${k}`, v); } catch {} };
+
+  let ev, shots, used, facing = 'environment', stream = null, busy = false, framed = true;
+  const album = []; // shortcut: hanya di memori, hilang saat halaman ditutup; Langkah 2 pindah ke IndexedDB + antrean unggah
+  const show = (id) => {
+    document.querySelectorAll('.screen').forEach((s) => (s.hidden = s.id !== id));
+    document.body.classList.toggle('is-dark', $('#' + id).classList.contains('dark'));
+    if (TEST) $('#contoh-pick-wrap').hidden = id !== 'consent'; // pilihan contoh hanya di layar pertama
+  };
+
+  // ---------- Cap tanggal 7-segmen ('27 02 14) ----------
+  const stampText = (d) => `'${String(d.getFullYear()).slice(2)} ${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}`;
+  console.assert(stampText(new Date(2027, 1, 14)) === "'27 02 14", 'format cap tanggal');
+
+  const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+  function drawStamp(ctx, text, right, bottom, h) {
+    const w = h * 0.56, t = h * 0.13, gap = h * 0.22, half = h / 2, len = half - 1.5 * t;
+    const rects = { a: [t, 0, w - 2 * t, t], b: [w - t, t, t, len], c: [w - t, half + t / 2, t, len], d: [t, h - t, w - 2 * t, t], e: [0, half + t / 2, t, len], f: [0, t, t, len], g: [t, half - t / 2, w - 2 * t, t] };
+    const adv = (ch) => (ch === ' ' ? w * 0.6 : ch === "'" ? t * 2.2 : w + gap);
+    let x = right - [...text].reduce((s, ch) => s + adv(ch), 0) + h * 0.1;
+    ctx.save();
+    ctx.fillStyle = '#ff9a2a';
+    ctx.shadowColor = 'rgba(255,110,0,.85)';
+    ctx.shadowBlur = h * 0.35;
+    for (const ch of text) {
+      ctx.setTransform(1, 0, -0.12, 1, x + h * 0.12, bottom - h); // miring sedikit seperti cap kamera asli
+      if (ch === "'") ctx.fillRect(0, 0, t, h * 0.3);
+      else for (const s of SEG[ch] || '') ctx.fillRect(...rects[s]);
+      x += adv(ch);
+    }
+    ctx.restore();
+  }
+
+  // ---------- Efek kamera sekali pakai: hangat, bayangan kehijauan, grain, vinyet, kadang bocor cahaya ----------
+  function filmLook(ctx, W, H) {
+    const img = ctx.getImageData(0, 0, W, H), p = img.data, cx = W / 2, cy = H / 2, r2 = cx * cx + cy * cy;
+    for (let y = 0, i = 0; y < H; y++) {
+      const dy = (y - cy) * (y - cy);
+      for (let x = 0; x < W; x++, i += 4) {
+        let r = p[i], g = p[i + 1], b = p[i + 2];
+        const l = 0.299 * r + 0.587 * g + 0.114 * b, t = l / 255;
+        r = l + (r - l) * 0.9; g = l + (g - l) * 0.9; b = l + (b - l) * 0.9;
+        r += 18 * t - 4; g += 6 - 2 * t; b += 4 - 22 * t;                       // terang = hangat, gelap = sedikit hijau-biru
+        const v = 1 - 0.38 * (((x - cx) * (x - cx) + dy) / r2);                 // vinyet lensa plastik
+        const n = (Math.random() - 0.5) * 34;                                    // grain film
+        p[i] = 14 + (r * v + n) * 0.9;   // hitam sedikit terangkat, putih sedikit ditekan
+        p[i + 1] = 14 + (g * v + n) * 0.9;
+        p[i + 2] = 12 + (b * v + n) * 0.9;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    if (Math.random() < 0.35) { // bocor cahaya oranye di salah satu tepi, acak seperti film asli
+      const left = Math.random() < 0.5, g = ctx.createLinearGradient(left ? 0 : W, 0, left ? W * 0.35 : W * 0.65, 0);
+      g.addColorStop(0, 'rgba(255,120,40,.55)'); g.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  // ---------- Jepret ----------
+  let testScene;
+  function source() {
+    const v = $('#video');
+    return TEST ? [testScene, testScene.width, testScene.height] : [v, v.videoWidth, v.videoHeight];
+  }
+
+  function render(withFrame, when) {
+    const [src, sw, sh] = source();
+    if (!sw) throw new Error('Kamera belum siap');
+    // potong tengah 3:4 tegak, sama seperti yang terlihat di layar
+    let cw = sw, ch = sw * 4 / 3;
+    if (ch > sh) { ch = sh; cw = sh * 3 / 4; }
+    const scale = Math.min(1, MAX_EDGE / ch), W = Math.round(cw * scale), H = Math.round(ch * scale);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H);
+    filmLook(ctx, W, H);
+    drawStamp(ctx, stampText(when), W - W * 0.05, H - H * 0.045, H * 0.035);
+    if (!withFrame) return c;
+
+    // Bingkai acara: tepi warna kartu tema + nama di bawah
+    const pad = Math.round(W * 0.05), foot = Math.round(W * 0.17);
+    const f = document.createElement('canvas'); f.width = W + pad * 2; f.height = H + pad + foot;
+    const fx = f.getContext('2d'), th = getComputedStyle(document.body);
+    fx.fillStyle = th.getPropertyValue('--card').trim() || '#fffaf2';
+    fx.fillRect(0, 0, f.width, f.height);
+    fx.drawImage(c, pad, pad);
+    fx.fillStyle = '#2a241f';
+    fx.textAlign = 'center';
+    fx.font = `${Math.round(foot * 0.36)}px ${th.getPropertyValue('--font-display')}`;
+    fx.fillText(eventTitle(), f.width / 2, H + pad + foot * 0.52);
+    fx.font = `${Math.round(foot * 0.17)}px ${th.getPropertyValue('--font-body')}`;
+    fx.globalAlpha = 0.65;
+    fx.fillText(eventDate(), f.width / 2, H + pad + foot * 0.8);
+    return f;
+  }
+
+  async function snap() {
+    if (busy || used >= shots) return;
+    busy = true;
+    const selfie = facing === 'user' && !TEST;
+    try {
+      if (selfie) { $('#flash').hidden = false; await new Promise((r) => setTimeout(r, 180)); } // flash layar menerangi wajah
+      const canvas = render(framed, new Date());
+      $('#flash').hidden = true;
+      // kedip hitam seperti rana menutup
+      const bl = $('#blink'); bl.hidden = true; void bl.offsetWidth; bl.hidden = false; setTimeout(() => (bl.hidden = true), 220);
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
+      const url = URL.createObjectURL(blob);
+      album.unshift(url);
+      used++;
+      set('used', used);
+      updateCounter();
+      renderStrip();
+      // hasil muncul sebentar di layar ("dicuci"), lalu kembali ke kamera
+      $('#review').src = url; $('#review').hidden = false;
+      setTimeout(() => ($('#review').hidden = true), 1100);
+      const left = shots - used;
+      $('#status').textContent = left ? `Tersimpan. Sisa ${left} jepretan.` : 'Rol film habis. Terima kasih sudah memotret!';
+    } catch (e) {
+      $('#flash').hidden = true;
+      $('#status').textContent = 'Gagal menjepret. Coba lagi.';
+      console.error(e);
+    } finally { busy = false; }
+  }
+
+  function updateCounter() {
+    $('#counter').textContent = `${used} / ${shots}`;
+    $('#counter').parentElement.classList.toggle('low', shots - used <= 3);
+    $('#shutter').disabled = used >= shots;
+    if (used >= shots) $('#status').textContent = 'Rol film habis. Terima kasih sudah memotret!';
+  }
+
+  function renderStrip() {
+    $('#strip-items').innerHTML = album.length
+      ? album.slice(0, 8).map((u) => `<img src="${u}" alt="">`).join('')
+      : '<span class="strip-empty">Rol film masih kosong</span>';
+  }
+
+  function openAlbum() {
+    const n = album.length;
+    $('#album-sub').textContent = `${n} dari ${shots} jepretan · tersimpan di HP ini`;
+    // urut seperti lembar kontak: jepretan pertama di kiri atas, nomor ala tepi film
+    $('#album-grid').innerHTML = album.slice().reverse().map((u, i) =>
+      `<button data-src="${u}" aria-label="Buka jepretan ${i + 1}"><img src="${u}" alt=""><span>${String(i + 1).padStart(2, '0')}A ▸</span></button>`).join('');
+    $('#album-empty').hidden = n > 0;
+    show('album');
+  }
+
+  // ---------- Kamera ----------
+  const inApp = /Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|TikTok|musical_ly|Snapchat/i.test(navigator.userAgent);
+  const android = /Android/i.test(navigator.userAgent);
+
+  function makeTestScene() { // adegan pesta berwarna supaya efek film terlihat tanpa kamera
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 1600;
+    const t = c.getContext('2d'), g = t.createLinearGradient(0, 0, 0, 1600);
+    g.addColorStop(0, '#1d3b6e'); g.addColorStop(1, '#3a8f6a'); t.fillStyle = g; t.fillRect(0, 0, 1200, 1600);
+    for (let i = 0; i < 60; i++) { t.globalAlpha = 0.55; t.fillStyle = `hsl(${i * 37 % 360} 85% 60%)`; t.beginPath(); t.arc((i * 211) % 1200, (i * 157) % 1000, 30 + (i * 13) % 90, 0, 7); t.fill(); }
+    t.globalAlpha = 1; t.fillStyle = '#fff'; t.font = 'bold 120px sans-serif'; t.textAlign = 'center'; t.fillText('CONTOH', 600, 1350);
+    return c;
+  }
+
+  async function startCamera() {
+    if (TEST) {
+      testScene ||= makeTestScene();
+      const v = $('#video'); v.poster = testScene.toDataURL('image/jpeg', 0.8); v.removeAttribute('autoplay');
+      return;
+    }
+    stream?.getTracks().forEach((t) => t.stop());
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no-api'), { name: 'NoApi' });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } } });
+    const v = $('#video');
+    v.srcObject = stream;
+    v.classList.toggle('mirror', facing === 'user');
+    $('#flash-tag').hidden = facing !== 'user';
+    await v.play().catch(() => {});
+  }
+
+  function blocked(err) {
+    const denied = err?.name === 'NotAllowedError' || err?.name === 'SecurityError';
+    $('#blocked-why').textContent = inApp || err?.name === 'NoApi'
+      ? 'Aplikasi WhatsApp/Instagram sering memblokir kamera. Buka link ini di Chrome atau Safari.'
+      : denied ? 'Izin kamera ditolak.' : 'Kamera sedang dipakai aplikasi lain atau tidak ditemukan.';
+    const steps = inApp || err?.name === 'NoApi'
+      ? ['Ketuk tombol ⋮ atau ⋯ di pojok kanan atas.', android ? 'Pilih "Buka di Chrome".' : 'Pilih "Buka di Safari" / "Open in browser".', 'Kalau tidak ada, ketuk "Salin link" lalu tempel di Chrome/Safari.']
+      : denied ? ['Ketuk ikon gembok/"aA" di sebelah alamat web.', 'Izinkan Kamera.', 'Ketuk "Coba lagi".'] : ['Tutup aplikasi kamera lain.', 'Ketuk "Coba lagi".'];
+    $('#blocked-steps').innerHTML = steps.map((s) => `<li>${s}</li>`).join('');
+    if (android && inApp) {
+      $('#open-chrome').href = `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=${location.protocol.slice(0, -1)};package=com.android.chrome;end`;
+      $('#open-chrome').hidden = false;
+    }
+    show('blocked');
+  }
+
+  async function openCamera() {
+    try { await startCamera(); show('cam'); updateCounter(); }
+    catch (e) { console.warn(e); blocked(e); }
+  }
+
+  // ---------- Acara & tema ----------
+  const eventTitle = () => (ev.names || []).join(' & ') || ev.label || 'Acara';
+  const eventDate = () => ev.date ? new Date(ev.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ev.timezone || undefined }) : '';
+
+  // Tema = gaya undangan (theme.css milik Undangan Digital) + warna/huruf klien dari config.theme,
+  // sama seperti Buku Tamu Digital, supaya satu acara terlihat seragam di semua layanan.
+  const U = '../undangan-digital/';
+  const load = (tag, attrs) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), attrs); el.onload = ok; el.onerror = no; document.head.appendChild(el); });
+  async function applyTheme() {
+    const style = /^[a-z0-9-]+$/.test(ev.style || '') ? ev.style : 'minimal', s = document.body.style, t = ev.theme || {};
+    document.body.classList.add(`theme-${style}`);
+    const fonts = [];
+    if (window.DK_FONTS) fonts.push(window.DK_FONTS[style]); // versi mockup satu file: tema sudah ikut di dalam halaman
+    else {
+      await load('link', { rel: 'stylesheet', href: `${U}themes/${style}/theme.css` }).catch(() => {});
+      window.UNDANGAN_THEME = null;
+      await load('script', { src: `${U}themes/${style}/theme.js` }).catch(() => {});
+      fonts.push(window.UNDANGAN_THEME?.fonts);
+    }
+    for (const k of ['bg', 'fg', 'accent', 'card', 'muted', 'on-accent']) if (/^#[0-9a-f]{3,8}$/i.test(t[k.replace('-', '_')] || '')) s.setProperty(`--${k}`, t[k.replace('-', '_')]);
+    for (const [k, v] of [['font_display', '--font-display'], ['font_body', '--font-body']]) {
+      if (!/^[A-Za-z0-9 ]{2,40}$/.test(t[k] || '')) continue;
+      fonts.push(`https://fonts.googleapis.com/css2?family=${t[k].trim().replace(/ /g, '+')}:wght@400;600&display=swap`);
+      s.setProperty(v, `'${t[k]}', ${k === 'font_display' ? 'serif' : 'system-ui, sans-serif'}`);
+    }
+    await Promise.race([Promise.all(fonts.filter(Boolean).map((href) => load('link', { rel: 'stylesheet', href }).catch(() => {}))), new Promise((r) => setTimeout(r, 2500))]);
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#f3ede2';
+  }
+
+  function setFramed(on) { framed = on; $('#frame-btn').setAttribute('aria-pressed', on); }
+
+  async function init() {
+    try {
+      if (!/^[a-z0-9-]{3,60}$/.test(slug)) throw new Error('slug');
+      // Mode demo: data acara dari undangan-digital (satu sumber acara). Langkah 2: dari Supabase get_event.
+      ev = window.DK_EVENTS?.[slug];
+      if (!ev) {
+        const r = await fetch(`${U}events/${slug}.json`, { cache: 'no-store' });
+        if (!r.ok) throw new Error('404');
+        ev = await r.json();
+      }
+    } catch { show('error'); return; }
+
+    await applyTheme();
+    if (TEST) { // mockup: pilih contoh acara untuk melihat kamera mengikuti tema tiap undangan
+      const pick = $('#contoh-pick');
+      pick.value = slug;
+      pick.onchange = () => {
+        if (q.get('e')) { const u = new URL(location.href); u.searchParams.set('e', pick.value); location.replace(u); }
+        else { location.hash = pick.value; location.reload(); }
+      };
+    }
+    shots = Math.max(1, Math.min(99, ev.digicam?.shots || 24));
+    used = Math.min(shots, +(get('used') || 0) || 0);
+    setFramed(ev.digicam?.frame !== false);
+    $('#contoh').hidden = !ev.is_sample || TEST;
+    $('#ev-names').textContent = $('#svg-names').textContent = $('#ev-mini').textContent = eventTitle();
+    const sn = $('#svg-names'); // nama panjang dipadatkan supaya tidak menabrak lensa
+    const fit = () => { if (sn.getComputedTextLength() > 135) { sn.setAttribute('textLength', 135); sn.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } };
+    fit(); document.fonts?.ready.then(fit);
+    $('#ev-date').textContent = ['Kamera acara', eventDate()].filter(Boolean).join(' · ');
+    $('#ev-shots').textContent = $('#svg-shots').textContent = shots;
+    $('#inapp-hint').hidden = !inApp;
+    document.title = `Kamera · ${eventTitle()}`;
+
+    const sc = document.createElement('canvas');
+    sc.width = 220; sc.height = 40;
+    drawStamp(sc.getContext('2d'), stampText(new Date()), 214, 34, 26);
+    $('#stamp-preview').src = sc.toDataURL();
+
+    const layar = TEST ? q.get('layar') : null;
+    if (layar === 'kamera' || layar === 'album') {
+      await openCamera();
+      for (let i = 0; i < (layar === 'album' ? 5 : 3); i++) { setFramed(i % 2 === 0); await snap(); }
+      setFramed(true);
+      $('#review').hidden = true;
+      $('#status').textContent = 'Arahkan kamera, lalu tekan tombol bulat.';
+      if (layar === 'album') openAlbum();
+    } else if (get('ok') === '1') openCamera();
+    else show('consent');
+  }
+
+  $('#agree').onclick = () => { set('ok', '1'); openCamera(); };
+  $('#ask-delete').onclick = (e) => { e.preventDefault(); $('#delete-info').hidden = false; };
+  $('#shutter').onclick = snap;
+  $('#frame-btn').onclick = () => { setFramed(!framed); $('#status').textContent = framed ? 'Bingkai acara: nyala' : 'Bingkai acara: mati'; };
+  document.addEventListener('keydown', (e) => { if (!$('#cam').hidden && (e.key === ' ' || e.key === 'Enter') && document.activeElement === document.body) { e.preventDefault(); snap(); } });
+  $('#flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await startCamera(); } catch (e) { blocked(e); } };
+  $('#strip').onclick = openAlbum;
+  $('#album-close').onclick = () => show('cam');
+  $('#album-grid').onclick = (e) => {
+    const b = e.target.closest('button[data-src]'); if (!b) return;
+    $('#lightbox-img').src = b.dataset.src; $('#lightbox').hidden = false; $('#lightbox-close').focus();
+  };
+  $('#lightbox-close').onclick = () => ($('#lightbox').hidden = true);
+  $('#retry').onclick = openCamera;
+  $('#copy-link').onclick = async () => {
+    try { await navigator.clipboard.writeText(location.href); $('#copy-link').textContent = 'Link tersalin ✓'; }
+    catch { prompt('Salin link ini:', location.href); }
+  };
+  document.addEventListener('visibilitychange', () => { // kamera dimatikan saat tab disembunyikan, hemat baterai
+    if (TEST || $('#cam').hidden) return;
+    if (document.hidden) { stream?.getTracks().forEach((t) => t.stop()); stream = null; } else startCamera().catch(blocked);
+  });
+
+  init();
+})();

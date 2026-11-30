@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FBF6EC">
+<title>Kenangan Kalian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=DM+Serif+Display&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
+<link rel="stylesheet" href="app.css?v=3">
+</head>
+<body>
+<a class="skip" href="#isi">Langsung ke isi</a>
+
+<div id="sample" class="sample" hidden>CONTOH · data dan file di halaman ini hanya contoh</div>
+
+<!-- memuat / gagal -->
+<div id="state" class="state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><p>Menyiapkan kenangan kalian…</p></div>
+
+<!-- layar PIN -->
+<section id="gate" class="gate" hidden>
+  <div class="gate-inner">
+    <p class="kicker" id="g-label">Kenangan</p>
+    <h1 class="gate-names" id="g-names"></h1>
+    <p class="gate-lead">Semua kenangan dari hari bahagia kalian sudah kami rangkai di sini.</p>
+    <form id="pin-form" class="pin-form" autocomplete="off" novalidate>
+      <label for="pin">Masukkan PIN 6 angka</label>
+      <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required aria-describedby="pin-msg">
+      <button class="btn btn-primary" type="submit">Buka kenangan</button>
+      <p id="pin-msg" class="pin-msg" role="alert"></p>
+    </form>
+    <p class="gate-help">PIN ada di pesan WhatsApp dari kami.</p>
+  </div>
+  <p class="made-by small"><span class="dk" aria-hidden="true">dk</span> dibuat oleh dua kenari</p>
+</section>
+
+<!-- isi -->
+<main id="isi" tabindex="-1" hidden>
+  <header class="hero">
+    <div class="hero-photo" id="h-photo-box" hidden><img id="h-photo" alt="Foto kenangan"></div>
+    <p class="kicker" id="h-label"></p>
+    <h1 class="hero-names" id="h-names"></h1>
+    <p class="hero-date" id="h-date"></p>
+    <p class="hero-lead">Ucapan, tawa, dan pelukan dari orang-orang tersayang. Semuanya tersimpan di sini untuk kalian.</p>
+    <nav class="chips" id="chips" aria-label="Isi halaman"></nav>
+  </header>
+
+  <section id="film" class="sec" hidden aria-labelledby="t-film">
+    <p class="kicker">Film ucapan</p>
+    <h2 id="t-film">Dari mereka, untuk kalian</h2>
+    <div class="film-frame" id="film-box"></div>
+    <div class="row"><a class="btn" id="film-dl" download>Unduh film</a></div>
+  </section>
+
+  <section id="guestbook" class="sec" hidden aria-labelledby="t-book">
+    <p class="kicker">Buku tamu digital</p>
+    <h2 id="t-book">Setiap tulisan, setiap doa</h2>
+    <div class="book" id="book" tabindex="0" aria-label="Buku tamu, geser ke samping untuk membalik halaman"></div>
+    <div class="book-ctrl" id="book-ctrl">
+      <button class="icon-btn" id="book-prev" type="button" aria-label="Halaman sebelumnya">‹</button>
+      <span id="book-page" aria-live="polite"></span>
+      <button class="icon-btn" id="book-next" type="button" aria-label="Halaman berikutnya">›</button>
+    </div>
+    <div class="row"><a class="btn" id="book-pdf" download>Unduh PDF siap cetak</a></div>
+  </section>
+
+  <section id="album" class="sec" hidden aria-labelledby="t-album">
+    <p class="kicker">Album foto</p>
+    <h2 id="t-album">Senyum-senyum hari itu</h2>
+    <p class="muted" id="album-info"></p>
+    <ul class="grid" id="grid"></ul>
+    <div class="row">
+      <button class="btn" id="more" type="button" hidden>Tampilkan lebih banyak</button>
+      <a class="btn btn-primary" id="zip" download>Unduh semua foto (ZIP)</a>
+    </div>
+  </section>
+
+  <section id="voice" class="sec" hidden aria-labelledby="t-voice">
+    <p class="kicker">Kotak surat suara</p>
+    <h2 id="t-voice">Pesan yang bisa didengar lagi</h2>
+    <ol class="voices" id="voices"></ol>
+    <audio id="player" preload="none"></audio>
+  </section>
+
+  <section id="poster" class="sec" hidden aria-labelledby="t-poster">
+    <p class="kicker">Poster kenangan</p>
+    <h2 id="t-poster">Siap dibingkai</h2>
+    <div class="posters" id="posters"></div>
+  </section>
+
+  <section id="thanks" class="sec" aria-labelledby="t-thanks">
+    <p class="kicker">Ucapan terima kasih</p>
+    <h2 id="t-thanks">Kirim terima kasih ke tamu</h2>
+    <p class="muted">Kartu ini bisa kalian kirim lewat WhatsApp, lengkap dengan link album foto.</p>
+    <canvas id="card" width="1080" height="1350" role="img" aria-label="Pratinjau kartu terima kasih"></canvas>
+    <label class="field" for="card-msg">Pesan di kartu</label>
+    <textarea id="card-msg" rows="3" maxlength="160"></textarea>
+    <div class="row">
+      <button class="btn btn-primary" id="card-share" type="button">Kirim lewat WhatsApp</button>
+      <button class="btn" id="card-dl" type="button">Unduh gambar</button>
+    </div>
+  </section>
+
+  <section id="drive" class="sec sec-drive" aria-labelledby="t-drive">
+    <h2 id="t-drive">Semua file aman di Google Drive</h2>
+    <p class="muted" id="drive-note"></p>
+    <div class="row"><a class="btn" id="drive-link" target="_blank" rel="noopener">Buka folder Google Drive</a></div>
+  </section>
+
+  <footer class="brand">
+    <div class="brand-logo" aria-hidden="true"><span>dk</span><i></i></div>
+    <p class="brand-line">Kenangan ini dirangkai dengan sepenuh hati oleh</p>
+    <p class="brand-name"><em>atelier</em> dua kenari</p>
+    <p class="brand-tag">Every Moment, Kept Forever.</p>
+    <p class="brand-ask" id="brand-ask">Kalau kalian senang dengan hasilnya, ceritakan kami ke teman yang sebentar lagi menikah. Itu hadiah terbaik untuk kami.</p>
+  </footer>
+</main>
+
+<dialog id="lightbox" aria-label="Foto">
+  <img id="lb-img" alt="">
+  <div class="lb-bar">
+    <button class="icon-btn" id="lb-prev" type="button" aria-label="Foto sebelumnya">‹</button>
+    <a class="icon-btn" id="lb-dl" download aria-label="Unduh foto ini">↓</a>
+    <button class="icon-btn" id="lb-next" type="button" aria-label="Foto berikutnya">›</button>
+    <button class="icon-btn" id="lb-close" type="button" aria-label="Tutup">✕</button>
+  </div>
+</dialog>
+
+<script src="../undangan-digital/config.js"></script>
+<script src="app.js?v=3"></script>
+</body>
+</html>

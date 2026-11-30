@@ -1,0 +1,19 @@
+{
+ "_catatan": "CONTOH. Bahan untuk buat-contoh.py. Acara, nama, tema diambil dari undangan-digital/events/contoh-jawa.json (satu sumber acara). Tamu & ucapan tambahan di sini karangan untuk mockup.",
+ "pin": "123456",
+ "contoh_tamu": ["Keluarga Hasan", "Bapak Rudi & Keluarga", "Tante Maya", "Dimas & Laras", "Teman Kantor Sekar", "Om Bambang", "Nadia", "Rizky & Putri", "Keluarga Besar Wisnu", "Sahabat SMA", "Bu Ratna", "Arif"],
+ "contoh_ucapan": [
+  { "name": "Tante Maya", "text": "Selamat menempuh hidup baru. Semoga selalu saling menjaga dan saling sabar." },
+  { "name": "Dimas & Laras", "text": "Akhirnya! Bahagia selalu ya, jangan lupa ajak kami jalan-jalan lagi." },
+  { "name": "Om Bambang", "text": "Semoga rumah tangga kalian penuh berkah dan rezeki yang lapang." },
+  { "name": "Nadia", "text": "Cantik sekali hari ini. Semoga cinta kalian tumbuh terus tiap hari." },
+  { "name": "Sahabat SMA", "text": "Dari bangku sekolah sampai pelaminan. Kami ikut bahagia!" }
+ ],
+ "manifest": {
+  "album": { "folder_url": "https://drive.google.com/ (CONTOH)" },
+  "guestbook": { "web": "../buku-tamu-digital/buku/?e=contoh-jawa&k=demo" },
+  "poster_web": "../buku-tamu-digital/poster/?e=contoh-jawa&k=demo"
+ },
+ "drive_url": "https://drive.google.com/",
+ "purge_after": "2027-09-04T09:00:00+08:00"
+}

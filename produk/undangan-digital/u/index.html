@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Undangan</title>
+<meta name="description" content="Undangan digital">
+<meta name="theme-color" content="#111111">
+<link rel="stylesheet" href="../engine/engine.css">
+<script src="../config.js" defer></script>
+<script src="../engine/engine.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Lewati ke isi undangan</a>
+
+<div id="loading" class="state" role="status">Memuat undangan…</div>
+<div id="failed" class="state" role="alert" hidden>
+  <p>Undangan tidak ditemukan atau sinyal sedang putus.</p>
+  <button type="button" class="btn" onclick="location.reload()">Coba lagi</button>
+</div>
+
+<section id="cover" class="cover" hidden aria-labelledby="cover-names">
+  <div class="cover-inner">
+    <p class="cover-kicker" data-bind="label"></p>
+    <h1 id="cover-names" class="cover-names" data-bind="names"></h1>
+    <p class="cover-to">Kepada Yth.<b data-bind="guest"></b></p>
+    <button type="button" id="open" class="btn btn-primary">Buka Undangan</button>
+  </div>
+</section>
+
+<div id="stage" class="stage" hidden aria-hidden="true"></div>
+
+<main id="main" hidden tabindex="-1">
+  <section class="sec hero" aria-labelledby="h-names">
+    <p class="kicker" data-bind="label"></p>
+    <h2 id="h-names" class="names" data-bind="names-break"></h2>
+    <p class="parents" data-bind="parents"></p>
+    <p class="date-line" data-bind="date-long"></p>
+  </section>
+
+  <section class="sec hub" id="hub" hidden aria-labelledby="h-hub">
+    <h2 id="h-hub">Silakan dibuka</h2>
+    <p class="muted" id="hub-hint">Ketuk benda di atas meja.</p>
+    <div class="hub-board" id="hub-board"></div>
+  </section>
+
+  <section class="sec quote" data-if="quote" aria-label="Kutipan">
+    <blockquote><p data-bind="quote.text"></p><cite data-bind="quote.source"></cite></blockquote>
+  </section>
+
+  <section class="sec countdown" aria-labelledby="h-count">
+    <h2 id="h-count">Menuju hari bahagia</h2>
+    <div class="cd" id="cd" aria-live="off">
+      <div><b data-cd="d">0</b><span>hari</span></div>
+      <div><b data-cd="h">0</b><span>jam</span></div>
+      <div><b data-cd="m">0</b><span>menit</span></div>
+      <div><b data-cd="s">0</b><span>detik</span></div>
+    </div>
+    <p class="cd-done" id="cd-done" hidden>Acaranya sedang berlangsung atau sudah lewat. Terima kasih!</p>
+  </section>
+
+  <section class="sec schedule" aria-labelledby="h-sched">
+    <h2 id="h-sched">Waktu &amp; tempat</h2>
+    <div class="cards" id="sched"></div>
+    <button type="button" class="btn btn-ghost" id="ics">Simpan ke kalender</button>
+  </section>
+
+  <section class="sec rsvp" aria-labelledby="h-rsvp">
+    <h2 id="h-rsvp">Konfirmasi kehadiran</h2>
+    <form id="rsvp-form" class="form" novalidate>
+      <div class="field" id="rsvp-name-wrap" hidden>
+        <label for="rsvp-name">Nama Anda</label>
+        <input id="rsvp-name" name="name" autocomplete="name" maxlength="60">
+      </div>
+      <fieldset class="field">
+        <legend>Apakah Anda bisa hadir?</legend>
+        <label class="choice"><input type="radio" name="attend" value="yes" required> Ya, saya hadir</label>
+        <label class="choice"><input type="radio" name="attend" value="no"> Maaf, tidak bisa hadir</label>
+      </fieldset>
+      <div class="field" id="count-wrap">
+        <label for="rsvp-count">Jumlah orang</label>
+        <select id="rsvp-count" name="count"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select>
+      </div>
+      <p class="err" id="rsvp-err" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary" id="rsvp-btn">Kirim konfirmasi</button>
+      <p class="ok" id="rsvp-ok" role="status" hidden></p>
+    </form>
+  </section>
+
+  <section class="sec wishes" aria-labelledby="h-wish">
+    <h2 id="h-wish">Ucapan &amp; doa</h2>
+    <form id="wish-form" class="form" novalidate>
+      <div class="field" id="wish-name-wrap" hidden>
+        <label for="wish-name">Nama Anda</label>
+        <input id="wish-name" name="name" autocomplete="name" maxlength="60">
+      </div>
+      <div class="field">
+        <label for="wish-text">Tulis ucapan</label>
+        <textarea id="wish-text" name="text" rows="3" maxlength="280" required></textarea>
+        <small class="hint"><span id="wish-left">280</span> karakter tersisa</small>
+      </div>
+      <label class="choice"><input type="checkbox" id="wish-anon"> Sembunyikan nama saya</label>
+      <div class="hp" aria-hidden="true"><label for="wish-web">Situs</label><input id="wish-web" name="website" tabindex="-1" autocomplete="off"></div>
+      <p class="err" id="wish-err" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary" id="wish-btn">Kirim ucapan</button>
+    </form>
+    <ul class="wish-list" id="wish-list" aria-live="polite"></ul>
+    <p class="empty" id="wish-empty" hidden>Belum ada ucapan. Jadilah yang pertama.</p>
+  </section>
+
+  <section class="sec gift" data-if="gift" aria-labelledby="h-gift">
+    <h2 id="h-gift">Tanda kasih</h2>
+    <p class="muted">Doa restu Anda sudah lebih dari cukup. Bagi yang ingin memberi tanda kasih:</p>
+    <div class="cards" id="gift"></div>
+  </section>
+
+  <section class="sec share" aria-label="Bagikan">
+    <a class="btn btn-ghost" id="wa-share" target="_blank" rel="noopener">Bagikan lewat WhatsApp</a>
+  </section>
+
+  <footer class="credit"><span class="dk">dk</span> dibuat oleh dua kenari</footer>
+</main>
+
+<a href="#hub" id="to-hub" class="to-hub" hidden>Kembali ke meja</a>
+<button type="button" id="music" class="music" hidden aria-pressed="true" aria-label="Matikan musik">♪</button>
+<span class="contoh" id="contoh" hidden>CONTOH</span>
+</body>
+</html>

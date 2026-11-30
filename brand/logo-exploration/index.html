@@ -1,0 +1,227 @@
+<meta charset="utf-8">
+<title>Atelier Dua Kenari Logo Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Montserrat:wght@400;500;600&display=swap">
+<style>
+/* Layout: presentation mat board; three badge sheets side by side and a font switcher that restyles every badge. Single light look on purpose (paper on mat). */
+:root{
+  --mat:#E3DDD1; --sheet:#FBF8F2; --text:#25201B; --muted:#6B6157; --line:#CDC3B3; --mark:#5E1C26; --gold:#A8843F;
+  --f-display:'Cormorant Garamond','Times New Roman',serif;
+  --f-body:'Montserrat',system-ui,sans-serif;
+  color-scheme:light;
+}
+/* Three Renaissance letter pairings for the badge text, switched with data-font on <body>. */
+body[data-font="1"]{--ft:'Cinzel',serif;--ftw:600;--fu:'Cormorant Garamond',serif;--fuw:500;--fk:1}
+body[data-font="2"]{--ft:'EB Garamond',serif;--ftw:600;--fu:'EB Garamond',serif;--fuw:500;--fk:1.08}
+body[data-font="3"]{--ft:'IM Fell English SC',serif;--ftw:400;--fu:'IM Fell English',serif;--fuw:400;--fk:1.1}
+*{box-sizing:border-box}
+body{background:var(--mat);color:var(--text);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 104px}
+.wrap{max-width:1180px;margin:0 auto}
+header.top{padding-block:48px 24px;display:grid;gap:14px}
+h1{font-family:var(--f-display);font-weight:500;font-size:clamp(38px,7vw,64px);line-height:1;margin:0;text-wrap:balance}
+.lede{max-width:66ch;color:var(--muted);margin:0}
+h2{font-family:var(--f-display);font-weight:500;font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0;text-wrap:balance}
+section{margin-top:32px}
+.fonts{background:var(--sheet);border:1px solid var(--line);padding:20px clamp(16px,3vw,28px);display:grid;gap:14px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{font:500 14px var(--f-body);border:1px solid var(--line);background:#fff;color:var(--text);padding:10px 14px;min-height:44px;cursor:pointer;display:grid;text-align:left;gap:2px}
+.seg button small{font-size:12px;color:var(--muted)}
+.seg button:hover{border-color:var(--mark)}
+.seg button:active{transform:translateY(1px)}
+.seg button[aria-checked="true"]{border-color:var(--mark);box-shadow:inset 0 0 0 1px var(--mark);background:#F7EFEA}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px;margin-top:16px}
+.card{background:var(--sheet);border:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.card.picked{outline:2px solid var(--mark);outline-offset:-2px}
+.stage{background:var(--sheet);aspect-ratio:1/1;display:grid;place-items:center;max-width:100%;overflow:hidden}
+.stage svg{width:88%;height:auto;display:block}
+.tests{display:grid;grid-template-columns:72px 1fr 1fr;gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.t{background:#fff;display:grid;place-items:center;padding:10px 6px 6px;gap:4px;min-width:0}
+.t span{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#25201B}
+.t svg{width:100%;max-width:96px;height:auto}
+.t .avatar{width:48px;height:48px;border-radius:50%;overflow:hidden;border:1px solid var(--line);display:grid;place-items:center}
+.t .avatar svg{width:104%;max-width:none}
+.t.bw{--i:#111111;--a:#111111;--a2:#111111;--p:#FFFFFF}
+.t.dk{background:#1E1917;--i:#F4F0E2;--p:#3A1A20;--g:#3A1A20}
+.t.dk span{color:#F4F0E2}
+.info{padding:18px clamp(16px,3vw,22px) 20px;display:grid;gap:10px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cat{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.info h3{font-family:var(--f-display);font-size:28px;font-weight:600;line-height:1.05;margin:2px 0 0}
+.pick{font:600 13px var(--f-body);letter-spacing:.04em;border:1px solid var(--mark);background:transparent;color:var(--mark);padding:9px 14px;cursor:pointer;white-space:nowrap;min-height:44px}
+.pick:hover{background:#F3E7E5}
+.pick:active{transform:translateY(1px)}
+.pick[aria-pressed="true"]{background:var(--mark);color:#FBF8F2}
+.pick:focus-visible,.copy:focus-visible,.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.info p{margin:0;font-size:15px}
+.notes{background:var(--sheet);border:1px solid var(--line);padding:22px clamp(16px,3vw,28px);display:grid;gap:10px}
+.notes ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.notes .credit{font-size:13px;color:var(--muted);margin:0}
+.loading{font-size:14px;color:var(--muted);margin:12px 0 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#2A1A1C;color:#F3EAD9;z-index:5;
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bar .in{max-width:1180px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bar p{margin:0;font-size:14px;min-width:0}
+.bar b{color:#E2C78E}
+.copy{font:600 13px var(--f-body);background:#E2C78E;color:#2A1A1C;border:0;padding:10px 16px;cursor:pointer;min-height:44px}
+.copy:hover{background:#EBD5A6}
+.copy:active{transform:translateY(1px)}
+.copy:disabled{opacity:.5;cursor:not-allowed;transform:none}
+</style>
+
+<!-- Drawing parts. Colours: --i marun, --a gold, --a2 deep gold, --p cream. The canary art symbol is loaded from kenari-art-symbol.svg. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" id="sprite">
+<!-- The pair: the same canary twice, facing each other on overlapping branches (box 0 0 520 210). -->
+<symbol id="pasangArt" viewBox="0 0 520 210">
+  <use href="#kenariArt" width="300" height="210"/>
+  <use href="#kenariArt" width="300" height="210" transform="translate(520 0) scale(-1 1)"/>
+</symbol>
+
+<!-- A: Medali. Marun band with the name in Roman capitals, cream medallion with the pair. -->
+<symbol id="RA" viewBox="0 0 400 400">
+  <circle cx="200" cy="200" r="194" style="fill:var(--i)"/>
+  <circle cx="200" cy="200" r="186" style="fill:none;stroke:var(--a);stroke-width:1.2"/>
+  <circle cx="200" cy="200" r="138" style="fill:none;stroke:var(--a);stroke-width:1.2"/>
+  <circle cx="200" cy="200" r="132" style="fill:var(--p)"/>
+  <circle cx="200" cy="200" r="126" style="fill:none;stroke:var(--a);stroke-width:.7"/>
+  <path id="ra-top" d="M48 200 A152 152 0 0 1 352 200" style="fill:none"/>
+  <path id="ra-bot" d="M34 200 A166 166 0 0 0 366 200" style="fill:none"/>
+  <text style="font-family:var(--ft);font-weight:var(--ftw);font-size:calc(25px * var(--fk));letter-spacing:5px;fill:var(--p)"><textPath href="#ra-top" startOffset="50%" text-anchor="middle">ATELIER DUA KENARI</textPath></text>
+  <text style="font-family:var(--fu);font-style:italic;font-weight:var(--fuw);font-size:calc(17px * var(--fk));letter-spacing:1px;fill:var(--a)"><textPath href="#ra-bot" startOffset="50%" text-anchor="middle">every moment, kept forever</textPath></text>
+  <g style="fill:var(--a)"><path d="M33 194 L36 200 L33 206 L30 200Z"/><path d="M367 194 L370 200 L367 206 L364 200Z"/></g>
+  <use href="#pasangArt" x="76" y="152" width="248" height="100"/>
+  <text x="200" y="128" text-anchor="middle" style="font-family:var(--ft);font-weight:var(--ftw);font-size:calc(13px * var(--fk));letter-spacing:4px;fill:var(--i)">· II ·</text>
+  <text x="200" y="290" text-anchor="middle" style="font-family:var(--ft);font-weight:var(--ftw);font-size:calc(10px * var(--fk));letter-spacing:4px;fill:var(--i)">SAMARINDA</text>
+</symbol>
+
+<!-- B: Cartouche. Marun plate with scrolled corners, cream oval window, name on a ribbon. -->
+<symbol id="RB" viewBox="0 0 400 400">
+  <path d="M70 60 H330 C330 76 344 90 360 90 V290 C344 290 330 304 330 320 H70 C70 304 56 290 40 290 V90 C56 90 70 76 70 60 Z" style="fill:var(--i)"/>
+  <path d="M78 68 H322 C324 84 336 96 352 98 V282 C336 284 324 296 322 312 H78 C76 296 64 284 48 282 V98 C64 96 76 84 78 68 Z" style="fill:none;stroke:var(--a);stroke-width:1.2"/>
+  <g style="fill:none;stroke:var(--a);stroke-width:1.4;stroke-linecap:round">
+    <path d="M52 76 C46 62 60 52 68 62 C72 68 64 74 60 70"/><path d="M348 76 C354 62 340 52 332 62 C328 68 336 74 340 70"/>
+    <path d="M52 304 C46 318 60 328 68 318 C72 312 64 306 60 310"/><path d="M348 304 C354 318 340 328 332 318 C328 312 336 306 340 310"/>
+  </g>
+  <ellipse cx="200" cy="168" rx="124" ry="80" style="fill:var(--p);stroke:var(--a);stroke-width:1.4"/>
+  <ellipse cx="200" cy="168" rx="116" ry="72" style="fill:none;stroke:var(--a);stroke-width:.6"/>
+  <use href="#pasangArt" x="86" y="124" width="228" height="92"/>
+  <path d="M30 262 H370 L354 280 L370 298 H30 L46 280 Z" style="fill:var(--p);stroke:var(--a);stroke-width:1.2"/>
+  <text x="200" y="286" text-anchor="middle" style="font-family:var(--ft);font-weight:var(--ftw);font-size:calc(16px * var(--fk));letter-spacing:3px;fill:var(--i)">ATELIER DUA KENARI</text>
+  <text x="200" y="358" text-anchor="middle" style="font-family:var(--fu);font-style:italic;font-weight:var(--fuw);font-size:calc(17px * var(--fk));fill:var(--i)">every moment, kept forever</text>
+</symbol>
+
+<!-- C: Lengkung. Arched niche like a Renaissance window, the pair on the sill, name below. -->
+<symbol id="RC" viewBox="0 0 400 400">
+  <path d="M86 300 V170 A114 114 0 0 1 314 170 V300 Z" style="fill:var(--i)"/>
+  <path d="M100 292 V172 A100 100 0 0 1 300 172 V292 Z" style="fill:var(--p)"/>
+  <path d="M106 286 V174 A94 94 0 0 1 294 174 V286 Z" style="fill:none;stroke:var(--a);stroke-width:.7"/>
+  <path d="M200 64 L204 72 L212 76 L204 80 L200 88 L196 80 L188 76 L196 72Z" style="fill:var(--a)"/>
+  <text x="200" y="150" text-anchor="middle" style="font-family:var(--fu);font-style:italic;font-weight:var(--fuw);font-size:calc(22px * var(--fk));fill:var(--i)">Atelier</text>
+  <use href="#pasangArt" x="104" y="196" width="192" height="78"/>
+  <rect x="70" y="300" width="260" height="8" style="fill:var(--i)"/>
+  <text x="200" y="342" text-anchor="middle" style="font-family:var(--ft);font-weight:var(--ftw);font-size:calc(27px * var(--fk));letter-spacing:5px;fill:var(--i)">DUA KENARI</text>
+  <text x="200" y="366" text-anchor="middle" style="font:500 8.5px 'Montserrat',sans-serif;letter-spacing:4px;fill:var(--a2,var(--a))">SAMARINDA</text>
+</symbol>
+</svg>
+
+<header class="wrap top">
+  <h1>Lencana Renaissance Atelier Dua Kenari</h1>
+  <p class="lede">Phase 1, putaran 3. Kenari diambil dari lukisan asli tahun 1596–1610, lalu diubah jadi vektor dengan warna marun dan emas. Ada tiga bentuk lencana bergaya Renaissance dan tiga pilihan huruf. Tekan tombol huruf untuk melihat semua lencana berganti huruf.</p>
+</header>
+
+<main class="wrap">
+  <section class="fonts" aria-labelledby="f-h">
+    <h2 id="f-h">Coba pasangan huruf</h2>
+    <div class="seg" role="radiogroup" aria-labelledby="f-h">
+      <button type="button" role="radio" data-font="1" aria-checked="true">Huruf 1 · Prasasti Romawi <small>Cinzel + Cormorant miring</small></button>
+      <button type="button" role="radio" data-font="2" aria-checked="false">Huruf 2 · Garamond <small>huruf cetak tahun 1500-an</small></button>
+      <button type="button" role="radio" data-font="3" aria-checked="false">Huruf 3 · Cetakan Kuno <small>IM Fell, tinta pres tua</small></button>
+    </div>
+  </section>
+
+  <section aria-labelledby="g-h">
+    <h2 id="g-h">Tiga bentuk lencana</h2>
+    <p class="loading" id="loading">Memuat gambar kenari…</p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="notes" aria-labelledby="n-h">
+    <h2 id="n-h">Tentang gambar kenarinya</h2>
+    <ul>
+      <li>Kenari ini lukisan cat air asli karya Anselmus Boëtius de Boodt untuk Kaisar Rudolf II, sekitar 1596–1610. Saya ubah jadi vektor 4 warna supaya terasa seperti cetakan kuno dan tajam di semua ukuran.</li>
+      <li>Pasangannya adalah burung yang sama, dibalik supaya saling berhadapan di dahan. Kalau nanti ada gambar AI atau ilustrator, kenari kedua bisa diganti pose lain.</li>
+      <li>Gambar ini milik umum, jadi kekhasan merek Anda ada di susunan, bingkai, warna, dan hurufnya.</li>
+    </ul>
+    <p class="credit">Gambar kenari: Anselmus Boëtius de Boodt, Kanarie (Serinus canaria), ±1596–1610, Rijksmuseum Amsterdam, public domain.</p>
+  </section>
+</main>
+
+<footer class="bar" aria-label="Pilihan Anda">
+  <div class="in">
+    <p id="sel" aria-live="polite">Pilih satu bentuk lencana dan satu pasangan huruf.</p>
+    <button class="copy" id="copy" type="button" disabled>Salin pilihan</button>
+  </div>
+</footer>
+
+<script>
+document.documentElement.lang='id';
+const C=[
+ {k:'A',id:'RA',name:'Medali',text:'Lingkaran seperti medali atau koin Renaissance. Nama melingkar di pita marun, sepasang kenari di tengah medali krem. Paling kuat untuk stiker bulat, segel amplop, dan foto profil.'},
+ {k:'B',id:'RB',name:'Cartouche',text:'Pelat berukir dengan sudut bergulung, jendela oval, dan nama di pita. Rasa label kemasan dan buku kuno. Bagus untuk kartu, kemasan album, dan kop surat.'},
+ {k:'C',id:'RC',name:'Relung Jendela',text:'Lengkung seperti relung jendela gereja Renaissance, kenari bertengger di ambangnya, nama besar di bawah. Paling tenang dan "studio". Bagus untuk papan nama dan bingkai booth.'},
+];
+const svg=(c,dec)=>`<svg viewBox="0 0 400 400" ${dec?'aria-hidden="true"':`role="img" aria-label="Lencana ${c.k}: ${c.name}"`}><use href="#${c.id}" width="400" height="400"/></svg>`;
+const grid=document.getElementById('grid'),loading=document.getElementById('loading');
+
+fetch('kenari-art-symbol.svg').then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(t=>{
+  const tmp=document.createElementNS('http://www.w3.org/2000/svg','svg');tmp.innerHTML=t;
+  document.getElementById('sprite').appendChild(tmp.firstElementChild);
+  loading.hidden=true;
+}).catch(()=>{loading.textContent='Gambar kenari gagal dimuat. Muat ulang halaman ini.'});
+
+grid.innerHTML=C.map(c=>`
+<article class="card" style="--i:#5E1C26;--a:#C9A35B;--a2:#A87A3E;--p:#F4F0E2">
+  <div class="stage">${svg(c)}</div>
+  <div class="tests" aria-hidden="true">
+    <div class="t av"><div class="avatar">${svg(c,1)}</div><span>Profil</span></div>
+    <div class="t bw">${svg(c,1)}<span>Hitam-putih</span></div>
+    <div class="t dk">${svg(c,1)}<span>Latar gelap</span></div>
+  </div>
+  <div class="info">
+    <div class="head">
+      <div><div class="cat">Lencana ${c.k}</div><h3>${c.name}</h3></div>
+      <button class="pick" type="button" data-k="${c.k}" aria-pressed="false">Pilih</button>
+    </div>
+    <p>${c.text}</p>
+  </div>
+</article>`).join('');
+
+const FN={1:'Huruf 1 (Prasasti Romawi)',2:'Huruf 2 (Garamond)',3:'Huruf 3 (Cetakan Kuno)'};
+let st={k:null,f:'1'};
+try{const s=JSON.parse(localStorage.getItem('adk-renaissance')||'{}');if(C.some(c=>c.k===s.k))st.k=s.k;if(FN[s.f])st.f=s.f}catch(e){}
+const sel=document.getElementById('sel'),copy=document.getElementById('copy');
+const msg=()=>`Kami pilih Lencana ${st.k} (${C.find(c=>c.k===st.k).name}) dengan ${FN[st.f]}.`;
+function render(){
+  document.body.dataset.font=st.f;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.font===st.f));
+  document.querySelectorAll('.pick').forEach(b=>{const on=b.dataset.k===st.k;b.setAttribute('aria-pressed',on);b.textContent=on?'Dipilih ✓':'Pilih';b.closest('.card').classList.toggle('picked',on)});
+  sel.innerHTML=st.k?`Pilihan Anda: <b>Lencana ${st.k} · ${FN[st.f]}</b>`:`Huruf sekarang: <b>${FN[st.f]}</b>. Pilih satu bentuk lencana.`;
+  copy.disabled=!st.k;
+  try{localStorage.setItem('adk-renaissance',JSON.stringify(st))}catch(e){}
+}
+const seg=document.querySelector('.seg');
+seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.f=b.dataset.font;render()});
+seg.addEventListener('keydown',e=>{
+  if(!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp'].includes(e.key))return;e.preventDefault();
+  const n=+st.f+(e.key==='ArrowRight'||e.key==='ArrowDown'?1:-1);st.f=String((n+2)%3+1);render();
+  seg.querySelector(`button[data-font="${st.f}"]`).focus()});
+grid.addEventListener('click',e=>{const b=e.target.closest('.pick');if(!b)return;st.k=st.k===b.dataset.k?null:b.dataset.k;render()});
+copy.addEventListener('click',()=>{
+  const t=msg();
+  const show=ok=>{sel.innerHTML=(ok?'Tersalin. Tempel ke chat Claude: ':'Salin teks ini ke chat Claude: ')+'<b>'+t+'</b>'};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>show(true),()=>show(false));else show(false);
+});
+render();
+</script>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tulis Ucapan</title>
+<meta name="description" content="Tulis ucapan untuk pengantin">
+<meta name="theme-color" content="#111111">
+<link rel="stylesheet" href="../bersama/dasar.css">
+<script src="../../undangan-digital/config.js" defer></script>
+<script src="../bersama/contoh.js" defer></script>
+<script src="../bersama/data.js" defer></script>
+<script src="tulis.js" defer></script>
+</head>
+<body class="bt-page">
+<div id="loading" class="state" role="status">Memuat…</div>
+<div id="failed" class="state" role="alert" hidden>
+  <p>Acara tidak ditemukan atau sinyal sedang putus.</p>
+  <button type="button" class="btn" onclick="location.reload()">Coba lagi</button>
+</div>
+
+<main id="main" class="sec tulis" hidden>
+  <p class="kicker">Buku Tamu</p>
+  <h1 class="tulis-names" id="names"></h1>
+  <p class="muted" id="lead">Tulis ucapan dan doa. Ucapanmu akan muncul di layar acara.</p>
+
+  <form id="form" class="form" novalidate>
+    <div class="field">
+      <label for="name">Nama Anda</label>
+      <input id="name" name="name" autocomplete="name" maxlength="60" required>
+    </div>
+    <div class="field">
+      <label for="text">Ucapan</label>
+      <textarea id="text" name="text" rows="4" maxlength="280" required></textarea>
+      <small class="hint" id="left-wrap"><span id="left">280</span> karakter tersisa</small>
+    </div>
+    <label class="choice"><input type="checkbox" id="anon"> Sembunyikan nama saya di layar</label>
+    <div class="hp" aria-hidden="true"><label for="web">Situs</label><input id="web" name="website" tabindex="-1" autocomplete="off"></div>
+    <p class="err" id="err" role="alert" hidden></p>
+    <button type="submit" class="btn btn-primary" id="send">Kirim ucapan</button>
+  </form>
+
+  <section id="done" class="done" hidden tabindex="-1" aria-live="polite">
+    <p class="done-mark" aria-hidden="true">✓</p>
+    <h2 id="done-title">Terima kasih!</h2>
+    <p id="done-msg">Ucapanmu sedang terbang ke layar.</p>
+    <button type="button" class="btn" id="again">Tulis ucapan lagi</button>
+  </section>
+
+  <p class="queue" id="queue" role="status" hidden></p>
+  <footer class="credit"><span class="dk">dk</span> dibuat oleh dua kenari</footer>
+</main>
+<span class="contoh" id="contoh" hidden>CONTOH</span>
+</body>
+</html>

@@ -1,0 +1,83 @@
+// Formulir ucapan di HP tamu (dari QR di layar TV / meja tamu).
+// ?kiosk=1 untuk tablet di meja tamu: nama tidak diingat, formulir kosong lagi setelah 6 detik.
+// Tanpa sinyal: ucapan disimpan di HP (antrean) dan dikirim otomatis begitu online.
+(async () => {
+  const $ = (s) => document.querySelector(s);
+  const kiosk = new URLSearchParams(location.search).has('kiosk');
+  const QK = `gb-queue:${BT.slug}`, NK = 'gb-name';
+  let ev;
+
+  try {
+    ev = await BT.event();
+    await BT.look(true);
+  } catch (e) {
+    console.warn(e); $('#loading').hidden = true; $('#failed').hidden = false; return;
+  }
+  document.title = `Ucapan untuk ${BT.names()}`;
+  $('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#111';
+  $('#names').textContent = BT.names();
+  $('#contoh').hidden = !ev.is_sample;
+  if (!kiosk) $('#name').value = BT.store.get(NK, '');
+  $('#loading').hidden = true; $('#main').hidden = false;
+
+  const ta = $('#text'), err = $('#err'), btn = $('#send');
+  const left = () => { $('#left').textContent = 280 - ta.value.length; $('#left-wrap').classList.toggle('low', ta.value.length > 250); };
+  ta.addEventListener('input', left);
+
+  const show = (msg) => { err.textContent = msg; err.hidden = !msg; };
+  const offline = (e) => !navigator.onLine || e instanceof TypeError; // fetch gagal karena jaringan = TypeError
+
+  $('#form').addEventListener('submit', async (e) => {
+    e.preventDefault(); show('');
+    const b = { name: $('#name').value.trim(), text: ta.value.trim(), anon: $('#anon').checked, trap: $('#web').value };
+    if (!b.name) { show('Tulis nama Anda dulu.'); $('#name').focus(); return; }
+    if (b.text.length < 2) { show('Ucapannya masih kosong.'); ta.focus(); return; }
+    btn.disabled = true; btn.textContent = 'Mengirim…';
+    try {
+      await BT.submit(b);
+      done(false);
+    } catch (x) {
+      if (offline(x)) { const q = BT.store.get(QK, []); q.push(b); BT.store.set(QK, q.slice(-20)); done(true); }
+      else show(/Terlalu banyak/.test(x.message) ? 'Ucapan Anda sudah banyak. Coba lagi beberapa menit lagi.' : 'Ucapan belum terkirim. Coba lagi.');
+    } finally { btn.disabled = false; btn.textContent = 'Kirim ucapan'; }
+    if (!kiosk) BT.store.set(NK, b.name);
+  });
+
+  let reset;
+  function done(queued) {
+    $('#form').hidden = true; $('#done').hidden = false;
+    $('#done-msg').textContent = queued ? 'Sinyal sedang lemah. Ucapanmu disimpan di HP ini dan terkirim otomatis begitu ada sinyal.' : 'Ucapanmu sedang terbang ke layar.';
+    $('#done').focus();
+    queue();
+    if (kiosk) reset = setTimeout(again, 6000);
+  }
+  function again() {
+    clearTimeout(reset);
+    ta.value = ''; left(); $('#anon').checked = false;
+    if (kiosk) $('#name').value = '';
+    $('#done').hidden = true; $('#form').hidden = false;
+    (kiosk || !$('#name').value ? $('#name') : ta).focus();
+  }
+  $('#again').addEventListener('click', again);
+
+  // Antrean offline: kirim satu per satu, berhenti di kegagalan jaringan pertama.
+  let flushing = false;
+  async function flush() {
+    if (flushing) return; flushing = true;
+    try {
+      let q = BT.store.get(QK, []);
+      while (q.length) {
+        try { await BT.submit(q[0]); } catch (x) { if (offline(x)) break; } // error lain (mis. batas spam) = buang supaya antrean tidak macet
+        q = q.slice(1); BT.store.set(QK, q);
+      }
+    } finally { flushing = false; queue(); }
+  }
+  function queue() {
+    const n = BT.store.get(QK, []).length, el = $('#queue');
+    el.hidden = !n;
+    el.textContent = n ? `${n} ucapan menunggu sinyal untuk dikirim…` : '';
+  }
+  addEventListener('online', flush);
+  setInterval(() => navigator.onLine && flush(), 15000);
+  queue(); flush();
+})();

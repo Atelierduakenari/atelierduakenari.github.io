@@ -1,0 +1,7 @@
+{
+  "name": "buku-tamu-tes-db",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test uji.mjs" },
+  "devDependencies": { "@electric-sql/pglite": "0.3.16" }
+}

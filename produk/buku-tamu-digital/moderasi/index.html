@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Moderasi Ucapan</title>
+<link rel="stylesheet" href="../bersama/dasar.css">
+<script src="../../undangan-digital/config.js" defer></script>
+<script src="../bersama/contoh.js" defer></script>
+<script src="../bersama/data.js" defer></script>
+<script src="moderasi.js" defer></script>
+</head>
+<body class="bt-page">
+<div id="loading" class="state" role="status">Memuat…</div>
+<div id="failed" class="state" role="alert" hidden><p>Acara tidak ditemukan. Periksa link dari tim Dua Kenari.</p></div>
+
+<form id="login" class="login form" hidden>
+  <h1>Moderasi ucapan</h1>
+  <p class="muted">Masukkan kode moderasi dari tim Dua Kenari.</p>
+  <div class="field"><label for="code">Kode moderasi</label><input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" required></div>
+  <p class="err" id="login-err" role="alert" hidden></p>
+  <button class="btn btn-primary" type="submit">Masuk</button>
+</form>
+
+<main id="main" class="mod" hidden>
+  <div>
+    <p class="kicker">Moderasi ucapan</p>
+    <h1 id="names"></h1>
+  </div>
+
+  <label class="switch"><input type="checkbox" id="approval"> <span><b>Tampil di TV hanya setelah disetujui</b><br><small class="muted">Kalau mati, ucapan langsung tampil. Ucapan yang disembunyikan selalu hilang dari TV dalam ±5 detik.</small></span></label>
+
+  <nav class="links" aria-label="Halaman acara">
+    <div class="mod-bar">
+      <label for="tv-mode" class="muted">Mode TV:</label>
+      <select id="tv-mode">
+        <option value="kenari">Kenari Beterbangan</option>
+        <option value="lampion">Lampion Terbang</option>
+        <option value="pohon">Pohon Tumbuh</option>
+      </select>
+      <a class="btn" id="open-tv" target="_blank" rel="noopener">Buka layar TV</a>
+    </div>
+    <div class="mod-bar">
+      <a class="btn" id="open-form" target="_blank" rel="noopener">Formulir tamu</a>
+      <a class="btn" id="open-book" target="_blank" rel="noopener">Buku tamu &amp; PDF</a>
+      <a class="btn" id="open-poster" target="_blank" rel="noopener">Poster pohon</a>
+    </div>
+  </nav>
+
+  <div class="tabs" role="group" aria-label="Saring ucapan">
+    <button type="button" data-f="all" aria-pressed="true">Semua <span></span></button>
+    <button type="button" data-f="wait" aria-pressed="false">Menunggu <span></span></button>
+    <button type="button" data-f="hidden" aria-pressed="false">Disembunyikan <span></span></button>
+  </div>
+  <p class="err" id="err" role="alert" hidden></p>
+  <ul class="mod-list" id="list" aria-live="polite"></ul>
+  <p class="empty" id="empty" hidden>Belum ada ucapan.</p>
+  <footer class="credit"><span class="dk">dk</span> dibuat oleh dua kenari</footer>
+</main>
+<span class="contoh" id="contoh" hidden>CONTOH</span>
+</body>
+</html>

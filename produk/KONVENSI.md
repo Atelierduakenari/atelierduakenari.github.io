@@ -1,0 +1,78 @@
+# Konvensi Bersama Produk Atelier Dua Kenari
+
+Setiap produk dibangun di chat/sesi Claude yang berbeda. File ini adalah aturan bersama supaya semuanya tetap menyambung. **Setiap sesi wajib membaca file ini dulu dan tidak boleh mengubahnya tanpa izin pemilik.**
+
+## Pemilik & bahasa
+
+- Pemilik adalah owner Toko Teh Tjap Dua Koi di Samarinda. Ia bukan orang teknis dan memutuskan bersama istrinya.
+- Bicara dalam bahasa Indonesia sederhana.
+- Untuk hal yang menyangkut selera, tampilkan pilihan, jangan memutuskan sendiri.
+- Laporan ke pemilik berupa **foto/screenshot hasil di HP**, ringkas, tanpa penjelasan panjang. Di akhir, ajukan satu pertanyaan yang perlu ia putuskan.
+
+## Merek
+
+- Nama: **Atelier Dua Kenari**. Tagline: *Every Moment, Kept Forever.*
+- Logo: tile marun membulat bertuliskan "dk" (DM Serif Display, krem) dengan kenari bulat emas di kanan atas. Versi panjangnya: *atelier* (Cormorant Garamond miring, emas) + **dua kenari** (DM Serif Display).
+- Warna merek: marun `#5E1C26`, emas `#D2A955`, krem `#F4F0E2` / `#FBF6EC`. Huruf antarmuka: Jost.
+- **Produk untuk klien memakai tema klien** (warna, huruf, motif). Merek kita hanya muncul kecil sebagai `dibuat oleh dua kenari` + logo mini "dk".
+- Merek penuh hanya dipakai di website, Instagram, dan alat tulis milik Dua Kenari sendiri.
+
+## Teknologi (sama untuk semua produk)
+
+| Bagian | Pakai |
+|---|---|
+| Halaman & aplikasi | GitHub Pages, HTML/CSS/JS statis. Boleh framework ringan asal hasilnya file statis. Untuk tablet/HP acara, buat PWA supaya bisa dipasang ke layar utama dan tetap jalan offline. |
+| Data | **Satu project Supabase `dua-kenari`** untuk semua produk, terpisah dari Toko Tjap Dua Koi |
+| Foto, video, audio | Cloudflare R2, bucket `dua-kenari-media` |
+| Arsip & serah terima | Google Drive pemilik |
+| Komunikasi | WhatsApp Business |
+| Pembayaran | QRIS + upload bukti, dicek manual |
+
+### Data inti (dimiliki produk Undangan Digital)
+
+- Tabel `events` dan `guests` dibuat oleh `produk/undangan-digital/supabase/schema.sql`. Ini **satu-satunya sumber acara dan tamu**.
+- Produk lain **menambah tabel sendiri** dengan file SQL miliknya (`produk/<produk>/supabase/*.sql`) dan merujuk ke `events.id` / `guests.id`. Contoh nama tabel: `audio_messages`, `booth_photos`, `digicam_photos`, `guestbook_entries`, `deliveries`.
+- **Jangan mengubah kolom tabel inti** tanpa izin pemilik. Kalau butuh data acara tambahan, simpan di `events.config` di bawah kunci milik produkmu (misalnya `config.audio_guestbook`).
+- Tema acara disimpan di `events.config.theme` dengan kunci bersama: `bg`, `fg`, `accent`, `card`, `font_display`, `font_body`, `motif`. Semua produk membaca tema yang sama, jadi satu acara terlihat seragam di semua layanan.
+
+### Keamanan (wajib)
+
+- **Tidak ada secret key di kode website.** Yang boleh ada di front-end hanya Supabase URL + anon/publishable key.
+- **Row Level Security** wajib di semua tabel. Tamu (anon) tidak boleh membaca atau menulis tabel langsung, hanya lewat fungsi RPC yang memeriksa slug acara + kode tamu/perangkat.
+- Unggah ke R2 lewat **Supabase Edge Function `r2-sign`**. Fungsi ini membuat presigned URL PUT yang berlaku beberapa menit. Kunci R2 hanya disimpan di secrets Edge Function. Path file: `events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext>`.
+- File tamu bersifat privat. Untuk dibagikan, pakai link bertanda tangan (signed URL) yang ada masa berlakunya.
+- Perangkat acara (tablet booth/telepon) masuk dengan **kode perangkat** sekali pakai per acara, bukan akun pemilik.
+
+### Privasi (UU PDP)
+
+- Minta izin sebelum merekam suara atau memotret tamu (layar persetujuan singkat).
+- Tamu bisa meminta fotonya dihapus. Pemilik bisa menyembunyikan atau menghapus konten.
+- Masa simpan di cloud 60–90 hari setelah acara (diatur per acara). Setelah itu, arsip ke Google Drive klien lalu hapus dari R2.
+
+### Hari acara
+
+- Sinyal di gedung sering jelek. Semua alat acara harus **tetap jalan offline**: simpan dulu di perangkat (IndexedDB), lalu unggah otomatis begitu ada sinyal. Tampilkan status antrean dengan jelas.
+- Layar tablet tidak boleh mati sendiri (Wake Lock) dan tidak boleh bisa ditutup tamu dengan mudah (mode kios / layar penuh).
+
+## Kualitas (semua produk)
+
+- Rapi di HP 360–430px dan di tablet. Tidak ada geser ke samping.
+- Tombol minimal 44px. Kontras WCAG AA. Bisa dipakai dengan keyboard.
+- Hormati "kurangi gerakan".
+- Ada tampilan kosong, memuat, gagal, dan offline.
+- Isi contoh diberi label **CONTOH**. Jangan mengarang data sungguhan: nomor, rekening, alamat, testimoni, atau angka statistik.
+
+## Struktur folder
+
+```
+tjap-dua-merpati/
+├── produk/
+│   ├── KONVENSI.md               (file ini)
+│   ├── undangan-digital/         (pemilik tabel events & guests)
+│   ├── telepon-pesan-suara/
+│   ├── ipadbooth-acara/
+│   ├── qr-digicam/
+│   ├── buku-tamu-digital/
+│   └── serah-terima/
+└── website/                      (website Atelier Dua Kenari)
+```

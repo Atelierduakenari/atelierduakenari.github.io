@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2E2A26">
+<title>Uji iPadBooth · Dua Kenari</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="uji.css">
+</head>
+<body>
+<div class="pita">MODE UJI · hasil hanya tersimpan di alat ini</div>
+
+<!-- 1. Pilih kamera -->
+<section class="layar" id="l-awal">
+  <h1 id="judul-acara">Laras &amp; Bima</h1>
+  <p class="sub">Pilih kamera untuk booth ini</p>
+  <div class="pilih">
+    <button class="opsi" data-sumber="user"><b>Kamera depan alat ini</b><span>Selfie iPad / HP ini</span></button>
+    <button class="opsi" data-sumber="environment"><b>Kamera belakang alat ini</b><span>Kru memotret tamu</span></button>
+    <button class="opsi utama" data-sumber="hp"><b>Kamera HP lain</b><span>Layar di sini, kamera dari HP</span></button>
+  </div>
+  <label class="tema">Acara contoh (sama dengan contoh undangan)
+    <select id="tema"></select>
+  </label>
+  <p class="galat" id="galat-awal" hidden></p>
+</section>
+
+<!-- 2. Sambungkan HP -->
+<section class="layar" id="l-sambung" hidden>
+  <h2>Sambungkan HP kamera</h2>
+  <ol class="langkah">
+    <li>Di HP, pindai QR ini dengan kamera biasa.</li>
+    <li>Izinkan kamera di HP.</li>
+    <li>Tunggu gambar HP muncul di sini.</li>
+  </ol>
+  <div class="qr" id="qr"></div>
+  <p class="kode">Kode: <b id="kode">······</b></p>
+  <p class="status" id="status-sambung">Menyiapkan sambungan…</p>
+  <button class="kecil" id="batal-sambung">Kembali</button>
+</section>
+
+<!-- 3. Booth -->
+<section class="layar booth" id="l-booth" hidden>
+  <div class="cermin"><video id="vid" playsinline muted autoplay></video>
+    <div class="hitung" id="hitung" aria-live="assertive"></div>
+    <div class="kilat" id="kilat"></div>
+    <div class="ke" id="ke"></div>
+  </div>
+  <div class="kendali">
+    <div class="gaya" id="gaya" role="radiogroup" aria-label="Gaya foto"></div>
+    <button class="jepret" id="mulai" aria-label="Mulai foto"><span>Mulai</span></button>
+    <div class="info"><span id="sumber-info"></span><button class="kecil" id="ganti">Ganti kamera</button></div>
+  </div>
+</section>
+
+<!-- 4. Hasil -->
+<section class="layar" id="l-hasil" hidden>
+  <div class="hasil"><img id="hasil-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Hasil foto berbingkai"></div>
+  <div class="aksi">
+    <a class="tombol emas" id="unduh" download="dua-kenari.jpg">Simpan foto</a>
+    <button class="tombol" id="lagi">Foto lagi</button>
+  </div>
+  <p class="catatan">Di versi acara, di sini muncul QR untuk tamu. Di mode uji, foto disimpan langsung ke alat ini.</p>
+</section>
+
+<script src="../vendor/qrcode-generator-1.4.4.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../inti.js"></script>
+<script src="../acara.js"></script>
+<script src="../kamera.js"></script>
+<script src="../komposisi.js"></script>
+<script src="layar.js"></script>
+</body>
+</html>

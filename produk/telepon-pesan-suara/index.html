@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#7a1d1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Telepon Pesan Suara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main class="booth">
+  <div class="phone">
+    <!-- Pelat nama krom di atas, seperti telepon umum -->
+    <header class="nameplate">
+      <span class="screw" aria-hidden="true"></span>
+      <div>
+        <p class="np-top">Telepon Pesan Suara</p>
+        <p class="np-names" id="couple">Pengantin</p>
+      </div>
+      <span class="screw" aria-hidden="true"></span>
+    </header>
+
+    <div class="plate">
+      <!-- Memuat -->
+      <section class="screen" data-screen="loading" aria-live="polite">
+        <div class="dial dial-sm spin" aria-hidden="true"></div>
+        <p class="lead">Menyiapkan telepon…</p>
+      </section>
+
+      <!-- Gagal memuat -->
+      <section class="screen" data-screen="fail" hidden>
+        <h1>Telepon belum siap</h1>
+        <p class="lead" id="fail-msg">Data acara tidak bisa dimuat.</p>
+        <button class="key" id="retry">Coba lagi</button>
+      </section>
+
+      <!-- 1. Diam -->
+      <section class="screen idle" data-screen="idle" hidden>
+        <div class="cradle" aria-hidden="true">
+          <svg class="handset" viewBox="0 0 200 100"><path d="M40 62 Q100 0 160 62" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/><rect x="6" y="58" width="72" height="30" rx="12"/><rect x="122" y="58" width="72" height="30" rx="12"/></svg>
+          <div class="dial"></div>
+        </div>
+        <h1 id="idle-title">Angkat gagang telepon</h1>
+        <button class="key key-big" id="start" data-text="idle_hint">Sentuh layar untuk mulai</button>
+        <ol class="steps">
+          <li><b>1</b>Angkat gagang</li>
+          <li><b>2</b>Dengar sapaan pengantin</li>
+          <li><b>3</b>Bicara setelah bunyi tuut</li>
+        </ol>
+      </section>
+
+      <!-- 2. Persetujuan -->
+      <section class="screen" data-screen="consent" hidden>
+        <h1>Pesan Anda akan disimpan untuk pengantin.</h1>
+        <p class="small">Suara Anda direkam paling lama <b id="max-label">60</b> detik. Anda bisa minta pesan dihapus kapan saja.</p>
+        <div class="row">
+          <button class="key key-ghost" data-go="idle">Batal</button>
+          <button class="key" id="agree">Setuju</button>
+        </div>
+      </section>
+
+      <!-- 3. Nama (opsional) -->
+      <section class="screen" data-screen="name" hidden>
+        <h1><label for="guest-name">Siapa yang menelepon?</label></h1>
+        <input id="guest-name" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Nama Anda" aria-describedby="name-hint">
+        <p class="small" id="name-hint">Boleh dikosongkan.</p>
+        <div class="row">
+          <button class="key key-ghost" id="skip-name">Lewati</button>
+          <button class="key" id="call">Mulai menelepon</button>
+        </div>
+      </section>
+
+      <!-- 4. Nada sambung + sapaan -->
+      <section class="screen" data-screen="ringing" hidden>
+        <div class="dial dialing" aria-hidden="true"></div>
+        <h1 id="ring-title">Tuut… tuut…</h1>
+        <p class="lead" id="ring-step">Menyambungkan…</p>
+        <button class="key key-ghost" id="hangup-early">Tutup telepon</button>
+      </section>
+
+      <!-- 5. Merekam -->
+      <section class="screen" data-screen="record" hidden>
+        <p class="status rec"><span class="rec-dot"></span> Sedang merekam</p>
+        <div class="meter">
+          <p class="timer" id="timer" aria-live="off">0:00</p>
+          <canvas id="wave" width="1000" height="220" aria-hidden="true"></canvas>
+          <div class="bar" aria-hidden="true"><i id="bar-fill"></i></div>
+          <p class="remain" id="remain">sisa 60 detik</p>
+        </div>
+        <button class="key key-big key-stop" id="stop">Selesai</button>
+      </section>
+
+      <!-- 6. Tersimpan: pratinjau kartu gelombang suara -->
+      <section class="screen" data-screen="saved" hidden>
+        <h1 id="thanks-title">Terima kasih!</h1>
+        <figure class="wcard" id="wcard">
+          <p class="wcard-top">Pesan suara untuk</p>
+          <p class="wcard-names" id="wcard-names"></p>
+          <canvas id="wcard-wave" width="1000" height="240" aria-hidden="true"></canvas>
+          <figcaption><span id="wcard-guest"></span><span id="wcard-meta"></span></figcaption>
+          <p class="wcard-brand"><i class="dk">dk</i> dibuat oleh dua kenari</p>
+        </figure>
+        <div class="row">
+          <button class="key key-ghost" id="replay">▶ Dengar ulang</button>
+          <button class="key" data-go="idle">Selesai</button>
+        </div>
+      </section>
+
+      <!-- Gagal mikrofon / rekam -->
+      <section class="screen" data-screen="error" hidden>
+        <h1>Mikrofon belum bisa dipakai</h1>
+        <p class="lead" id="error-msg"></p>
+        <button class="key" data-go="idle">Kembali</button>
+      </section>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <button class="queue" id="queue-btn" aria-haspopup="dialog">
+      <span class="queue-dot"></span><span id="queue-label">0 pesan di tablet</span>
+    </button>
+    <span class="sample-tag" id="sample-tag" hidden>CONTOH</span>
+    <span class="maker"><i class="dk">dk</i> dibuat oleh dua kenari</span>
+  </footer>
+</main>
+
+<!-- Daftar pesan di tablet ini (sementara tanpa PIN; PIN pemilik di langkah 5) -->
+<dialog id="list-dlg" aria-labelledby="list-title">
+  <div class="dlg-head">
+    <h2 id="list-title">Pesan di tablet ini</h2>
+    <button class="key key-ghost key-sm" id="list-close">Tutup</button>
+  </div>
+  <p class="small" id="list-format"></p>
+  <ul id="list"></ul>
+  <p class="list-empty" id="list-empty" hidden>Belum ada pesan. Pesan pertama akan muncul di sini.</p>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

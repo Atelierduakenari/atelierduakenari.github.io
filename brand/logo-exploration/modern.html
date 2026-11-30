@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Atelier Dua Kenari Modern</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Jost:wght@400;500&family=League+Spartan:wght@700;800&family=Outfit:wght@700;800&family=Young+Serif&family=DM+Serif+Display&display=block">
+<style>
+/* 17-22: own take on the bold style: a heavy warm serif (1950s shop sign, kin to Tjap Dua Koi) instead of a geometric sans,
+   egg and arch shapes instead of a plain circle, two tones, and the round canary as the signature detail. */
+.ys{font-family:'Young Serif',serif;letter-spacing:-.02em;line-height:.9}
+.ds{font-family:'DM Serif Display',serif;letter-spacing:-.01em;line-height:.9}
+.egg{width:640px;height:800px;border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;background:var(--m);color:#FBF6EC;display:grid;place-items:center;text-align:center}
+.archt{width:640px;height:780px;border-radius:320px 320px 56px 56px;background:var(--m);color:#FBF6EC;display:grid;place-items:center;text-align:center}
+.sq{width:700px;height:700px;border-radius:120px;background:var(--m);color:#FBF6EC;display:grid;place-items:center}
+.gb{color:#D2A955}
+#v17 .ys{font-size:150px;position:relative}
+#v17 small,#v19 small,#v22 small{display:block;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:64px;color:#D2A955;margin-bottom:6px;letter-spacing:0}
+#v17 .ib{position:relative;display:inline-block}#v17 .ib .bird{position:absolute;font-size:58px;left:-10px;top:-26px}
+#v18 .ys{font-size:300px;display:flex;align-items:baseline}#v18 .ys .bird{font-size:118px;margin:0 6px}
+#v19{display:grid;justify-items:center;gap:30px;color:var(--m)}
+#v19 .ring{width:700px;height:700px;border-radius:50%;border:6px solid var(--m);box-shadow:inset 0 0 0 16px var(--c),inset 0 0 0 19px #C39A4E;display:grid;place-items:center;text-align:center}
+#v19 .pair{display:flex;gap:6px;justify-content:center;font-size:150px;margin-bottom:26px;color:#C39A4E}#v19 .pair .bird:last-child{transform:scaleX(-1)}
+#v19 .ds{font-size:120px}
+#v20 .ds{font-size:330px;position:relative;display:inline-block}#v20 .ds .bird{position:absolute;font-size:110px;right:-30px;top:-34px}
+#v21{display:flex;align-items:center;gap:50px}
+#v21 .chip{width:360px;height:360px;border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;background:var(--m);display:grid;place-items:center;color:#D2A955;font-size:190px}
+#v21 .wm{display:grid;color:var(--m)}#v21 .wm .ys{font-size:150px}#v21 .wm .tr{font-family:'Jost',sans-serif;font-size:21px;letter-spacing:.34em;text-transform:uppercase;color:#9A7639;margin-top:18px}
+#v22 .ys{font-size:170px;line-height:.86}
+/* One 1080x1080 sheet per ?v=; screenshotted to PNG. Marun, gold, cream; Jost (geometric, 1920s modernism) for the name, Cormorant italic as the one heritage accent. */
+:root{--m:#5E1C26;--g:#B8914A;--c:#F4F0E2;--ink:#2A1A1C}
+*{box-sizing:border-box;margin:0}
+html,body{width:1080px;height:1080px;overflow:hidden}
+body{background:var(--c);display:grid;place-items:center;font-family:'Jost',sans-serif;color:var(--m)}
+.sil{background:currentColor;-webkit-mask:url(kenari-siluet-mask.png) center/contain no-repeat;mask:url(kenari-siluet-mask.png) center/contain no-repeat;aspect-ratio:449/304}
+.flip{transform:scaleX(-1)}
+.it{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:500}
+.tr{letter-spacing:.32em;text-transform:uppercase}
+[hidden]{display:none!important}
+
+/* 1: round mark + horizontal wordmark */
+#v1{display:flex;align-items:center;gap:56px}
+#v1 .mk{width:300px;height:300px;border-radius:50%;background:var(--m);color:var(--c);display:grid;place-items:center}
+#v1 .mk .sil{width:220px}
+#v1 .wm{display:grid;gap:6px}
+#v1 .wm .it{font-size:64px;color:var(--g);line-height:1}
+#v1 .wm .nm{font-size:92px;font-weight:500;letter-spacing:.06em;line-height:1}
+#v1 .wm .tr{font-size:20px;color:var(--ink);opacity:.8;margin-top:10px}
+
+/* 2: thin arch line mark, stacked wordmark */
+#v2{display:grid;justify-items:center;gap:40px}
+#v2 .arch{width:320px;height:400px;border:3px solid var(--m);border-radius:160px 160px 0 0;display:grid;place-items:end center;padding-bottom:34px;position:relative}
+#v2 .arch::after{content:"";position:absolute;inset:12px;border:1px solid var(--g);border-radius:148px 148px 0 0;border-bottom:0}
+#v2 .arch .sil{width:250px}
+#v2 .nm{font-size:84px;font-weight:500;letter-spacing:.14em;line-height:1}
+#v2 .tr{font-size:22px;color:var(--g)}
+
+/* 3: the engraved canary inside a clean circle, modern type */
+#v3{display:grid;justify-items:center;gap:44px}
+#v3 .ring{width:470px;height:470px;border-radius:50%;background:#FBF8F1;border:2px solid var(--m);display:grid;place-items:center;box-shadow:inset 0 0 0 14px var(--c),inset 0 0 0 15px var(--g)}
+#v3 .ring img{width:360px}
+#v3 .row{display:flex;align-items:baseline;gap:22px}
+#v3 .it{font-size:62px;color:var(--g)}
+#v3 .nm{font-size:78px;font-weight:500;letter-spacing:.1em}
+
+/* 4: in use: website header, app icon, favicon, Instagram avatar */
+#v4{width:960px;display:grid;gap:56px}
+.browser{border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.04),0 20px 50px rgba(60,20,30,.12)}
+.tabbar{background:#ECE6DA;display:flex;align-items:center;gap:12px;padding:14px 18px;font-size:19px;color:var(--ink)}
+.dots{display:flex;gap:8px}.dots i{width:13px;height:13px;border-radius:50%;background:#CFC5B5;display:block}
+.tab{background:#fff;border-radius:10px 10px 0 0;padding:10px 18px;display:flex;align-items:center;gap:10px;margin-bottom:-14px}
+.fav{width:24px;height:24px;border-radius:50%;background:var(--m);color:var(--c);display:grid;place-items:center}.fav .sil{width:18px}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:28px 40px;border-bottom:1px solid #EEE7DA}
+.logo{display:flex;align-items:center;gap:16px}
+.logo .mk{width:58px;height:58px;border-radius:50%;background:var(--m);color:var(--c);display:grid;place-items:center}.logo .mk .sil{width:42px}
+.logo b{font-weight:500;font-size:30px;letter-spacing:.08em}.logo .it{font-size:26px;color:var(--g);margin-right:4px}
+.links{display:flex;gap:28px;font-size:19px;color:var(--ink)}
+.hero{padding:56px 40px 64px;display:grid;gap:14px}
+.hero h1{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:500;font-size:56px;color:var(--m);line-height:1.05}
+.hero p{font-size:20px;color:#6B6157}
+.row4{display:flex;align-items:end;justify-content:center;gap:64px}
+.app{width:200px;height:200px;border-radius:46px;background:var(--m);color:var(--c);display:grid;place-items:center;box-shadow:0 16px 40px rgba(60,20,30,.25)}.app .sil{width:150px}
+.ig{width:200px;height:200px;border-radius:50%;padding:6px;background:conic-gradient(var(--g),var(--m),var(--g))}
+.ig>div{width:100%;height:100%;border-radius:50%;background:var(--c);border:5px solid #fff;display:grid;place-items:center;color:var(--m)}.ig .sil{width:140px}
+.cap{font-size:18px;color:#6B6157;text-align:center;margin-top:14px}
+
+/* 11-16: bold geometric wordmarks on a solid circle, after the owner's references (bold lowercase, one clever detail). */
+.av{width:760px;height:760px;border-radius:50%;background:var(--m);color:#FBF6EC;display:grid;place-items:center;text-align:center}
+.av.gold{background:#C39A4E;color:var(--m)}
+.ls{font-family:'League Spartan',sans-serif;font-weight:800;letter-spacing:-.04em;line-height:.8}
+.of{font-family:'Outfit',sans-serif;font-weight:800;letter-spacing:-.03em;line-height:.85}
+.bird{display:inline-block;width:1em;height:.75em;vertical-align:baseline}
+.bird svg{width:100%;height:100%;display:block;overflow:visible}
+#v11 .ls{font-size:330px}
+#v12 .of{font-size:170px;display:flex;align-items:baseline;gap:18px}
+#v12 .dots{position:relative;width:120px;height:80px;display:inline-block}
+#v12 .dots i{position:absolute;width:74px;height:74px;border-radius:50%;bottom:0}
+#v12 .dots i:first-child{left:0;background:#FBF6EC}#v12 .dots i:last-child{left:46px;background:#C39A4E;mix-blend-mode:normal}
+#v12 small,#v13 small,#v14 small{display:block;font-family:'Outfit',sans-serif;font-weight:700;font-size:52px;letter-spacing:.32em;margin-bottom:16px;opacity:.85}
+#v13 .of{font-size:168px;position:relative}
+#v13 .ib{position:relative;display:inline-block}
+#v13 .ib .bird{position:absolute;font-size:58px;left:-8px;top:-30px}
+#v14 .pair{display:flex;gap:10px;justify-content:center;font-size:170px;margin-bottom:34px}
+#v14 .pair .bird:last-child{transform:scaleX(-1)}
+#v14 .of{font-size:96px;letter-spacing:-.02em}
+#v15 .ls{font-size:300px;display:flex;align-items:baseline;gap:6px}
+#v15 .ls .bird{font-size:120px;color:#C39A4E;margin:0 8px}
+#v16 .of{font-size:200px;line-height:.82;text-align:left}
+
+/* 5: the pair facing each other inside the round mark */
+#v5{display:flex;align-items:center;gap:56px}
+#v5 .mk{width:300px;height:300px;border-radius:50%;background:var(--m);color:var(--c);display:flex;align-items:center;justify-content:center;gap:0;padding-top:20px}
+#v5 .mk .sil{width:128px}
+#v5 .wm{display:grid;gap:6px}
+#v5 .it{font-size:60px;color:var(--g);line-height:1}
+#v5 .nm{font-size:88px;font-weight:500;letter-spacing:.06em;line-height:1}
+
+/* 6: the canary perched on top of a thin ring */
+#v6{display:grid;justify-items:center;gap:46px}
+#v6 .perch{position:relative;width:380px;height:380px}
+#v6 .perch .o{position:absolute;inset:0;border-radius:50%;border:5px solid var(--m)}
+#v6 .perch .o2{position:absolute;inset:18px;border-radius:50%;border:1.5px solid var(--g)}
+#v6 .perch .sil{position:absolute;width:250px;left:62px;top:-128px;color:var(--m)}
+#v6 .perch .txt{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+#v6 .perch .it{font-size:64px;color:var(--g);line-height:1}
+#v6 .perch b{display:block;font-weight:500;font-size:46px;letter-spacing:.14em;color:var(--m);margin-top:6px}
+#v6 .tr{font-size:22px;color:var(--ink);opacity:.8}
+
+/* 7: modern seal, name set around a thin ring */
+#v7 svg{width:620px;height:620px}
+
+/* 8: gold canary on a marun tile, stacked name */
+#v8{display:flex;align-items:center;gap:60px}
+#v8 .tile{width:330px;height:330px;border-radius:40px;background:var(--m);color:var(--g);display:grid;place-items:center}
+#v8 .tile .sil{width:250px}
+#v8 .stack{display:grid;line-height:.95}
+#v8 .stack b{font-weight:500;font-size:118px;letter-spacing:.04em;color:var(--m)}
+#v8 .stack .tr{font-size:22px;color:var(--g);margin-top:22px}
+
+/* 9: wordmark with a small canary perched on the I */
+#v9{display:grid;justify-items:center;gap:30px}
+#v9 .word{position:relative;font-weight:500;font-size:150px;letter-spacing:.05em;line-height:1;color:var(--m)}
+#v9 .word .sil{position:absolute;width:96px;right:-38px;top:-62px;color:var(--g)}
+#v9 .it{font-size:72px;color:var(--g);line-height:1}
+#v9 .tr{font-size:22px;color:var(--ink);opacity:.8}
+
+/* 10: no container, gold canary beside a two-line name with a rule */
+#v10{display:flex;align-items:center;gap:44px}
+#v10 .sil{width:300px;color:var(--g)}
+#v10 .rule{width:2px;height:230px;background:var(--m);opacity:.5}
+#v10 .wm{display:grid;gap:8px}
+#v10 .wm b{font-weight:500;font-size:96px;letter-spacing:.08em;line-height:1;color:var(--m)}
+#v10 .wm .it{font-size:54px;color:var(--g);line-height:1}
+#v10 .wm .tr{font-size:19px;color:var(--ink);opacity:.8;margin-top:8px}
+</style></head>
+<body>
+<div id="v1" hidden><div class="mk"><div class="sil"></div></div><div class="wm"><span class="it">Atelier</span><span class="nm">DUA KENARI</span><span class="tr">Every moment, kept forever</span></div></div>
+
+<div id="v2" hidden><div class="arch"><div class="sil"></div></div><div class="nm">DUA KENARI</div><div class="tr">Atelier · Samarinda</div></div>
+
+<div id="v3" hidden><div class="ring"><img src="kenari-warna.png" alt=""></div><div class="row"><span class="it">Atelier</span><span class="nm">DUA KENARI</span></div></div>
+
+<div id="v4" hidden>
+  <div class="browser">
+    <div class="tabbar"><div class="dots"><i></i><i></i><i></i></div><div class="tab"><span class="fav"><span class="sil"></span></span>Atelier Dua Kenari</div></div>
+    <div class="nav"><div class="logo"><span class="mk"><span class="sil"></span></span><span><span class="it">Atelier</span><b>DUA KENARI</b></span></div><div class="links"><span>Layanan</span><span>Paket</span><span>Portofolio</span><span>Kontak</span></div></div>
+    <div class="hero"><h1>Some moments deserve to be kept forever.</h1><p>Undangan digital, telepon pesan suara, iPadBooth, dan buku tamu digital.</p></div>
+  </div>
+  <div class="row4">
+    <div><div class="app"><div class="sil"></div></div><div class="cap">Ikon aplikasi</div></div>
+    <div><div class="ig"><div><div class="sil"></div></div></div><div class="cap">Foto profil</div></div>
+  </div>
+</div>
+<div id="v5" hidden><div class="mk"><div class="sil"></div><div class="sil flip"></div></div><div class="wm"><span class="it">Atelier</span><span class="nm">DUA KENARI</span></div></div>
+
+<div id="v6" hidden><div class="perch"><div class="o"></div><div class="o2"></div><div class="sil"></div><div class="txt"><div><span class="it">Atelier</span><b>DUA KENARI</b></div></div></div><div class="tr">Every moment, kept forever</div></div>
+
+<div id="v7" hidden><svg viewBox="0 0 400 400" aria-hidden="true">
+  <circle cx="200" cy="200" r="190" fill="none" stroke="#5E1C26" stroke-width="3"/>
+  <circle cx="200" cy="200" r="140" fill="none" stroke="#B8914A" stroke-width="1"/>
+  <path id="t7" d="M200 34 A166 166 0 1 1 199.9 34" fill="none"/>
+  <text font-family="Jost" font-weight="500" font-size="21" letter-spacing="9" fill="#5E1C26"><textPath href="#t7" textLength="1020" lengthAdjust="spacing">ATELIER DUA KENARI · SAMARINDA · KEPT FOREVER ·</textPath></text>
+  <foreignObject x="80" y="120" width="240" height="170"><div xmlns="http://www.w3.org/1999/xhtml" class="sil" style="width:240px;color:#5E1C26"></div></foreignObject>
+</svg></div>
+
+<div id="v8" hidden><div class="tile"><div class="sil"></div></div><div class="stack"><b>DUA</b><b>KENARI</b><span class="tr">Atelier · Samarinda</span></div></div>
+
+<div id="v9" hidden><span class="it">Atelier</span><div class="word">DUA KENARI<span class="sil"></span></div><div class="tr">Every moment, kept forever</div></div>
+
+<div id="v10" hidden><div class="sil"></div><div class="rule"></div><div class="wm"><span class="it">Atelier</span><b>DUA</b><b>KENARI</b><span class="tr">Samarinda</span></div></div>
+
+<svg width="0" height="0" style="position:absolute"><symbol id="b" viewBox="0 0 40 30"><circle cx="16" cy="16" r="14" fill="currentColor"/><path d="M28.5 11 L39 15.5 L28.5 20 Z" fill="currentColor"/><circle cx="21" cy="12" r="2.4" fill="var(--eye,#5E1C26)"/></symbol></svg>
+
+<div id="v11" hidden><div class="av"><span class="ls">dk</span></div></div>
+<div id="v12" hidden><div class="av"><div><small>dua</small><span class="of">kenari<span class="dots"><i></i><i></i></span></span></div></div></div>
+<div id="v13" hidden><div class="av"><div><small>dua</small><span class="of">kenar<span class="ib">ı<span class="bird"><svg><use href="#b"/></svg></span></span></span></div></div></div>
+<div id="v14" hidden><div class="av"><div><div class="pair"><span class="bird"><svg><use href="#b"/></svg></span><span class="bird" style="--eye:#5E1C26"><svg><use href="#b"/></svg></span></div><span class="of">duakenari</span></div></div></div>
+<div id="v15" hidden><div class="av"><span class="ls">d<span class="bird"><svg><use href="#b"/></svg></span>k</span></div></div>
+<div id="v16" hidden><div class="av gold" style="--eye:#C39A4E"><span class="of">dua<br>kenari</span></div></div>
+
+<div id="v17" hidden><div class="egg"><div><small>Atelier</small><span class="ys">dua<br>kenar<span class="ib">ı<span class="bird gb"><svg><use href="#b"/></svg></span></span></span></div></div></div>
+<div id="v18" hidden><div class="archt"><span class="ys">d<span class="bird gb"><svg><use href="#b"/></svg></span>k</span></div></div>
+<div id="v19" hidden><div class="ring"><div><div class="pair"><span class="bird" style="--eye:#F4F0E2"><svg><use href="#b"/></svg></span><span class="bird" style="--eye:#F4F0E2"><svg><use href="#b"/></svg></span></div><span class="ds">dua kenari</span><small style="margin-top:14px">atelier</small></div></div></div>
+<div id="v20" hidden><div class="sq"><span class="ds">dk<span class="bird gb"><svg><use href="#b"/></svg></span></span></div></div>
+<div id="v21" hidden><div class="chip"><span class="bird"><svg><use href="#b"/></svg></span></div><div class="wm"><span class="ys">dua</span><span class="ys">kenari</span><span class="tr">Atelier · Samarinda</span></div></div>
+<div id="v22" hidden><div class="egg" style="background:#C39A4E;color:var(--m)"><div><small style="color:var(--m)">Atelier</small><span class="ys">dua<br>kenari</span><div class="pair" style="display:flex;gap:4px;justify-content:center;font-size:70px;margin-top:30px;--eye:#C39A4E"><span class="bird"><svg><use href="#b"/></svg></span><span class="bird" style="transform:scaleX(-1)"><svg><use href="#b"/></svg></span></div></div></div></div>
+
+<script>document.getElementById('v'+(new URLSearchParams(location.search).get('v')||'1')).hidden=false</script>
+</body></html>

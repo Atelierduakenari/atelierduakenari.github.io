@@ -1,0 +1,4 @@
+Taruh file lagu (.mp3) di folder ini, lalu tulis di data acara:
+  "music": "../musik/nama-lagu.mp3"
+Atau isi dengan link lengkap (misalnya dari Cloudflare R2).
+Usahakan ukuran di bawah 3 MB supaya cepat di HP.

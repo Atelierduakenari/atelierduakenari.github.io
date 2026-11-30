@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Simulasi Acara · Buku Tamu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;600&display=swap">
+<style>
+/* Mockup uji coba: layar TV dan HP tamu berdampingan. Semua isi CONTOH, tersimpan di browser ini saja. */
+:root{--marun:#5E1C26;--emas:#D2A955;--krem:#F4F0E2;--krem2:#FBF6EC;--teks:#2A1A1C;--abu:#6B5A4E}
+*{box-sizing:border-box}
+body{margin:0;background:#1F1416;color:var(--krem);font:16px/1.5 'Jost',system-ui,sans-serif;min-height:100svh}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 20px;background:var(--marun)}
+header h1{margin:0;font:400 24px/1.1 'DM Serif Display',Georgia,serif;margin-right:auto}
+header h1 small{display:block;font:600 12px/1.4 'Jost',sans-serif;letter-spacing:.14em;color:var(--emas)}
+label{font-size:14px;color:#E9DCC4}
+select,button,a.b{font:600 15px 'Jost',sans-serif;min-height:44px;border-radius:999px;padding:8px 16px;border:1.5px solid var(--emas);background:transparent;color:var(--krem);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+select{background:#3A1C22}
+button:hover,a.b:hover{background:var(--emas);color:var(--marun)}
+:focus-visible{outline:3px solid var(--emas);outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;padding:24px 20px;align-items:start;max-width:1500px;margin:0 auto}
+.tv{display:grid;gap:10px}
+.tv-frame{position:relative;aspect-ratio:16/9;width:100%;border-radius:10px;overflow:hidden;background:#000;box-shadow:0 0 0 10px #0B0B0C,0 20px 60px rgba(0,0,0,.5)}
+.tv-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.cap{margin:0;font-size:14px;color:#D9C9AE;text-align:center}
+.phone{display:grid;gap:10px;justify-items:center}
+.phone-frame{width:300px;height:620px;border-radius:38px;background:#0B0B0C;padding:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.phone-frame iframe{width:375px;height:810px;border:0;background:#fff;transform:scale(.736);transform-origin:top left}
+.phone-screen{width:276px;height:596px;overflow:hidden;border-radius:28px}
+.links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:0 20px 32px}
+.note{max-width:900px;margin:0 auto 32px;padding:0 20px;color:#D9C9AE;font-size:14px;text-align:center}
+.seg{display:inline-flex;border:1.5px solid var(--emas);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:40px;padding:6px 14px;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--emas);color:var(--marun)}
+.tag{font:600 12px 'Jost',sans-serif;letter-spacing:.14em;background:var(--emas);color:var(--marun);border-radius:99px;padding:3px 9px;vertical-align:middle}
+@media (max-width:860px){.stage{grid-template-columns:1fr}.tv-frame{box-shadow:0 0 0 6px #0B0B0C}}
+</style>
+</head>
+<body>
+<header>
+  <h1><small>ATELIER DUA KENARI · <span class="tag">CONTOH</span></small>Simulasi acara: Buku Tamu Digital</h1>
+  <label for="ev">Acara</label>
+  <select id="ev">
+    <option value="contoh-pixel">Laras &amp; Bima (gaya Pixel)</option>
+    <option value="contoh-jawa">Sekar &amp; Wisnu (gaya Jawa)</option>
+    <option value="contoh-minimal">Nadia &amp; Fajar (gaya Minimal)</option>
+  </select>
+  <label for="mode">Layar TV</label>
+  <select id="mode">
+    <option value="kenari">Kenari Beterbangan</option>
+    <option value="lampion">Lampion Terbang</option>
+    <option value="pohon">Pohon Tumbuh</option>
+  </select>
+</header>
+
+<main class="stage">
+  <section class="tv" aria-label="Layar TV di acara">
+    <div class="tv-frame"><iframe id="tv" title="Layar TV acara"></iframe></div>
+    <p class="cap">Layar TV di gedung. Ucapan CONTOH masuk sendiri tiap ±15 detik, seperti tamu yang sedang menulis.</p>
+  </section>
+  <section class="phone" aria-label="HP tamu">
+    <div class="phone-frame"><div class="phone-screen"><iframe id="hp" title="Formulir ucapan di HP tamu"></iframe></div></div>
+    <div class="seg" role="group" aria-label="Isi HP tamu">
+      <button type="button" data-hp="tulis" aria-pressed="true">QR buku tamu</button>
+      <button type="button" data-hp="undangan" aria-pressed="false">Undangan digital</button>
+    </div>
+    <p class="cap" id="hp-cap">Tamu memindai QR di TV atau meja tamu.<br>Tulis ucapan di sini, lalu lihat ucapan itu muncul di TV.</p>
+  </section>
+</main>
+
+<nav class="links" aria-label="Halaman lain">
+  <a class="b" id="l-mod" target="_blank" rel="noopener">Moderasi (pengantin)</a>
+  <a class="b" id="l-buku" target="_blank" rel="noopener">Buku tamu &amp; PDF</a>
+  <a class="b" id="l-poster" target="_blank" rel="noopener">Poster pohon</a>
+  <a class="b" id="l-tv" target="_blank" rel="noopener">TV layar penuh</a>
+  <a class="b" id="l-serah" href="../../serah-terima/index.html?d=contoh-sekar-wisnu" target="_blank" rel="noopener" title="PIN contoh: 123456">Hasil akhir: Serah Terima →</a>
+  <button type="button" id="reset">Kosongkan ucapan uji coba</button>
+</nav>
+<p class="note"><b>Satu ekosistem Dua Kenari:</b> ucapan yang ditulis tamu di <b>Undangan Digital</b> juga terbang ke TV. Setelah acara, buku tamu (PDF) dan poster dimasukkan ke halaman <b>Serah Terima</b> untuk pengantin (contoh Sekar &amp; Wisnu, PIN 123456).</p>
+<p class="note">Semua ini <b>mockup untuk uji coba</b>: belum tersambung ke internet/Supabase. Ucapan yang Anda tulis hanya tersimpan di browser ini. Kode moderasi contoh: <b>demo</b>.</p>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  let hp = 'tulis';
+  document.querySelectorAll('[data-hp]').forEach((b) => b.addEventListener('click', () => {
+    hp = b.dataset.hp;
+    document.querySelectorAll('[data-hp]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    go();
+  }));
+  function go() {
+    const e = $('#ev').value, m = $('#mode').value;
+    $('#tv').src = `../tv/index.html?e=${e}&mode=${m}&auto=1`;
+    $('#hp').src = hp === 'undangan' ? `../../undangan-digital/u/index.html?e=${e}&u=k7x2` : `../tulis/index.html?e=${e}`;
+    $('#hp-cap').innerHTML = hp === 'undangan'
+      ? 'Undangan digital milik tamu. Ucapan yang ditulis<br>di bagian "Ucapan &amp; doa" juga muncul di TV.'
+      : 'Tamu memindai QR di TV atau meja tamu.<br>Tulis ucapan di sini, lalu lihat ucapan itu muncul di TV.';
+    $('#l-mod').href = `../moderasi/index.html?e=${e}&k=demo`;
+    $('#l-buku').href = `../buku/index.html?e=${e}&k=demo`;
+    $('#l-poster').href = `../poster/index.html?e=${e}&k=demo`;
+    $('#l-tv').href = `../tv/index.html?e=${e}&mode=${m}`;
+  }
+  // Gaya undangan punya pasangan mode TV yang paling cocok; tetap bisa diganti.
+  $('#ev').addEventListener('change', () => { $('#mode').value = { 'contoh-pixel': 'kenari', 'contoh-jawa': 'lampion', 'contoh-minimal': 'pohon' }[$('#ev').value]; go(); });
+  $('#mode').addEventListener('change', go);
+  $('#reset').addEventListener('click', () => {
+    try { Object.keys(localStorage).filter((k) => /^(gb|gb-hidden|gb-ok|gb-approval|gb-queue|tv-cache|wish|rsvp):/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch {}
+    go();
+  });
+  const q = new URLSearchParams(location.search);
+  if (q.get('e')) $('#ev').value = q.get('e');
+  if (q.get('mode')) $('#mode').value = q.get('mode');
+  go();
+</script>
+</body>
+</html>

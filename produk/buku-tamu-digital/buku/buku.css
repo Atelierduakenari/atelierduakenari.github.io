@@ -1,0 +1,60 @@
+/* Halaman berukuran tetap A5 dalam mm: tampilan layar hanya diperkecil (transform), jadi isi tiap halaman sama dengan hasil cetak. */
+@page{size:148mm 210mm;margin:0}
+body.buku{background:color-mix(in srgb,var(--fg) 12%,var(--bg));min-height:100svh}
+.toolbar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
+  padding:10px 16px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
+.toolbar p{margin:0;min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
+.toolbar .btn{min-height:44px;min-width:44px;padding:8px 16px}
+#prev,#next{font-size:24px;line-height:1;padding:6px 14px}
+.pdf-hint{margin:8px auto 0;max-width:560px;text-align:center;font-size:14px;color:var(--muted);padding:0 16px}
+.viewer{display:grid;justify-content:center;padding:20px 16px 40px;overflow:hidden}
+.spread{transform-origin:top left}
+.book{display:flex;gap:0;perspective:2400px}
+
+.page{width:148mm;height:210mm;flex:none;position:relative;overflow:hidden;background:var(--bg);color:var(--fg);
+  box-shadow:0 6px 24px rgba(0,0,0,.18);padding:16mm 14mm 14mm;display:flex;flex-direction:column;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:var(--font-body)}
+.page.turn{animation:turn .55s cubic-bezier(.2,.7,.2,1)}
+.page.turn.back{animation-name:turn-back}
+@keyframes turn{from{transform:rotateY(-70deg);transform-origin:left center;opacity:.4}to{transform:none;transform-origin:left center}}
+@keyframes turn-back{from{transform:rotateY(70deg);transform-origin:right center;opacity:.4}to{transform:none;transform-origin:right center}}
+.page::before{content:"";position:absolute;inset:6mm;border:.5mm solid color-mix(in srgb,var(--accent) 55%,transparent);pointer-events:none}
+.page .folio{position:absolute;bottom:8.5mm;left:0;right:0;text-align:center;font-size:8pt;color:var(--muted);letter-spacing:.1em}
+
+.pg-cover{justify-content:center;text-align:center;gap:6mm;background:var(--card)}
+.pg-cover .k{margin:0;font-size:9pt;letter-spacing:.3em;text-transform:uppercase;color:var(--accent)}
+.pg-cover h1{margin:0;font:400 34pt/1.05 var(--font-display);text-wrap:balance}
+.pg-cover h1 .amp{display:block;font-size:.5em;color:var(--accent);margin:2mm 0}
+.pg-cover .d{margin:0;font-size:11pt;letter-spacing:.08em}
+.pg-cover .rule{width:24mm;height:.6mm;background:var(--accent);margin:0 auto}
+
+.pg-intro{justify-content:center;text-align:center;gap:5mm}
+.pg-intro h2,.pg-closing h2{margin:0;font:400 20pt/1.2 var(--font-display)}
+.pg-intro p,.pg-closing p{margin:0;font-size:11pt;line-height:1.6}
+.pg-intro .big{font:400 40pt/1 var(--font-display);color:var(--accent)}
+
+.pg-wishes{gap:0}
+.pg-wishes .run{margin:0 0 5mm;font-size:8pt;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);text-align:center}
+.wish{margin:0 0 6mm;break-inside:avoid}
+.wish p{margin:0;font:400 11.5pt/1.5 var(--font-display);overflow-wrap:anywhere}
+.wish b{display:block;margin-top:1.5mm;font:600 9pt var(--font-body);color:var(--accent)}
+.wish + .wish{border-top:.3mm solid color-mix(in srgb,var(--fg) 15%,transparent);padding-top:5mm}
+.pg-wishes .fill{flex:1 1 auto;min-height:0;overflow:hidden}
+
+.pg-media h2{margin:0 0 6mm;font:400 18pt/1.2 var(--font-display);text-align:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+.voice{display:flex;gap:3mm;align-items:center;font-size:9pt}
+.voice svg{width:22mm;height:22mm;flex:none}
+
+.pg-closing{justify-content:center;text-align:center;gap:5mm}
+.pg-closing .credit{position:absolute;bottom:12mm;left:0;right:0;padding:0;font-size:8pt}
+
+@media (prefers-reduced-motion:reduce){.page.turn{animation:none}}
+@media print{
+  body.buku{background:none}
+  .toolbar,.pdf-hint,.contoh,.state,.login{display:none!important}
+  .viewer{display:block!important;padding:0;overflow:visible}
+  .spread{transform:none!important;width:auto!important;height:auto!important}
+  .book{display:block}
+  .page{display:flex!important;box-shadow:none;break-after:page;animation:none!important}
+}

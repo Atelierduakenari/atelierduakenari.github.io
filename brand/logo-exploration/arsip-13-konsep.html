@@ -1,0 +1,479 @@
+<title>Atelier Dua Kenari Logo Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IM+Fell+English+SC&family=Libre+Baskerville:ital,wght@0,400;1,400&family=Montserrat:wght@300;400;500;600&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,900;1,500;1,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&text=%E5%9B%8D&display=swap">
+<style>
+/* Layout: a presentation mat board; each concept sits on its own paper sheet, tests in a strip under it. Single light look on purpose (paper on mat). */
+:root{
+  --mat:#E3DDD1; --sheet:#FBF8F2; --text:#25201B; --muted:#6B6157; --line:#CDC3B3; --mark:#6B1F2A; --gold:#A8843F;
+  --f-display:'Cormorant Garamond','Times New Roman',serif;
+  --f-body:'Montserrat',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--mat);color:var(--text);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 104px}
+.wrap{max-width:1180px;margin:0 auto}
+header.top{padding-block:48px 28px;display:grid;gap:14px}
+.eyebrow{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mark);font-weight:600}
+h1{font-family:var(--f-display);font-weight:500;font-size:clamp(38px,7vw,68px);line-height:1;margin:0;text-wrap:balance}
+.lede{max-width:64ch;color:var(--muted);margin:0}
+h2{font-family:var(--f-display);font-weight:500;font-size:clamp(28px,4.5vw,40px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+section{margin-top:40px}
+.strategy,.short{background:var(--sheet);border:1px solid var(--line);padding:28px clamp(18px,4vw,40px);display:grid;gap:20px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 32px}
+.sgrid h3{font-family:var(--f-display);font-size:22px;font-weight:600;margin:0 0 4px}
+.sgrid p,.sgrid li{margin:0;font-size:15px}
+.sgrid ul{margin:0;padding-left:18px}
+.note{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--muted);margin:10px 0 0}
+.legend b{color:var(--text);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:22px;margin-top:20px}
+.card{background:var(--sheet);border:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.card.picked{outline:2px solid var(--mark);outline-offset:-2px}
+.card.family{grid-column:1/-1}
+.stage{background:var(--p);aspect-ratio:4/3;display:grid;place-items:center;max-width:100%;overflow:hidden}
+.card.family .stage{aspect-ratio:auto;padding-block:28px}
+.stage svg{width:min(78%,360px);height:auto;display:block}
+.tests{display:grid;grid-template-columns:72px 1fr 1fr;gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.t{background:var(--p);display:grid;place-items:center;padding:10px 6px 6px;gap:4px;min-width:0}
+.t span{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--i)}
+.t svg{width:100%;max-width:110px;height:auto}
+.t .avatar{width:48px;height:48px;border-radius:50%;overflow:hidden;border:1px solid var(--line);display:grid;place-items:center}
+.t .avatar svg{width:120%;max-width:none}
+.t.av{--p:#FFFFFF;--i:#25201B}
+.t.av .avatar{background:var(--P)}
+.t.av .avatar svg{--p:var(--P);--i:var(--I);--a:var(--A);--r:var(--R)}
+.t.bw{--p:#FFFFFF;--i:#111111;--a:#111111;--r:#111111}
+.t.dk{--p:#1E1917;--i:var(--P);--a:var(--A);--r:var(--R)}
+.info{padding:20px clamp(16px,3vw,26px) 22px;display:grid;gap:12px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.num{font-family:var(--f-display);font-size:15px;color:var(--muted)}
+.info h3{font-family:var(--f-display);font-size:28px;font-weight:600;line-height:1.05;margin:2px 0 0}
+.cat{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.pick{font:600 13px var(--f-body);letter-spacing:.06em;border:1px solid var(--mark);background:transparent;color:var(--mark);padding:9px 14px;cursor:pointer;white-space:nowrap;min-height:44px}
+.pick:hover{background:#F3E7E5}
+.pick:active{transform:translateY(1px)}
+.pick[aria-pressed="true"]{background:var(--mark);color:#FBF8F2}
+.pick:focus-visible,.copy:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.info p{margin:0;font-size:15px}
+dl{margin:0;display:grid;grid-template-columns:96px 1fr;gap:8px 14px;font-size:14.5px}
+dt{color:var(--muted);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;padding-top:2px}
+dd{margin:0;min-width:0}
+.meter{letter-spacing:.12em;color:var(--mark)}
+.meter i{font-style:normal;color:var(--line)}
+.short ol{margin:0;padding-left:20px;display:grid;gap:10px}
+.short li b{font-family:var(--f-display);font-size:20px;font-weight:600}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#2A1A1C;color:#F3EAD9;z-index:5;
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bar .in{max-width:1180px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bar p{margin:0;font-size:14px;min-width:0}
+.bar b{color:#E2C78E}
+.copy{font:600 13px var(--f-body);background:#E2C78E;color:#2A1A1C;border:0;padding:10px 16px;cursor:pointer;min-height:44px}
+.copy:hover{background:#EBD5A6}
+.copy:active{transform:translateY(1px)}
+.copy:disabled{opacity:.5;cursor:not-allowed;transform:none}
+</style>
+
+<!-- Shared drawing parts. Colours come from --p (paper), --i (ink), --a (accent), --r (seal red) set on each card. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <clipPath id="birdClip"><path d="M30 70 C18 66 14 50 22 40 C28 32 40 30 50 32 C52 22 60 16 70 16 C80 16 86 23 86 31 L95 33.5 L86 37 C86 44 82 50 76 56 C70 64 60 70 48 72 C42 73 36 72 30 70 Z"/></clipPath>
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 3.2" result="m"/>
+    <feComposite in="d" in2="m" operator="in"/>
+  </filter>
+</defs>
+
+<!-- Perched canary: big round head, short cone beak, plump body, forked tail. Faces right. -->
+<symbol id="bird" viewBox="0 0 100 100">
+  <path d="M32 66 L8 80 L12 73 L6 72 L28 62 Z" style="fill:var(--df,var(--i))"/>
+  <path d="M30 70 C18 66 14 50 22 40 C28 32 40 30 50 32 C52 22 60 16 70 16 C80 16 86 23 86 31 L95 33.5 L86 37 C86 44 82 50 76 56 C70 64 60 70 48 72 C42 73 36 72 30 70 Z" style="fill:var(--df,var(--i))"/>
+  <path d="M36 47 C46 39 60 40 68 50 C60 58 48 62 38 60 C34 56 33 51 36 47 Z" style="fill:var(--df,var(--i));stroke:var(--dl,var(--p));stroke-width:2.2;stroke-linejoin:round"/>
+  <path d="M42 55 C50 53 58 52 64 50" style="fill:none;stroke:var(--dl,var(--p));stroke-width:1.3"/>
+  <circle cx="76" cy="26" r="2.2" style="fill:var(--dl,var(--p))"/>
+  <path d="M50 71 L48 85 M58 68 L58 85" style="fill:none;stroke:var(--df,var(--i));stroke-width:2;stroke-linecap:round"/>
+</symbol>
+
+<!-- Two canaries on one kenari branch. -->
+<symbol id="pair" viewBox="0 0 220 100">
+  <path d="M2 86 C60 82 160 82 218 86" style="fill:none;stroke:var(--a);stroke-width:2.6;stroke-linecap:round"/>
+  <g style="fill:var(--a)">
+    <ellipse cx="14" cy="80" rx="7" ry="2.6" transform="rotate(-24 14 80)"/><ellipse cx="22" cy="91" rx="7" ry="2.6" transform="rotate(16 22 91)"/>
+    <ellipse cx="206" cy="80" rx="7" ry="2.6" transform="rotate(24 206 80)"/><ellipse cx="198" cy="91" rx="7" ry="2.6" transform="rotate(-16 198 91)"/>
+  </g>
+  <use href="#bird" width="100" height="100"/>
+  <use href="#bird" width="100" height="100" transform="translate(220 0) scale(-1 1)"/>
+</symbol>
+
+<symbol id="sprig" viewBox="0 0 100 40">
+  <path d="M4 32 C30 26 60 19 96 8" style="fill:none;stroke:var(--sc,var(--a));stroke-width:1.6;stroke-linecap:round"/>
+  <g style="fill:var(--sc,var(--a))">
+    <ellipse cx="20" cy="22" rx="7" ry="2.6" transform="rotate(-38 20 22)"/><ellipse cx="22" cy="33" rx="7" ry="2.6" transform="rotate(14 22 33)"/>
+    <ellipse cx="38" cy="18" rx="7" ry="2.6" transform="rotate(-38 38 18)"/><ellipse cx="40" cy="28" rx="7" ry="2.6" transform="rotate(14 40 28)"/>
+    <ellipse cx="56" cy="13" rx="7" ry="2.6" transform="rotate(-38 56 13)"/><ellipse cx="58" cy="23" rx="7" ry="2.6" transform="rotate(14 58 23)"/>
+    <ellipse cx="74" cy="8" rx="7" ry="2.6" transform="rotate(-38 74 8)"/><ellipse cx="76" cy="18" rx="7" ry="2.6" transform="rotate(14 76 18)"/>
+  </g>
+</symbol>
+
+<!-- Engraved canary: outline plus hatch lines. -->
+<symbol id="birdEng" viewBox="0 0 100 100">
+  <path d="M32 66 L8 80 L12 73 L6 72 L28 62 Z" style="fill:var(--p);stroke:var(--i);stroke-width:1;stroke-linejoin:round"/>
+  <path d="M30 70 C18 66 14 50 22 40 C28 32 40 30 50 32 C52 22 60 16 70 16 C80 16 86 23 86 31 L95 33.5 L86 37 C86 44 82 50 76 56 C70 64 60 70 48 72 C42 73 36 72 30 70 Z" style="fill:var(--p)"/>
+  <g clip-path="url(#birdClip)" style="stroke:var(--i);stroke-width:.55;fill:none">
+    <path d="M10 96 L54 52 M13 96 L57 52 M16 96 L60 52 M19 96 L63 52 M22 96 L66 52 M25 96 L69 52 M28 96 L72 52 M31 96 L75 52 M34 96 L78 52 M37 96 L81 52 M40 96 L84 52 M43 96 L87 52"/>
+    <path d="M62 20 C66 24 70 26 76 26 M60 26 C66 30 72 32 80 31" style="stroke-width:.45"/>
+  </g>
+  <path d="M30 70 C18 66 14 50 22 40 C28 32 40 30 50 32 C52 22 60 16 70 16 C80 16 86 23 86 31 L95 33.5 L86 37 C86 44 82 50 76 56 C70 64 60 70 48 72 C42 73 36 72 30 70 Z" style="fill:none;stroke:var(--i);stroke-width:1.1;stroke-linejoin:round"/>
+  <path d="M36 47 C46 39 60 40 68 50 C60 58 48 62 38 60 C34 56 33 51 36 47 Z" style="fill:var(--p);stroke:var(--i);stroke-width:1.1;stroke-linejoin:round"/>
+  <path d="M40 50 C48 45 58 45 64 50 M40 55 C48 51 56 51 62 53" style="fill:none;stroke:var(--i);stroke-width:.55"/>
+  <circle cx="76" cy="26" r="1.8" style="fill:var(--i)"/>
+  <path d="M50 71 L48 85 M58 68 L58 85" style="fill:none;stroke:var(--i);stroke-width:1.4;stroke-linecap:round"/>
+</symbol>
+
+<!-- Flying canary for the family badge: cream body, gold line, like the koi of Tjap Dua Koi. Faces right. -->
+<symbol id="fly" viewBox="0 0 120 80">
+  <g style="fill:var(--p);stroke:var(--a);stroke-width:1.6;stroke-linejoin:round">
+    <path d="M58 38 C60 24 70 12 86 6 C82 18 80 28 74 37 Z"/>
+    <path d="M25 51 L3 44 L9 51 L2 58 L25 55 Z"/>
+    <path d="M22 48 C32 38 52 35 70 38 C75 30 87 27 95 33 C99 36 100 40 99 43 L109 45 L99 48 C95 55 85 59 74 57 C58 62 38 60 26 55 Z"/>
+    <path d="M40 42 C34 26 22 14 6 8 C22 8 42 14 58 28 C62 32 62 38 56 42 Z"/>
+  </g>
+  <path d="M44 38 C38 28 28 20 16 14 M50 36 C44 26 36 20 26 15 M78 50 C82 52 88 51 92 48 M66 46 C70 48 74 48 78 46" style="fill:none;stroke:var(--a);stroke-width:.9"/>
+  <circle cx="91" cy="37" r="2.4" style="fill:var(--i)"/>
+</symbol>
+
+<symbol id="cloud" viewBox="0 0 36 16">
+  <path d="M2 14 C0 14 0 9 4 9 C4 4 11 2 14 6 C16 0 26 0 27 7 C32 5 36 10 33 14 Z M9 14 C9 11 13 10 15 12" style="fill:none;stroke:var(--a);stroke-width:1.2;stroke-linejoin:round"/>
+</symbol>
+
+<!-- 13 Lencana Keluarga (inspired by the Tjap Dua Koi badge) -->
+<symbol id="L13" viewBox="0 0 400 400">
+  <circle cx="200" cy="200" r="192" style="fill:var(--i)"/>
+  <g style="fill:none;stroke:var(--a)">
+    <circle cx="200" cy="200" r="184" style="stroke-width:1.4"/>
+    <circle cx="200" cy="200" r="172" style="stroke-width:9;stroke-dasharray:6 5"/>
+    <circle cx="200" cy="200" r="160" style="stroke-width:1.4"/>
+    <circle cx="200" cy="200" r="153" style="stroke-width:.7"/>
+  </g>
+  <use href="#cloud" x="78" y="160" width="44" height="20"/>
+  <use href="#cloud" x="282" y="290" width="44" height="20"/>
+  <use href="#fly" width="140" height="94" transform="translate(322 56) scale(-1 1)"/>
+  <use href="#fly" x="78" y="270" width="140" height="94"/>
+  <rect x="104" y="90" width="28" height="28" rx="2" style="fill:var(--r);stroke:var(--p);stroke-width:1.2"/>
+  <text x="118" y="111" text-anchor="middle" style="font:700 19px 'Noto Serif SC','Microsoft YaHei','PingFang SC',serif;fill:var(--p)">囍</text>
+  <text x="200" y="222" text-anchor="middle" style="font:700 64px 'Oswald','Arial Narrow',sans-serif;letter-spacing:3px;fill:var(--p)">ATELIER</text>
+  <text x="200" y="256" text-anchor="middle" style="font:600 25px 'Cinzel',serif;letter-spacing:5px;fill:var(--a)">DUA KENARI</text>
+</symbol>
+
+<!-- 01 Heritage Trading Label -->
+<symbol id="L1" viewBox="0 0 400 400">
+  <rect x="28" y="66" width="344" height="268" rx="4" style="fill:var(--i)"/>
+  <rect x="36" y="74" width="328" height="252" rx="2" style="fill:var(--p)"/>
+  <g style="fill:none;stroke:var(--a)"><rect x="44" y="82" width="312" height="212" style="stroke-width:1.6"/><rect x="49" y="87" width="302" height="202" style="stroke-width:.7"/></g>
+  <g style="fill:var(--a)"><path d="M44 76 L50 82 L44 88 L38 82Z"/><path d="M356 76 L362 82 L356 88 L350 82Z"/><path d="M44 288 L50 294 L44 300 L38 294Z"/><path d="M356 288 L362 294 L356 300 L350 294Z"/></g>
+  <text x="200" y="108" text-anchor="middle" style="font:600 8.5px 'Montserrat',sans-serif;letter-spacing:3.5px;fill:var(--a)">KENANGAN PERNIKAHAN &amp; ACARA</text>
+  <use href="#pair" x="150" y="114" width="100" height="45"/>
+  <path d="M74 170 H326" style="stroke:var(--i);stroke-width:.8"/>
+  <text x="200" y="198" text-anchor="middle" style="font:700 20px 'Playfair Display',serif;letter-spacing:7px;fill:var(--i)">ATELIER · DUA</text>
+  <text x="200" y="250" text-anchor="middle" style="font:900 54px 'Playfair Display',serif;letter-spacing:4px;fill:var(--i)">KENARI</text>
+  <path d="M74 262 H326" style="stroke:var(--i);stroke-width:.8"/>
+  <text x="200" y="282" text-anchor="middle" style="font:italic 500 15px 'Cormorant Garamond',serif;fill:var(--i)">Every Moment, Kept Forever.</text>
+  <rect x="36" y="302" width="328" height="24" style="fill:var(--i)"/>
+  <text x="200" y="318" text-anchor="middle" style="font:500 8.5px 'Montserrat',sans-serif;letter-spacing:4px;fill:var(--p)">SAMARINDA · KALIMANTAN TIMUR</text>
+</symbol>
+
+<!-- 02 Vintage Emblem -->
+<symbol id="L2" viewBox="0 0 400 400">
+  <path d="M125 322 V182 A75 75 0 0 1 275 182 V322 Z" style="fill:var(--i)"/>
+  <path d="M135 314 V184 A65 65 0 0 1 265 184 V314 Z" style="fill:none;stroke:var(--a);stroke-width:1.4"/>
+  <path d="M200 122 L203 130 L211 133 L203 136 L200 144 L197 136 L189 133 L197 130Z" style="fill:var(--a)"/>
+  <g style="--df:var(--p);--dl:var(--i)"><use href="#pair" x="138" y="168" width="124" height="56"/></g>
+  <use href="#sprig" width="60" height="24" transform="translate(140 232)"/>
+  <use href="#sprig" width="60" height="24" transform="translate(260 232) scale(-1 1)"/>
+  <g style="fill:var(--i);stroke:var(--p);stroke-width:2.5;stroke-linejoin:round">
+    <path d="M84 280 H112 V316 H84 L97 298Z"/><path d="M316 280 H288 V316 H316 L303 298Z"/>
+    <rect x="98" y="272" width="204" height="36"/>
+  </g>
+  <rect x="103" y="276" width="194" height="28" style="fill:none;stroke:var(--a);stroke-width:.8"/>
+  <text x="200" y="295" text-anchor="middle" style="font:700 12.5px 'Cinzel',serif;letter-spacing:1.3px;fill:var(--p)">ATELIER DUA KENARI</text>
+  <text x="200" y="344" text-anchor="middle" style="font:500 9.5px 'Montserrat',sans-serif;letter-spacing:4.5px;fill:var(--i)">SAMARINDA</text>
+</symbol>
+
+<!-- 03 Heraldic Crest -->
+<symbol id="L3" viewBox="0 0 400 400">
+  <path d="M200 92 L203 100 L211 103 L203 106 L200 114 L197 106 L189 103 L197 100Z" style="fill:var(--a)"/>
+  <use href="#bird" x="62" y="140" width="100" height="100"/>
+  <use href="#bird" width="100" height="100" transform="translate(338 140) scale(-1 1)"/>
+  <path d="M162 120 H238 V190 C238 228 200 250 200 250 C200 250 162 228 162 190Z" style="fill:var(--p);stroke:var(--i);stroke-width:2.4"/>
+  <path d="M169 127 H231 V190 C231 222 200 241 200 241 C200 241 169 222 169 190Z" style="fill:none;stroke:var(--a);stroke-width:1"/>
+  <text x="200" y="192" text-anchor="middle" style="font:600 36px 'Cinzel',serif;letter-spacing:-1px;fill:var(--i)">AK</text>
+  <text x="200" y="215" text-anchor="middle" style="font:600 9px 'Cinzel',serif;letter-spacing:3px;fill:var(--a)">· II ·</text>
+  <path d="M84 266 Q200 298 316 266 L316 290 Q200 322 84 290Z" style="fill:var(--i)"/>
+  <path d="M84 266 L66 270 L76 280 L66 292 L84 290Z M316 266 L334 270 L324 280 L334 292 L316 290Z" style="fill:var(--i);opacity:.8"/>
+  <path id="p3" d="M96 282 Q200 312 304 282" style="fill:none"/>
+  <text style="font:600 9.5px 'Cinzel',serif;letter-spacing:2px;fill:var(--p)"><textPath href="#p3" startOffset="50%" text-anchor="middle">EVERY MOMENT, KEPT FOREVER</textPath></text>
+  <text x="200" y="346" text-anchor="middle" style="font:700 18px 'Cinzel',serif;letter-spacing:2px;fill:var(--i)">ATELIER DUA KENARI</text>
+  <text x="200" y="368" text-anchor="middle" style="font:italic 500 16px 'Cormorant Garamond',serif;fill:var(--a)">Samarinda</text>
+</symbol>
+
+<!-- 04 European Atelier -->
+<symbol id="L4" viewBox="0 0 400 400">
+  <text x="200" y="128" text-anchor="middle" style="font:500 9px 'Montserrat',sans-serif;letter-spacing:5px;fill:var(--a)">SAMARINDA</text>
+  <path d="M160 142 H240" style="stroke:var(--a);stroke-width:.8"/>
+  <text x="200" y="196" text-anchor="middle" style="font:italic 500 44px 'Cormorant Garamond',serif;fill:var(--i)">Atelier</text>
+  <text x="200" y="262" text-anchor="middle" style="font:500 62px 'Cormorant Garamond',serif;letter-spacing:1px;fill:var(--i)">Dua Kenari</text>
+  <path d="M118 290 H190 M210 290 H282" style="stroke:var(--i);stroke-width:.7"/>
+  <circle cx="200" cy="290" r="2.4" style="fill:var(--a)"/>
+  <text x="200" y="318" text-anchor="middle" style="font:italic 400 15px 'Cormorant Garamond',serif;fill:var(--i)">every moment, kept forever</text>
+</symbol>
+
+<!-- 05 Luxury Serif Wordmark -->
+<symbol id="L5" viewBox="0 0 400 400">
+  <text x="200" y="152" text-anchor="middle" style="font:500 14px 'Playfair Display',serif;letter-spacing:11px;fill:var(--i)">ATELIER</text>
+  <path d="M104 180 H180 M220 180 H296" style="stroke:var(--a);stroke-width:.7"/>
+  <path d="M200 166 L214 180 L200 194 L186 180Z" style="fill:none;stroke:var(--a);stroke-width:1.1"/>
+  <text x="200" y="184.5" text-anchor="middle" style="font:600 11px 'Playfair Display',serif;letter-spacing:.5px;fill:var(--a)">II</text>
+  <text x="200" y="240" text-anchor="middle" style="font:500 35px 'Playfair Display',serif;letter-spacing:4px;fill:var(--i)">DUA KENARI</text>
+  <text x="200" y="270" text-anchor="middle" style="font:400 8.5px 'Montserrat',sans-serif;letter-spacing:4px;fill:var(--i)">EVERY MOMENT, KEPT FOREVER</text>
+</symbol>
+
+<!-- 06 Monogram A dua K -->
+<symbol id="L6" viewBox="0 0 400 400">
+  <circle cx="200" cy="200" r="152" style="fill:var(--p);stroke:var(--i);stroke-width:2.2"/>
+  <circle cx="200" cy="200" r="143" style="fill:none;stroke:var(--a);stroke-width:.8"/>
+  <circle cx="200" cy="200" r="104" style="fill:none;stroke:var(--a);stroke-width:.8"/>
+  <path id="p6" d="M200 82 A118 118 0 1 1 199.9 82" style="fill:none"/>
+  <text style="font:600 13px 'Cinzel',serif;letter-spacing:3px;fill:var(--i)"><textPath href="#p6" textLength="724" lengthAdjust="spacing">ATELIER DUA KENARI ✦ EVERY MOMENT, KEPT FOREVER ✦</textPath></text>
+  <text x="232" y="242" text-anchor="middle" style="font:500 118px 'Cormorant Garamond',serif;fill:var(--i)">K</text>
+  <text x="168" y="242" text-anchor="middle" style="font:500 118px 'Cormorant Garamond',serif;fill:var(--a);stroke:var(--p);stroke-width:5;paint-order:stroke">A</text>
+  <text x="200" y="282" text-anchor="middle" style="font:italic 500 24px 'Cormorant Garamond',serif;fill:var(--i)">dua</text>
+</symbol>
+
+<!-- 07 Engraving Canary -->
+<symbol id="L7" viewBox="0 0 400 400">
+  <path d="M84 210 C160 204 240 204 318 214" style="fill:none;stroke:var(--i);stroke-width:1.6;stroke-linecap:round"/>
+  <use href="#sprig" width="80" height="32" transform="translate(240 210) rotate(14)" style="--sc:var(--i)"/>
+  <use href="#birdEng" x="100" y="30" width="200" height="200"/>
+  <path d="M120 256 H280" style="stroke:var(--a);stroke-width:.8"/>
+  <text x="200" y="292" text-anchor="middle" style="font:400 20px 'Libre Baskerville',serif;letter-spacing:2px;fill:var(--i)">ATELIER DUA KENARI</text>
+  <text x="200" y="318" text-anchor="middle" style="font:italic 400 13px 'Libre Baskerville',serif;fill:var(--a)">Every moment, kept forever</text>
+</symbol>
+
+<!-- 08 Romantic Pair Emblem -->
+<symbol id="L8" viewBox="0 0 400 400">
+  <ellipse cx="200" cy="172" rx="106" ry="124" style="fill:var(--p);stroke:var(--i);stroke-width:2"/>
+  <ellipse cx="200" cy="172" rx="98" ry="116" style="fill:none;stroke:var(--a);stroke-width:.8"/>
+  <use href="#pair" x="122" y="128" width="156" height="71"/>
+  <text x="200" y="236" text-anchor="middle" style="font:600 10px 'Cinzel',serif;letter-spacing:3px;fill:var(--a)">· II ·</text>
+  <text x="200" y="344" text-anchor="middle" style="font:italic 600 29px 'Playfair Display',serif;fill:var(--i)">Atelier Dua Kenari</text>
+  <text x="200" y="368" text-anchor="middle" style="font:500 9px 'Montserrat',sans-serif;letter-spacing:5px;fill:var(--a)">SAMARINDA</text>
+</symbol>
+
+<!-- 09 Minimalist: the dot of the i is a tiny canary -->
+<symbol id="L9" viewBox="0 0 400 400">
+  <text x="200" y="166" text-anchor="middle" style="font:500 10px 'Montserrat',sans-serif;letter-spacing:8px;fill:var(--a)">ATELIER</text>
+  <text x="298" y="228" text-anchor="end" style="font:300 44px 'Montserrat',sans-serif;fill:var(--i)">dua kenar</text>
+  <text x="298" y="228" style="font:300 44px 'Montserrat',sans-serif;fill:var(--i)">ı</text>
+  <use href="#bird" x="291" y="180" width="17" height="17"/>
+  <text x="200" y="266" text-anchor="middle" style="font:italic 500 15px 'Cormorant Garamond',serif;fill:var(--i)">every moment, kept forever</text>
+</symbol>
+
+<!-- 10 Oval Vintage Seal -->
+<symbol id="L10" viewBox="0 0 400 400">
+  <ellipse cx="200" cy="200" rx="162" ry="120" style="fill:var(--i)"/>
+  <ellipse cx="200" cy="200" rx="154" ry="112" style="fill:none;stroke:var(--p);stroke-width:1"/>
+  <ellipse cx="200" cy="200" rx="118" ry="80" style="fill:var(--p)"/>
+  <ellipse cx="200" cy="200" rx="111" ry="73" style="fill:none;stroke:var(--i);stroke-width:.8"/>
+  <path id="p10a" d="M74 200 A126 88 0 0 1 326 200" style="fill:none"/>
+  <path id="p10b" d="M58 200 A142 103 0 0 0 342 200" style="fill:none"/>
+  <text style="font:700 17px 'Cinzel',serif;letter-spacing:2.5px;fill:var(--p)"><textPath href="#p10a" startOffset="50%" text-anchor="middle">ATELIER DUA KENARI</textPath></text>
+  <text style="font:600 11.5px 'Cinzel',serif;letter-spacing:4px;fill:var(--p)"><textPath href="#p10b" startOffset="50%" text-anchor="middle">SAMARINDA · KALTIM</textPath></text>
+  <g style="fill:var(--p)"><path d="M60 194 L62 199 L67 201 L62 203 L60 208 L58 203 L53 201 L58 199Z"/><path d="M340 194 L342 199 L347 201 L342 203 L340 208 L338 203 L333 201 L338 199Z"/></g>
+  <use href="#pair" x="138" y="160" width="124" height="56"/>
+  <text x="200" y="240" text-anchor="middle" style="font:500 8px 'Montserrat',sans-serif;letter-spacing:4px;fill:var(--i)">KEPT FOREVER</text>
+</symbol>
+
+<!-- 11 Circular Trading Stamp -->
+<symbol id="L11" viewBox="0 0 400 400">
+  <g filter="url(#rough)">
+    <g style="fill:none;stroke:var(--i)">
+      <circle cx="200" cy="200" r="150" style="stroke-width:4.5"/><circle cx="200" cy="200" r="142" style="stroke-width:1.3"/>
+      <circle cx="200" cy="200" r="104" style="stroke-width:1.3"/><circle cx="200" cy="200" r="98" style="stroke-width:3"/>
+    </g>
+    <path id="p11a" d="M76 200 A124 124 0 0 1 324 200" style="fill:none"/>
+    <path id="p11b" d="M62 200 A138 138 0 0 0 338 200" style="fill:none"/>
+    <text style="font:400 25px 'IM Fell English SC',serif;letter-spacing:1.5px;fill:var(--i)"><textPath href="#p11a" startOffset="50%" text-anchor="middle">Atelier Dua Kenari</textPath></text>
+    <text style="font:400 16px 'IM Fell English SC',serif;letter-spacing:4px;fill:var(--i)"><textPath href="#p11b" startOffset="50%" text-anchor="middle">Samarinda</textPath></text>
+    <g style="fill:var(--i)"><path d="M77 192 L80 199 L87 202 L80 205 L77 212 L74 205 L67 202 L74 199Z"/><path d="M323 192 L326 199 L333 202 L326 205 L323 212 L320 205 L313 202 L320 199Z"/></g>
+    <use href="#pair" x="134" y="140" width="132" height="60"/>
+    <text x="200" y="240" text-anchor="middle" style="font:400 15px 'IM Fell English SC',serif;letter-spacing:4px;fill:var(--i)">Kenangan</text>
+  </g>
+</symbol>
+
+<!-- 12 Modern Heritage Combination: two geometric canaries -->
+<symbol id="L12" viewBox="0 0 400 400">
+  <path d="M104 222 H296" style="stroke:var(--a);stroke-width:3;stroke-linecap:round"/>
+  <g id="geo">
+    <path d="M132 204 L110 228 L138 214 Z" style="fill:var(--i)"/>
+    <circle cx="158" cy="190" r="30" style="fill:var(--i)"/>
+    <circle cx="176" cy="158" r="17" style="fill:var(--i)"/>
+    <path d="M190 153 L198 158 L190 163 Z" style="fill:var(--i)"/>
+    <path d="M142 186 A20 20 0 0 0 176 198" style="fill:none;stroke:var(--p);stroke-width:3;stroke-linecap:round"/>
+    <circle cx="181" cy="154" r="2.4" style="fill:var(--p)"/>
+  </g>
+  <use href="#geo" transform="translate(400 0) scale(-1 1)"/>
+  <text x="200" y="290" text-anchor="middle" style="font:700 21px 'Playfair Display',serif;letter-spacing:2.5px;fill:var(--i)">ATELIER DUA KENARI</text>
+  <path d="M150 306 H250" style="stroke:var(--a);stroke-width:.8"/>
+  <text x="200" y="326" text-anchor="middle" style="font:500 8.5px 'Montserrat',sans-serif;letter-spacing:3.5px;fill:var(--a)">EVERY MOMENT, KEPT FOREVER</text>
+</symbol>
+</svg>
+
+<header class="wrap top">
+  <h1>Eksplorasi Logo Atelier Dua Kenari</h1>
+  <p class="lede">Phase 1 dari 8. Tiga belas arah logo yang sengaja dibuat berbeda jauh. Belum ada yang final. Konsep 13 di paling atas diambil dari logo Tjap Dua Koi. Baca berdua, tekan <b>Pilih</b> pada maksimal tiga konsep favorit, lalu salin pilihan Anda di bilah bawah dan kirim ke saya.</p>
+</header>
+
+<main class="wrap">
+  <section class="strategy" aria-labelledby="s-h">
+    <h2 id="s-h">Atelier tahun 1950-an yang diam-diam memakai teknologi</h2>
+    <div class="sgrid">
+      <div><h3>Positioning</h3><p>Wedding &amp; Event Memory Atelier. Kami merancang cara tamu meninggalkan jejak (suara, foto, tulisan) dan menyerahkannya sebagai kenangan yang layak disimpan.</p></div>
+      <div><h3>Arti nama</h3><ul><li><b>Atelier</b>: studio kerja tangan.</li><li><b>Dua</b>: pasangan, sama seperti di Tjap Dua Koi.</li><li><b>Kenari</b>: burung penyanyi (tamu meninggalkan suara) dan pohon yang berumur panjang.</li></ul></div>
+      <div><h3>Karakter</h3><p>Timeless, romantis, nostalgia, elegan, hangat, personal. Menghindari pink berlebihan, burung generik, template murah, dan gaya startup.</p></div>
+      <div><h3>Keluarga dengan Koi</h3><p>Pola "Dua ___", nama hewan berawalan K, dan rasa 1950-an. Konsep 13 memakai bahasa lencana Tjap Dua Koi: lingkaran, cincin emas, dua makhluk yang berputar, dan stempel merah.</p></div>
+    </div>
+    <p class="note">Dokumen lengkap: <code>brand/strategy.md</code>. Nama belum boleh dikunci sebelum cek merek di PDKI, domain, dan Instagram. Board lama Tjap Dua Merpati disimpan sebagai arsip di folder yang sama.</p>
+  </section>
+
+  <section aria-labelledby="g-h">
+    <h2 id="g-h">13 konsep logo</h2>
+    <div class="legend">
+      <span><b>Besar</b>: tampilan utama</span>
+      <span><b>Profil</b>: ukuran foto profil Instagram (48px)</span>
+      <span><b>Hitam-putih</b>: fotokopi, stempel, laser</span>
+      <span><b>Latar gelap</b>: kain, kotak, layar</span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="short" aria-labelledby="r-h">
+    <div>
+      <div class="eyebrow">Usulan saya, bukan keputusan</div>
+      <h2 id="r-h">Kalau harus memilih tiga hari ini</h2>
+    </div>
+    <ol>
+      <li><b>13 Lencana Keluarga</b>: paling jelas satu keluarga dengan Tjap Dua Koi. Orang yang kenal toko teh Anda akan langsung menghubungkannya.</li>
+      <li><b>12 Sepasang Geometris</b>: dua kenari dari lingkaran sederhana, tetap terbaca di foto profil dan watermark.</li>
+      <li><b>01 Label Dagang</b>: rasa kemasan 1950-an yang paling kuat untuk stiker, kartu, dan amplop.</li>
+    </ol>
+    <p class="note">Ketiganya bisa jadi satu sistem: lencana 13 sebagai logo utama, simbol 12 sebagai ikon kecil, label 01 untuk barang cetak. Kalau ingin yang lebih halus dan butik, ganti 01 dengan 04 Papan Nama Butik atau 09 Titik Kenari.</p>
+  </section>
+</main>
+
+<footer class="bar" aria-label="Pilihan Anda">
+  <div class="in">
+    <p id="sel" aria-live="polite">Belum ada konsep yang dipilih. Pilih maksimal 3.</p>
+    <button class="copy" id="copy" type="button" disabled>Salin pilihan</button>
+  </div>
+</footer>
+
+<script>
+document.documentElement.lang='id';
+const C=[
+ {n:13,id:'L13',cat:'Saudara Tjap Dua Koi',name:'Lencana Keluarga',P:'#F3E6C8',I:'#5E1C26',A:'#C9A35B',R:'#B5261E',fam:1,
+  filo:'Diambil dari logo Tjap Dua Koi: lencana bulat, cincin emas bermotif, dua makhluk yang saling berputar, awan emas, dan stempel merah. Stempel 茶 (teh) diganti 囍 (bahagia ganda), lambang pernikahan. Hijau diganti marun.',
+  kar:'Hangat, peranakan, satu keluarga',plus:'Orang langsung tahu ini saudara Tjap Dua Koi. Kuat di stiker bulat, segel amplop, dan foto profil.',minus:'Detailnya banyak, jadi perlu versi sederhana untuk ukuran kecil. Versi hitam-putih kehilangan cincin emasnya. Stempel 囍 kuat di pernikahan, kurang pas untuk acara kantor.',w:5,f:3},
+ {n:1,id:'L1',cat:'Heritage Trading Label',name:'Label Dagang',P:'#F1E6CF',I:'#6B1F2A',A:'#A8843F',
+  filo:'Bahasa label dagang 1950-an seperti kemasan teh: bingkai ganda, nama besar, kota di pita bawah. Dua kenari bertengger di satu dahan.',
+  kar:'Hangat, jadul, terpercaya',plus:'Dekat dengan rasa toko teh. Kuat di stiker, kemasan, kartu, dan amplop.',minus:'Detailnya banyak, jadi perlu versi ringkas untuk foto profil.',w:4,f:3},
+ {n:2,id:'L2',cat:'Vintage Emblem',name:'Jendela Atelier',P:'#EFE4CB',I:'#2F3A2A',A:'#9C7A3C',
+  filo:'Lengkung seperti jendela atelier. Dua kenari di dahan dan ranting di bawahnya.',
+  kar:'Anggun, tenang, klasik',plus:'Bentuk tegak cocok untuk stempel lilin, label album, dan bingkai booth.',minus:'Lengkung + pita sering dipakai barbershop dan kedai kopi.',w:4,f:3},
+ {n:3,id:'L3',cat:'Heraldic Crest',name:'Lambang Keluarga',P:'#F4EEE2',I:'#3B2A20',A:'#A88B57',
+  filo:'Dua kenari menjaga perisai berinisial AK dan angka II, dengan moto di pita.',
+  kar:'Megah, formal, berwibawa',plus:'Kesan premium paling kuat untuk sertifikat dan cover album.',minus:'Paling rumit, terasa kaku untuk pasar menengah, hilang di ukuran kecil.',w:4,f:2},
+ {n:4,id:'L4',cat:'European Atelier',name:'Papan Nama Butik',P:'#F5F0E6',I:'#3B2A20',A:'#A88B57',
+  filo:'Seperti papan nama butik di Paris: serif lembut, huruf miring, banyak ruang. Tanpa gambar.',
+  kar:'Halus, editorial, elegan',plus:'Terlihat mahal dengan sedikit elemen. Mudah dicetak emboss atau foil emas.',minus:'Kurang khas karena banyak butik bergaya serupa.',w:5,f:4},
+ {n:5,id:'L5',cat:'Luxury Serif Wordmark',name:'Huruf Kapital II',P:'#FBF7EF',I:'#1E1A17',A:'#B08D4F',
+  filo:'Huruf kapital kontras tinggi. Angka Romawi II sebagai tanda "Dua" bisa dipakai bersama oleh Tjap Dua Koi.',
+  kar:'Tegas, modern-klasik',plus:'Paling jelas dibaca. Ikon II bisa dipakai lintas merek keluarga.',minus:'Tanpa burung, jadi kenarinya tidak terlihat. Bisa terasa seperti merek fesyen.',w:4,f:5},
+ {n:6,id:'L6',cat:'Monogram ADK',name:'Cincin A·dua·K',P:'#F1E6CF',I:'#6B1F2A',A:'#A8843F',
+  filo:'Huruf A dan K bersisian, dihubungkan kata "dua", dibungkus cincin berisi nama seperti cincin kawin yang diukir.',
+  kar:'Intim, personal, berkelas',plus:'Cocok untuk foto profil, watermark foto, stempel lilin, dan bingkai booth.',minus:'Perlu logo pendamping berisi nama lengkap.',w:5,f:5},
+ {n:7,id:'L7',cat:'Engraving Illustration',name:'Kenari Gravir',P:'#F2EADB',I:'#2B2622',A:'#8C6A3A',
+  filo:'Gaya gravir seperti perangko lama. Seekor kenari bertengger di dahan kenari.',
+  kar:'Artistik, nostalgia',plus:'Indah untuk poster kenangan, cover album, dan kartu terima kasih.',minus:'Kenarinya hanya satu, padahal namanya "Dua". Garis halus hilang di ukuran kecil.',w:3,f:2},
+ {n:8,id:'L8',cat:'Romantic Emblem',name:'Sepasang dalam Oval',P:'#F3E7D3',I:'#7A2E35',A:'#B5924C',
+  filo:'Dua kenari saling berhadapan di satu dahan, dalam bingkai oval dan ranting.',
+  kar:'Romantis, lembut',plus:'Langsung dimengerti calon pengantin dan orang tua.',minus:'Bingkai oval + ranting cukup umum di dunia wedding.',w:5,f:3},
+ {n:9,id:'L9',cat:'Minimalist Luxury',name:'Titik Kenari',P:'#F6F2EA',I:'#2A2A26',A:'#9E8A5B',
+  filo:'Huruf tipis dan bersih. Titik di atas huruf i diganti seekor kenari kecil. Satu detail yang membuat orang tersenyum.',
+  kar:'Tenang, modern, cerdik',plus:'Bersih dan mudah diingat. Kenari kecil bisa jadi ikon tersendiri.',minus:'Huruf tipis kurang terbaca di foto profil. Nuansa 1950-an hilang.',w:4,f:4},
+ {n:10,id:'L10',cat:'Oval Vintage Seal',name:'Segel Surat',P:'#EEDFC2',I:'#8E3B2E',A:'#2F4A3A',
+  filo:'Segel oval seperti cap pada surat dan kemasan dagang lama. Nama melingkar, sepasang kenari di tengah.',
+  kar:'Resmi, hangat, jadul Indonesia',plus:'Kuat sebagai stiker segel amplop dan label album.',minus:'Teks melengkung kecil sulit dibaca di HP.',w:4,f:3},
+ {n:11,id:'L11',cat:'Circular Trading Stamp',name:'Cap Karet',P:'#F0E4CC',I:'#A2412F',A:'#A2412F',
+  filo:'Cap karet bertinta merah bata dengan tekstur cetak yang tidak sempurna, seperti dicap tangan.',
+  kar:'Jujur, buatan tangan, lokal',plus:'Bisa dibuat jadi stempel karet sungguhan untuk kartu terima kasih dan amplop.',minus:'Tekstur kasar bisa terkesan murah kalau berdiri sendiri.',w:3,f:4},
+ {n:12,id:'L12',cat:'Modern Heritage Combination',name:'Sepasang Geometris',P:'#F3EBDD',I:'#4A1E24',A:'#B08A47',
+  filo:'Dua kenari dibangun dari lingkaran sederhana, saling berhadapan di satu dahan emas, ditemani nama serif.',
+  kar:'Modern, hangat, ramah',plus:'Simbol sederhana, terbaca di 48px, mudah jadi ikon aplikasi, booth, dan watermark.',minus:'Rasa 1950-an kurang kalau berdiri sendiri, perlu bingkai untuk materi cetak.',w:4,f:5},
+];
+const dots=v=>'●'.repeat(v)+'<i>'+'●'.repeat(5-v)+'</i>';
+const svg=(c,dec)=>`<svg viewBox="0 0 400 400" ${dec?'aria-hidden="true"':`role="img" aria-label="Logo konsep ${c.n}: ${c.name}"`}><use href="#${c.id}" width="400" height="400"/></svg>`;
+const grid=document.getElementById('grid');
+grid.innerHTML=C.map(c=>`
+<article class="card${c.fam?' family':''}" id="c${c.n}" style="--P:${c.P};--I:${c.I};--A:${c.A};--R:${c.R||c.I};--p:${c.P};--i:${c.I};--a:${c.A};--r:${c.R||c.I}">
+  <div class="stage">${svg(c)}</div>
+  <div class="tests" aria-hidden="true">
+    <div class="t av"><div class="avatar">${svg(c,1)}</div><span>Profil</span></div>
+    <div class="t bw">${svg(c,1)}<span>Hitam-putih</span></div>
+    <div class="t dk">${svg(c,1)}<span>Latar gelap</span></div>
+  </div>
+  <div class="info">
+    <div class="head">
+      <div><div class="cat"><span class="num">${String(c.n).padStart(2,'0')}</span> · ${c.cat}</div><h3>${c.name}</h3></div>
+      <button class="pick" type="button" data-n="${c.n}" aria-pressed="false">Pilih</button>
+    </div>
+    <p>${c.filo}</p>
+    <dl>
+      <dt>Karakter</dt><dd>${c.kar}</dd>
+      <dt>Kelebihan</dt><dd>${c.plus}</dd>
+      <dt>Kekurangan</dt><dd>${c.minus}</dd>
+      <dt>Wedding</dt><dd><span class="meter" aria-label="${c.w} dari 5">${dots(c.w)}</span></dd>
+      <dt>Fleksibel</dt><dd><span class="meter" aria-label="${c.f} dari 5">${dots(c.f)}</span></dd>
+    </dl>
+  </div>
+</article>`).join('');
+
+let picked=[];
+try{picked=JSON.parse(localStorage.getItem('adk-picks')||'[]').filter(n=>C.some(c=>c.n===n)).slice(0,3)}catch(e){}
+const sel=document.getElementById('sel'),copy=document.getElementById('copy');
+const msg=()=>`Kami pilih konsep ${picked.map(n=>'#'+String(n).padStart(2,'0')).join(', ')} untuk dikembangkan di Phase 3.`;
+function render(note){
+  document.querySelectorAll('.pick').forEach(b=>{const on=picked.includes(+b.dataset.n);b.setAttribute('aria-pressed',on);b.textContent=on?'Dipilih ✓':'Pilih';b.closest('.card').classList.toggle('picked',on)});
+  sel.innerHTML=note||(picked.length?`Pilihan Anda (${picked.length}/3): <b>${picked.slice().sort((a,b)=>a-b).map(n=>C.find(c=>c.n===n).name).join(' · ')}</b>`:'Belum ada konsep yang dipilih. Pilih maksimal 3.');
+  copy.disabled=!picked.length;
+  try{localStorage.setItem('adk-picks',JSON.stringify(picked))}catch(e){}
+}
+grid.addEventListener('click',e=>{
+  const b=e.target.closest('.pick');if(!b)return;const n=+b.dataset.n;
+  if(picked.includes(n))picked=picked.filter(x=>x!==n);
+  else if(picked.length>=3)return render('Sudah 3 pilihan. Batalkan salah satu dulu untuk mengganti.');
+  else picked.push(n);
+  render();
+});
+copy.addEventListener('click',()=>{
+  const t=msg();
+  const show=ok=>{sel.innerHTML=(ok?'Tersalin. Tempel ke chat Claude: ':'Salin teks ini ke chat Claude: ')+'<b>'+t+'</b>'};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>show(true),()=>show(false));
+  else show(false);
+});
+render();
+</script>

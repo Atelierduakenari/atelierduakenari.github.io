@@ -1,0 +1,42 @@
+/* Layar TV: ukuran memakai vh supaya terbaca dari 3 m di TV 1080p maupun 4K. */
+html,body.tv{margin:0;height:100%;overflow:hidden;background:var(--bg)}
+body.tv{cursor:default}
+body.tv.idle{cursor:none}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#scene.pixel{image-rendering:pixelated;image-rendering:crisp-edges}
+
+.tv-head{position:fixed;top:4vh;left:4vw;margin:0;z-index:2;text-shadow:0 .2vh 1vh color-mix(in srgb,var(--bg) 70%,transparent)}
+.tv-kicker{margin:0;font:600 1.9vh/1.2 var(--font-body);letter-spacing:.25em;text-transform:uppercase;color:var(--accent)}
+.tv-names{margin:.4vh 0 0;font:400 5.4vh/1.05 var(--font-display);color:var(--fg)}
+
+.tv-card{position:fixed;z-index:3;top:50%;width:min(44vw,1100px);transform:translateY(-50%);
+  background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--fg);border-radius:max(var(--radius),.6vh);
+  padding:4.2vh 4.4vh 3.6vh;box-shadow:0 2vh 6vh rgba(0,0,0,.28);
+  transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.tv-card.left{left:5vw}
+.tv-card.right{right:5vw}
+.tv-card.out{opacity:0;transform:translateY(-46%)}
+.tv-text{margin:0;font:400 5vh/1.32 var(--font-display);overflow-wrap:anywhere;text-wrap:pretty}
+.tv-text.long{font-size:3.9vh}
+.tv-text.short{font-size:6.2vh}
+.tv-from{margin:2.6vh 0 0;font:600 3vh/1.2 var(--font-body);color:var(--accent)}
+.tv-from::before{content:"— "}
+.tv-card.empty .tv-from::before{content:none}
+
+.tv-qr{position:fixed;right:3vw;bottom:4vh;z-index:2;display:flex;gap:1.6vh;align-items:center;
+  background:#FFFFFF;color:#141414;border-radius:1.4vh;padding:1.4vh 2vh 1.4vh 1.4vh;box-shadow:0 1vh 4vh rgba(0,0,0,.25)}
+.tv-qr-code{width:15vh;height:15vh}
+.tv-qr-code svg{width:100%;height:100%;display:block}
+.tv-qr p{margin:0;font:600 2.3vh/1.25 var(--font-body)}
+.tv-count{position:fixed;left:4vw;bottom:9vh;margin:0;z-index:2;font:600 2.1vh var(--font-body);color:var(--fg);opacity:.85}
+.tv-credit{position:fixed;left:4vw;bottom:4vh;margin:0;z-index:2;display:flex;gap:.8vh;align-items:center;font:1.7vh var(--font-body);color:var(--fg);opacity:.7}
+.tv-credit .dk{display:inline-grid;place-items:center;width:2.6vh;height:2.6vh;border-radius:.7vh;background:#5E1C26;color:#FBF6EC;font:400 1.5vh/1 Georgia,serif}
+.tv-badge{position:fixed;top:3vh;right:3vw;margin:0;z-index:4;background:#B3261E;color:#fff;border-radius:99px;padding:.9vh 1.8vh;font:600 1.8vh var(--font-body)}
+
+.tv-start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent)}
+.tv-start-box{display:grid;gap:14px;justify-items:center;text-align:center;padding:24px;max-width:520px}
+.tv-start-box p{margin:0;font-size:18px}
+.tv-start-hint{font-size:14px!important}
+kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font:600 13px monospace}
+.scene-dark .tv-names,.scene-dark .tv-count,.scene-dark .tv-credit{color:#F7F1E3;text-shadow:none}
+.scene-dark .tv-kicker{color:#F2C46A}

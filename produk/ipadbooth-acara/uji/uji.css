@@ -1,0 +1,67 @@
+/* Uji iPadBooth: layar penuh, satu tangan, HP berdiri/miring dan iPad. */
+:root{--bg:#2E2A26;--fg:#FBF6EC;--ac:#D2A955;--kartu:rgba(251,246,236,.08);--garis:rgba(251,246,236,.2)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:400 17px/1.5 Jost,system-ui,sans-serif;-webkit-user-select:none;user-select:none;
+  padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left));overflow-x:hidden}
+button,select,a{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+[hidden]{display:none!important}
+.pita{font-size:12px;text-align:center;color:var(--ac);padding:6px 0;opacity:.9}
+.layar{min-height:calc(100dvh - 40px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px 0;text-align:center}
+h1,h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;margin:0;line-height:1.05}
+h1{font-size:clamp(40px,10vw,72px)}h2{font-size:clamp(28px,7vw,44px)}
+.sub{margin:0;opacity:.8}
+.pilih{display:grid;gap:12px;width:min(520px,100%)}
+.opsi{display:grid;gap:2px;text-align:left;padding:18px 20px;min-height:72px;border-radius:18px;border:1px solid var(--garis);background:var(--kartu)}
+.opsi b{font-weight:600;font-size:19px}.opsi span{opacity:.75;font-size:15px}
+.opsi.utama{border-color:var(--ac);background:rgba(210,169,85,.14)}
+.tema{display:grid;gap:6px;font-size:14px;opacity:.9;width:min(520px,100%);text-align:left}
+.tema select{min-height:48px;border-radius:12px;border:1px solid var(--garis);background:var(--bg);padding:0 12px;font-size:16px}
+.galat{color:#FFB4A8;max-width:30em}
+.langkah{text-align:left;margin:0;padding-left:22px;display:grid;gap:4px}
+.qr{background:#fff;padding:14px;border-radius:16px;width:min(260px,70vw);aspect-ratio:1}
+.qr img,.qr svg{width:100%;height:100%;display:block;image-rendering:pixelated}
+.kode{margin:0;font-size:15px;opacity:.85}.kode b{font-size:22px;letter-spacing:.2em;color:var(--ac)}
+.status{margin:0;min-height:1.5em}
+.kecil{background:none;border:1px solid var(--garis);border-radius:999px;padding:10px 18px;min-height:44px;font-size:15px}
+
+/* booth: HP berdiri = kamera atas, kendali bawah; miring/iPad lebar = kamera kiri, kendali kanan */
+.booth{justify-content:flex-start;gap:12px}
+.cermin{position:relative;width:100%;flex:1;min-height:0;max-height:calc(100dvh - 260px);border-radius:22px;overflow:hidden;background:#000}
+.cermin video{width:100%;height:100%;object-fit:cover;display:block}
+.cermin.balik video{transform:scaleX(-1)}
+.hitung{position:absolute;inset:0;display:grid;place-items:center;font:400 min(40vw,260px)/1 "DM Serif Display",Georgia,serif;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.5);pointer-events:none}
+.kilat{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+.kilat.on{opacity:.9;transition:none}
+.ke{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.55);border-radius:999px;padding:4px 12px;font-size:15px}
+.ke:empty{display:none}
+.kendali{width:100%;display:grid;gap:12px;justify-items:center}
+.gaya{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:2px;scrollbar-width:none}
+.gaya::-webkit-scrollbar{display:none}
+.gaya button{flex:none;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--garis);background:var(--kartu);font-size:15px;white-space:nowrap}
+.gaya button[aria-checked="true"]{background:var(--ac);color:#2E2A26;border-color:var(--ac);font-weight:600}
+.jepret{width:96px;height:96px;border-radius:50%;border:0;background:var(--ac);box-shadow:0 0 0 6px var(--bg),0 0 0 9px var(--ac);font-weight:600;color:#2E2A26;font-size:18px}
+.jepret:disabled{opacity:.5}
+.info{display:flex;gap:10px;align-items:center;font-size:14px;opacity:.85;flex-wrap:wrap;justify-content:center}
+@media (orientation:landscape) and (min-width:700px){
+  .booth{flex-direction:row;align-items:stretch;min-height:calc(100dvh - 40px)}
+  .cermin{max-height:none;height:calc(100dvh - 72px);flex:1}
+  .kendali{width:260px;align-content:center}
+  .gaya{flex-wrap:wrap;justify-content:center;overflow:visible}
+}
+@media (orientation:landscape) and (max-height:500px){ /* HP miring */
+  .booth{flex-direction:row;align-items:stretch}
+  .cermin{max-height:none;height:calc(100dvh - 56px)}
+  .kendali{width:200px;align-content:center}.jepret{width:76px;height:76px}
+  .gaya{flex-wrap:wrap;justify-content:center;overflow:visible}
+}
+
+.hasil{width:100%;display:grid;place-items:center;flex:1;min-height:0}
+.hasil img{max-width:100%;max-height:calc(100dvh - 230px);border-radius:8px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.aksi{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.tombol{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 26px;border-radius:999px;border:1px solid var(--garis);background:var(--kartu);text-decoration:none;font-weight:600}
+.tombol.emas{background:var(--ac);border-color:var(--ac);color:#2E2A26}
+.catatan{font-size:14px;opacity:.7;max-width:30em;margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

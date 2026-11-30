@@ -1,0 +1,67 @@
+# Undangan Digital · Atelier Dua Kenari
+
+Status: **Fase 1**. Ada mesin undangan dan 3 gaya: Pixel Kenangan, Keraton Jawa, Modern Minimal.
+
+## Coba di laptop
+
+```powershell
+cd "tjap-dua-merpati/produk/undangan-digital"
+python -m http.server 8080
+```
+
+Buka `http://localhost:8080/`, lalu pilih contoh. Undangan harus dibuka lewat server seperti ini; kalau dibuka dengan klik dua kali (`file://`), datanya tidak bisa dimuat.
+
+Alamat undangan: `/u/?e=<slug>&u=<kode tamu>`. Contoh: `/u/?e=contoh-pixel&u=k7x2`. Tanpa `u`, tamu menulis namanya sendiri di RSVP dan ucapan.
+
+## Dua mode
+
+| Mode | Kapan | Data acara | RSVP & ucapan |
+|---|---|---|---|
+| **Demo** | `config.js` masih kosong | `events/<slug>.json` | Tersimpan di HP tamu saja (localStorage) |
+| **Live** | `config.js` diisi URL + anon key Supabase | Tabel `events` lewat fungsi `get_event` | Tersimpan di Supabase |
+
+## Menyambungkan Supabase (sekali saja)
+
+1. Buat project Supabase **baru** (terpisah dari Tjap Dua Koi).
+2. Buka **SQL Editor**, tempel isi `supabase/schema.sql`, lalu jalankan.
+3. Salin **Project URL** dan **anon / publishable key** ke `config.js`. Jangan pernah memasukkan `service_role` key.
+4. Sebelum halaman admin (Fase 2) selesai, acara baru ditambah lewat SQL Editor sebagai pemilik. Isi `config` sama persis dengan file `events/contoh-*.json`.
+
+Keamanan:
+- Tamu tidak bisa membaca atau mengubah tabel langsung, hanya memanggil 4 fungsi.
+- Ucapan dibatasi 3 per 10 menit per tamu dan dilengkapi jebakan anti-spam (honeypot).
+- Tamu bisa memilih menyembunyikan namanya.
+
+## Membuat acara baru (mode demo)
+
+1. Salin `events/contoh-minimal.json` menjadi `events/<nama-acara>.json`.
+2. Ubah isinya:
+   - `style`: `pixel`, `jawa`, atau `minimal`.
+   - Nama, tanggal (format `2027-09-11T18:30:00+08:00` untuk WITA), dan jadwal.
+   - Tamu di `demo_guests`: kode 4–16 huruf kecil/angka, diikuti nama tamu.
+3. Musik: taruh file .mp3 di folder `musik/`, lalu isi `"music": "../musik/nama-lagu.mp3"`. Bisa juga link lengkap dari R2. Tanpa `music`, gaya Pixel memakai lagu chiptune bawaannya.
+4. Warna khusus klien: isi `"theme": { "bg": "#...", "fg": "#...", "accent": "#...", "card": "#..." }`.
+5. Hapus `"is_sample": true` supaya label CONTOH hilang.
+
+## Menambah gaya baru
+
+Buat folder `themes/<gaya>/` berisi:
+- `theme.css`: variabel warna/huruf dan dekorasi, dengan awalan `.theme-<gaya>`.
+- `theme.js`: mendaftarkan `window.UNDANGAN_THEME = { fonts, openLabel, open(stage, ev, guest), music? }`. Fungsi `open` mengembalikan Promise yang selesai saat momen pembuka berakhir.
+
+Mesin otomatis melewati animasi pembuka kalau HP diset "kurangi gerakan".
+
+## Deploy ke GitHub Pages
+
+Unggah folder `produk/undangan-digital/` ke repo GitHub Pages yang sudah dipakai. Hasilnya bisa dibuka di `https://<akun>.github.io/<repo>/undangan-digital/`.
+
+## Catatan budaya
+
+Gaya Keraton Jawa memakai gunungan dan batik kawung. Keduanya lazim dipakai sebagai dekorasi pernikahan Jawa, tapi tetap konfirmasikan ke keluarga klien setiap kali.
+
+## Belum ada (fase berikutnya)
+
+- Katalog gaya lengkap dan halaman admin (Fase 2)
+- 12 gaya lain (Fase 3)
+- QR check-in, ucapan ke Buku Tamu Digital, dan kapsul waktu (Fase 4)
+- Foto di Cloudflare R2. Galeri belum dibuat.

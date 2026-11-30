@@ -1,0 +1,20 @@
+{
+  "is_sample": true,
+  "style": "jawa",
+  "label": "Undangan Pernikahan",
+  "names": ["Sekar", "Wisnu"],
+  "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]",
+  "date": "2027-06-06T09:00:00+08:00",
+  "timezone": "Asia/Makassar",
+  "tz_label": "WITA",
+  "quote": { "text": "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya.", "source": "QS. Ar-Rum: 21" },
+  "schedule": [
+    { "title": "Akad Nikah", "start": "2027-06-06T09:00:00+08:00", "end": "2027-06-06T10:00:00+08:00", "place": "[Nama Masjid], Samarinda", "maps_query": "Samarinda" },
+    { "title": "Panggih & Resepsi", "start": "2027-06-06T11:00:00+08:00", "end": "2027-06-06T14:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda" }
+  ],
+  "theme": {},
+  "demo_guests": { "k7x2": "Bapak Rudi & Keluarga" },
+  "demo_wishes": [
+    { "name": "Keluarga Hasan", "text": "Mugi dados keluarga ingkang sakinah, mawaddah, warahmah." }
+  ]
+}

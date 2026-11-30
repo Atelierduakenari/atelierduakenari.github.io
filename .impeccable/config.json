@@ -1,0 +1,80 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/qr-digicam/index.html"
+        ],
+        "createdAt": "2026-11-30T07:23:41.842Z",
+        "reason": "claude: review/stamp/lightbox img src set by app.js after a photo is taken"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/website/index.html"
+        ],
+        "createdAt": "2026-11-30T07:23:42.116Z",
+        "reason": "claude: .sec children are .wrap with width min(1120px,100%-32px), 16px inset each side"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/serah-terima/index.html"
+        ],
+        "createdAt": "2026-11-30T07:23:42.369Z",
+        "reason": "claude: full-screen photo viewer dialog, image intentionally edge to edge"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/website/index.html"
+        ],
+        "createdAt": "2026-11-30T07:23:49.101Z",
+        "reason": "claude: cream #F4F0E2/#FBF6EC is the brand palette fixed in produk/KONVENSI.md"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/qr-digicam/index.html"
+        ],
+        "createdAt": "2026-11-30T07:23:49.386Z",
+        "reason": "claude: cream #F4F0E2/#FBF6EC is the brand palette fixed in produk/KONVENSI.md"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/qr-digicam/mockup.html"
+        ],
+        "createdAt": "2026-11-30T07:23:49.663Z",
+        "reason": "claude: cream #F4F0E2/#FBF6EC is the brand palette fixed in produk/KONVENSI.md"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/buku-tamu-digital/index.html"
+        ],
+        "createdAt": "2026-11-30T07:23:49.939Z",
+        "reason": "claude: cream #F4F0E2/#FBF6EC is the brand palette fixed in produk/KONVENSI.md"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/serah-terima/index.html"
+        ],
+        "createdAt": "2026-11-30T07:23:50.213Z",
+        "reason": "claude: cream #F4F0E2/#FBF6EC is the brand palette fixed in produk/KONVENSI.md"
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+/* Keraton Jawa: sogan brown and gold, kawung batik as a quiet texture, a gunungan that parts to open the invitation.
+   Cultural note for the owner: gunungan and kawung are common in Javanese wedding decor; confirm with the family for each client. */
+.theme-jawa{
+  --bg:#F4EBD6; --fg:#3A2412; --muted:#6E5640; --accent:#8C6420; --on-accent:#FFF8EA; --card:#EBDDBE; --line:rgba(58,36,18,.22);
+  --sogan:#4A2C17; --gold:#C99A45;
+  --radius:4px; --font-display:'Cormorant Garamond',Georgia,serif; --font-body:'Lora',Georgia,serif; --display-size:clamp(46px,14vw,72px);
+}
+.kawung{background-color:var(--sogan);
+  background-image:radial-gradient(ellipse 34% 46% at 50% 0,rgba(201,154,69,.22) 98%,transparent 100%),radial-gradient(ellipse 34% 46% at 50% 100%,rgba(201,154,69,.22) 98%,transparent 100%),
+    radial-gradient(ellipse 46% 34% at 0 50%,rgba(201,154,69,.22) 98%,transparent 100%),radial-gradient(ellipse 46% 34% at 100% 50%,rgba(201,154,69,.22) 98%,transparent 100%);
+  background-size:64px 64px}
+.theme-jawa .cover{color:#F6EBD3}
+.theme-jawa .cover{background-color:var(--sogan);
+  background-image:radial-gradient(ellipse 34% 46% at 50% 0,rgba(201,154,69,.18) 98%,transparent 100%),radial-gradient(ellipse 34% 46% at 50% 100%,rgba(201,154,69,.18) 98%,transparent 100%),
+    radial-gradient(ellipse 46% 34% at 0 50%,rgba(201,154,69,.18) 98%,transparent 100%),radial-gradient(ellipse 46% 34% at 100% 50%,rgba(201,154,69,.18) 98%,transparent 100%);
+  background-size:64px 64px}
+.theme-jawa .cover-inner{background:rgba(74,44,23,.82);padding:40px 28px;border:1px solid rgba(201,154,69,.6);outline:1px solid rgba(201,154,69,.35);outline-offset:6px}
+.theme-jawa .cover-kicker{color:var(--gold);font-family:'Marcellus',serif}
+.theme-jawa .cover-names{font-style:italic;font-weight:500}
+.theme-jawa .cover-to{color:#D9C7A6}.theme-jawa .cover-to b{color:#FFF6E2;font-family:var(--font-display);font-size:24px}
+.theme-jawa .cover .btn-primary{background:var(--gold);color:var(--sogan);border-color:var(--gold)}
+.theme-jawa .kicker{font-family:'Marcellus',serif}
+.theme-jawa .hero .names{font-style:italic;font-weight:500}
+.theme-jawa .sec h2{font-weight:500;font-style:italic}
+.theme-jawa .sec h2::after{content:"";display:block;width:64px;height:10px;margin:12px auto 0;
+  background:radial-gradient(circle,var(--accent) 3px,transparent 3.5px) center/14px 10px no-repeat,linear-gradient(var(--accent),var(--accent)) center/64px 1px no-repeat}
+.theme-jawa .date-line{font-family:'Marcellus',serif;letter-spacing:.14em}
+.theme-jawa .card{border:1px solid var(--line)}
+
+/* opening */
+.jw-stage{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden}
+.jw-half{position:absolute;inset:0;display:grid;place-items:center;transition:transform 1.3s cubic-bezier(.7,0,.25,1)}
+.jw-half svg{height:min(78svh,620px);width:auto}
+.jw-l{clip-path:inset(0 50% 0 0)}.jw-r{clip-path:inset(0 0 0 50%)}
+.jw-open .jw-l{transform:translateX(-62vw)}.jw-open .jw-r{transform:translateX(62vw)}
+.jw-name{position:absolute;font:italic 500 clamp(40px,12vw,64px)/1 'Cormorant Garamond',serif;color:#FFF3D9;opacity:0;transition:opacity .8s .7s}
+.jw-open .jw-name{opacity:1}
