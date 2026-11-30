@@ -314,6 +314,8 @@
       await applyTheme(cover.theme, cover.style);
       let cached = null; try { cached = JSON.parse(sessionStorage.getItem(`st:${token}`)); } catch {}
       if (cached?.event) return render(cached);
+      // Hanya mode CONTOH: ?pin=123456 langsung membuka (untuk uji & screenshot). Mode live selalu minta PIN.
+      if (!LIVE && params.get('pin') === demo.pin) return render(demo.data);
       renderGate(cover);
     } catch {
       fail(navigator.onLine ? 'Gagal memuat. Coba muat ulang halaman.' : 'Tidak ada internet. Sambungkan dulu, lalu muat ulang.');

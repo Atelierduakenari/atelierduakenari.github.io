@@ -1,6 +1,6 @@
 # Undangan Digital · Atelier Dua Kenari
 
-Status: **Fase 1**. Ada mesin undangan dan 3 gaya: Pixel Kenangan, Keraton Jawa, Modern Minimal.
+Status: **Fase 1**. Ada mesin undangan dan 4 gaya: Pixel Kenangan, Keraton Jawa, Modern Minimal, Scrapbook Polaroid.
 
 ## Coba di laptop
 
@@ -50,6 +50,10 @@ Buat folder `themes/<gaya>/` berisi:
 - `theme.js`: mendaftarkan `window.UNDANGAN_THEME = { fonts, openLabel, open(stage, ev, guest), music? }`. Fungsi `open` mengembalikan Promise yang selesai saat momen pembuka berakhir.
 
 Mesin otomatis melewati animasi pembuka kalau HP diset "kurangi gerakan".
+
+Opsional, **meja jelajah**: isi `hub` di `theme.js` dengan `art` (gambar di folder tema), `title`, `hint`, dan `spots`.
+Tiap spot berisi `to` (bagian tujuan: `hero`, `quote`, `countdown`, `schedule`, `rsvp`, `wishes`, `gift`), `label`, serta posisi `x`, `y`, `w`, `h` dalam persen.
+Benda yang diketuk menggulir ke bagian itu, lalu muncul tombol "Kembali ke meja". Spot ke bagian yang kosong (misalnya tanpa `quote`) tidak ditampilkan. Contoh: `themes/scrapbook/`.
 
 ## Deploy ke GitHub Pages
 

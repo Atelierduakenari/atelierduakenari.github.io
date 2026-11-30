@@ -1,0 +1,21 @@
+{
+  "is_sample": true,
+  "style": "scrapbook",
+  "label": "Undangan Pernikahan",
+  "names": ["Nadia", "Raka"],
+  "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]",
+  "date": "2027-05-08T10:00:00+08:00",
+  "timezone": "Asia/Makassar",
+  "tz_label": "WITA",
+  "quote": { "text": "Dan di antara tanda-tanda kebesaran-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.", "source": "QS. Ar-Rum: 21" },
+  "schedule": [
+    { "title": "Akad Nikah", "start": "2027-05-08T10:00:00+08:00", "end": "2027-05-08T11:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda" },
+    { "title": "Resepsi", "start": "2027-05-08T19:00:00+08:00", "end": "2027-05-08T21:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda" }
+  ],
+  "theme": {},
+  "demo_guests": { "k7x2": "Ibu Sari & Keluarga", "p4m9": "Dimas" },
+  "demo_wishes": [
+    { "name": "Tante Rina", "text": "Selamat menempuh hidup baru. Semoga meja ini terus penuh cerita." },
+    { "name": null, "text": "Bahagia selalu, Nadia & Raka." }
+  ]
+}
