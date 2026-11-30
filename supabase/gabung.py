@@ -38,6 +38,11 @@ for f in sorted((root / 'produk/undangan-digital/events').glob('contoh-*.json'))
     for code, name in guests.items():
         out.append(f"insert into public.guests(event_id, code, name) select id, '{code}', '{name.replace(chr(39), chr(39) * 2)}' "
                    f"from public.events where slug = '{slug}' on conflict (event_id, code) do update set name = excluded.name;")
+# New Supabase projects may skip auto-granting tables to the API; signed-in owners still need them (RLS decides rows). Anon gets nothing.
+out += ['', '-- ===================== Hak akses API untuk pemilik yang login (baris tetap dijaga RLS)',
+        'grant usage on schema public to anon, authenticated;',
+        'grant select, insert, update, delete on all tables in schema public to authenticated;',
+        'grant usage, select on all sequences in schema public to authenticated;']
 target = root / 'supabase/JALANKAN-PERTAMA.sql'
 target.write_text('\n'.join(out) + '\n', encoding='utf-8')
 print('ok', target.stat().st_size, 'bytes,', len(PARTS), 'bagian')

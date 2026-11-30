@@ -630,6 +630,200 @@ end $$;
 revoke all on function public.gb_guest_search(text,text,text) from public, anon, authenticated;
 grant execute on function public.gb_guest_search(text,text,text) to anon, authenticated;
 
+-- =====================================================================================
+-- FITUR-200 (Buku Tamu): sorotan pengantin, filter kata kasar, log moderasi, permintaan hapus data, pesan suara di buku.
+-- gb_tv_feed, gb_mod_list, gb_mod_set, gb_mod_set_entry, gb_mod_approval, gb_book di bawah MENGGANTIKAN versi di atas.
+-- =====================================================================================
+
+-- 173. Ucapan pilihan pengantin (disorot di TV).
+create table if not exists public.guestbook_highlights (
+  wish_id uuid primary key references public.wishes(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  at timestamptz not null default now()
+);
+-- 20. Log aktivitas moderasi (siapa = "kode moderasi" atau "pemilik").
+create table if not exists public.guestbook_log (
+  id bigint generated always as identity primary key,
+  event_id uuid not null references public.events(id) on delete cascade,
+  actor text not null default 'kode moderasi',
+  action text not null,
+  target text,
+  at timestamptz not null default now()
+);
+-- 8. Tamu minta datanya dihapus (ucapan, polaroid, kapsul). Tim/pengantin menindaklanjuti dari halaman moderasi.
+create table if not exists public.guestbook_delete_requests (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 60),
+  what text not null check (what in ('ucapan', 'polaroid', 'kapsul', 'semua')),
+  note text check (note is null or char_length(note) <= 300),
+  created_at timestamptz not null default now(),
+  done_at timestamptz
+);
+alter table public.guestbook_highlights enable row level security;
+alter table public.guestbook_log enable row level security;
+alter table public.guestbook_delete_requests enable row level security;
+revoke all on public.guestbook_highlights, public.guestbook_log, public.guestbook_delete_requests from anon;
+drop policy if exists owner_gb_highlights on public.guestbook_highlights;
+create policy owner_gb_highlights on public.guestbook_highlights for all to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
+  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+drop policy if exists owner_gb_log on public.guestbook_log;
+create policy owner_gb_log on public.guestbook_log for select to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+drop policy if exists owner_gb_delreq on public.guestbook_delete_requests;
+create policy owner_gb_delreq on public.guestbook_delete_requests for all to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
+  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+
+-- 165. Filter kata kasar: ucapan yang cocok tidak tampil di TV sampai disetujui/disorot pengantin.
+-- shortcut: daftar kata sederhana (Indonesia + daerah umum); tambah kata di sini bila ada yang lolos.
+create or replace function public.gb_kasar(p text) returns boolean language sql immutable as $$
+  select lower(coalesce(p, '')) ~ '(^|[^a-z])(anjing|anjir|anjay|bangsat|bajingan|brengsek|kontol|memek|ngentot|entot|jancok|jancuk|cuk|asu|goblok|goblog|tolol|bego|idiot|babi|tai|taik|kampret|keparat|setan|sialan|pelacur|lonte|perek|fuck|shit|bitch)([^a-z]|$)';
+$$;
+
+create or replace function public.gb__log(p_event uuid, p_action text, p_target text) returns void
+language sql volatile security definer set search_path = public as $$
+  insert into guestbook_log(event_id, action, target) values (p_event, p_action, left(p_target, 200));
+$$;
+
+-- TV: + sorotan (star), kata kasar ditahan, jumlah tamu hadir (check-in).
+create or replace function public.gb_tv_feed(p_slug text, p_since timestamptz default null)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with ev as (
+    select id, coalesce((config #>> '{guestbook,approval}')::boolean, false) as approval
+    from events where slug = p_slug and status = 'live' and config->'paket' ? 'buku-tamu-digital'
+  ), vis as (
+    select w.id, case when w.anon then null else w.name end as name, w.body as text,
+           (h.wish_id is not null) as star,
+           greatest(w.created_at, coalesce(m.approved_at, w.created_at), coalesce(h.at, w.created_at)) as at
+    from wishes w join ev on ev.id = w.event_id
+    left join guestbook_moderation m on m.wish_id = w.id
+    left join guestbook_highlights h on h.wish_id = w.id
+    where not w.hidden
+      and (h.wish_id is not null or m.wish_id is not null or (not ev.approval and not gb_kasar(w.name || ' ' || w.body)))
+  )
+  select case when not exists (select 1 from ev) then null else jsonb_build_object(
+    'now', now(),
+    'items', coalesce((select jsonb_agg(v order by v.at) from (select * from vis where at > coalesce(p_since, '-infinity') order by at limit 300) v), '[]'),
+    'hidden', coalesce((select jsonb_agg(w.id) from (select w.id from wishes w join ev on ev.id = w.event_id where w.hidden limit 2000) w), '[]'),
+    'arrivals', coalesce((select jsonb_agg(a order by a.at) from (
+      select c.id, g.name, c.at from guestbook_checkins c join ev on ev.id = c.event_id join guests g on g.id = c.guest_id
+      where c.at > coalesce(p_since, now() - interval '2 minutes') order by c.at limit 50) a), '[]'),
+    'hadir', (select count(*) from guestbook_checkins c join ev on ev.id = c.event_id)
+  ) end;
+$$;
+
+create or replace function public.gb_mod_list(p_slug text, p_key text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key);
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  return jsonb_build_object(
+    'approval', (select coalesce((config #>> '{guestbook,approval}')::boolean, false) from events where id = v_event),
+    'items', coalesce((select jsonb_agg(x order by x.at desc) from (
+      select w.id, w.name, w.anon, w.body as text, w.created_at as at, w.hidden, (m.wish_id is not null) as approved,
+             (h.wish_id is not null) as star, gb_kasar(w.name || ' ' || w.body) as kasar
+      from wishes w left join guestbook_moderation m on m.wish_id = w.id left join guestbook_highlights h on h.wish_id = w.id
+      where w.event_id = v_event order by w.created_at desc limit 3000) x), '[]'),
+    'entries', coalesce((select jsonb_agg(x order by x.at desc) from (
+      select id, guest as name, r2_key, hidden, created_at as at from guestbook_entries where event_id = v_event) x), '[]'),
+    'capsules', (select count(*) from time_capsule where event_id = v_event),
+    'checkins', (select count(*) from guestbook_checkins where event_id = v_event),
+    'requests', coalesce((select jsonb_agg(x order by x.created_at) from (
+      select id, name, what, note, created_at from guestbook_delete_requests where event_id = v_event and done_at is null) x), '[]'),
+    'log', coalesce((select jsonb_agg(x order by x.at desc) from (
+      select actor, action, target, at from guestbook_log where event_id = v_event order by at desc limit 50) x), '[]'));
+end $$;
+
+create or replace function public.gb_mod_set(p_slug text, p_key text, p_id uuid, p_action text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key); v_who text;
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  select coalesce(name, '?') || ': ' || left(body, 60) into v_who from wishes where id = p_id and event_id = v_event;
+  if v_who is null then raise exception 'Ucapan tidak ditemukan'; end if;
+  case p_action
+    when 'hide' then update wishes set hidden = true where id = p_id;
+    when 'show' then update wishes set hidden = false where id = p_id;
+    when 'approve' then insert into guestbook_moderation(wish_id, event_id) values (p_id, v_event) on conflict do nothing;
+    when 'unapprove' then delete from guestbook_moderation where wish_id = p_id;
+    when 'star' then insert into guestbook_highlights(wish_id, event_id) values (p_id, v_event) on conflict do nothing;
+    when 'unstar' then delete from guestbook_highlights where wish_id = p_id;
+    else raise exception 'Aksi tidak dikenal';
+  end case;
+  perform gb__log(v_event, p_action, v_who);
+end $$;
+
+create or replace function public.gb_mod_set_entry(p_slug text, p_key text, p_id uuid, p_action text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key); v_who text;
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  if p_action not in ('hide', 'show') then raise exception 'Aksi tidak dikenal'; end if;
+  update guestbook_entries set hidden = (p_action = 'hide') where id = p_id and event_id = v_event returning 'polaroid ' || guest into v_who;
+  if v_who is null then raise exception 'Foto tidak ditemukan'; end if;
+  perform gb__log(v_event, p_action, v_who);
+end $$;
+
+create or replace function public.gb_mod_approval(p_slug text, p_key text, p_on boolean)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key);
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  update events set config = jsonb_set(config, '{guestbook}', coalesce(config->'guestbook', '{}') || jsonb_build_object('approval', coalesce(p_on, false)))
+  where id = v_event;
+  perform gb__log(v_event, case when p_on then 'approval-on' else 'approval-off' end, null);
+end $$;
+
+-- 8. Permintaan hapus dari tamu (tanpa akun). Jebakan anti-spam + maks 3 per 10 menit per nama.
+create or replace function public.gb_delete_request(p_slug text, p_name text, p_what text, p_note text, p_trap text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid; v_name text := btrim(coalesce(p_name, ''));
+begin
+  if coalesce(p_trap, '') <> '' then return; end if;
+  select id into v_event from events where slug = p_slug and status in ('live', 'archived');
+  if v_event is null then raise exception 'Acara tidak ditemukan'; end if;
+  if char_length(v_name) not between 1 and 60 then raise exception 'Nama tidak valid'; end if;
+  if (select count(*) from guestbook_delete_requests where event_id = v_event and lower(name) = lower(v_name) and created_at > now() - interval '10 minutes') >= 3
+    then raise exception 'Terlalu banyak permintaan, coba lagi nanti'; end if;
+  insert into guestbook_delete_requests(event_id, name, what, note) values (v_event, v_name, p_what, nullif(left(btrim(coalesce(p_note, '')), 300), ''));
+end $$;
+create or replace function public.gb_mod_request_done(p_slug text, p_key text, p_id uuid)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key); v_who text;
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  update guestbook_delete_requests set done_at = now() where id = p_id and event_id = v_event and done_at is null returning name || ' (' || what || ')' into v_who;
+  if v_who is null then raise exception 'Permintaan tidak ditemukan'; end if;
+  perform gb__log(v_event, 'hapus-selesai', v_who);
+end $$;
+
+-- 170. Pesan suara di buku tamu: dibaca dari tabel Telepon Pesan Suara bila tabelnya sudah ada (tidak wajib).
+create or replace function public.gb_book(p_slug text, p_key text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key); v_voices jsonb := '[]';
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  if to_regclass('public.audio_messages') is not null then
+    execute $q$select coalesce(jsonb_agg(jsonb_build_object('name', guest_name, 'duration', duration) order by recorded_at), '[]')
+               from audio_messages where event_id = $1 and status = 'ready'$q$ into v_voices using v_event;
+  end if;
+  return (select e.config || jsonb_build_object('style', e.style)
+    || jsonb_build_object('wishes', coalesce((select jsonb_agg(x order by x.at) from (
+         select case when w.anon then null else w.name end as name, w.body as text, w.created_at as at,
+                exists (select 1 from guestbook_highlights h where h.wish_id = w.id) as star
+         from wishes w where w.event_id = v_event and not w.hidden) x), '[]'))
+    || jsonb_build_object('entries', coalesce((select jsonb_agg(x order by x.at) from (
+         select g.id, g.guest as name, g.r2_key, g.created_at as at from guestbook_entries g where g.event_id = v_event and not g.hidden) x), '[]'))
+    || jsonb_build_object('voices', v_voices)
+    from events e where e.id = v_event);
+end $$;
+
+revoke all on function public.gb_kasar(text), public.gb__log(uuid,text,text), public.gb_delete_request(text,text,text,text,text),
+  public.gb_mod_request_done(text,text,uuid) from public, anon, authenticated;
+grant execute on function public.gb_delete_request(text,text,text,text,text), public.gb_mod_request_done(text,text,uuid) to anon, authenticated;
+
 
 -- ===================== Serah Terima (produk/serah-terima/supabase/delivery.sql)
 -- Serah Terima Kenangan · Atelier Dua Kenari
@@ -799,6 +993,12 @@ language sql immutable as $$
 $$;
 
 -- ---------- Tablet telepon ----------
+-- Cek kode perangkat saat kru memasang tablet (supaya salah ketik ketahuan sebelum tamu merekam).
+create or replace function public.audio_device_ok(p_slug text, p_device_code text)
+returns boolean language sql stable security definer set search_path = public, extensions as $$
+  select device_event(p_slug, p_device_code) is not null;
+$$;
+
 -- Catat pesan. Boleh dipanggil dua kali oleh antrean offline:
 --   1) tanpa r2_key  → status 'pending' (QR sudah berlaku, halaman tamu: "sedang dikirim")
 --   2) dengan r2_key → status 'ready'
@@ -915,10 +1115,12 @@ revoke all on function public.audio__sha(text), public.audio__key_ok(text,text),
   public.audio__event_by_key(text,text), public.audio_boleh_lihat(text,text,text[]),
   public.audio_new_listen_key(text),
   public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz),
-  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text)
+  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
+  public.audio_device_ok(text,text)
   from public, anon, authenticated;
 grant execute on function public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz),
-  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text) to anon, authenticated;
+  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
+  public.audio_device_ok(text,text) to anon, authenticated;
 grant execute on function public.audio_new_listen_key(text) to authenticated;
 grant execute on function public.audio_boleh_lihat(text,text,text[]) to service_role;   -- hanya r2-sign
 
@@ -951,6 +1153,7 @@ create table if not exists public.digicam_photos (
   created_at timestamptz not null default now(),
   shown_at timestamptz not null default now()            -- kapan foto mulai boleh tampil (diperbarui saat disetujui)
 );
+alter table public.digicam_photos add column if not exists delete_requested_at timestamptz;  -- tamu minta hapus (UU PDP)
 create index if not exists digicam_photos_event_time on public.digicam_photos(event_id, shown_at desc);
 create index if not exists digicam_photos_session on public.digicam_photos(event_id, guest_session);
 
@@ -1040,6 +1243,20 @@ returns jsonb language sql stable security definer set search_path = public as $
   ) end;
 $$;
 
+-- Tamu minta semua fotonya dihapus (UU PDP): langsung disembunyikan dari TV & album, ditandai untuk dihapus
+-- permanen dari R2 oleh pemilik. Mengembalikan jumlah foto yang terkena.
+create or replace function public.digicam_minta_hapus(p_slug text, p_code text, p_session text)
+returns int language plpgsql volatile security definer set search_path = public, extensions as $$
+declare v_event uuid := device_event(p_slug, p_code); v_n int;
+begin
+  if v_event is null then raise exception 'QR acara tidak dikenali'; end if;
+  if coalesce(p_session, '') !~ '^[A-Za-z0-9-]{16,64}$' then raise exception 'Sesi tamu tidak valid'; end if;
+  update digicam_photos set hidden = true, delete_requested_at = coalesce(delete_requested_at, now())
+   where event_id = v_event and guest_session = digicam__session(p_session);
+  get diagnostics v_n = row_count;
+  return v_n;
+end $$;
+
 -- Untuk Edge Function r2-sign (GET): boleh membuat URL lihat sementara bila kode QR acara cocok
 -- dan SEMUA file yang diminta adalah foto acara ini yang sedang tampil (tidak disembunyikan, sudah disetujui).
 -- Dipakai slideshow TV dan album acara. Hanya service_role.
@@ -1056,14 +1273,18 @@ $$;
 
 -- Supabase memberi anon hak execute secara bawaan, jadi dicabut dulu lalu diberi seperlunya.
 revoke all on function public.digicam__session(text), public.digicam__shown(), public.digicam__paket(jsonb), public.register_photo(text,text,text,text),
-  public.get_slideshow(text,timestamptz), public.digicam_boleh_lihat(text,text,text[]) from public, anon, authenticated;
-grant execute on function public.register_photo(text,text,text,text), public.get_slideshow(text,timestamptz) to anon, authenticated;
+  public.get_slideshow(text,timestamptz), public.digicam_boleh_lihat(text,text,text[]),
+  public.digicam_minta_hapus(text,text,text) from public, anon, authenticated;
+grant execute on function public.register_photo(text,text,text,text), public.get_slideshow(text,timestamptz),
+  public.digicam_minta_hapus(text,text,text) to anon, authenticated;
 grant execute on function public.digicam_boleh_lihat(text,text,text[]) to service_role;   -- untuk Edge Function r2-sign
 
 
 -- ===================== Acara CONTOH untuk uji coba (boleh dihapus kapan saja)
 insert into public.events(slug, style, config, status, owner) values ('contoh-banjar', 'banjar', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Siti Rahmah", "Ahmad Fauzi"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-04-24T09:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Bismillah. Dengan rahmat Allah, kami menyatukan dua keluarga.", "source": "Siti & Fauzi"}, "schedule": [{"title": "Akad Nikah", "start": "2027-04-24T09:00:00+08:00", "end": "2027-04-24T10:00:00+08:00", "place": "[Nama Masjid], Samarinda", "maps_query": "Samarinda"}, {"title": "Bausung & Resepsi", "start": "2027-04-24T11:00:00+08:00", "end": "2027-04-24T15:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#F6F1E7", "fg": "#21312A", "accent": "#1F5E4A", "card": "#ECE4D3", "font_display": "Prata", "font_body": "Jost", "motif": "banjar"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
 insert into public.guests(event_id, code, name) select id, 'k7x2', 'Bapak Hasan & Keluarga' from public.events where slug = 'contoh-banjar' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.events(slug, style, config, status, owner) values ('contoh-bioskop', 'bioskop', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Tasya", "Galih"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-09-25T18:30:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Kencan pertama kami di bioskop, film yang sama sekali tidak kami tonton. Kali ini kalian semua ikut menonton.", "source": "Tasya & Galih"}, "schedule": [{"title": "Akad Nikah", "start": "2027-09-25T09:00:00+08:00", "end": "2027-09-25T10:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-09-25T18:30:00+08:00", "end": "2027-09-25T21:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#120A0C", "fg": "#F7EBD3", "accent": "#E6B656", "card": "#241316", "font_display": "Limelight", "font_body": "Jost", "motif": "bioskop"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
+insert into public.guests(event_id, code, name) select id, 'k7x2', 'Kak Dinda & Partner' from public.events where slug = 'contoh-bioskop' on conflict (event_id, code) do update set name = excluded.name;
 insert into public.events(slug, style, config, status, owner) values ('contoh-bugis', 'bugis', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Andi Nurul", "Rizal"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-11-13T09:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Dengan memohon ridho Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir di hari bahagia kami.", "source": "Nurul & Rizal"}, "schedule": [{"title": "Akad Nikah", "start": "2027-11-13T09:00:00+08:00", "end": "2027-11-13T10:00:00+08:00", "place": "[Nama Masjid], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-11-13T19:00:00+08:00", "end": "2027-11-13T22:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#FBF5EC", "fg": "#3A1418", "accent": "#7D1A2A", "card": "#F2E6D6", "font_display": "Gilda Display", "font_body": "Jost", "motif": "bugis"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
 insert into public.guests(event_id, code, name) select id, 'k7x2', 'Puang Hasnah & Keluarga' from public.events where slug = 'contoh-bugis' on conflict (event_id, code) do update set name = excluded.name;
 insert into public.events(slug, style, config, status, owner) values ('contoh-cat-air', 'cat-air', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Kirana", "Bayu"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-06-19T16:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Kami memilih merayakan di taman, di antara bunga dan orang-orang yang kami sayangi.", "source": "Kirana & Bayu"}, "schedule": [{"title": "Pemberkatan & Garden Party", "start": "2027-06-19T16:00:00+08:00", "end": "2027-06-19T20:00:00+08:00", "place": "[Nama Taman], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#FBF8F3", "fg": "#33402F", "accent": "#6F8C69", "card": "#F1EEE6", "font_display": "Italiana", "font_body": "Jost", "motif": "cat-air"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
@@ -1086,7 +1307,14 @@ insert into public.guests(event_id, code, name) select id, 'p4m9', 'Dimas' from 
 insert into public.events(slug, style, config, status, owner) values ('contoh-scrapbook', 'scrapbook', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Nadia", "Raka"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-05-08T10:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Dan di antara tanda-tanda kebesaran-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.", "source": "QS. Ar-Rum: 21"}, "schedule": [{"title": "Akad Nikah", "start": "2027-05-08T10:00:00+08:00", "end": "2027-05-08T11:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-05-08T19:00:00+08:00", "end": "2027-05-08T21:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#2A1215", "fg": "#F7EDE6", "accent": "#E8B4A0", "card": "#4A2328", "font_display": "Cormorant Garamond", "font_body": "Jost", "motif": "scrapbook"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
 insert into public.guests(event_id, code, name) select id, 'k7x2', 'Ibu Sari & Keluarga' from public.events where slug = 'contoh-scrapbook' on conflict (event_id, code) do update set name = excluded.name;
 insert into public.guests(event_id, code, name) select id, 'p4m9', 'Dimas' from public.events where slug = 'contoh-scrapbook' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.events(slug, style, config, status, owner) values ('contoh-surat', 'surat', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Wulan", "Arif"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-03-27T10:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Kami dulu berkirim surat setiap minggu. Kali ini, surat terakhir sebelum kami tinggal serumah.", "source": "Wulan & Arif"}, "schedule": [{"title": "Akad Nikah", "start": "2027-03-27T10:00:00+08:00", "end": "2027-03-27T11:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-03-27T19:00:00+08:00", "end": "2027-03-27T21:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#F3EAD8", "fg": "#2B2A3A", "accent": "#2F4A7A", "card": "#EADFC8", "font_display": "IM Fell English", "font_body": "Jost", "motif": "surat"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
+insert into public.guests(event_id, code, name) select id, 'k7x2', 'Bu Ratna & Keluarga' from public.events where slug = 'contoh-surat' on conflict (event_id, code) do update set name = excluded.name;
 insert into public.events(slug, style, config, status, owner) values ('contoh-ulang-tahun-anak', 'ulang-tahun-anak', '{"is_sample": true, "label": "Ulang Tahun ke-5", "names": ["Kenzo"], "parents": "Anak dari Ayah [Nama] & Bunda [Nama]", "date": "2027-02-21T15:30:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Ayo main, makan kue, dan tiup lilin bareng Kenzo!", "source": "Kenzo"}, "schedule": [{"title": "Pesta Ulang Tahun", "start": "2027-02-21T15:30:00+08:00", "end": "2027-02-21T18:00:00+08:00", "place": "[Nama Tempat], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#FFF7DE", "fg": "#2A2A3A", "accent": "#E2483F", "card": "#FFFFFF", "font_display": "Baloo 2", "font_body": "Baloo 2", "motif": "ulang-tahun-anak"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
 insert into public.guests(event_id, code, name) select id, 'k7x2', 'Rafa & Bunda' from public.events where slug = 'contoh-ulang-tahun-anak' on conflict (event_id, code) do update set name = excluded.name;
 insert into public.events(slug, style, config, status, owner) values ('contoh-vinyl', 'vinyl', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Dimas", "Ayu"], "parents": "Putra dari Bapak [Nama] & Ibu [Nama]\nPutri dari Bapak [Nama] & Ibu [Nama]", "date": "2027-08-21T19:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Lagu yang sama, diputar berulang-ulang, dan kami belum pernah bosan.", "source": "Dimas & Ayu"}, "schedule": [{"title": "Akad Nikah", "start": "2027-08-21T09:00:00+08:00", "end": "2027-08-21T10:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi & Dansa", "start": "2027-08-21T19:00:00+08:00", "end": "2027-08-21T22:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#17120F", "fg": "#F3E9DA", "accent": "#E0A93B", "card": "#241C17", "font_display": "Gloock", "font_body": "Jost", "motif": "vinyl"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
 insert into public.guests(event_id, code, name) select id, 'k7x2', 'Mas Bayu & Partner' from public.events where slug = 'contoh-vinyl' on conflict (event_id, code) do update set name = excluded.name;
+
+-- ===================== Hak akses API untuk pemilik yang login (baris tetap dijaga RLS)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
