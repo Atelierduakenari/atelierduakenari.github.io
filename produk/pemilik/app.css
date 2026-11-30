@@ -170,6 +170,10 @@ textarea:focus-visible { outline: 3px solid var(--emas); outline-offset: 2px; }
 .isi-form .warna .centang { gap: .35rem; }
 .isi-form .warna input[type=color] { width: 56px; }
 
+.balasan { margin-top: .4rem; padding: .4rem .6rem; background: var(--kertas); border-radius: 8px; font-size: .92rem; }
+.balas-form { margin-top: .5rem; display: grid; gap: .4rem; }
+.daftar li > .tombol { margin-top: .4rem; }
+
 .kaki { max-width: 960px; margin: 0 auto; padding: 0 16px calc(var(--nav-h) + 1.5rem + env(safe-area-inset-bottom)); color: var(--pudar); font-size: .8rem; }
 @media (min-width: 900px) { .kaki { padding-bottom: 2rem; } }
 @media (max-width: 560px) { .dua, .layanan { grid-template-columns: 1fr; } .warna { grid-template-columns: 1fr 1fr; } h1 { font-size: 1.65rem; } }

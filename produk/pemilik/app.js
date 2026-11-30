@@ -277,7 +277,7 @@
   async function pantau(a) {
     $('#pantau-status').textContent = 'Memuat…';
     const q = `event_id=eq.${a.id}`;
-    const [booth, digicam, buku, suara, tamu, rsvp, ucapan, hadiah, klip] = await Promise.all([
+    const [booth, digicam, buku, suara, tamu, rsvp, ucapan, hadiah, klip, konfirmasi] = await Promise.all([
       ambil(`/rest/v1/booth_photos?${q}&select=r2_key,kind,status,delete_requested_at,taken_at&order=taken_at.desc&limit=80`),
       ambil(`/rest/v1/digicam_photos?${q}&select=*&order=created_at.desc&limit=80`), // * so newer columns (table_label, mission) appear when present
       ambil(`/rest/v1/guestbook_entries?${q}&select=r2_key,guest,kind,hidden,created_at&order=created_at.desc&limit=80`),
@@ -287,6 +287,7 @@
       ambil(`/rest/v1/wishes?${q}&select=*&order=created_at.desc&limit=100`),
       ambil(`/rest/v1/guestbook_gifts?${q}&select=*&order=created_at.desc&limit=300`),
       ambil(`/rest/v1/booth_interviews?${q}&select=*&order=created_at.desc&limit=120`),
+      ambil(`/rest/v1/gift_confirms?${q}&select=*&order=created_at.desc&limit=300`),
     ]);
     const lihatLalu = bacaLokal(`dk-lihat:${a.id}`, 0);
     simpanLokal(`dk-lihat:${a.id}`, Date.now());
@@ -303,7 +304,7 @@
     isiDaftar('tamu', tamu, (x) => el('li', {}, el('b', { textContent: x.guests?.name || x.nama || 'Tamu' }),
       ` · ${x.pax || 1} orang${x.guest_id === null ? ' · tanpa undangan' : ''}${x.asal ? ` · ${x.asal}` : ''} `, el('span', { className: 'waktu', textContent: jam(x.at) })));
     isiDaftar('rsvp', rsvp, (x) => el('li', {}, el('b', { textContent: x.name }), ` · ${x.attend ? `hadir, ${x.people} orang` : 'tidak hadir'} `, el('span', { className: 'waktu', textContent: jam(x.updated_at) })));
-    isiDaftar('ucapan', ucapan, (x) => el('li', {}, el('b', { textContent: x.name }), x.anon ? ' (tampil tanpa nama untuk tamu lain)' : '', el('div', { textContent: x.body })));
+    if (!$('#ucapan .balas-form')) isiDaftar('ucapan', ucapan, barisUcapan); // never wipe a reply being typed by the 20 s refresh
     let urls = {}, pesan = `Diperbarui ${jam(new Date())}. Otomatis setiap 20 detik.`;
     const kunci = [...foto.map((f) => f.k), ...(suara || []).flatMap((s) => [s.r2_key, s.photo_r2_key].filter(Boolean)), ...(hadiah || []).map((h) => h.r2_key).filter(Boolean), ...(klip || []).map((k) => k.r2_key)];
     if (kunci.length) try { urls = await tandatangan(a.slug, kunci); } catch (err) { pesan = err.message; }
@@ -319,12 +320,41 @@
       el('b', { textContent: s.guest_name || 'Tanpa nama' }), ` · ${Math.round(s.duration)} detik${s.sumber === 'jauh' ? ' · dari jauh' : ''}${s.untuk === 'orangtua' ? ' · untuk orang tua' : ''}${s.status === 'hidden' ? ' · disembunyikan' : ''} `,
       el('span', { className: 'waktu', textContent: jam(s.recorded_at) }),
       urls[s.r2_key] ? el('audio', { controls: true, preload: 'none', src: urls[s.r2_key] }) : ''));
+    $('#konfirmasi-blok').hidden = konfirmasi === null;
+    isiDaftar('konfirmasi', konfirmasi, (k) => el('li', {}, el('b', { textContent: k.name }), ` · ${{ transfer: 'transfer', qris: 'QRIS', kado: 'kirim kado' }[k.via] || k.via} `,
+      el('span', { className: 'waktu', textContent: jam(k.created_at) }), k.note ? el('div', { textContent: k.note }) : ''));
     $('#hadiah-blok').hidden = hadiah === null;
     isiDaftar('hadiah', hadiah, (h) => el('li', { className: h.r2_key ? 'berfoto' : '' },
       h.r2_key && urls[h.r2_key] ? el('a', { href: urls[h.r2_key], target: '_blank' }, el('img', { className: 'wajah kotak', src: urls[h.r2_key], alt: `Foto hadiah dari ${namaTamu[h.checkin_id] || 'tamu'}`, width: 56, height: 56, loading: 'lazy' })) : '',
       el('b', { textContent: namaTamu[h.checkin_id] || 'Tamu' }), ` · ${h.jenis}${h.nominal != null ? ` · Rp${Number(h.nominal).toLocaleString('id-ID')}` : ''} `,
       el('span', { className: 'waktu', textContent: jam(h.created_at) }), h.catatan ? el('div', { textContent: h.catatan }) : ''));
     $('#pantau-status').textContent = pesan;
+  }
+  // A wish with its likes and the couple's reply; the owner replies here (reply_wish checks the event is theirs).
+  function barisUcapan(x) {
+    const li = el('li', {}, el('b', { textContent: x.name }), x.anon ? ' (tampil tanpa nama untuk tamu lain)' : '', x.hidden ? ' · disembunyikan' : '',
+      x.likes ? el('span', { className: 'waktu', textContent: ` · ${x.likes} suka` }) : '', el('div', { textContent: x.body }));
+    const balasan = el('div', { className: 'balasan', hidden: !x.reply }, el('b', { textContent: 'Balasan pengantin: ' }), x.reply || '');
+    const tombol = el('button', { type: 'button', className: 'tombol kecil', textContent: x.reply ? 'Ubah balasan' : 'Balas' });
+    tombol.onclick = () => {
+      const teks = el('textarea', { value: x.reply || '', maxLength: 280, rows: 3, ariaLabel: `Balasan untuk ${x.name}` });
+      const st = el('p', { className: 'catatan', role: 'status' });
+      const simpanB = el('button', { type: 'submit', className: 'tombol kecil utama', textContent: 'Kirim balasan' });
+      const batal = el('button', { type: 'button', className: 'tombol kecil', textContent: 'Batal', onclick: () => { form.remove(); tombol.hidden = false; } });
+      const form = el('form', { className: 'balas-form' }, teks, el('div', { className: 'tombol-baris' }, simpanB, batal), st);
+      form.onsubmit = async (e) => {
+        e.preventDefault(); simpanB.disabled = true;
+        try {
+          await api('/rest/v1/rpc/reply_wish', { method: 'POST', body: JSON.stringify({ p_wish: x.id, p_text: teks.value }) });
+          x.reply = teks.value.trim() || null;
+          balasan.replaceChildren(el('b', { textContent: 'Balasan pengantin: ' }), x.reply || ''); balasan.hidden = !x.reply;
+          tombol.textContent = x.reply ? 'Ubah balasan' : 'Balas'; tombol.hidden = false; form.remove();
+        } catch (err) { st.textContent = /reply_wish|function/i.test(err.message) ? 'Fitur balasan belum aktif: jalankan PERBARUI.sql dulu.' : `Gagal: ${err.message}`; simpanB.disabled = false; }
+      };
+      tombol.hidden = true; li.append(form); teks.focus();
+    };
+    li.append(balasan, tombol);
+    return li;
   }
   function galeri() {
     const rows = fotoTampil.filter((f) => !saringAsal || f.grup === saringAsal);
@@ -478,6 +508,7 @@
         date: `${f().tanggal.value}:00+08:00`, timezone: WITA, tz_label: 'WITA', city: f().kota.value.trim() || 'Samarinda',
         theme: { ...(lama.theme || {}), bg: f().bg.value, fg: f().fg.value, accent: f().accent.value, card: f().card.value, font_display: t.font_display, font_body: t.font_body, motif: f().gaya.value },
         paket: pk, kredit: f().kredit.checked,
+        suka_ucapan: true, konfirmasi_hadiah: true, // the database supports likes/replies and gift confirmations (schema.sql)
       };
       if (!config.schedule) config.schedule = [{ title: config.label || 'Acara', start: config.date, place: config.city }];
       const isi = { style: f().gaya.value, config, status: f().status.value };

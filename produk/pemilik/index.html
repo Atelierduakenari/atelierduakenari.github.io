@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 </head>
 <body>
 <a class="lewati" href="#isi">Langsung ke isi</a>
@@ -139,6 +139,11 @@
       <h2>Tamu hadir</h2>
       <p id="tamu-kosong" class="catatan" hidden>Belum ada tamu yang check-in.</p>
       <ul id="tamu" class="daftar"></ul>
+      <div id="konfirmasi-blok" hidden>
+        <h2>Konfirmasi kirim hadiah</h2>
+        <p id="konfirmasi-kosong" class="catatan" hidden>Belum ada tamu yang mengonfirmasi kiriman hadiah dari undangan.</p>
+        <ul id="konfirmasi" class="daftar"></ul>
+      </div>
       <div id="hadiah-blok" hidden>
         <h2>Hadiah</h2>
         <p id="hadiah-kosong" class="catatan" hidden>Belum ada hadiah yang dicatat di meja penerima tamu.</p>
@@ -244,7 +249,7 @@
 
 <script src="../undangan-digital/config.js"></script>
 <script src="../undangan-digital/engine/qr.js"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 <script src="isi.js?v=1"></script>
 </body>
 </html>
