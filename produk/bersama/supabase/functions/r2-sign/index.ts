@@ -3,7 +3,7 @@
 // Deploy: supabase functions deploy r2-sign --no-verify-jwt   (perangkat acara tidak login; keamanan = kode perangkat/moderasi)
 // Secrets: supabase secrets set R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... R2_BUCKET=dua-kenari-media
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
-import { objectKey, presign, TYPES, validate, viewerCall } from './inti.ts';
+import { objectKey, presign, TYPES, validate, validateDaftar, validateOwner, viewerCall } from './inti.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const aws = new AwsClient({ accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY'), service: 's3', region: 'auto' });
@@ -25,12 +25,45 @@ async function rpc(fn: string, args: unknown) {
   if (!r.ok) throw new Error('DB');
   return r.json();
 }
+const rest = (path: string, init: RequestInit = {}) => fetch(`${env('SUPABASE_URL')}${path}`, { ...init, headers: { ...AUTH, 'Content-Type': 'application/json', ...(init.headers || {}) } });
+
+// Owner dashboard: the caller's login token decides; only files of an event that user owns are signed.
+async function ownerFiles(req: Request, body: unknown) {
+  const o = validateOwner(body);
+  const who = await fetch(`${env('SUPABASE_URL')}/auth/v1/user`, { headers: { apikey: req.headers.get('apikey') || '', Authorization: req.headers.get('authorization') || '' } });
+  if (!who.ok) return json({ error: 'LOGIN' }, 401);
+  const { id } = await who.json();
+  const owned = await (await rest(`/rest/v1/events?slug=eq.${o.slug}&owner=eq.${id}&select=id`)).json();
+  if (!Array.isArray(owned) || !owned.length) return json({ error: 'NOT_OWNER' }, 403);
+  const urls: Record<string, string> = {};
+  for (const f of o.files) urls[f] = await presign(aws, cfg, f, 'GET', 3600);
+  return json({ urls });
+}
+
+// First owner account without e-mail confirmation; refused once any owner exists (pemilik_pertama makes this user the owner).
+async function firstOwner(body: unknown) {
+  const d = validateDaftar(body);
+  const ada = await (await rest('/rest/v1/pemilik?select=user_id&limit=1')).json();
+  if (!Array.isArray(ada)) return json({ error: 'SERVER' }, 500);
+  if (ada.length) return json({ error: 'SUDAH_ADA' }, 409);
+  const r = await rest('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ ...d, email_confirm: true }) });
+  if (!r.ok) return json({ error: 'DAFTAR', detail: ((await r.json().catch(() => ({}))) as { msg?: string }).msg || '' }, 400);
+  return json({ ok: true });
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   if (req.method !== 'POST') return json({ error: 'METHOD' }, 405);
-  let r;
-  try { r = validate(await req.json()); } catch (e) { return json({ error: (e as Error).message }, 400); }
+  let body: any, r;
+  try { body = await req.json(); } catch { return json({ error: 'BAD_REQUEST' }, 400); }
+  try {
+    if (body?.mode === 'pemilik') return await ownerFiles(req, body);
+    if (body?.mode === 'daftar-pemilik') return await firstOwner(body);
+  } catch (e) {
+    const m = (e as Error).message;
+    return /^BAD_/.test(m) ? json({ error: m }, 400) : json({ error: 'SERVER' }, 500);
+  }
+  try { r = validate(body); } catch (e) { return json({ error: (e as Error).message }, 400); }
   try {
     if (r.mode === 'put') {
       if (!(await rpc('device_event', { p_slug: r.slug, p_code: r.code }))) return json({ error: 'BAD_CODE' }, 403);

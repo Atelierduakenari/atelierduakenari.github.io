@@ -49,6 +49,25 @@ export function validate(b: any): PutReq | GetReq {
   throw new Error('BAD_MODE');
 }
 
+// Owner dashboard: any file of one event (all products), checked against the logged-in owner in index.ts.
+export type OwnerReq = { mode: 'pemilik'; slug: string; files: string[] };
+export function validateOwner(b: any): OwnerReq {
+  if (!b || !SLUG.test(b.slug || '')) throw new Error('BAD_SLUG');
+  const files = Array.isArray(b.files) ? b.files.slice(0, 200) : [];
+  const prefix = `events/${b.slug}/`;
+  if (!files.length || files.some((f: unknown) => typeof f !== 'string' || !f.startsWith(prefix) || f.includes('..') || !/^[a-z0-9/._-]+$/.test(f))) throw new Error('BAD_FILES');
+  return { mode: 'pemilik', slug: b.slug, files };
+}
+
+// First owner sign-up without e-mail (only while no owner exists; checked in index.ts).
+export function validateDaftar(b: any): { email: string; password: string } {
+  const email = String(b?.email || '').trim().toLowerCase();
+  const password = String(b?.password || '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) throw new Error('BAD_EMAIL');
+  if (password.length < 8 || password.length > 72) throw new Error('BAD_PASSWORD');
+  return { email, password };
+}
+
 // KONVENSI: events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext>
 export function objectKey(r: PutReq, now: Date, id: string): string {
   const day = new Date(now.getTime() + 8 * 3600e3).toISOString().slice(0, 10); // tanggal WITA

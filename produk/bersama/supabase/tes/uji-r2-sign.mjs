@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { AwsClient } from 'aws4fetch'
-import { validate, objectKey, presign, viewerCall } from '../functions/r2-sign/inti.ts'
+import { validate, validateOwner, validateDaftar, objectKey, presign, viewerCall } from '../functions/r2-sign/inti.ts'
 
 test('pemeriksa GET: telepon & booth ikut menerima daftar file, buku tamu tidak', () => {
   const g = (product) => validate({ mode: 'get', slug: 'laras-bima', key: 'tokentamu1', product, files: [`events/laras-bima/${product}/2027-02-14/a.weba`] })
@@ -43,4 +43,20 @@ test('URL unggah bertanda tangan, berlaku 5 menit, ukuran & tipe ikut ditandatan
   assert.ok(u.searchParams.get('X-Amz-Signature'))
   assert.match(u.searchParams.get('X-Amz-SignedHeaders'), /content-length;content-type/)
   assert.ok(!u.href.includes('rahasia'), 'kunci rahasia tidak ikut di URL')
+})
+
+test('pemilik: semua produk satu acara boleh, acara lain dan .. ditolak', () => {
+  const ok = validateOwner({ slug: 'laras-bima', files: ['events/laras-bima/qr-digicam/2027-02-14/a.jpg', 'events/laras-bima/telepon-pesan-suara/2027-02-14/b.weba'] })
+  assert.equal(ok.files.length, 2)
+  const no = (b) => { try { validateOwner(b); return 'NO_ERROR' } catch (e) { return e.message } }
+  assert.equal(no({ slug: 'laras-bima', files: ['events/acara-lain/qr-digicam/a.jpg'] }), 'BAD_FILES')
+  assert.equal(no({ slug: 'laras-bima', files: ['events/laras-bima/../acara-lain/a.jpg'] }), 'BAD_FILES')
+  assert.equal(no({ slug: '../x', files: [] }), 'BAD_SLUG')
+})
+
+test('daftar pemilik: email dan password diperiksa', () => {
+  assert.equal(validateDaftar({ email: ' Owner@Contoh.example ', password: 'rahasia123' }).email, 'owner@contoh.example')
+  const no = (b) => { try { validateDaftar(b); return 'NO_ERROR' } catch (e) { return e.message } }
+  assert.equal(no({ email: 'bukan-email', password: 'rahasia123' }), 'BAD_EMAIL')
+  assert.equal(no({ email: 'a@b.co', password: 'pendek' }), 'BAD_PASSWORD')
 })
