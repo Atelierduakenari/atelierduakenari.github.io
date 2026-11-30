@@ -74,6 +74,7 @@ test('file acara lain, folder lain, atau milik sesi lain ditolak', async () => {
 test('slideshow: foto terbaru, since tidak mengulang, foto disembunyikan pemilik hilang', async () => {
   const a = await show()
   assert.equal(a.items.length, 4)
+  assert.equal(a.total, 4, 'hitungan untuk layar TV')
   assert.equal((await show(a.now)).items.length, 0)
   assert.equal(await show(null, 'acara-draft'), null)
   assert.equal(await show(null, 'tidak-ada'), null)
@@ -129,4 +130,26 @@ test('tamu minta hapus: semua fotonya hilang dari TV, sesi lain tidak terkena', 
   assert.equal((await show()).items.length, sebelum - 1)
   const r = await as(O, 'select count(*)::int n from digicam_photos where delete_requested_at is not null')
   assert.equal(r[0].n, 1, 'hanya foto sesi S2 yang ditandai')
+})
+
+test('kode moderasi: pengantin melihat semua foto, sembunyikan/setujui tercatat di log', async () => {
+  assert.match(await err(as(X, `select digicam_new_key('acara-a')`)), /tidak ditemukan/)
+  const k = await one(O, `select digicam_new_key('acara-a')`)
+  assert.match(k, /^[a-z0-9]{10}$/)
+  assert.match(await err(one(null, 'select digicam_mod_list($1,$2)', ['acara-a', 'salahkode1'])), /Kode moderasi salah/)
+  const list = await one(null, 'select digicam_mod_list($1,$2)', ['acara-a', k])
+  assert.ok(list.items.some((x) => x.hidden), 'yang disembunyikan ikut terlihat oleh pengantin')
+  const target = list.items.find((x) => !x.hidden).id
+  await one(null, 'select digicam_mod_set($1,$2,$3,$4)', ['acara-a', k, target, 'hide'])
+  const minta = list.items.find((x) => x.minta_hapus).id
+  await one(null, 'select digicam_mod_set($1,$2,$3,$4)', ['acara-a', k, minta, 'show'])
+  const after = await one(null, 'select digicam_mod_list($1,$2)', ['acara-a', k])
+  assert.equal(after.items.find((x) => x.id === minta).hidden, true, 'permintaan hapus tamu tidak bisa dibatalkan')
+  assert.equal(after.log[0].actor, 'kode moderasi')
+  assert.ok(after.log.some((l) => l.actor === 'tamu'), 'minta hapus tamu tercatat')
+  await one(null, 'select digicam_mod_approval($1,$2,$3)', ['acara-a', k, true])
+  assert.equal((await one(null, 'select digicam_mod_list($1,$2)', ['acara-a', k])).approval, true)
+  const lihat = await db.transaction(async (tx) => { await tx.exec('set local role service_role'); return (await tx.query('select digicam_boleh_lihat($1,$2,$3) as ok', ['acara-a', k, [key(2)]])).rows[0].ok })
+  assert.equal(lihat, true, 'kode moderasi boleh melihat foto yang disembunyikan')
+  assert.match(await err(as(null, 'select * from digicam_log')), /permission denied/)
 })

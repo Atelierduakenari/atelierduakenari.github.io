@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Slideshow Kamera Acara</title>
+<style>
+  /* Layar TV acara: tema acara (tema.js), foto tamu bergantian dalam bingkai cetak. */
+  :root { --bg: var(--tema-bg, #1E2246); --fg: var(--tema-fg, #F7F1E3); --accent: var(--tema-aksen, #FFC857); --card: var(--tema-kartu, #FBF6EC);
+    --judul: var(--tema-huruf-judul, Georgia, serif); --teks: var(--tema-huruf-teks, system-ui, sans-serif); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font-family: var(--teks); cursor: none; }
+  body.mouse { cursor: default; }
+  [hidden] { display: none !important; }
+  .stage { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 30vw); align-items: center; gap: 4vw; padding: 5vh 5vw; }
+  .frame { position: relative; justify-self: center; height: 86vh; aspect-ratio: 3 / 4.25; max-width: 100%; }
+  .print { position: absolute; inset: 0; background: var(--card); padding: 3.2% 3.2% 14%; box-shadow: 0 2vh 5vh rgba(0,0,0,.35);
+    opacity: 0; transform: rotate(var(--r, -2deg)) scale(.97); transition: opacity 1.2s ease, transform 1.6s ease; }
+  .print.on { opacity: 1; transform: rotate(var(--r, -2deg)) scale(1); }
+  .print img { width: 100%; height: 100%; object-fit: cover; display: block; background: #111; }
+  .side { display: grid; gap: 3vh; align-content: center; }
+  .names { font: 400 clamp(32px, 5vw, 84px)/1.05 var(--judul); margin: 0; text-wrap: balance; }
+  .count { font: 600 clamp(18px, 2vw, 30px)/1.3 var(--teks); margin: 0; }
+  .count b { color: var(--accent); font-size: 1.6em; font-variant-numeric: tabular-nums; display: block; }
+  .hint { margin: 0; font-size: clamp(14px, 1.3vw, 20px); opacity: .75; line-height: 1.5; }
+  .brand { position: fixed; right: 2vw; bottom: 1.6vh; font-size: 13px; opacity: .5; margin: 0; }
+  .contoh { position: fixed; left: 2vw; top: 2vh; background: #c0392b; color: #fff; font: 700 12px/1 system-ui; letter-spacing: .1em; padding: 6px 9px; border-radius: 4px; }
+  .empty { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 16px; padding: 8vw; }
+  .empty h1 { font: 400 clamp(28px, 4vw, 64px)/1.15 var(--judul); margin: 0; }
+  .empty p { margin: 0; font-size: clamp(16px, 1.6vw, 24px); opacity: .8; }
+  .start { position: fixed; left: 50%; bottom: 4vh; transform: translateX(-50%); min-height: 48px; padding: 12px 24px; border: 0; border-radius: 999px;
+    background: var(--accent); color: var(--bg); font: 600 16px var(--teks); cursor: pointer; }
+  .status { position: fixed; left: 2vw; bottom: 1.6vh; font-size: 13px; opacity: .6; margin: 0; }
+  @media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: 1fr; grid-template-rows: 1fr auto; } .frame { height: 62vh; } .side { text-align: center; } }
+  @media (prefers-reduced-motion: reduce) { .print { transition: none; transform: none; } .print.on { transform: none; } }
+</style>
+</head>
+<body>
+<p id="contoh" class="contoh" hidden>CONTOH</p>
+<main class="stage" id="stage" hidden>
+  <div class="frame">
+    <figure class="print" id="pa"><img alt="Foto tamu"></figure>
+    <figure class="print" id="pb"><img alt="Foto tamu"></figure>
+  </div>
+  <aside class="side">
+    <h1 class="names" id="names"></h1>
+    <p class="count"><b id="count">0</b>kenangan dari tamu hari ini</p>
+    <p class="hint">Pindai QR di meja untuk ikut memotret dengan kamera acara.</p>
+  </aside>
+</main>
+<section class="empty" id="empty">
+  <h1 id="empty-title">Menyiapkan slideshow…</h1>
+  <p id="empty-text"></p>
+</section>
+<button class="start" id="start">Layar penuh</button>
+<p class="status" id="status" role="status"></p>
+<p class="brand" id="brand">dibuat oleh dua kenari</p>
+<script src="../../undangan-digital/config.js"></script>
+<script src="../../bersama/tema.js"></script>
+<script src="../layanan.js"></script>
+<script src="tv.js"></script>
+</body>
+</html>

@@ -51,25 +51,33 @@
     ctx.restore();
   }
 
-  // ---------- Efek kamera sekali pakai: hangat, bayangan kehijauan, grain, vinyet, kadang bocor cahaya ----------
+  // ---------- Efek kamera sekali pakai: pilihan film (hangat, hitam-putih, pudar), grain, vinyet, kadang bocor cahaya ----------
+  // sat = kejenuhan warna, warm = kekuatan hangat/hijau, lift = hitam diangkat, k = putih ditekan, leak = peluang bocor cahaya
+  const FILM = {
+    hangat: { nama: 'Hangat', sat: 0.9, warm: 1, lift: 14, k: 0.9, leak: 0.35, css: 'sepia(.22) saturate(.9) contrast(1.06) brightness(1.02)' },
+    'hitam-putih': { nama: 'Hitam-putih', sat: 0, warm: 0, lift: 10, k: 0.92, leak: 0, css: 'grayscale(1) contrast(1.15)' },
+    pudar: { nama: 'Pudar', sat: 0.6, warm: 0.6, lift: 38, k: 0.78, leak: 0.2, css: 'sepia(.15) saturate(.6) contrast(.85) brightness(1.08)' },
+  };
+  let film = 'hangat';
   function filmLook(ctx, W, H) {
+    const F = FILM[film];
     const img = ctx.getImageData(0, 0, W, H), p = img.data, cx = W / 2, cy = H / 2, r2 = cx * cx + cy * cy;
     for (let y = 0, i = 0; y < H; y++) {
       const dy = (y - cy) * (y - cy);
       for (let x = 0; x < W; x++, i += 4) {
         let r = p[i], g = p[i + 1], b = p[i + 2];
         const l = 0.299 * r + 0.587 * g + 0.114 * b, t = l / 255;
-        r = l + (r - l) * 0.9; g = l + (g - l) * 0.9; b = l + (b - l) * 0.9;
-        r += 18 * t - 4; g += 6 - 2 * t; b += 4 - 22 * t;                       // terang = hangat, gelap = sedikit hijau-biru
+        r = l + (r - l) * F.sat; g = l + (g - l) * F.sat; b = l + (b - l) * F.sat;
+        r += F.warm * (18 * t - 4); g += F.warm * (6 - 2 * t); b += F.warm * (4 - 22 * t); // terang = hangat, gelap = sedikit hijau-biru
         const v = 1 - 0.38 * (((x - cx) * (x - cx) + dy) / r2);                 // vinyet lensa plastik
         const n = (Math.random() - 0.5) * 34;                                    // grain film
-        p[i] = 14 + (r * v + n) * 0.9;   // hitam sedikit terangkat, putih sedikit ditekan
-        p[i + 1] = 14 + (g * v + n) * 0.9;
-        p[i + 2] = 12 + (b * v + n) * 0.9;
+        p[i] = F.lift + (r * v + n) * F.k;   // hitam sedikit terangkat, putih sedikit ditekan
+        p[i + 1] = F.lift + (g * v + n) * F.k;
+        p[i + 2] = F.lift - 2 + (b * v + n) * F.k;
       }
     }
     ctx.putImageData(img, 0, 0);
-    if (Math.random() < 0.35) { // bocor cahaya oranye di salah satu tepi, acak seperti film asli
+    if (Math.random() < F.leak) { // bocor cahaya oranye di salah satu tepi, acak seperti film asli
       const left = Math.random() < 0.5, g = ctx.createLinearGradient(left ? 0 : W, 0, left ? W * 0.35 : W * 0.65, 0);
       g.addColorStop(0, 'rgba(255,120,40,.55)'); g.addColorStop(1, 'rgba(255,120,40,0)');
       ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
@@ -244,6 +252,18 @@
   // Acara CONTOH belum punya events.config.paket, jadi dianggap 'album-tv' supaya semua fitur bisa dicoba.
   const paket = () => ev.paket?.['qr-digicam']?.pilihan || (ev.is_sample ? 'album-tv' : null);
 
+  function setFilm(id) {
+    film = FILM[id] ? id : 'hangat'; set('film', film);
+    $('#video').style.filter = FILM[film].css;
+    document.querySelectorAll('#films button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.film === film));
+  }
+
+  // Foto misi: tantangan kecil supaya tamu memotret momen yang beragam. Daftar per acara di config.digicam.misi.
+  const MISI = ['Foto bersama mempelai', 'Senyum terlebar di meja Anda', 'Detail dekorasi favorit', 'Foto keluarga besar',
+    'Momen tertawa bersama', 'Sepatu terbaik malam ini', 'Foto dengan orang yang baru dikenal', 'Hidangan favorit'];
+  let misiList = MISI, misiIdx = 0;
+  function setMisi(i) { misiIdx = (i + misiList.length) % misiList.length; $('#misi-teks').textContent = misiList[misiIdx]; set('misi', misiIdx); }
+
   function setFramed(on) { framed = on; $('#frame-btn').setAttribute('aria-pressed', on); }
 
   async function init() {
@@ -294,6 +314,9 @@
     }
     if (ev.kredit === false) document.querySelectorAll('.brand').forEach((b) => (b.hidden = true)); // paket premium tanpa kredit
     setFramed(ev.digicam?.frame !== false);
+    setFilm(get('film') || ev.digicam?.film || 'hangat');
+    const mm = Array.isArray(ev.digicam?.misi) ? ev.digicam.misi.filter((x) => typeof x === 'string' && x.trim()).slice(0, 30) : null;
+    if (ev.digicam?.misi === false) $('#misi').hidden = true; else { if (mm?.length) misiList = mm; setMisi(+(get('misi') || 0)); }
     $('#contoh').hidden = !ev.is_sample || TEST;
     $('#ev-names').textContent = $('#svg-names').textContent = $('#ev-mini').textContent = eventTitle();
     const sn = $('#svg-names'); // nama panjang dipadatkan supaya tidak menabrak lensa
@@ -348,6 +371,8 @@
     if (st.ditolak) el.textContent += ` · ${st.ditolak} foto tidak diterima album`;
   }
   $('#shutter').onclick = snap;
+  document.querySelectorAll('#films button').forEach((b) => (b.onclick = () => { setFilm(b.dataset.film); $('#status').textContent = `Film: ${FILM[film].nama}`; }));
+  $('#misi').onclick = () => setMisi(misiIdx + 1);
   $('#frame-btn').onclick = () => { setFramed(!framed); $('#status').textContent = framed ? 'Bingkai acara: nyala' : 'Bingkai acara: mati'; };
   document.addEventListener('keydown', (e) => { if (!$('#cam').hidden && (e.key === ' ' || e.key === 'Enter') && document.activeElement === document.body) { e.preventDefault(); snap(); } });
   $('#flip').onclick = async () => { facing = facing === 'user' ? 'environment' : 'user'; try { await startCamera(); } catch (e) { blocked(e); } };

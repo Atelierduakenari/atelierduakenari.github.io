@@ -58,7 +58,7 @@ button, a.btn-primary { font: inherit; }
 .lcd { position: relative; aspect-ratio: 3 / 4; background: #000; border-radius: 18px; overflow: hidden; }
 .lcd video, .lcd #review { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Pratinjau kira-kira; foto aslinya diolah per piksel saat jepret */
-.lcd video { filter: sepia(.22) saturate(.9) contrast(1.06) brightness(1.02); }
+.lcd video { filter: sepia(.22) saturate(.9) contrast(1.06) brightness(1.02); } /* diganti sesuai pilihan film */
 .lcd video.mirror { transform: scaleX(-1); }
 .lcd #review { object-fit: contain; background: var(--dark); z-index: 3; animation: develop .9s ease-out; }
 .lcd::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.4)); }
@@ -145,3 +145,15 @@ button, a.btn-primary { font: inherit; }
 .delete-confirm .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .delete-confirm .btn-primary { flex: 1; min-width: 180px; }
 #loading { justify-content: center; }
+
+/* Pilihan film & foto misi */
+.films { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.films button { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid #4a433d; background: transparent; color: var(--on-dark); font: 500 14px var(--font-body); cursor: pointer; }
+.films button[aria-pressed="true"] { background: var(--on-dark); color: var(--dark); border-color: var(--on-dark); }
+.misi { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 14px; border: 1.5px dashed #5a5149; border-radius: 10px; background: transparent; color: var(--on-dark); font: 500 15px var(--font-body); text-align: left; cursor: pointer; }
+.misi #misi-teks { flex: 1; }
+.misi-label { font: 700 11px/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--film); }
+/* Tombol jepret harus terlihat tanpa menggulir: layar bidik mengecil di HP pendek, pita film lebih tipis */
+.lcd { width: min(100%, calc(50dvh * 3 / 4)); margin-inline: auto; }
+.strip-items { height: 40px; }
+#cam { gap: 10px; }

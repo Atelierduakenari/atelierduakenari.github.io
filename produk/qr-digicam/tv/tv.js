@@ -1,0 +1,82 @@
+// Slideshow TV QR Digicam (paket album-tv). Alamat: tv/?e=<slug>&k=<kode QR acara>. Tanpa Supabase = mode CONTOH.
+// Dirancang jalan berjam-jam: hanya dua <img> di layar, antrean berisi teks URL saja (maks. 150), tanpa blob yang menumpuk.
+(async () => {
+  const D = window.Digicam, $ = (s) => document.querySelector(s);
+  const key = (D.q.get('k') || '').trim();
+  const GANTI = 7000, AMBIL = 8000, MAKS = 150, BASI = 50 * 60e3; // URL r2-sign berlaku 1 jam, diperbarui setelah 50 menit
+  let antre = [], baru = [], idx = 0, since = null, aktif = 'pa', total = 0, gagal = 0;
+  const empty = (t, p) => { $('#empty-title').textContent = t; $('#empty-text').textContent = p || ''; $('#empty').hidden = false; $('#stage').hidden = true; };
+
+  let ev;
+  try { ev = await D.acara(); } catch { return empty('Slideshow tidak ditemukan', 'Periksa alamat TV dari panitia.'); }
+  if (D.paket(ev) !== 'album-tv') return empty('Slideshow TV tidak termasuk paket acara ini', 'Foto tamu tetap masuk album acara.');
+  if (D.LIVE && key.length < 6) return empty('Alamat TV belum lengkap', 'Buka alamat TV yang berisi kode acara dari panitia.');
+  $('#names').textContent = (ev.names || []).join(' & ') || ev.label || 'Acara';
+  $('#contoh').hidden = !ev.is_sample;
+  if (ev.kredit === false) $('#brand').hidden = true;
+  document.title = `Slideshow · ${$('#names').textContent}`;
+
+  // ---------- ambil foto baru ----------
+  async function ambilLive() {
+    const d = await D.rpc('get_slideshow', { p_slug: D.slug, p_since: since });
+    if (!d) throw new Error('Slideshow tidak aktif');
+    since = d.now; total = d.total ?? total;
+    const buang = new Set(d.hidden || []);
+    antre = antre.filter((x) => !buang.has(x.id)); baru = baru.filter((x) => !buang.has(x.id));
+    const masuk = (d.items || []).filter((x) => !antre.some((y) => y.id === x.id));
+    if (masuk.length) {
+      const u = await D.urls(key, masuk.map((x) => x.r2_key));
+      for (const x of masuk) if (u[x.r2_key]) baru.push({ id: x.id, key: x.r2_key, url: u[x.r2_key], t: Date.now() });
+    }
+  }
+  let n = 0;
+  function ambilContoh() { // 12 foto awal, lalu satu "jepretan baru" tiap 20 detik
+    const ada = antre.length + baru.length, tambah = ada < 12 ? 12 - ada : Math.random() < 0.35 ? 1 : 0;
+    for (let i = 0; i < tambah; i++) { n++; baru.push({ id: `c${n}`, url: D.contoh(n), t: Date.now() }); }
+    total = n;
+  }
+  async function ambil() {
+    try {
+      D.LIVE ? await ambilLive() : ambilContoh();
+      gagal = 0; $('#status').textContent = '';
+    } catch (e) {
+      gagal++; $('#status').textContent = navigator.onLine ? 'Mencoba menyambung lagi…' : 'Tidak ada sinyal. Foto yang sudah ada tetap diputar.';
+    }
+    $('#count').textContent = total.toLocaleString('id-ID');
+    if (!antre.length && !baru.length) empty('Belum ada foto', 'Foto tamu akan muncul di sini begitu ada yang memotret.');
+    setTimeout(ambil, gagal ? Math.min(60000, AMBIL * 2 ** gagal) : AMBIL);
+  }
+
+  // ---------- putar ----------
+  async function perbaruiUrl(x) {
+    if (!D.LIVE || Date.now() - x.t < BASI) return x;
+    try { const u = await D.urls(key, [x.key]); if (u[x.key]) Object.assign(x, { url: u[x.key], t: Date.now() }); } catch {}
+    return x;
+  }
+  async function putar() {
+    // Foto baru didahulukan, lalu bergantian dengan yang lama. Antrean dibatasi supaya memori tidak membengkak.
+    let x = baru.shift();
+    if (x) { antre.push(x); if (antre.length > MAKS) antre.splice(0, antre.length - MAKS); idx = antre.length - 1; }
+    else if (antre.length) { idx = (idx + 1) % antre.length; x = antre[idx]; }
+    if (x) {
+      await perbaruiUrl(x);
+      const nx = aktif === 'pa' ? 'pb' : 'pa', el = $('#' + nx), img = el.querySelector('img');
+      img.src = x.url;
+      try { await img.decode(); } catch { antre = antre.filter((y) => y !== x); setTimeout(putar, 500); return; }
+      el.style.setProperty('--r', `${(Math.random() * 5 - 2.5).toFixed(1)}deg`);
+      el.classList.add('on'); $('#' + aktif).classList.remove('on'); aktif = nx;
+      $('#empty').hidden = true; $('#stage').hidden = false;
+    }
+    setTimeout(putar, GANTI);
+  }
+
+  // ---------- layar tetap menyala, layar penuh ----------
+  let kunci = null;
+  const jagaNyala = async () => { try { kunci = await navigator.wakeLock?.request('screen'); } catch {} };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) jagaNyala(); });
+  $('#start').onclick = async () => { try { await document.documentElement.requestFullscreen(); } catch {} jagaNyala(); $('#start').hidden = true; };
+  let diam; document.addEventListener('mousemove', () => { document.body.classList.add('mouse'); clearTimeout(diam); diam = setTimeout(() => document.body.classList.remove('mouse'), 2500); });
+  jagaNyala();
+
+  await ambil(); putar();
+})();
