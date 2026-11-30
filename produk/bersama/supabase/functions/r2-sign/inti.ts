@@ -15,6 +15,7 @@ export const VIEWERS: Record<string, { fn: string; files?: boolean }> = {
   'buku-tamu-digital': { fn: 'gb_event_by_key' },
   'telepon-pesan-suara': { fn: 'audio_boleh_lihat', files: true },
   'ipadbooth-acara': { fn: 'booth_boleh_lihat', files: true },
+  'qr-digicam': { fn: 'digicam_boleh_lihat', files: true },
 };
 export function viewerCall(r: GetReq): { fn: string; args: Record<string, unknown> } | null {
   const v = VIEWERS[r.product];

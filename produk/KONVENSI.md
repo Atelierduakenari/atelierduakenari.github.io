@@ -58,6 +58,23 @@ Pemilik menunjuk sesi **"Tjap Dua Merpati — Brand & Layanan Kenangan Acara"** 
 - **Jangan mengubah kolom tabel inti** tanpa izin pemilik. Kalau butuh data acara tambahan, simpan di `events.config` di bawah kunci milik produkmu (misalnya `config.audio_guestbook`).
 - Tema acara disimpan di `events.config.theme` dengan kunci bersama: `bg`, `fg`, `accent`, `card`, `font_display`, `font_body`, `motif`. Semua produk membaca tema yang sama, jadi satu acara terlihat seragam di semua layanan.
 
+### Satu acara = satu tema (wajib, ditetapkan pemilik)
+
+Klien yang menyewa beberapa layanan sekaligus harus mendapat **satu nada desain** di semua layanan: undangan, telepon, bingkai booth, digicam, layar buku tamu, sampai halaman serah terima.
+
+- **Satu sumber:** `events.config.theme`. Tidak ada produk yang boleh menyimpan warna atau huruf acara di tempat lain.
+- **Satu cara menerapkan:** pakai `produk/bersama/tema.js` → `DK_TEMA.terapkan(acara.theme)`. Lalu di CSS pakai `var(--tema-bg)`, `var(--tema-fg)`, `var(--tema-aksen)`, `var(--tema-kartu)`, `var(--tema-huruf-judul)`, `var(--tema-huruf-teks)`, dan `[data-motif="..."]` untuk ornamen.
+- `motif` = nama gaya undangan yang dipilih klien (misalnya `jawa`, `pixel`, `scrapbook`). Setiap produk menyiapkan ornamen kecil yang cocok untuk motif yang ada, dan jatuh ke tampilan polos kalau motifnya belum dikenal.
+- Merek Dua Kenari tetap kecil saja: "dibuat oleh dua kenari".
+
+### Paket
+
+- Katalog paket ada di `produk/bersama/paket.json`. Ada dua jenis:
+  - **paket gabungan**: beberapa layanan sekaligus (The Keepsake, The Love Story, The Heritage Collection).
+  - **pilihan per layanan**: misalnya iPadBooth *Keliling* (kru mendatangi tamu) atau *Stand* (booth tetap dengan latar).
+- Harga dan isi paket ditentukan pemilik. Yang `null` atau "[isi pemilik]" jangan dikarang.
+- Layanan dan pilihan yang dibeli klien disimpan di `events.config.paket`, contohnya `{ "ipadbooth-acara": { "pilihan": "keliling", "jam": 3 } }`. Setiap produk membaca bagian miliknya untuk menyalakan fitur yang dibayar. Kalau layanannya tidak ada di sana, produk itu tidak aktif untuk acara tersebut.
+
 ### Keamanan (wajib)
 
 - **Tidak ada secret key di kode website.** Yang boleh ada di front-end hanya Supabase URL + anon/publishable key.

@@ -9,7 +9,7 @@ test('pemeriksa GET: telepon & booth ikut menerima daftar file, buku tamu tidak'
   assert.deepEqual(viewerCall(g('telepon-pesan-suara')).args.p_files, ['events/laras-bima/telepon-pesan-suara/2027-02-14/a.weba'])
   assert.equal(viewerCall(g('ipadbooth-acara')).fn, 'booth_boleh_lihat')
   assert.equal(viewerCall(g('buku-tamu-digital')).args.p_files, undefined)
-  assert.equal(viewerCall(g('qr-digicam')), null, 'produk tanpa pemeriksa = ditolak')
+  assert.equal(viewerCall(g('qr-digicam')).fn, 'digicam_boleh_lihat')
   assert.equal(validate({ mode: 'put', slug: 'laras-bima', code: 'abcd1234', product: 'telepon-pesan-suara', ext: 'weba', size: 1e6 }).ext, 'weba')
 })
 
