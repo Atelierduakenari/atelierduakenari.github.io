@@ -46,9 +46,18 @@
   const C = window.UNDANGAN_CONFIG || {}, LIVE = !!(C.SUPABASE_URL && C.SUPABASE_ANON_KEY) && !/[?&]contoh=1/.test(location.search);
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const E = new URLSearchParams(location.search).get('e'); // dari dasbor pemilik bersama: satu acara saja
   const tgl = (d) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 
   function tampil(rows) {
+    if (E) {
+      rows = rows.filter((r) => r.slug === E);
+      if (!rows.length) {
+        $('#state').innerHTML = `Acara <b>${esc(E)}</b> belum disiapkan atau sudah diarsipkan, jadi tidak ada file yang menunggu dihapus. <a href="${location.pathname}${LIVE ? '' : '?contoh=1'}">Lihat semua acara</a>`;
+        $('#list').innerHTML = '';
+        return;
+      }
+    }
     $('#state').textContent = rows.length ? `${rows.length} acara menunggu masa simpan habis` : 'Tidak ada acara yang sedang menunggu. Semua sudah diarsipkan.';
     $('#list').innerHTML = rows.map((r) => {
       const d = r.days_left, kelas = d <= 0 ? 'lewat' : d <= 14 ? 'segera' : '';
@@ -69,7 +78,7 @@
       return tampil(r);
     }
     const h = new URLSearchParams(location.hash.slice(1));
-    if (h.get('access_token')) { try { sessionStorage.setItem('dk-owner', h.get('access_token')); } catch {} history.replaceState(null, '', location.pathname); }
+    if (h.get('access_token')) { try { sessionStorage.setItem('dk-owner', h.get('access_token')); } catch {} history.replaceState(null, '', location.pathname + location.search); }
     let tok = null; try { tok = sessionStorage.getItem('dk-owner'); } catch {}
     if (!tok) { $('#state').hidden = true; $('#login').hidden = false; return; }
     const r = await fetch(`${C.SUPABASE_URL}/rest/v1/delivery_reminders?select=*&order=purge_after.asc`,
@@ -81,9 +90,9 @@
 
   $('#login').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const r = await fetch(`${C.SUPABASE_URL}/auth/v1/otp`, { method: 'POST',
+    const r = await fetch(`${C.SUPABASE_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(location.href.split('#')[0])}`, { method: 'POST',
       headers: { apikey: C.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: $('#email').value, create_user: false, options: { emailRedirectTo: location.href.split('#')[0] } }) });
+      body: JSON.stringify({ email: $('#email').value, create_user: false }) });
     $('#login-msg').textContent = r.ok ? 'Cek email Anda, lalu klik link masuknya.' : 'Gagal mengirim. Pastikan email ini akun pemilik.';
   });
 
