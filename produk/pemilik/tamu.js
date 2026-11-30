@@ -8,14 +8,14 @@
   const HURUF = 'abcdefghjkmnpqrstuvwxyz23456789'; // no 0/o, 1/l/i: easy to read aloud and type
   const kodeBaru = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => HURUF[b % HURUF.length]).join('');
   const nomorWa = (v) => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('0')) d = `62${d.slice(1)}`; return /^[0-9]{8,15}$/.test(d) ? d : null; };
-  const PESAN = 'Kepada Yth. {nama},\n\nDengan penuh rasa syukur, kami mengundang Anda ke {acara} {pengantin} pada {tanggal}.\n\nUndangan pribadi Anda:\n{link}\n\nMohon konfirmasi kehadiran melalui link tersebut. Terima kasih.';
+  const PESAN = 'Kepada Yth. {nama},\n\nDengan penuh rasa syukur, kami mengundang Anda ke acara {acara} {pengantin} pada {tanggal}.\n\nUndangan pribadi Anda:\n{link}\n\nMohon konfirmasi kehadiran melalui link tersebut. Terima kasih.';
   let a = null, tamu = [], rsvp = {}, cari = '';
 
   const linkTamu = (g) => new URL(`../undangan-digital/u/s/${encodeURIComponent(a.style)}.html?e=${encodeURIComponent(a.slug)}&u=${g.code}`, location.href).href;
   function pesanUntuk(g) {
     const c = a.config || {};
     const tgl = c.date ? new Date(c.date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Makassar' }) : '';
-    return (c.pesan_wa || PESAN).replaceAll('{nama}', g.name).replaceAll('{link}', linkTamu(g)).replaceAll('{acara}', (c.label || 'acara').toLowerCase())
+    return (c.pesan_wa || PESAN).replaceAll('{nama}', g.name).replaceAll('{link}', linkTamu(g)).replaceAll('{acara}', (c.label || 'pernikahan').replace(/^undangan\s+/i, '').toLowerCase()) // "Undangan Pernikahan" -> "pernikahan"
       .replaceAll('{pengantin}', (c.names || []).join(' & ')).replaceAll('{tanggal}', tgl);
   }
 
