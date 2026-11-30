@@ -1,0 +1,151 @@
+"""Uji satu acara contoh lengkap, tanpa internet (R2, Drive, Supabase diganti folder).
+Jalankan:  python skrip/uji_acara.py [folder-uji]
+Memeriksa: arsip lengkap, file disembunyikan tidak ikut, jalan ulang tidak dobel, lanjut setelah terputus,
+pengingat masa simpan, penghapusan aman (menolak bila Drive kurang), status archived.
+"""
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+from contextlib import redirect_stdout
+from pathlib import Path
+
+ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.gettempdir()) / "uji-acara-dua-kenari"
+if ROOT.exists():
+    shutil.rmtree(ROOT)
+os.environ["DUA_KENARI_ARSIP"] = str(ROOT / "arsip")
+sys.path.insert(0, str(Path(__file__).parent))
+import serah_terima as st  # noqa: E402
+
+PRODUK = Path(__file__).resolve().parents[2]
+CONTOH = PRODUK / "serah-terima" / "contoh" / "media"
+SLUG = "contoh-jawa"
+R2 = ROOT / "lokal" / "r2" / "events" / SLUG
+hasil = []
+
+
+def cek(nama, ok, info=""):
+    hasil.append(ok)
+    print(("  LOLOS  " if ok else "  GAGAL  ") + nama + (f"  ({info})" if info else ""))
+
+
+def taruh(produk, src, ext=None, nama=None):
+    p = R2 / produk / "2027-06-06" / (nama or f"{uuid.uuid4()}{ext or Path(src).suffix}")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(src, p)
+    return f"events/{SLUG}/{p.relative_to(R2).as_posix()}"
+
+
+def ff(*a):
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *a], check=True)
+
+
+def jalan(*argv):
+    buf = io.StringIO()
+    try:
+        with redirect_stdout(buf):
+            r = st.main(["--lokal", str(ROOT / "lokal"), *argv])
+        return r, buf.getvalue(), 0
+    except SystemExit as e:
+        return None, buf.getvalue() + str(e.code if not isinstance(e.code, int) else ""), e.code if isinstance(e.code, int) else 1
+
+
+def isi_drive():
+    return sorted(p.relative_to(ROOT / "lokal" / "drive").as_posix() for p in (ROOT / "lokal" / "drive").rglob("*") if p.is_file() and p.name != "_index.json")
+
+
+def main():
+    if not CONTOH.exists():
+        sys.exit("Jalankan dulu: python contoh/buat-contoh.py")
+    print("Menyiapkan acara contoh di 'R2' tiruan …")
+    foto = sorted((CONTOH / "foto").glob("foto-*.jpg"))
+    booth_foto = [taruh("ipadbooth", f) for f in foto[:6]]
+    digicam = [taruh("qr-digicam", f) for f in foto[6:11]]
+    tmp = ROOT / "tmp"; tmp.mkdir(parents=True)
+    for i, (w, h, suara) in enumerate([(720, 1280, True), (1280, 720, True), (720, 1280, False)]):
+        v = tmp / f"v{i}.mp4"
+        a = ["-f", "lavfi", "-i", f"testsrc2=s={w}x{h}:r=30:d=2"] + (["-f", "lavfi", "-i", "sine=f=440:d=2"] if suara else [])
+        ff(*a, "-c:v", "libx264", "-pix_fmt", "yuv420p", *(["-c:a", "aac"] if suara else []), str(v))
+        taruh("ipadbooth", v)
+    suara = {taruh("telepon-pesan-suara", f): {"nama": n, "detik": None}
+             for f, n in zip(sorted((CONTOH / "suara").glob("*.m4a"))[:3], ["Keluarga Hasan", "Tante Maya", "Om Bambang"])}
+    taruh("buku-tamu-digital", CONTOH / "buku-tamu.pdf", nama="buku-tamu.pdf")
+    for i, p in enumerate(sorted((CONTOH / "buku").glob("*.jpg"))):
+        taruh("buku-tamu-digital", p, nama=f"halaman-{i + 1:03}.jpg")
+    taruh("buku-tamu-digital", CONTOH / "poster-pohon.png", nama="poster-pohon.png")
+    disembunyikan = [booth_foto[2]]  # tamu minta fotonya dihapus
+
+    acara = json.loads((PRODUK / "undangan-digital" / "events" / f"{SLUG}.json").read_text(encoding="utf-8"))
+    acara["serah_terima"] = {"retention_days": 60}
+    db = {"events": {SLUG: {"style": acara["style"], "status": "live", "config": acara}},
+          "tamu": {SLUG: ["Bapak Rudi & Keluarga", "Dimas & Laras", "Nadia"]},
+          "suara": suara, "disembunyikan": disembunyikan}
+    (ROOT / "lokal" / "db.json").write_text(json.dumps(db, ensure_ascii=False), encoding="utf-8")
+    total_r2 = len(list(R2.rglob("*.*")))
+    print(f"{total_r2} file di R2 tiruan, 1 disembunyikan\n")
+
+    print("1. Siapkan pertama kali")
+    r, out, kode = jalan("siapkan", SLUG)
+    cek("berhasil", kode == 0 and r is not None, out.strip().splitlines()[-1] if kode else "")
+    if not r:
+        print(out); sys.exit(1)
+    m = r["row"]["manifest"]
+    cek("arsip Drive lengkap", r["cocok"] == r["wajib"] == total_r2 - 1, f"{r['cocok']}/{r['wajib']}")
+    cek("foto disembunyikan TIDAK ikut", disembunyikan[0] not in json.dumps(json.loads((ROOT / "lokal" / "drive" / "_index.json").read_text())))
+    cek("isi halaman: film, buku tamu, album, suara, poster", set(m) == {"film", "guestbook", "album", "voice", "poster"}, ",".join(m))
+    cek("album 10 foto + ZIP", m["album"]["count"] == 10 and "zip" in m["album"], m["album"]["count"])
+    cek("3 pesan suara dengan nama", [v["guest"] for v in m["voice"]] == ["Keluarga Hasan", "Tante Maya", "Om Bambang"])
+    cek("buku tamu: PDF + halaman flipbook", "pdf" in m["guestbook"] and len(m["guestbook"]["pages"]) >= 2)
+    cek("PIN 6 angka dibuat & disimpan", bool(r["pin"]) and len(r["pin"]) == 6 and (ROOT / "arsip" / SLUG / "PIN.txt").exists())
+    cek("masa simpan 60 hari", r["row"]["retention_days"] == 60 and r["row"]["purge_after"][:10] > r["row"]["ready_at"][:10])
+    film_dur = m["film"]["duration"]
+    cek("film ucapan jadi", film_dur > 10, f"{film_dur} dtk")
+    drive1 = isi_drive()
+
+    print("\n2. Dijalankan ulang (tidak boleh dobel)")
+    r2, out, _ = jalan("siapkan", SLUG)
+    cek("tidak ada unggahan baru", "0 file diunggah" in out, [l for l in out.splitlines() if "diunggah" in l][0].strip())
+    cek("isi Drive sama persis", isi_drive() == drive1, f"{len(drive1)} file")
+    cek("PIN tidak berubah", r2["pin"] is None)
+
+    print("\n3. Terputus di tengah, lalu dijalankan lagi")
+    korban = next(p for p in (ROOT / "lokal" / "drive").rglob("*.jpg"))
+    korban.unlink()  # unggahan ini 'belum selesai'
+    asli = next((ROOT / "arsip" / SLUG / "asli").rglob("*.m4a"))
+    asli.unlink()
+    (asli.parent / (asli.name + ".part")).write_bytes(b"setengah")
+    r3, out, _ = jalan("siapkan", SLUG)
+    cek("hanya file yang hilang yang diulang", "1 file diunggah" in out and "(1 baru diunduh" in out,
+        " / ".join(l.strip() for l in out.splitlines() if "diunggah" in l or "baru diunduh" in l))
+    cek("tetap tidak dobel", isi_drive() == drive1)
+
+    print("\n4. Pengingat masa simpan")
+    _, out, _ = jalan("pengingat")
+    cek("acara muncul di daftar pengingat", SLUG in out and "60 hari" in out, out.strip().splitlines()[-1].strip())
+
+    print("\n5. Penghapusan aman")
+    _, out, kode = jalan("hapus", SLUG, "--ya")
+    cek("menolak sebelum masa simpan habis", kode != 0 and "belum habis" in out)
+    (ROOT / "lokal" / "drive" / next(x for x in drive1 if "/Album Foto/" in x)).unlink()
+    _, out, kode = jalan("hapus", SLUG, "--ya", "--paksa")
+    cek("menolak bila arsip Drive kurang", kode == 2 and len(list(R2.rglob("*.*"))) == total_r2, "R2 tetap utuh")
+    jalan("siapkan", SLUG)
+    _, out, kode = jalan("hapus", SLUG, "--ya", "--paksa")
+    sisa = len(list(R2.rglob("*.*"))) if R2.exists() else 0
+    dbj = json.loads((ROOT / "lokal" / "db.json").read_text(encoding="utf-8"))
+    cek("R2 kosong setelah dihapus", kode == 0 and sisa == 0, f"sisa {sisa}")
+    cek("status serah terima 'purged', acara 'archived'", dbj["deliveries"][SLUG]["status"] == "purged" and dbj["events"][SLUG]["status"] == "archived")
+    cek("arsip Drive tetap ada", len(isi_drive()) == len(drive1))
+    _, out, _ = jalan("pengingat")
+    cek("hilang dari daftar pengingat", SLUG not in out)
+
+    print(f"\n{sum(hasil)}/{len(hasil)} lolos")
+    sys.exit(0 if all(hasil) else 1)
+
+
+if __name__ == "__main__":
+    main()

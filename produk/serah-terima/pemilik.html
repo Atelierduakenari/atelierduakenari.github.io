@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#5E1C26">
+<title>Masa Simpan · Dua Kenari</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=DM+Serif+Display&display=swap">
+<link rel="stylesheet" href="app.css?v=3">
+<style>
+  /* Halaman milik Dua Kenari sendiri: memakai merek penuh. */
+  body{--bg:#FBF6EC;--fg:#2A1A1C;--accent:#5E1C26;--card:#FFFFFF;--muted:#6B5A4E;--font-display:'DM Serif Display',Georgia,serif;--font-body:'Jost',system-ui,sans-serif}
+  .wrap{max-width:640px;margin:0 auto;padding:28px 16px 64px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  header h1{font-size:28px}
+  .list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  .row-ev{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:6px}
+  .row-ev h2{font-size:22px;margin:0}
+  .meta{font-size:14px;color:var(--muted)}
+  .badge{justify-self:start;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:#EEE6D6;color:#4A3B2E}
+  .badge.segera{background:#FBE8C8;color:#6B4300}
+  .badge.lewat{background:#F6D5D2;color:#8A1F17}
+  code{display:block;font-size:13px;background:#F4F0E2;border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:nowrap}
+  form{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  input[type=email]{min-height:48px;border-radius:12px;border:1.5px solid var(--line);padding:0 14px;font:inherit}
+</style>
+</head>
+<body>
+<div id="sample" class="sample" hidden>CONTOH · data di halaman ini hanya contoh</div>
+<div class="wrap">
+  <header><span class="dk" aria-hidden="true">dk</span><h1>Masa simpan file acara</h1></header>
+  <p class="muted" style="margin-bottom:18px">File acara di server (R2) dihapus setelah masa simpan habis. Sebelum menghapus, skrip mengecek semua file sudah ada di Google Drive.</p>
+  <form id="login" hidden>
+    <label for="email">Masuk dengan email pemilik</label>
+    <input id="email" type="email" autocomplete="email" required>
+    <button class="btn btn-primary" type="submit">Kirim link masuk</button>
+    <p id="login-msg" class="muted small" role="status"></p>
+  </form>
+  <p id="state" class="muted" role="status">Memuat…</p>
+  <ul class="list" id="list"></ul>
+</div>
+<script src="../undangan-digital/config.js"></script>
+<script>
+(() => {
+  const C = window.UNDANGAN_CONFIG || {}, LIVE = !!(C.SUPABASE_URL && C.SUPABASE_ANON_KEY);
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const tgl = (d) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  function tampil(rows) {
+    $('#state').textContent = rows.length ? `${rows.length} acara menunggu masa simpan habis` : 'Tidak ada acara yang sedang menunggu. Semua sudah diarsipkan.';
+    $('#list').innerHTML = rows.map((r) => {
+      const d = r.days_left, kelas = d <= 0 ? 'lewat' : d <= 14 ? 'segera' : '';
+      const label = d <= 0 ? 'Masa simpan habis · siap dihapus' : `${d} hari lagi`;
+      return `<li class="row-ev">
+        <span class="badge ${kelas}">${label}</span>
+        <h2>${esc((r.names || []).join(' & ') || r.slug)}</h2>
+        <p class="meta">Dihapus dari server mulai ${tgl(r.purge_after)} · arsip Drive ${r.drive_file_count ?? '?'}/${r.r2_file_count ?? '?'} file</p>
+        ${d <= 14 ? `<code>python serah_terima.py hapus ${esc(r.slug)}</code>` : ''}
+      </li>`;
+    }).join('');
+  }
+
+  async function muat() {
+    if (!LIVE) {
+      $('#sample').hidden = false;
+      const r = await fetch('contoh/pengingat.json', { cache: 'no-cache' }).then((x) => x.json());
+      return tampil(r);
+    }
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('access_token')) { try { sessionStorage.setItem('dk-owner', h.get('access_token')); } catch {} history.replaceState(null, '', location.pathname); }
+    let tok = null; try { tok = sessionStorage.getItem('dk-owner'); } catch {}
+    if (!tok) { $('#state').hidden = true; $('#login').hidden = false; return; }
+    const r = await fetch(`${C.SUPABASE_URL}/rest/v1/delivery_reminders?select=*&order=purge_after.asc`,
+      { headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${tok}` } });
+    if (r.status === 401) { try { sessionStorage.removeItem('dk-owner'); } catch {} return muat(); }
+    if (!r.ok) throw new Error();
+    tampil(await r.json());
+  }
+
+  $('#login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await fetch(`${C.SUPABASE_URL}/auth/v1/otp`, { method: 'POST',
+      headers: { apikey: C.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('#email').value, create_user: false, options: { emailRedirectTo: location.href.split('#')[0] } }) });
+    $('#login-msg').textContent = r.ok ? 'Cek email Anda, lalu klik link masuknya.' : 'Gagal mengirim. Pastikan email ini akun pemilik.';
+  });
+
+  muat().catch(() => { $('#state').textContent = navigator.onLine ? 'Gagal memuat. Coba muat ulang.' : 'Tidak ada internet.'; });
+})();
+</script>
+</body>
+</html>
