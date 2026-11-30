@@ -107,7 +107,22 @@ returns jsonb language sql stable security definer set search_path = public as $
   ) end;
 $$;
 
+-- Untuk Edge Function r2-sign (GET): boleh membuat URL lihat sementara bila kode QR acara cocok
+-- dan SEMUA file yang diminta adalah foto acara ini yang sedang tampil (tidak disembunyikan, sudah disetujui).
+-- Dipakai slideshow TV dan album acara. Hanya service_role.
+create or replace function public.digicam_boleh_lihat(p_slug text, p_key text, p_files text[])
+returns boolean language sql stable security definer set search_path = public, extensions as $$
+  with ev as (select device_event(p_slug, p_key) as id)
+  select (select id from ev) is not null
+     and coalesce(cardinality(p_files), 0) between 1 and 200
+     and not exists (
+       select 1 from unnest(p_files) f
+       where not exists (select 1 from digicam_photos d
+                         where d.r2_key = f and d.event_id = (select id from ev) and not d.hidden and d.approved));
+$$;
+
 -- Supabase memberi anon hak execute secara bawaan, jadi dicabut dulu lalu diberi seperlunya.
 revoke all on function public.digicam__session(text), public.digicam__shown(), public.register_photo(text,text,text,text),
-  public.get_slideshow(text,timestamptz) from public, anon, authenticated;
+  public.get_slideshow(text,timestamptz), public.digicam_boleh_lihat(text,text,text[]) from public, anon, authenticated;
 grant execute on function public.register_photo(text,text,text,text), public.get_slideshow(text,timestamptz) to anon, authenticated;
+grant execute on function public.digicam_boleh_lihat(text,text,text[]) to service_role;   -- untuk Edge Function r2-sign

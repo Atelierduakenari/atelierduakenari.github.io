@@ -98,3 +98,16 @@ test('acara dengan persetujuan: foto baru tampil di TV setelah disetujui', async
   const b = await show(a.now, 'acara-b')
   assert.equal(b.items.length, 1, 'TV yang sudah berjalan ikut mendapat foto yang baru disetujui')
 })
+
+test('r2-sign: URL lihat hanya untuk foto acara ini yang sedang tampil, dengan kode QR yang benar', async () => {
+  const lihat = (k, files) => db.transaction(async (tx) => {
+    await tx.exec('set local role service_role')
+    return (await tx.query('select digicam_boleh_lihat($1, $2, $3) as ok', ['acara-a', k, files])).rows[0].ok
+  })
+  assert.equal(await lihat(code, [key(1), key(3)]), true)
+  assert.equal(await lihat('salahkode', [key(1)]), false)
+  assert.equal(await lihat(code, [key(1), key(2)]), false, 'foto yang disembunyikan')
+  assert.equal(await lihat(code, [key(20, 'acara-b')]), false, 'foto acara lain')
+  assert.equal(await lihat(code, []), false)
+  assert.match(await err(as(null, `select digicam_boleh_lihat('acara-a', '${code}', array['x'])`)), /permission denied/)
+})
