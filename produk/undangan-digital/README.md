@@ -122,3 +122,21 @@ Gaya Keraton Jawa memakai gunungan dan batik kawung. Keduanya lazim dipakai seba
 - Katalog gaya lengkap dan halaman admin (Fase 2)
 - QR check-in, ucapan ke Buku Tamu Digital, dan kapsul waktu (Fase 4)
 - Foto di Cloudflare R2. Galeri belum dibuat.
+
+## Susunan berfokus foto (bawaan semua gaya, 30 Nov 2026)
+
+Urutan: sampul foto penuh → foto pasangan besar dalam bingkai → kutipan di pita gelap → mempelai kiri-kanan → hitung mundur angka besar di atas foto → acara dengan foto lokasi → galeri ukuran campur (ketuk untuk membesarkan, geser di dalamnya) → RSVP dan ucapan berbentuk kartu tulisan → penutup "Terima kasih" di atas foto.
+Semua kolom di bawah ini opsional. Tanpa foto, undangan tetap tampil dengan susunan lama.
+
+| Kolom di data acara | Isi |
+|---|---|
+| `photos.cover` | Foto sampul penuh layar. Tidak dipakai kalau gaya punya adegan (`themes/<gaya>/adegan/latar.webp`). |
+| `photos.hero` | Foto pasangan besar di awal isi, dalam bingkai khas gaya. |
+| `photos.countdown`, `photos.closing` | Latar foto (diredupkan) untuk hitung mundur dan penutup. |
+| `photos.venue` | Foto lokasi di atas kartu acara. |
+| `couple: [{ full_name, parents, photo }]` | Bagian Mempelai. Kalau diisi, baris orang tua di bagian pembuka disembunyikan. |
+| `closing` | Kalimat penutup. Bawaan: "Kehadiran dan doa restu Anda adalah hadiah terbaik bagi kami." |
+
+Format foto: `{ "src": "https://…", "alt": "…", "w": 1080, "h": 1440, "pos": "50% 30%" }`. `pos` adalah titik fokus potongan.
+Gaya bisa mengatur bentuk bingkai lewat `theme.bingkai` (path SVG di kotak 0..1; Jawa memakai gunungan), warna pita gelap lewat `--gelap`, dan warna garis bingkai lewat `--bingkai-warna`.
+Foto contoh: lihat `events/foto-contoh/SUMBER.md`.

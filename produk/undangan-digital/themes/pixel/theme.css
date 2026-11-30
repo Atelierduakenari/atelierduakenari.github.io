@@ -34,3 +34,5 @@
 .px-dialog p{margin:0;white-space:pre-line}
 .px-dialog button{justify-self:end;min-height:44px;background:none;border:0;color:#FFC857;font:12px 'Press Start 2P',monospace;cursor:pointer;padding:8px}
 .theme-pixel .hero .names{font-family:var(--font-display);font-size:var(--display-size);line-height:1.05;color:var(--fg)}
+/* Press Start 2P is very wide: keep the big countdown inside a phone screen */
+.theme-pixel .sec.countdown .cd b{font-size:clamp(20px,6.6vw,30px)}

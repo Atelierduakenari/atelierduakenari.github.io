@@ -25,3 +25,7 @@
 .theme-jawa-keraton .story-list{border-left-color:var(--gold)}
 .theme-jawa-keraton .story-list li::before{background:var(--gold);border-radius:0;transform:rotate(45deg)}
 .theme-jawa-keraton .ad-judul small{font-family:'Marcellus',serif}
+
+/* photo-led layout: maroon bands, gold gunungan frame */
+.theme-jawa-keraton{--gelap:#4A1418;--bingkai-warna:var(--gold)}
+.theme-jawa-keraton .closing-names{color:var(--accent)}

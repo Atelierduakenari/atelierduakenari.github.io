@@ -19,8 +19,6 @@ Aturan:
 
 ## Asal dan lisensi aset yang ada sekarang
 
-| File | Asal | Lisensi |
-|---|---|---|
-| `latar.webp`, `tengah-kiri.webp`, `tengah-kanan.webp`, `depan.webp`, `pintu.webp`, `acara.webp`, `penutup.webp` | **CONTOH ASET.** Siluet sederhana yang dibuat dengan skrip Python (Pillow) oleh chat Undangan Digital, 30 Nov 2026. Bertuliskan "CONTOH ASET"/"CONTOH". Hanya penanda posisi, bukan ilustrasi jadi. | Milik Atelier Dua Kenari. Tidak memakai karya pihak lain. |
+Belum ada gambar. Siluet contoh (Pillow) dihapus 30 Nov 2026 karena menurunkan kualitas tampilan (arahan desain chat utama). Selama folder ini kosong, gaya Jawa Keraton memakai foto pasangan sebagai sampul (`photos.cover` di data acara) dan pembuka bawaan.
 
-Saat gambar asli datang, ganti baris di atas dengan sumber dan lisensi masing-masing file.
+Saat gambar asli datang, tambahkan tabel sumber dan lisensi per file di sini.

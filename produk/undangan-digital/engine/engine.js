@@ -77,6 +77,7 @@
       guest: esc(guest),
       parents: esc(ev.parents || ''),
       'date-long': fmtDate(ev.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+      closing: esc(ev.closing || 'Kehadiran dan doa restu Anda adalah hadiah terbaik bagi kami.'),
     };
     document.querySelectorAll('[data-bind]').forEach((el) => {
       const k = el.dataset.bind;
@@ -114,7 +115,7 @@
     const tick = () => {
       let d = Math.max(0, t - Date.now());
       if (!d) { $('#cd').hidden = true; $('#cd-done').hidden = false; return; }
-      const set = (k, v) => { $(`[data-cd="${k}"]`).textContent = v; };
+      const set = (k, v) => { const b = $(`[data-cd="${k}"]`); if (b.textContent !== String(v)) b.innerHTML = `<span class="gulir">${v}</span>`; };
       set('d', Math.floor(d / 864e5)); set('h', Math.floor(d / 36e5) % 24); set('m', Math.floor(d / 6e4) % 60); set('s', Math.floor(d / 1e3) % 60);
     };
     tick(); setInterval(tick, 1000);
@@ -170,7 +171,16 @@
     }
     const pics = (ev.gallery || []).filter((g) => g && safeUrl(g.src, true));
     if (pics.length) {
-      $('#gal').innerHTML = pics.map((g) => `<figure><img src="${esc(safeUrl(g.src, true))}" alt="${esc(g.alt || '')}" loading="lazy" decoding="async">${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ''}</figure>`).join('');
+      $('#gal').innerHTML = pics.map((g, i) => `<figure><button type="button" class="gal-open" data-i="${i}" aria-label="Perbesar foto ${i + 1}">${img(g)}</button>${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ''}</figure>`).join('');
+      $('#lb-track').innerHTML = pics.map((g) => img(g)).join('');
+      const lb = $('#lightbox');
+      $('#gal').addEventListener('click', (e) => {
+        const b = e.target.closest('.gal-open'); if (!b) return;
+        lb.showModal();
+        const t = $('#lb-track'); t.scrollTo({ left: t.clientWidth * +b.dataset.i, behavior: 'instant' });
+      });
+      $('#lb-close').onclick = () => lb.close();
+      lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
       $('.sec.gallery').hidden = false;
     }
     const parts = [];
@@ -191,6 +201,45 @@
       $('#jump').innerHTML = links.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('');
       $('#jump').hidden = false;
     }
+  }
+
+  // Photo-led layout. ev.photos = { cover, hero, countdown, venue, closing }, ev.couple = [{ full_name, parents, photo }].
+  // Each photo is { src, alt, pos?, w?, h? }; pos is a CSS object-position like "50% 30%". Without photos the old layout stays.
+  const img = (f, eager) => {
+    const src = f && safeUrl(f.src, true); if (!src) return '';
+    const pos = /^\d{1,3}% \d{1,3}%$/.test(f.pos || '') ? ` style="object-position:${f.pos}"` : '';
+    return `<img src="${esc(src)}" alt="${esc(f.alt || '')}" width="${+f.w || 1080}" height="${+f.h || 1440}"${pos} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+  };
+  // Identity motif: one frame shape per style (theme.bingkai, path in a 0..1 box), used for every portrait.
+  const BINGKAI = 'M0 1V.34C0 .15.22 0 .5 0S1 .15 1 .34V1Z';
+  const bingkai = (f, eager) => (img(f, eager) ? `${img(f, eager)}<svg class="bingkai-garis" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="${theme.bingkai || BINGKAI}" vector-effect="non-scaling-stroke"/></svg>` : '');
+  const latarFoto = (sec, f) => { const src = f && safeUrl(f.src, true); if (!src) return; sec.style.setProperty('--foto', `url("${src.replace(/["\\()]/g, '')}")`); sec.classList.add('ber-foto'); };
+  function photos() {
+    const p = ev.photos || {};
+    document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="bingkai-clip" clipPathUnits="objectBoundingBox"><path d="${theme.bingkai || BINGKAI}"/></clipPath></svg>`);
+    if (img(p.cover) && !document.body.classList.contains('ad-aktif')) {
+      $('#cover').insertAdjacentHTML('afterbegin', img(p.cover, true).replace('<img ', '<img class="cover-foto" '));
+      $('#cover').classList.add('ber-foto');
+    }
+    if (img(p.hero)) { $('#hero-foto').innerHTML = bingkai(p.hero); $('#hero-foto').hidden = false; }
+    const couple = (ev.couple || []).filter((c) => c && c.full_name);
+    if (couple.length) {
+      $('#couple-row').innerHTML = couple.map((c) => `<article class="mempelai">${c.photo ? `<figure class="bingkai">${bingkai(c.photo)}</figure>` : ''}
+        <h3>${esc(c.full_name)}</h3>${c.parents ? `<p class="muted">${esc(c.parents)}</p>` : ''}</article>`).join('');
+      $('#couple').hidden = false; $('.hero .parents').hidden = true;
+    }
+    latarFoto($('.sec.countdown'), p.countdown);
+    latarFoto($('.sec.closing'), p.closing);
+    if (img(p.venue)) $('#sched').insertAdjacentHTML('beforebegin', `<figure class="sched-foto">${img(p.venue)}</figure>`);
+    // Names appear letter by letter once (screen readers get the plain names from aria-label).
+    const h = $('#h-names'); h.setAttribute('aria-label', ev.names.join(' dan '));
+    let i = 0;
+    h.querySelectorAll('*').forEach((el) => el.setAttribute('aria-hidden', 'true'));
+    const walk = (node) => [...node.childNodes].forEach((n) => {
+      if (n.nodeType === 3) n.replaceWith(...[...n.textContent].map((ch) => Object.assign(document.createElement('span'), { className: 'huruf', textContent: ch, style: `--i:${i++}`, ariaHidden: 'true' })));
+      else walk(n);
+    });
+    walk(h);
   }
 
   // Personal check-in QR (only for guests with a code). Generated on the device by engine/qr.js: the code never leaves it.
@@ -293,7 +342,7 @@
       if (window.DK_ADEGAN) await window.DK_ADEGAN.pasang(ev, theme).catch((e) => console.warn(e));
       if (theme.fonts) await load('link', { rel: 'stylesheet', href: theme.fonts }).catch(() => {});
       await document.fonts?.ready;
-      bind(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub();
+      bind(); photos(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub();
       if (theme.openLabel) $('#open').textContent = theme.openLabel;
       theme.cover?.($('#cover'), ev);
       $('#contoh').hidden = !ev.is_sample;

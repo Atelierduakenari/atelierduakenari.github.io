@@ -11,6 +11,8 @@
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Lora:wght@400;600&family=Marcellus&display=swap',
     openLabel: 'Buka Undangan',
+    // gunungan outline (0..1 box): frames every portrait and is drawn as a thin gold line
+    bingkai: 'M.5 0C.6 .1.93 .22 1 .44V1H0V.44C.07 .22.4 .1.5 0Z',
     open(stage, ev) {
       return new Promise((done) => {
         stage.innerHTML = `<div class="jw-stage kawung"><div class="jw-name">${ev.names.map((n) => n.replace(/[<>&]/g, '')).join(' &amp; ')}</div>

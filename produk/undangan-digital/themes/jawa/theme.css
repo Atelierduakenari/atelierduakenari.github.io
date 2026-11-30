@@ -1,7 +1,7 @@
 /* Keraton Jawa: sogan brown and gold, kawung batik as a quiet texture, a gunungan that parts to open the invitation.
    Cultural note for the owner: gunungan and kawung are common in Javanese wedding decor; confirm with the family for each client. */
 .theme-jawa{
-  --bg:#F4EBD6; --fg:#3A2412; --muted:#6E5640; --accent:#8C6420; --on-accent:#FFF8EA; --card:#EBDDBE; --line:rgba(58,36,18,.22);
+  --bg:#F4EBD6; --fg:#3A2412; --muted:#6E5640; --accent:#845E1C; --on-accent:#FFF8EA; --card:#EBDDBE; --line:rgba(58,36,18,.22);
   --sogan:#4A2C17; --gold:#C99A45;
   --radius:4px; --font-display:'Cormorant Garamond',Georgia,serif; --font-body:'Lora',Georgia,serif; --display-size:clamp(46px,14vw,72px);
 }
@@ -35,3 +35,10 @@
 .jw-open .jw-l{transform:translateX(-62vw)}.jw-open .jw-r{transform:translateX(62vw)}
 .jw-name{position:absolute;font:italic 500 clamp(40px,12vw,64px)/1 'Cormorant Garamond',serif;color:#FFF3D9;opacity:0;transition:opacity .8s .7s}
 .jw-open .jw-name{opacity:1}
+
+/* photo-led layout: sogan bands, gold gunungan frame (identity motif), gold only on names, main button and countdown */
+.theme-jawa{--gelap:var(--sogan);--bingkai-warna:var(--gold)}
+.theme-jawa .hero .names,.theme-jawa .closing-names{color:var(--accent);font-style:italic;font-weight:500}
+.theme-jawa .sec.quote blockquote{font-style:italic}
+.theme-jawa .sec.quote cite{font-family:'Marcellus',serif;letter-spacing:.08em}
+.theme-jawa .wish-list li{background:#FBF4E4}

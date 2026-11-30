@@ -34,7 +34,7 @@
 
 <main id="main" hidden tabindex="-1">
   <section class="sec hero" aria-labelledby="h-names">
-    <p class="kicker" data-bind="label"></p>
+    <figure class="bingkai hero-foto" id="hero-foto" hidden></figure>
     <h2 id="h-names" class="names" data-bind="names-break"></h2>
     <p class="parents" data-bind="parents"></p>
     <p class="date-line" data-bind="date-long"></p>
@@ -52,14 +52,9 @@
     <blockquote><p data-bind="quote.text"></p><cite data-bind="quote.source"></cite></blockquote>
   </section>
 
-  <section class="sec story" hidden aria-labelledby="h-story">
-    <h2 id="h-story">Cerita kami</h2>
-    <ol class="story-list" id="story"></ol>
-  </section>
-
-  <section class="sec gallery" hidden aria-labelledby="h-gal">
-    <h2 id="h-gal">Galeri</h2>
-    <div class="gal" id="gal"></div>
+  <section class="sec couple" id="couple" hidden aria-labelledby="h-couple">
+    <h2 id="h-couple">Mempelai</h2>
+    <div class="couple-row" id="couple-row"></div>
   </section>
 
   <section class="sec countdown" aria-labelledby="h-count">
@@ -77,6 +72,20 @@
     <h2 id="h-sched">Waktu &amp; tempat</h2>
     <div class="cards" id="sched"></div>
     <button type="button" class="btn btn-ghost" id="ics">Simpan ke kalender</button>
+  </section>
+
+  <section class="sec story" hidden aria-labelledby="h-story">
+    <h2 id="h-story">Cerita kami</h2>
+    <ol class="story-list" id="story"></ol>
+  </section>
+
+  <section class="sec gallery" hidden aria-labelledby="h-gal">
+    <h2 id="h-gal">Galeri</h2>
+    <div class="gal" id="gal"></div>
+    <dialog class="lightbox" id="lightbox" aria-label="Foto">
+      <div class="lb-track" id="lb-track"></div>
+      <button type="button" class="lb-close" id="lb-close" aria-label="Tutup foto">✕</button>
+    </dialog>
   </section>
 
   <section class="sec guide" hidden aria-labelledby="h-guide">
@@ -138,7 +147,10 @@
     <div class="cards" id="gift"></div>
   </section>
 
-  <section class="sec share" aria-label="Bagikan">
+  <section class="sec share closing" aria-labelledby="h-closing">
+    <h2 id="h-closing">Terima kasih</h2>
+    <p class="closing-text" data-bind="closing"></p>
+    <p class="closing-names" data-bind="names"></p>
     <a class="btn btn-ghost" id="wa-share" target="_blank" rel="noopener">Bagikan lewat WhatsApp</a>
   </section>
 

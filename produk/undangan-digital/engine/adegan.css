@@ -22,9 +22,9 @@
 @keyframes ad-pecah{to{transform:rotate(var(--a)) translateY(-70px) rotate(180deg);opacity:0}}
 .ad-ledak .ad-bintang,.ad-ledak .ad-hati{animation:ad-pecah .85s cubic-bezier(.2,.7,.3,1) forwards}
 
-/* sections rise in when scrolled into view */
-.ad-muncul{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
-.ad-muncul.ad-in{opacity:1;transform:none}
+/* sections fade in when scrolled into view; photo frames add their own curtain reveal (engine.css) */
+.ad-muncul{opacity:0;transition:opacity .9s ease}
+.ad-muncul.ad-in{opacity:1}
 
 /* floating dress-code button, left of the round music button */
 .ad-dress{position:fixed;right:calc(76px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;min-height:48px;padding:0 18px;
