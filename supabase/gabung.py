@@ -14,6 +14,7 @@ PARTS = [  # order matters: core tables first, shared devices next, then product
     ('Undangan Digital: events, guests, rsvps, wishes', 'produk/undangan-digital/supabase/schema.sql'),
     ('Perangkat acara bersama (event_devices)', 'produk/bersama/supabase/perangkat.sql'),
     ('iPadBooth', 'produk/ipadbooth-acara/supabase/booth.sql'),
+    ('Wawancara Tamu (iPadBooth)', 'produk/ipadbooth-acara/supabase/wawancara.sql'),
     ('Buku Tamu Digital', 'produk/buku-tamu-digital/supabase/guestbook.sql'),
     ('Serah Terima', 'produk/serah-terima/supabase/delivery.sql'),
     ('Telepon Pesan Suara', 'produk/telepon-pesan-suara/supabase/audio.sql'),

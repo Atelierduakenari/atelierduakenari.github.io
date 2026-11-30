@@ -60,3 +60,14 @@ test('daftar pemilik: email dan password diperiksa', () => {
   assert.equal(no({ email: 'bukan-email', password: 'rahasia123' }), 'BAD_EMAIL')
   assert.equal(no({ email: 'a@b.co', password: 'pendek' }), 'BAD_PASSWORD')
 })
+
+test('pesan suara dari jauh: kode tamu hanya untuk Telepon, weba/m4a, maks 10 MB', () => {
+  const ok = validate({ mode: 'put', slug: 'laras-bima', guest: 'k7x2', product: 'telepon-pesan-suara', ext: 'weba', size: 2e6 })
+  assert.equal(ok.guest, 'k7x2'); assert.equal(ok.code, undefined)
+  const g = { mode: 'put', slug: 'laras-bima', guest: 'k7x2', product: 'telepon-pesan-suara', ext: 'm4a', size: 2e6 }
+  assert.equal(bad({ ...g, product: 'qr-digicam', ext: 'jpg' }), 'BAD_TYPE', 'hanya telepon')
+  assert.equal(bad({ ...g, ext: 'mp3' }), 'BAD_TYPE')
+  assert.equal(bad({ ...g, size: 11e6 }), 'BAD_SIZE')
+  assert.equal(bad({ ...g, guest: 'K7X2!' }), 'BAD_CODE')
+  assert.equal(bad({ mode: 'put', slug: 'laras-bima', product: 'telepon-pesan-suara', ext: 'weba', size: 1e6 }), 'BAD_CODE', 'tanpa kode perangkat maupun kode tamu')
+})

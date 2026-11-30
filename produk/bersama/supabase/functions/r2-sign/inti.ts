@@ -24,7 +24,8 @@ export function viewerCall(r: GetReq): { fn: string; args: Record<string, unknow
 }
 const SLUG = /^[a-z0-9-]{3,60}$/;
 
-export type PutReq = { mode: 'put'; slug: string; code: string; product: string; ext: string; size: number };
+// code = event device code; guest = invitation guest code (only for a remote voice message, Telepon 'pesan-jauh').
+export type PutReq = { mode: 'put'; slug: string; code?: string; guest?: string; product: string; ext: string; size: number };
 export type GetReq = { mode: 'get'; slug: string; key: string; product: string; files: string[] };
 
 export function validate(b: any): PutReq | GetReq {
@@ -35,8 +36,15 @@ export function validate(b: any): PutReq | GetReq {
     const t = TYPES[String(b.ext || '').toLowerCase()];
     if (!t) throw new Error('BAD_TYPE');
     if (!Number.isInteger(b.size) || b.size <= 0 || b.size > t.max) throw new Error('BAD_SIZE');
+    const ext = b.ext.toLowerCase();
+    if (b.guest !== undefined) { // remote voice message from the invitation: narrower than a device upload
+      if (b.product !== 'telepon-pesan-suara' || !['weba', 'm4a'].includes(ext)) throw new Error('BAD_TYPE');
+      if (b.size > 10e6) throw new Error('BAD_SIZE');
+      if (typeof b.guest !== 'string' || !/^[a-z0-9]{3,16}$/.test(b.guest)) throw new Error('BAD_CODE');
+      return { mode: 'put', slug: b.slug, guest: b.guest, product: b.product, ext, size: b.size };
+    }
     if (typeof b.code !== 'string' || b.code.length < 6 || b.code.length > 40) throw new Error('BAD_CODE');
-    return { mode: 'put', slug: b.slug, code: b.code, product: b.product, ext: b.ext.toLowerCase(), size: b.size };
+    return { mode: 'put', slug: b.slug, code: b.code, product: b.product, ext, size: b.size };
   }
   if (b.mode === 'get') {
     const files = Array.isArray(b.files) ? b.files.slice(0, 200) : [];

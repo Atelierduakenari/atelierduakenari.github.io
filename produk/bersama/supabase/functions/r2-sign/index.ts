@@ -66,8 +66,12 @@ Deno.serve(async (req) => {
   try { r = validate(body); } catch (e) { return json({ error: (e as Error).message }, 400); }
   try {
     if (r.mode === 'put') {
-      if (!(await rpc('device_event', { p_slug: r.slug, p_code: r.code }))) return json({ error: 'BAD_CODE' }, 403);
       const key = objectKey(r, new Date(), crypto.randomUUID());
+      // A guest code gets a one-file "ticket" (Telepon SQL checks the add-on, the guest, and the limits); a device needs its code.
+      const ok = r.guest
+        ? await rpc('audio_jauh_tiket_baru', { p_slug: r.slug, p_guest_code: r.guest, p_r2_key: key })
+        : await rpc('device_event', { p_slug: r.slug, p_code: r.code });
+      if (!ok) return json({ error: 'BAD_CODE' }, 403);
       const headers = { 'content-type': TYPES[r.ext].mime, 'content-length': String(r.size) };
       return json({ key, url: await presign(aws, cfg, key, 'PUT', 300, headers), headers });
     }
