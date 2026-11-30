@@ -52,7 +52,7 @@
     ev = events.find((e) => e.id === $('#event').value);
     const k = keyOf(ev.slug);
     $('#link').value = k ? linkOf(ev.slug, k) : '';
-    msgs = await api(`/rest/v1/audio_messages?event_id=eq.${ev.id}&select=id,guest_name,duration,mime,status,recorded_at,r2_key,phone,untuk,delete_requested_at&order=recorded_at.asc`);
+    msgs = await api(`/rest/v1/audio_messages?event_id=eq.${ev.id}&select=id,guest_name,duration,mime,status,recorded_at,r2_key,photo_r2_key,phone,untuk,delete_requested_at&order=recorded_at.asc`);
     const ready = msgs.filter((m) => m.status === 'ready');
     $('#summary').textContent = `${msgs.length} pesan · ${ready.length} tampil · total ${fmt(ready.reduce((s, m) => s + Number(m.duration), 0))}`;
     $('#empty').hidden = msgs.length > 0;
@@ -68,9 +68,14 @@
       if (m.status === 'hidden' && m.r2_key && !m.delete_requested_at) b('Tampilkan', 'ghost', () => setStatus(m, 'ready'));
       b('Hapus', 'danger', () => remove(m));
       const stc = td(''); stc.append(Object.assign(document.createElement('span'), { className: 'tag', textContent: st }));
-      tr.append(td(when(m.recorded_at)), td(who), td(fmt(m.duration)), stc, act);
+      const whoTd = td(who);
+      if (m.photo_r2_key && m.status === 'ready') whoTd.prepend(Object.assign(document.createElement('img'), { className: 'foto', alt: `Foto ${m.guest_name || 'penelepon'}`, dataset: { key: m.photo_r2_key } }));
+      tr.append(td(when(m.recorded_at)), whoTd, td(fmt(m.duration)), stc, act);
       return tr;
     }));
+    // Foto penelepon (tambahan 'foto-penelepon'): satu tanda tangan untuk semua foto. Belum ada kunci = foto tidak tampil.
+    const imgs = [...document.querySelectorAll('#rows img.foto')];
+    if (imgs.length) signed(imgs.map((i) => i.dataset.key)).then((u) => imgs.forEach((i) => (i.src = u[i.dataset.key]))).catch(() => imgs.forEach((i) => i.remove()));
     const log = await api(`/rest/v1/audio_log?event_id=eq.${ev.id}&select=action,message_id,actor,at&order=at.desc&limit=200`).catch(() => []);
     const names = Object.fromEntries(msgs.map((m) => [m.id, m.guest_name || 'tanpa nama']));
     const label = { dibuat: 'dibuat di tablet', dikirim: 'terkirim', didengar_tamu: 'didengar tamu', kotak_dibuka: 'kotak suara dibuka pengantin', disembunyikan: 'disembunyikan', ditampilkan: 'ditampilkan lagi', dihapus_tamu: 'dihapus oleh tamu', dihapus_pemilik: 'dihapus pemilik' };
@@ -93,8 +98,8 @@
     loadEvent();
   }
 
-  const csvRows = () => [['waktu', 'tamu', 'untuk', 'telepon', 'durasi_detik', 'status', 'file'],
-    ...msgs.map((m) => [m.recorded_at, m.guest_name || '', m.untuk, m.phone || '', m.duration, m.status, m.r2_key || ''])]
+  const csvRows = () => [['waktu', 'tamu', 'untuk', 'telepon', 'durasi_detik', 'status', 'file', 'foto'],
+    ...msgs.map((m) => [m.recorded_at, m.guest_name || '', m.untuk, m.phone || '', m.duration, m.status, m.r2_key || '', m.photo_r2_key || ''])]
     .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const save = (blob, name) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); a.click(); };
 
@@ -104,12 +109,13 @@
     if (!ready.length) return ($('#zip-msg').textContent = 'Belum ada pesan yang tampil.');
     try {
       $('#zip-msg').textContent = 'Menyiapkan…';
-      const urls = await signed(ready.map((m) => m.r2_key)), files = [];
+      const urls = await signed(ready.flatMap((m) => [m.r2_key, m.photo_r2_key].filter(Boolean))), files = [];
       for (const [i, m] of ready.entries()) {
         $('#zip-msg').textContent = `Mengunduh ${i + 1}/${ready.length}…`;
         const data = new Uint8Array(await (await fetch(urls[m.r2_key])).arrayBuffer());
         const safe = (m.guest_name || 'tamu').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 40) || 'tamu';
         files.push({ name: `${String(i + 1).padStart(3, '0')} ${safe}.${m.r2_key.split('.').pop()}`, data });
+        if (m.photo_r2_key) files.push({ name: `${String(i + 1).padStart(3, '0')} ${safe}.jpg`, data: new Uint8Array(await (await fetch(urls[m.photo_r2_key])).arrayBuffer()) });
       }
       files.push({ name: 'daftar.csv', data: new TextEncoder().encode('﻿' + csvRows()) });
       save(window.DK_ZIP(files), `pesan-suara-${ev.slug}.zip`);

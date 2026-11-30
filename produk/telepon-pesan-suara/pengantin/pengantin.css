@@ -17,6 +17,8 @@
 }
 .msgs button:focus-visible { outline: 3px solid var(--tema-aksen); outline-offset: -3px; }
 .msgs .ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--tema-aksen); color: var(--tema-bg); font-size: 15px; }
+/* Foto penelepon (tambahan 'foto-penelepon'): wajah tamu menggantikan lingkaran, tanda putar tetap terbaca. */
+.msgs .ico.foto { width: 56px; height: 56px; background: var(--tema-aksen) center / cover no-repeat; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .7); }
 .msgs b { display: block; font-weight: 600; }
 .msgs span.t { font-size: 15px; opacity: .75; }
 .msgs .d { font-size: 15px; opacity: .75; font-variant-numeric: tabular-nums; }

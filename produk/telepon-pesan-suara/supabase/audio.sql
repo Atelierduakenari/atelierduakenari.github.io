@@ -27,6 +27,8 @@ create index if not exists audio_messages_event_time on public.audio_messages(ev
 -- Tingkat Lanjut: beberapa telepon per acara (no. 84) dan kotak terpisah untuk orang tua mempelai (no. 87).
 alter table public.audio_messages add column if not exists phone text check (phone is null or char_length(phone) between 1 and 40);
 alter table public.audio_messages add column if not exists untuk text not null default 'pengantin' check (untuk in ('pengantin','orangtua'));
+-- Tambahan berbayar 'foto-penelepon': kamera depan tablet memotret tamu saat mulai merekam (izin di layar tamu).
+alter table public.audio_messages add column if not exists photo_r2_key text unique;
 
 -- Kunci dengar pengantin (link rahasia "kotak surat suara"). Hanya hash yang disimpan.
 create table if not exists public.audio_listen_keys (
@@ -74,6 +76,11 @@ create or replace function public.audio__key_ok(p_slug text, p_key text) returns
 language sql immutable as $$
   -- KONVENSI: events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext> (id dibuat r2-sign, bukan id pesan)
   select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(weba|webm|m4a|mp4|ogg|mp3)$')
+$$;
+
+create or replace function public.audio__photo_key_ok(p_slug text, p_key text) returns boolean
+language sql immutable as $$
+  select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.jpg$')
 $$;
 
 create or replace function public.audio__log_trg() returns trigger
@@ -150,6 +157,20 @@ begin
   return v_status;
 end $$;
 
+-- Foto penelepon: diunggah sesudah suaranya tercatat. Hanya tablet acara itu (kode perangkat) dan hanya untuk pesan
+-- yang tokennya cocok. Sekali terisi tidak bisa ditimpa (kirim ulang antrean aman).
+create or replace function public.register_audio_photo(p_slug text, p_device_code text, p_id uuid, p_token text, p_photo_r2_key text)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+declare v_event uuid := device_event(p_slug, p_device_code);
+begin
+  if v_event is null then raise exception 'Kode perangkat salah atau acara belum live'; end if;
+  if not coalesce(audio__photo_key_ok(p_slug, p_photo_r2_key), false) then raise exception 'Lokasi foto tidak valid'; end if;
+  update audio_messages set photo_r2_key = coalesce(photo_r2_key, p_photo_r2_key)
+   where id = p_id and event_id = v_event and share_hash = audio__sha(p_token);
+  if not found then raise exception 'Pesan tidak ditemukan'; end if;
+  return true;
+end $$;
+
 -- ---------- Tamu: halaman dengar ulang (dari QR) ----------
 -- 'dikirim' = belum terunggah (atau token salah; sengaja tidak dibedakan). Hanya pesan milik token itu.
 create or replace function public.get_my_message(p_token text)
@@ -210,7 +231,7 @@ begin
   return (select jsonb_build_object('names', e.config->'names', 'style', e.style, 'theme', coalesce(e.config->'theme', '{}'::jsonb), 'kredit', e.config->'kredit',
            'messages', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'guest_name', m.guest_name, 'r2_key', m.r2_key,
                                    'mime', m.mime, 'duration', m.duration, 'recorded_at', m.recorded_at,
-                                   'phone', m.phone, 'untuk', m.untuk) order by m.recorded_at)
+                                   'phone', m.phone, 'untuk', m.untuk, 'photo_r2_key', m.photo_r2_key) order by m.recorded_at)
                                  from audio_messages m where m.event_id = v_event and m.status = 'ready'), '[]'::jsonb))
           from events e where e.id = v_event);
 end $$;
@@ -225,17 +246,18 @@ returns boolean language sql stable security definer set search_path = public as
     -- pengantin: setiap file harus pesan 'ready' di acara itu
     ((select ev from k) is not null and not exists (
        select 1 from unnest(p_files) f
-       where not exists (select 1 from audio_messages m where m.event_id = (select ev from k) and m.r2_key = f and m.status = 'ready')))
+       where not exists (select 1 from audio_messages m where m.event_id = (select ev from k) and f in (m.r2_key, m.photo_r2_key) and m.status = 'ready')))
     or
-    -- tamu: tepat satu file, milik token itu
+    -- tamu: tepat satu file (suara atau fotonya), milik token itu
     (cardinality(p_files) = 1 and exists (
        select 1 from audio_messages m join events e on e.id = m.event_id
-       where e.slug = p_slug and m.r2_key = p_files[1] and m.status = 'ready'
+       where e.slug = p_slug and p_files[1] in (m.r2_key, m.photo_r2_key) and m.status = 'ready'
          and char_length(coalesce(p_key, '')) between 16 and 40 and m.share_hash = audio__sha(p_key))));
 $$;
 
 -- ---------- Hak akses fungsi ----------
-revoke all on function public.audio__sha(text), public.audio__key_ok(text,text),
+revoke all on function public.audio__sha(text), public.audio__key_ok(text,text), public.audio__photo_key_ok(text,text),
+  public.register_audio_photo(text,text,uuid,text,text),
   public.audio__event_by_key(text,text), public.audio_boleh_lihat(text,text,text[]),
   public.audio_new_listen_key(text),
   public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz,text,text),
@@ -243,6 +265,7 @@ revoke all on function public.audio__sha(text), public.audio__key_ok(text,text),
   public.audio_device_ok(text,text)
   from public, anon, authenticated;
 grant execute on function public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz,text,text),
+  public.register_audio_photo(text,text,uuid,text,text),
   public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
   public.audio_device_ok(text,text) to anon, authenticated;
 grant execute on function public.audio_new_listen_key(text) to authenticated;

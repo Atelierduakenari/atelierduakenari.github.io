@@ -34,7 +34,7 @@
       let info;
       if (live) {
         info = await rpc('audio_inbox', { p_slug: slug, p_key: key });
-        const keys = info.messages.map((m) => m.r2_key), urls = {};
+        const keys = info.messages.flatMap((m) => [m.r2_key, m.photo_r2_key].filter(Boolean)), urls = {}; // + foto penelepon
         for (let i = 0; i < keys.length; i += 200) {
           const r = await fetch(`${SB.SUPABASE_URL}/functions/v1/r2-sign`, {
             method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB.SUPABASE_ANON_KEY },
@@ -43,13 +43,13 @@
           if (!r.ok) throw new Error('r2');
           Object.assign(urls, (await r.json()).urls);
         }
-        everything = info.messages.map((m) => ({ name: m.guest_name, at: m.recorded_at, dur: m.duration, src: urls[m.r2_key], phone: m.phone, untuk: m.untuk || 'pengantin' }));
+        everything = info.messages.map((m) => ({ name: m.guest_name, at: m.recorded_at, dur: m.duration, src: urls[m.r2_key], photo: urls[m.photo_r2_key], phone: m.phone, untuk: m.untuk || 'pengantin' }));
       } else {
         $('#sample').hidden = false;
         info = await fetch(`../../undangan-digital/events/${slug}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
         if (!info.is_sample) { $('#fail-msg').textContent = 'Link ini tidak lengkap. Minta link kotak suara ke Atelier Dua Kenari.'; return show('fail'); }
         everything = (await localAll()).sort((a, b) => a.created_at.localeCompare(b.created_at))
-          .map((m) => ({ name: m.guest_name, at: m.created_at, dur: m.duration, src: URL.createObjectURL(new Blob([m.audio], { type: m.mime })), phone: m.phone, untuk: m.untuk || 'pengantin' }));
+          .map((m) => ({ name: m.guest_name, at: m.created_at, dur: m.duration, src: URL.createObjectURL(new Blob([m.audio], { type: m.mime })), photo: m.photo && URL.createObjectURL(new Blob([m.photo], { type: 'image/jpeg' })), phone: m.phone, untuk: m.untuk || 'pengantin' }));
       }
       const t = window.DK_TEMA.terapkan({ motif: info.style, ...info.theme });
       $('meta[name="theme-color"]').content = t.accent;
@@ -78,6 +78,7 @@
         const when = new Date(m.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         b.innerHTML = '<span class="ico" aria-hidden="true">▶</span><span><b></b><span class="t"></span></span><span class="d"></span>';
         b.querySelector('b').textContent = m.name || 'Tamu tanpa nama';
+        if (m.photo) { const ico = b.querySelector('.ico'); ico.classList.add('foto'); ico.style.backgroundImage = `url("${m.photo}")`; }
         b.querySelector('.t').textContent = `pukul ${when}${m.phone ? ` · ${m.phone}` : ''}`;
         b.querySelector('.d').textContent = fmt(m.dur);
         b.onclick = () => { all = false; play(i); };

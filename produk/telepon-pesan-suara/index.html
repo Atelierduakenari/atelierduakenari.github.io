@@ -88,17 +88,19 @@
         <h1 data-t>Pesan Anda akan disimpan untuk pengantin.</h1>
         <p class="small"><span data-t>Suara Anda direkam paling lama</span> <b id="max-label">60</b> <span data-t>detik. Anda bisa minta pesan dihapus kapan saja.</span></p>
         <p class="small" id="film-note" data-t hidden>Pesan juga bisa diputar di film pesan suara untuk pengantin.</p>
+        <p class="small" id="photo-note" data-t hidden>Kamera depan tablet memotret Anda sekali saat mulai merekam, untuk pengantin.</p>
         <div class="row">
           <button class="key key-ghost" data-go="idle" data-t>Batal</button>
           <button class="key" id="agree" data-t>Setuju</button>
         </div>
       </section>
 
-      <!-- 3. Nama (opsional), bisa diisi dari QR undangan -->
+      <!-- 3. Nama (opsional), bisa diisi dari QR undangan. Alur sederhana: layar ini sekaligus persetujuan. -->
       <section class="screen" data-screen="name" hidden>
         <h1><label for="guest-name" data-t>Siapa yang menelepon?</label></h1>
         <input id="guest-name" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Nama Anda" aria-describedby="name-hint">
         <p class="small" id="name-hint" data-t>Boleh dikosongkan.</p>
+        <p class="small consent-line" id="name-consent" hidden></p>
         <div class="untuk" id="untuk" role="radiogroup" aria-label="Pesan untuk" hidden>
           <button class="key key-ghost key-sm" role="radio" data-untuk="pengantin" aria-checked="true" data-t>Untuk pengantin</button>
           <button class="key key-ghost key-sm" role="radio" data-untuk="orangtua" aria-checked="false" data-t>Untuk orang tua mempelai</button>
@@ -107,6 +109,7 @@
         <video id="scan-video" class="scan" playsinline muted hidden></video>
         <div class="row">
           <button class="key key-ghost" id="skip-name" data-t>Lewati</button>
+          <button class="key key-ghost" id="name-cancel" data-go="idle" data-t hidden>Batal</button>
           <button class="key" id="call" data-t>Mulai menelepon</button>
         </div>
       </section>

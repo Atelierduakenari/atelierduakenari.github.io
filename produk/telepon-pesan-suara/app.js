@@ -8,6 +8,7 @@
   const lastSlug = (() => { try { return localStorage.getItem('telepon:slug-terakhir'); } catch { return null; } })();
   const slug = (params.get('e') || lastSlug || 'contoh-minimal').toLowerCase(); // PWA dibuka dari layar utama: acara terakhir
   let ev, cfg, ctx, session = 0, idleTimer, lastMsg, pending, guestCode = null, gagang = false;
+  let simple = true, foto = false; // alur tamu sederhana (nama -> rekam -> selesai); foto = tambahan 'foto-penelepon'
   const T = (x) => window.TPS_T(x);
   const SB = window.UNDANGAN_CONFIG || {};
   const live = !!(SB.SUPABASE_URL && SB.SUPABASE_ANON_KEY);
@@ -69,9 +70,18 @@
     gagang = paket.pilihan === 'gagang';
     // Film pesan suara ikut dibeli: tamu perlu tahu suaranya bisa diputar di film itu (persetujuan UU PDP).
     $('#film-note').hidden = !(paket.tambahan || []).includes('film-suara');
+    // Foto penelepon (tambahan berbayar): tanpa tambahan ini kamera tidak dipakai sama sekali.
+    foto = (paket.tambahan || []).includes('foto-penelepon');
+    $('#photo-note').hidden = !foto;
 
     // Pengaturan milik produk ini: events.config.audio_guestbook (KONVENSI). Kosong = nilai bawaan.
     cfg = { max_seconds: 60, dial_tone: 'builtin', text: {}, ...ev.audio_guestbook };
+    // Layar tamu dibuat sesederhana mungkin: sebut nama, rekam, selesai. alur_lengkap: true mengembalikan layar
+    // persetujuan terpisah, tinjau/rekam ulang, kartu gelombang, dan pindai QR undangan.
+    simple = !cfg.alur_lengkap;
+    $('#skip-name').hidden = simple; $('#name-cancel').hidden = !simple; $('#name-consent').hidden = !simple;
+    $('#scan-btn').hidden = simple || !('BarcodeDetector' in window);
+    $('#wcard').hidden = $('#replay').hidden = simple;
     buildDials(names.map((n) => n[0]).join('&') || '♥');
     $('#max-label').textContent = cfg.max_seconds;
     $('#untuk').hidden = !cfg.kotak_orangtua; // kotak terpisah untuk orang tua mempelai (no. 87), dinyalakan per acara
@@ -93,6 +103,12 @@
     $('#step-1').textContent = T(gagang ? 'Angkat gagang' : 'Sentuh layar');
     $('#start').textContent = cfg?.text?.idle_hint || T(gagang ? 'Atau sentuh layar untuk mulai' : 'Mulai menelepon');
     $('#speak-hint').textContent = T(gagang ? 'Bicara lewat gagang telepon' : 'Bicara dekat tablet');
+    // Alur sederhana: kalimat izin pindah ke layar nama (tombol "Mulai menelepon" = setuju).
+    if (cfg) $('#name-consent').textContent = [
+      `${T('Suara Anda (maks.')} ${cfg.max_seconds} ${T('detik) disimpan untuk pengantin dan bisa dihapus kapan saja.')}`,
+      $('#film-note').hidden ? '' : T('Bisa diputar di film pesan suara pengantin.'),
+      foto ? T('Kamera tablet juga memotret Anda sekali.') : '',
+    ].filter(Boolean).join(' ');
   }
   document.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = (e) => {
     e.stopPropagation(); // tombol ada di layar diam; jangan ikut memulai panggilan
@@ -180,8 +196,9 @@
   }
 
   // ---------- Alur tamu ----------
-  $('[data-screen="idle"]').onclick = () => { audioCtx(); show('consent'); };
-  $('#agree').onclick = () => { $('#guest-name').value = ''; guestCode = null; setUntuk('pengantin'); show('name'); };
+  const askName = () => { $('#guest-name').value = ''; guestCode = null; setUntuk('pengantin'); show('name'); };
+  $('[data-screen="idle"]').onclick = () => { audioCtx(); simple ? askName() : show('consent'); };
+  $('#agree').onclick = askName;
   $('#skip-name').onclick = () => { $('#guest-name').value = ''; guestCode = null; startCall(); };
   $('#call').onclick = () => startCall();
   $('#guest-name').oninput = () => { guestCode = null; }; // nama diketik ulang: bukan lagi tamu dari QR
@@ -238,6 +255,7 @@
     an.fftSize = 1024; src.connect(an);
     const buf = new Uint8Array(an.fftSize), cv = $('#wave');
     const max = cfg.max_seconds, t0 = performance.now();
+    const photo = foto ? snapPhoto() : null; // dipotret saat mulai merekam (tambahan foto-penelepon)
     let tick, stopped = false;
     const waveColor = getComputedStyle(document.documentElement).getPropertyValue('--tema-fg').trim() || '#2A1A1C';
 
@@ -257,9 +275,11 @@
         untuk, phone: store.get('telepon') || null,
         mime: type, duration, peaks: downsample(levels, 120),
         audio: await blob.arrayBuffer(), // ArrayBuffer, bukan Blob: Safari lama gagal menyimpan Blob di IndexedDB
+        photo: (await photo) || null,    // JPEG ArrayBuffer atau null (kamera gagal / tidak dibeli)
         created_at: new Date().toISOString(), status: 'local',
         token: tokenBaru(), // kunci dengar ulang tamu (QR); server hanya menyimpan hash-nya
       };
+      if (simple) return keep(); // alur sederhana: langsung simpan, tanpa layar tinjau
       // Tinjau dulu (FITUR-200 no. 76). Rekaman sunyi (no. 90) diberi peringatan, tamu tetap boleh mengirim.
       drawBars($('#review-wave'), downsample(levels, 60), waveColor, 60);
       const quiet = Math.max(...levels) < 0.05;
@@ -287,6 +307,20 @@
     show('record');
     frame();
     tick = setInterval(frame, 80);
+  }
+
+  // Foto penelepon: kamera depan, satu jepretan, kamera langsung dimatikan. Gagal = rekaman tetap jalan tanpa foto.
+  async function snapPhoto() {
+    let st;
+    try {
+      st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } } });
+      const v = Object.assign(document.createElement('video'), { srcObject: st, muted: true, playsInline: true });
+      await v.play(); await sleep(700); // beri waktu kamera menyetel terang
+      const c = Object.assign(document.createElement('canvas'), { width: v.videoWidth, height: v.videoHeight });
+      c.getContext('2d').drawImage(v, 0, 0);
+      const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+      return b ? await b.arrayBuffer() : null;
+    } catch { return null; } finally { st?.getTracks().forEach((t) => t.stop()); }
   }
 
   function downsample(a, n) {
@@ -337,7 +371,6 @@
     clearInterval(scanTimer); scanStream?.getTracks().forEach((x) => x.stop()); scanStream = null;
     $('#scan-video').hidden = true; $('#scan-btn').textContent = T('Pindai QR undangan');
   }
-  if ('BarcodeDetector' in window) $('#scan-btn').hidden = false;
   $('#scan-btn').onclick = async () => {
     if (scanStream) return stopScan();
     try {
@@ -428,6 +461,22 @@
         // Database lama (sebelum PERBARUI.sql) belum kenal p_phone/p_untuk: kirim tanpa keduanya supaya pesan tidak tertahan.
         await rpc('register_audio', { ...reg, p_phone: m.phone || null, p_untuk: m.untuk || 'pengantin' })
           .catch((x) => (/register_audio/.test(x.message) ? rpc('register_audio', reg) : Promise.reject(x)));
+        if (m.photo && !m.photo_done) { // foto penelepon: unggah jpg, lalu tempelkan ke pesan yang sama
+          if (!m.photo_r2_key) {
+            const r = await fetch(`${SB.SUPABASE_URL}/functions/v1/r2-sign`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB.SUPABASE_ANON_KEY },
+              body: JSON.stringify({ mode: 'put', slug, code: store.get('kode'), product: 'telepon-pesan-suara', ext: 'jpg', size: m.photo.byteLength }),
+            });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(r.status === 403 ? 'kode perangkat salah' : 'foto belum bisa diunggah');
+            const put = await fetch(j.url, { method: 'PUT', headers: { 'content-type': j.headers['content-type'] }, body: m.photo });
+            if (!put.ok) throw new Error('unggah foto gagal');
+            m.photo_r2_key = j.key; await db('readwrite', (s) => s.put(m));
+          }
+          await rpc('register_audio_photo', { p_slug: slug, p_device_code: store.get('kode'), p_id: m.id, p_token: m.token, p_photo_r2_key: m.photo_r2_key })
+            .catch((x) => Promise.reject(/register_audio_photo/.test(x.message) ? new Error('server belum siap untuk foto') : x));
+          m.photo_done = true;
+        }
         // shortcut: rekaman tetap disimpan di tablet sebagai cadangan; dihapus manual setelah serah terima.
         m.status = 'done'; await db('readwrite', (s) => s.put(m)); refreshQueue();
       }
@@ -577,13 +626,13 @@
     id: {
       idle: 'Sentuh layar ini atau angkat gagang telepon. Anda akan mendengar sapaan pengantin, lalu bunyi tuut. Setelah itu, bicaralah seperti menelepon.',
       consent: 'Pesan suara Anda akan disimpan untuk pengantin. Sentuh tombol Setuju untuk lanjut, atau Batal kalau tidak jadi.',
-      name: 'Ketik nama Anda kalau mau, atau sentuh Lewati. Lalu sentuh Mulai menelepon.',
+      name: 'Ketik nama Anda, lalu sentuh Mulai menelepon. Setelah bunyi tuut, sampaikan ucapan Anda.',
       review: 'Pesan Anda sudah terekam. Sentuh Kirim pesan. Kalau mau mengulang, sentuh Rekam ulang.',
     },
     en: {
       idle: 'Touch the screen or pick up the handset. You will hear the couple’s greeting, then a beep. After that, speak as if on a phone call.',
       consent: 'Your voice message will be kept for the couple. Touch I agree to continue, or Cancel.',
-      name: 'Type your name if you like, or touch Skip. Then touch Start the call.',
+      name: 'Type your name, then touch Start the call. After the beep, say your message.',
       review: 'Your message is recorded. Touch Send message. To try again, touch Record again.',
     },
   };

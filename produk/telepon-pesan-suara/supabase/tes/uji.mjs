@@ -36,6 +36,7 @@ before(async () => {
   await db.exec(f('../audio.sql'))
   await db.exec(f('../audio.sql')) // aman dijalankan ulang
   await db.query(`insert into auth.users(id, email) values ($1, 'o@x.test'), ($2, 'x@x.test')`, [O, X])
+  await db.query(`insert into pemilik(user_id) values ($1) on conflict do nothing`, [X]) // schema baru: hanya pemilik terdaftar yang boleh membuat acara
   await as(O, `insert into events(slug, style, status, config) values ('acara-a', 'minimal', 'live', '{"names":["Nadia","Fajar"]}')`)
   await as(O, `insert into guests(event_id, code, name) select id, 'k7x2', 'Tante Rina' from events where slug = 'acara-a'`)
   await as(X, `insert into events(slug, style, status) values ('acara-b', 'minimal', 'live')`)
@@ -145,4 +146,24 @@ test('beberapa telepon & kotak orang tua: label telepon dan tujuan tersimpan, ta
 test('perangkat dicabut: berhenti menerima', async () => {
   await as(O, `update event_devices set revoked = true`)
   assert.match(await err(reg(code, '33333333-2222-4333-8444-555555555553', 'tokenTigaTamu123456', null)), /Kode perangkat salah/)
+})
+
+test('foto penelepon: hanya tablet acara, hanya pesan bertoken cocok, tidak bisa ditimpa; tampil di kotak & boleh dilihat', async () => {
+  await as(O, `update event_devices set revoked = false`)
+  const id = '66666666-2222-4333-8444-555555555556', tok = 'tokenFotoTamu12345678'
+  const foto = key('acara-a', 6).replace('.weba', '.jpg'), foto2 = key('acara-a', 7).replace('.weba', '.jpg')
+  await one(null, `select register_audio('acara-a', $1, $2, $3, $4, 6, 'audio/mp4', null, 'Om Budi', now())`, [code, id, tok, key('acara-a', 6)])
+  const ph = (c, t, k) => one(null, `select register_audio_photo('acara-a', $1, $2, $3, $4)`, [c, id, t, k])
+  assert.match(await err(ph('salahsalah', tok, foto)), /Kode perangkat salah/)
+  assert.match(await err(ph(code, 'tokenLainLainLain1234', foto)), /tidak ditemukan/)
+  assert.match(await err(ph(code, tok, key('acara-a', 6))), /Lokasi foto/)          // bukan .jpg
+  assert.match(await err(ph(code, tok, foto.replace('acara-a', 'acara-b'))), /Lokasi foto/) // folder acara lain
+  assert.equal(await ph(code, tok, foto), true)
+  assert.equal(await ph(code, tok, foto2), true)                                      // kirim ulang: tetap foto pertama
+  assert.equal(await one(O, `select photo_r2_key from audio_messages where id = $1`, [id]), foto)
+  const m = (await one(null, `select audio_inbox('acara-a', $1)`, [listen])).messages.find((x) => x.id === id)
+  assert.equal(m.photo_r2_key, foto)
+  assert.equal(await one('svc', `select audio_boleh_lihat('acara-a', $1, $2)`, [listen, [foto, key('acara-a', 6)]]), true)
+  assert.equal(await one('svc', `select audio_boleh_lihat('acara-a', $1, $2)`, [tok, [foto]]), true)
+  assert.equal(await one('svc', `select audio_boleh_lihat('acara-a', $1, $2)`, [tok, [foto2]]), false)
 })
