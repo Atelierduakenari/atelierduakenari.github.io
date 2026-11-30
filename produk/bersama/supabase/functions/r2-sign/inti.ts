@@ -6,7 +6,21 @@ export const TYPES: Record<string, { mime: string; max: number }> = {
   jpg: { mime: 'image/jpeg', max: 15e6 }, png: { mime: 'image/png', max: 15e6 }, webp: { mime: 'image/webp', max: 15e6 },
   webm: { mime: 'video/webm', max: 200e6 }, mp4: { mime: 'video/mp4', max: 200e6 }, mov: { mime: 'video/quicktime', max: 200e6 },
   m4a: { mime: 'audio/mp4', max: 30e6 }, mp3: { mime: 'audio/mpeg', max: 30e6 }, ogg: { mime: 'audio/ogg', max: 30e6 },
+  weba: { mime: 'audio/webm', max: 30e6 },
 };
+
+// GET checkers per product (SQL functions, service_role only). `files: true` means the checker also receives the
+// requested file list, so a guest's token can only open its own files, not other guests' files in the same event.
+export const VIEWERS: Record<string, { fn: string; files?: boolean }> = {
+  'buku-tamu-digital': { fn: 'gb_event_by_key' },
+  'telepon-pesan-suara': { fn: 'audio_boleh_lihat', files: true },
+  'ipadbooth-acara': { fn: 'booth_boleh_lihat', files: true },
+};
+export function viewerCall(r: GetReq): { fn: string; args: Record<string, unknown> } | null {
+  const v = VIEWERS[r.product];
+  if (!v) return null;
+  return { fn: v.fn, args: v.files ? { p_slug: r.slug, p_key: r.key, p_files: r.files } : { p_slug: r.slug, p_key: r.key } };
+}
 const SLUG = /^[a-z0-9-]{3,60}$/;
 
 export type PutReq = { mode: 'put'; slug: string; code: string; product: string; ext: string; size: number };

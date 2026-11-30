@@ -3,7 +3,7 @@
 // Deploy: supabase functions deploy r2-sign --no-verify-jwt   (perangkat acara tidak login; keamanan = kode perangkat/moderasi)
 // Secrets: supabase secrets set R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... R2_BUCKET=dua-kenari-media
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
-import { objectKey, presign, TYPES, validate } from './inti.ts';
+import { objectKey, presign, TYPES, validate, viewerCall } from './inti.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const aws = new AwsClient({ accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY'), service: 's3', region: 'auto' });
@@ -21,8 +21,6 @@ async function rpc(fn: string, args: unknown) {
   if (!r.ok) throw new Error('DB');
   return r.json();
 }
-// Kode moderasi per produk (GET). Produk lain menambah pemeriksanya sendiri di sini.
-const VIEWERS: Record<string, string> = { 'buku-tamu-digital': 'gb_event_by_key' };
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
@@ -36,8 +34,8 @@ Deno.serve(async (req) => {
       const headers = { 'content-type': TYPES[r.ext].mime, 'content-length': String(r.size) };
       return json({ key, url: await presign(aws, cfg, key, 'PUT', 300, headers), headers });
     }
-    const fn = VIEWERS[r.product];
-    if (!fn || !(await rpc(fn, { p_slug: r.slug, p_key: r.key }))) return json({ error: 'BAD_CODE' }, 403);
+    const v = viewerCall(r);
+    if (!v || !(await rpc(v.fn, v.args))) return json({ error: 'BAD_CODE' }, 403);
     const urls: Record<string, string> = {};
     for (const f of r.files) urls[f] = await presign(aws, cfg, f, 'GET', 3600);
     return json({ urls });
