@@ -128,6 +128,24 @@
         ],
         "createdAt": "2026-11-30T08:21:55.424Z",
         "reason": "claude: background is var(--tema-bg) from shared produk/bersama/tema.js; cream is only the Dua Kenari brand fallback (KONVENSI), real events use the client theme"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/telepon-pesan-suara/pemilik/index.html"
+        ],
+        "createdAt": "2026-11-30T08:37:35.741042Z",
+        "reason": "claude: owner page uses Dua Kenari brand cream from produk/KONVENSI.md"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/telepon-pesan-suara/pengantin/index.html"
+        ],
+        "createdAt": "2026-11-30T08:37:35.741042Z",
+        "reason": "claude: background is var(--tema-bg) from the event theme; cream is only the brand fallback"
       }
     ]
   }
