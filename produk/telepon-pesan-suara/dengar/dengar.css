@@ -1,0 +1,30 @@
+/* Halaman dengar ulang tamu (HP). Warna & huruf dari ../../bersama/tema.js (satu acara = satu tema). */
+:root {
+  --tema-bg: #FBF6EC; --tema-fg: #2A1A1C; --tema-aksen: #5E1C26; --tema-kartu: #F4F0E2;
+  --tema-huruf-judul: "DM Serif Display", Georgia, serif; --tema-huruf-teks: "Jost", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--tema-bg); color: var(--tema-fg); font: 400 18px/1.5 var(--tema-huruf-teks); }
+[hidden] { display: none !important; }
+.wrap {
+  min-height: 100dvh; max-width: 520px; margin: 0 auto;
+  padding: max(28px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; justify-content: center; gap: 18px; text-align: center;
+}
+section { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.names { margin: 0; font: 400 clamp(30px, 9vw, 44px)/1.1 var(--tema-huruf-judul); color: var(--tema-aksen); }
+h1 { margin: 0; font: 400 clamp(28px, 8vw, 38px)/1.15 var(--tema-huruf-judul); text-wrap: balance; }
+.lead { margin: 0; font-size: 19px; max-width: 30ch; text-wrap: balance; }
+.small, .meta { margin: 0; font-size: 16px; opacity: .8; max-width: 34ch; }
+audio { width: 100%; }
+.key {
+  min-height: 52px; min-width: 180px; padding: 12px 26px; border: 0; border-radius: 999px;
+  background: var(--tema-aksen); color: var(--tema-bg); font: 600 18px var(--tema-huruf-teks); cursor: pointer;
+}
+.key-ghost { background: transparent; color: var(--tema-fg); box-shadow: inset 0 0 0 2px currentColor; }
+.key:focus-visible { outline: 3px solid var(--tema-aksen); outline-offset: 3px; }
+.sample { margin: 0; align-self: center; padding: 4px 10px; border-radius: 8px; background: #ffd54a; color: #1a1a1a; font: 700 13px var(--tema-huruf-teks); letter-spacing: .02em; }
+.maker { margin: 12px 0 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; opacity: .75; }
+.dk { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: #5E1C26; color: #F4F0E2; font: normal 12px/1 "DM Serif Display", serif; position: relative; }
+.dk::after { content: ""; position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: #D2A955; }

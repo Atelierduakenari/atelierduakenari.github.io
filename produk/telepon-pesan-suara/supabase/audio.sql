@@ -57,6 +57,12 @@ language sql immutable as $$
 $$;
 
 -- ---------- Tablet telepon ----------
+-- Cek kode perangkat saat kru memasang tablet (supaya salah ketik ketahuan sebelum tamu merekam).
+create or replace function public.audio_device_ok(p_slug text, p_device_code text)
+returns boolean language sql stable security definer set search_path = public, extensions as $$
+  select device_event(p_slug, p_device_code) is not null;
+$$;
+
 -- Catat pesan. Boleh dipanggil dua kali oleh antrean offline:
 --   1) tanpa r2_key  → status 'pending' (QR sudah berlaku, halaman tamu: "sedang dikirim")
 --   2) dengan r2_key → status 'ready'
@@ -97,10 +103,11 @@ returns jsonb language sql stable security definer set search_path = public as $
   select coalesce(
     (select case
               when m.status = 'hidden' then jsonb_build_object('status', 'dihapus')
-              when m.status = 'pending' then jsonb_build_object('status', 'dikirim', 'names', e.config->'names', 'theme', coalesce(e.config->'theme', '{}'::jsonb))
+              when m.status = 'pending' then jsonb_build_object('status', 'dikirim', 'names', e.config->'names', 'theme', coalesce(e.config->'theme', '{}'::jsonb), 'kredit', e.config->'kredit')
               else jsonb_build_object('status', 'ada', 'slug', e.slug, 'r2_key', m.r2_key, 'mime', m.mime, 'duration', m.duration,
                                       'guest_name', m.guest_name, 'recorded_at', m.recorded_at,
-                                      'names', e.config->'names', 'style', e.style, 'theme', coalesce(e.config->'theme', '{}'::jsonb))
+                                      'names', e.config->'names', 'style', e.style, 'theme', coalesce(e.config->'theme', '{}'::jsonb),
+                                      'kredit', e.config->'kredit')
             end
      from audio_messages m join events e on e.id = m.event_id
      where char_length(coalesce(p_token, '')) between 16 and 40 and m.share_hash = audio__sha(p_token)),
@@ -173,9 +180,11 @@ revoke all on function public.audio__sha(text), public.audio__key_ok(text,text),
   public.audio__event_by_key(text,text), public.audio_boleh_lihat(text,text,text[]),
   public.audio_new_listen_key(text),
   public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz),
-  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text)
+  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
+  public.audio_device_ok(text,text)
   from public, anon, authenticated;
 grant execute on function public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz),
-  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text) to anon, authenticated;
+  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
+  public.audio_device_ok(text,text) to anon, authenticated;
 grant execute on function public.audio_new_listen_key(text) to authenticated;
 grant execute on function public.audio_boleh_lihat(text,text,text[]) to service_role;   -- hanya r2-sign

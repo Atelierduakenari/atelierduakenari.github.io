@@ -1,11 +1,18 @@
-// Telepon Pesan Suara · langkah 1: rekam → simpan di tablet (IndexedDB) → putar ulang. Belum ada server.
+// Telepon Pesan Suara · rekam → simpan di tablet (IndexedDB) → kirim ke R2 + audio_messages saat ada sinyal.
 // Alamat: telepon-pesan-suara/?e=<slug acara undangan>   (uji format: &mime=mp4 atau &mime=webm)
+// LIVE bila undangan-digital/config.js berisi Supabase URL + anon key; kosong = MODE CONTOH (pesan hanya di tablet).
 // Server harus dijalankan dari folder produk/ supaya ../undangan-digital/ terbaca (lihat BUKA-MOCKUP.bat).
 (() => {
   const $ = (s) => document.querySelector(s);
   const params = new URLSearchParams(location.search);
   const slug = (params.get('e') || 'contoh-minimal').toLowerCase();
   let ev, cfg, ctx, session = 0, idleTimer, lastMsg;
+  const SB = window.UNDANGAN_CONFIG || {};
+  const live = !!(SB.SUPABASE_URL && SB.SUPABASE_ANON_KEY);
+  const store = {
+    get(k) { try { return localStorage.getItem(`telepon:${slug}:${k}`); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(`telepon:${slug}:${k}`, v); } catch {} },
+  };
 
   // ---------- Layar ----------
   function show(name) {
@@ -27,12 +34,16 @@
     show('loading');
     try {
       if (!/^[a-z0-9-]{3,60}$/.test(slug)) throw new Error('Alamat acara salah. Contoh: ?e=contoh-minimal');
-      const r = await fetch(`${U}events/${slug}.json`, { cache: 'no-cache' });
-      if (!r.ok) throw new Error(`Acara "${slug}" tidak ditemukan.`);
-      ev = await r.json();
+      ev = live ? await rpc('get_event', { p_slug: slug, p_code: null })
+        : await fetch(`${U}events/${slug}.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null));
+      if (!ev) throw new Error(`Acara "${slug}" tidak ditemukan atau belum live.`);
+      store.set('acara', JSON.stringify(ev)); // salinan untuk hari acara tanpa sinyal
     } catch (e) {
-      $('#fail-msg').textContent = navigator.onLine ? e.message : 'Tablet sedang offline dan data acara belum tersimpan.';
-      return show('fail');
+      try { ev = JSON.parse(store.get('acara')); } catch { ev = null; }
+      if (!ev) {
+        $('#fail-msg').textContent = navigator.onLine ? e.message : 'Tablet sedang offline dan data acara belum pernah dimuat. Sambungkan internet sekali, lalu coba lagi.';
+        return show('fail');
+      }
     }
     const names = ev.names || [];
     // Satu acara = satu tema: hanya lewat bersama/tema.js. Motif = gaya undangan bila config.theme belum menyebutkannya.
@@ -42,7 +53,9 @@
 
     // Paket: events.config.paket['telepon-pesan-suara'] = { pilihan: 'satu' | 'gagang', tambahan: ['film-suara'] }.
     // shortcut: acara CONTOH tanpa paket dianggap 'satu' supaya mockup bisa dicoba; acara sungguhan tanpa paket = tidak aktif.
-    const paket = ev.paket?.['telepon-pesan-suara'] || (ev.is_sample ? { pilihan: params.get('paket') === 'gagang' ? 'gagang' : 'satu' } : null);
+    const paket = ev.paket?.['telepon-pesan-suara'] || (ev.is_sample ? { pilihan: params.get('paket') === 'satu' ? 'satu' : 'gagang' } : null);
+    // Kredit "dibuat oleh dua kenari" bisa dimatikan untuk paket premium (FITUR-200 no. 2).
+    document.querySelectorAll('.maker, .wcard-brand').forEach((el) => (el.hidden = ev.kredit === false));
     $('#couple').textContent = $('#wcard-names').textContent = names.join(' & ') || 'Pengantin';
     $('#sample-tag').hidden = !ev.is_sample;
     if (!paket) return show('off');
@@ -61,7 +74,9 @@
     $('#max-label').textContent = cfg.max_seconds;
     if (cfg.text.idle) $('#idle-title').textContent = cfg.text.idle;
     document.querySelectorAll('[data-text]').forEach((el) => { if (cfg.text[el.dataset.text]) el.textContent = cfg.text[el.dataset.text]; });
+    if (live && !store.get('kode')) return show('setup');
     show('idle');
+    refreshQueue(); kirim();
   }
   $('#retry').onclick = loadEvent;
 
@@ -193,6 +208,7 @@
     const buf = new Uint8Array(an.fftSize), cv = $('#wave');
     const max = cfg.max_seconds, t0 = performance.now();
     let tick, stopped = false;
+    const waveColor = getComputedStyle(document.documentElement).getPropertyValue('--tema-fg').trim() || '#2A1A1C';
 
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onstop = async () => {
@@ -209,6 +225,7 @@
         mime: type, duration, peaks: downsample(levels, 120),
         audio: await blob.arrayBuffer(), // ArrayBuffer, bukan Blob: Safari lama gagal menyimpan Blob di IndexedDB
         created_at: new Date().toISOString(), status: 'local',
+        token: tokenBaru(), // kunci dengar ulang tamu (QR); server hanya menyimpan hash-nya
       };
       try { await db('readwrite', (s) => s.put(lastMsg)); }
       catch (e) { return fail('Pesan gagal disimpan di tablet (memori penuh?). Hubungi kru.'); }
@@ -216,7 +233,8 @@
       $('#wcard-guest').textContent = lastMsg.guest_name ? `dari ${lastMsg.guest_name}` : 'dari seorang tamu';
       $('#wcard-meta').textContent = `${fmt(duration)} · ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`;
       drawBars($('#wcard-wave'), lastMsg.peaks.length < 60 ? lastMsg.peaks : downsample(lastMsg.peaks, 60), '#c79a3e', 60);
-      refreshQueue();
+      drawQr(lastMsg);
+      refreshQueue(); kirim();
       show('saved');
     };
 
@@ -232,7 +250,7 @@
       $('#timer').textContent = fmt(s);
       $('#remain').textContent = `sisa ${Math.max(0, Math.ceil(max - s))} detik`;
       $('#bar-fill').style.width = `${Math.min(100, (s / max) * 100)}%`;
-      drawBars(cv, levels, '#f4ecda', 48);
+      drawBars(cv, levels, waveColor, 48);
       if (s >= max) stop();
     }
     rec.start(500);
@@ -279,11 +297,86 @@
   }
   const allMessages = () => db('readonly', (s) => s.index('event_slug').getAll(slug));
 
+  // Status antrean & sinyal di sudut layar (FITUR-200 no. 11).
+  let sending = false, sendError = '';
   async function refreshQueue() {
-    const n = (await allMessages().catch(() => [])).length;
-    $('#queue-label').textContent = `${n} pesan di tablet`;
-    $('#queue-btn').classList.toggle('is-empty', n === 0);
+    const list = await allMessages().catch(() => []);
+    const wait = list.filter((m) => m.status !== 'done').length;
+    let label, state;
+    if (!live) { label = `${list.length} pesan di tablet · mode contoh`; state = 'demo'; }
+    else if (!wait) { label = `${list.length} pesan · semua terkirim`; state = 'ok'; }
+    else if (sendError) { label = `${wait} belum terkirim · ${sendError}`; state = 'err'; }
+    else if (!navigator.onLine) { label = `${wait} menunggu sinyal`; state = 'wait'; }
+    else { label = sending ? `Mengirim ${wait} pesan…` : `${wait} menunggu dikirim`; state = 'wait'; }
+    $('#queue-label').textContent = label;
+    $('#queue-btn').dataset.state = state;
   }
+  addEventListener('online', () => { refreshQueue(); kirim(); });
+  addEventListener('offline', refreshQueue);
+  setInterval(() => kirim(), 30e3);
+
+  // ---------- Kirim (LIVE): r2-sign PUT → unggah ke R2 → register_audio. Tiap langkah aman diulang. ----------
+  async function rpc(fn, args) {
+    const r = await fetch(`${SB.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST', cache: 'no-store',
+      headers: { apikey: SB.SUPABASE_ANON_KEY, Authorization: `Bearer ${SB.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || `HTTP ${r.status}`);
+    return r.status === 204 ? null : r.json();
+  }
+  const extOf = (mime) => (/mp4|m4a|aac/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 'weba');
+
+  async function kirim() {
+    if (!live || sending || !navigator.onLine || !store.get('kode')) return;
+    sending = true; sendError = ''; refreshQueue();
+    try {
+      const list = (await allMessages()).filter((m) => m.status !== 'done').sort((a, b) => a.created_at.localeCompare(b.created_at));
+      for (const m of list) {
+        if (!m.r2_key) {
+          const r = await fetch(`${SB.SUPABASE_URL}/functions/v1/r2-sign`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB.SUPABASE_ANON_KEY },
+            body: JSON.stringify({ mode: 'put', slug, code: store.get('kode'), product: 'telepon-pesan-suara', ext: extOf(m.mime), size: m.audio.byteLength }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (r.status === 403) throw new Error('kode perangkat salah');
+          if (!r.ok) throw new Error('server sibuk');
+          const put = await fetch(j.url, { method: 'PUT', headers: { 'content-type': j.headers['content-type'] }, body: m.audio });
+          if (!put.ok) throw new Error('unggah gagal');
+          m.r2_key = j.key; await db('readwrite', (s) => s.put(m)); // file sudah aman di R2; tinggal dicatat
+        }
+        await rpc('register_audio', { p_slug: slug, p_device_code: store.get('kode'), p_id: m.id, p_token: m.token, p_r2_key: m.r2_key,
+          p_duration: m.duration, p_mime: m.mime, p_guest_code: m.guest_code || null, p_guest_name: m.guest_name, p_recorded_at: m.created_at });
+        // shortcut: rekaman tetap disimpan di tablet sebagai cadangan; dihapus manual setelah serah terima.
+        m.status = 'done'; await db('readwrite', (s) => s.put(m)); refreshQueue();
+      }
+    } catch (e) {
+      sendError = navigator.onLine ? e.message : '';
+    } finally { sending = false; refreshQueue(); }
+  }
+
+  // ---------- QR dengar ulang (FITUR-200 no. 71): hanya pesan milik token ini ----------
+  function tokenBaru() {
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function drawQr(m) {
+    const url = new URL(`dengar/?e=${encodeURIComponent(slug)}&t=${encodeURIComponent(m.token)}`, location.href).href;
+    const q = window.qrcode(0, 'M'); q.addData(url); q.make();
+    $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    $('#qr').dataset.url = url;
+  }
+
+  // ---------- Pasang tablet (kru): kode perangkat dari pemilik ----------
+  $('#setup-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const code = $('#setup-code').value.trim().toLowerCase();
+    $('#setup-msg').textContent = 'Memeriksa…';
+    try {
+      if (!(await rpc('audio_device_ok', { p_slug: slug, p_device_code: code }))) throw new Error('Kode salah, sudah dicabut, atau acara belum live.');
+      store.set('kode', code); $('#setup-msg').textContent = ''; show('idle'); refreshQueue(); kirim();
+    } catch (err) { $('#setup-msg').textContent = navigator.onLine ? err.message : 'Butuh internet untuk memeriksa kode.'; }
+  };
 
   // ---------- Daftar pesan (kru) ----------
   $('#queue-btn').onclick = async () => {

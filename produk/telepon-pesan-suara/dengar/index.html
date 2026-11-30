@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#5E1C26">
+<title>Pesan Suara Anda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="dengar.css">
+</head>
+<body>
+<main class="wrap">
+  <p class="names" id="names"></p>
+
+  <section data-state="loading" aria-live="polite"><p class="lead">Membuka pesan Anda…</p></section>
+
+  <section data-state="sending" hidden>
+    <h1>Pesan Anda sedang dikirim</h1>
+    <p class="lead">Telepon di acara akan mengirimkannya begitu ada sinyal. Coba buka lagi beberapa menit lagi.</p>
+    <button class="key" id="again">Coba lagi</button>
+  </section>
+
+  <section data-state="ready" hidden>
+    <h1>Pesan suara Anda</h1>
+    <p class="meta" id="meta"></p>
+    <audio id="player" controls preload="metadata"></audio>
+    <p class="small">Hanya Anda (pemegang link ini) dan pengantin yang bisa mendengar pesan ini.</p>
+    <button class="key key-ghost" id="delete">Hapus pesan saya</button>
+  </section>
+
+  <section data-state="deleted" hidden>
+    <h1>Pesan sudah dihapus</h1>
+    <p class="lead">Pesan ini tidak bisa didengar lagi, termasuk oleh pengantin.</p>
+  </section>
+
+  <section data-state="fail" hidden>
+    <h1>Pesan belum bisa dibuka</h1>
+    <p class="lead" id="fail-msg">Periksa internet Anda, lalu coba lagi.</p>
+    <button class="key" id="retry">Coba lagi</button>
+  </section>
+
+  <p class="sample" id="sample" hidden>CONTOH · mode uji: pesan hanya tersimpan di tablet acara</p>
+  <p class="maker"><i class="dk">dk</i> dibuat oleh dua kenari</p>
+</main>
+<script src="../../undangan-digital/config.js"></script>
+<script src="../../bersama/tema.js"></script>
+<script src="dengar.js"></script>
+</body>
+</html>

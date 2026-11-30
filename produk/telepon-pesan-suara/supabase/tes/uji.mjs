@@ -49,6 +49,8 @@ test('tamu tidak bisa membaca atau menulis tabel langsung', async () => {
 })
 
 test('kode perangkat salah ditolak', async () => {
+  assert.equal(await one(null, `select audio_device_ok('acara-a', 'salahsalah')`), false)
+  assert.equal(await one(null, `select audio_device_ok('acara-a', $1)`, [code]), true)
   assert.match(await err(reg('salahsalah', M1, T1, null)), /Kode perangkat salah/)
 })
 

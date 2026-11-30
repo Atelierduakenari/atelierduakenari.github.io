@@ -164,17 +164,12 @@ h1 {
 /* Pil merah: terbaca di pelat terang maupun gelap (mis. gaya Pixel) */
 .rec { color: #fff; background: #b3261e; padding: 8px 16px; border-radius: 999px; }
 .rec-dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; }
-.meter {
-  width: min(100%, 600px);
-  padding: 22px 22px 16px; border-radius: 20px;
-  background: linear-gradient(180deg, #1b1712, #2a241d);
-  box-shadow: inset 0 3px 10px rgb(0 0 0 / .6), 0 0 0 5px #cfd0ca, 0 0 0 7px #6e6f6b;
-  color: #f4ecda;
-}
+/* Rata di pelat (tanpa kotak di dalam kotak): jam, gelombang, dan garis sisa waktu langsung di atas pelat. */
+.meter { width: min(100%, 600px); }
 .timer { margin: 0; font: 500 clamp(64px, 12vw, 104px)/1 var(--tema-huruf-teks); font-variant-numeric: tabular-nums; }
 #wave { width: 100%; height: clamp(90px, 14vh, 130px); margin: 10px 0 12px; }
-.bar { height: 8px; border-radius: 4px; background: rgb(255 255 255 / .14); overflow: hidden; }
-.bar i { display: block; height: 100%; width: 0; background: var(--brass); border-radius: inherit; }
+.bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--tema-fg) 14%, transparent); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--tema-aksen); border-radius: inherit; }
 .remain { margin: 10px 0 0; font-size: 18px; opacity: .8; }
 
 /* ---------- Kartu gelombang suara (pratinjau; dibagikan di langkah 3) ---------- */
@@ -206,8 +201,11 @@ h1 {
   border: 2px solid rgb(255 255 255 / .5); background: rgb(0 0 0 / .2); color: inherit;
   font: 500 17px var(--tema-huruf-teks); cursor: pointer; white-space: nowrap;
 }
+/* Status antrean: warna + teks (warna saja tidak cukup untuk dibaca) */
 .queue-dot { width: 12px; height: 12px; border-radius: 50%; background: #e9c46a; }
-.queue.is-empty .queue-dot { background: #8fd18b; }
+.queue[data-state="ok"] .queue-dot { background: #8fd18b; }
+.queue[data-state="err"] .queue-dot { background: #ff6b5e; }
+.queue[data-state="demo"] .queue-dot { background: #c9c9c9; }
 .maker { display: inline-flex; align-items: center; gap: 8px; opacity: .85; }
 .dk {
   display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px;
@@ -251,3 +249,18 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 [data-motif="pixel"] .plate, [data-motif="pixel"] .nameplate, [data-motif="pixel"] .key, [data-motif="pixel"] .meter, [data-motif="pixel"] .wcard { border-radius: 0; }
 [data-motif="pixel"] .plate { box-shadow: 0 0 0 6px var(--tema-fg), 0 0 0 10px var(--tema-aksen), 0 26px 60px rgb(0 0 0 / .4); }
 .plate > * { position: relative; }
+
+/* ---------- Layar tersimpan: kartu + QR berdampingan ---------- */
+.share { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: center; }
+.qr-box { display: grid; justify-items: center; gap: 8px; max-width: 200px; }
+#qr { width: 168px; aspect-ratio: 1; background: #fff; border-radius: 8px; }
+#qr svg { display: block; width: 100%; height: 100%; }
+.qr-box .small { font-size: 16px; text-align: center; }
+.field {
+  min-height: 64px; padding: 12px 20px; border-radius: 14px;
+  border: 2px solid color-mix(in srgb, var(--tema-fg) 30%, transparent);
+  background: color-mix(in srgb, var(--tema-fg) 6%, transparent); color: var(--tema-fg);
+  font: 500 24px var(--tema-huruf-teks); text-align: center; letter-spacing: .08em;
+  user-select: text; -webkit-user-select: text;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

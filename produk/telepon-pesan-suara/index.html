@@ -37,6 +37,18 @@
         <button class="key" id="retry">Coba lagi</button>
       </section>
 
+      <!-- Pasang tablet (kru, hanya mode live): kode perangkat dari pemilik -->
+      <section class="screen" data-screen="setup" hidden>
+        <h1>Pasang telepon</h1>
+        <p class="lead">Masukkan kode perangkat dari pemilik acara.</p>
+        <form id="setup-form" class="row">
+          <label class="sr-only" for="setup-code">Kode perangkat</label>
+          <input id="setup-code" class="field" autocomplete="off" autocapitalize="off" spellcheck="false" minlength="6" maxlength="40" required placeholder="Kode perangkat">
+          <button class="key" type="submit">Pasang</button>
+        </form>
+        <p class="small" id="setup-msg" aria-live="polite"></p>
+      </section>
+
       <!-- Layanan telepon tidak ada di paket acara ini -->
       <section class="screen" data-screen="off" hidden>
         <h1>Telepon belum aktif</h1>
@@ -105,6 +117,7 @@
       <!-- 6. Tersimpan: pratinjau kartu gelombang suara -->
       <section class="screen" data-screen="saved" hidden>
         <h1 id="thanks-title">Terima kasih!</h1>
+        <div class="share">
         <figure class="wcard" id="wcard">
           <p class="wcard-top">Pesan suara untuk</p>
           <p class="wcard-names" id="wcard-names"></p>
@@ -112,6 +125,11 @@
           <figcaption><span id="wcard-guest"></span><span id="wcard-meta"></span></figcaption>
           <p class="wcard-brand"><i class="dk">dk</i> dibuat oleh dua kenari</p>
         </figure>
+        <div class="qr-box">
+          <div id="qr" role="img" aria-label="Kode QR untuk mendengar ulang pesan di HP Anda"></div>
+          <p class="small">Pindai untuk dengar ulang di HP Anda</p>
+        </div>
+        </div>
         <div class="row">
           <button class="key key-ghost" id="replay">▶ Dengar ulang</button>
           <button class="key" data-go="idle">Selesai</button>
@@ -147,6 +165,8 @@
   <p class="list-empty" id="list-empty" hidden>Belum ada pesan. Pesan pertama akan muncul di sini.</p>
 </dialog>
 
+<script src="../undangan-digital/config.js"></script>
+<script src="vendor/qrcode-generator-1.4.4.js"></script>
 <script src="../bersama/tema.js"></script>
 <script src="app.js"></script>
 </body>

@@ -1,6 +1,17 @@
 # Telepon Pesan Suara · Atelier Dua Kenari
 
-Status: **mockup langkah 1**. Bisa merekam, menyimpan di tablet (IndexedDB), dan memutar ulang. Belum ada server, belum diunggah, dan belum live.
+Status: **FITUR-200 tingkat Dasar selesai**. Tablet merekam, menyimpan di IndexedDB, lalu mengirim ke R2 + `audio_messages` saat ada sinyal. Tamu mendapat QR dengar ulang. Mode live aktif setelah `undangan-digital/config.js` diisi; selama kosong, berjalan sebagai mockup (pesan hanya di tablet).
+
+## Alur live
+
+1. Pemilik membuat kode perangkat (`device_new`), lalu kru memasukkannya di layar "Pasang telepon". Kode dicek dengan `audio_device_ok`.
+2. Rekaman disimpan dulu di tablet. Antrean mengirim: `r2-sign` (PUT, ekstensi `weba`/`m4a`) → unggah ke R2 → `register_audio`. Antrean mencoba lagi saat sinyal kembali dan setiap 30 detik. Status antrean tampil di sudut kiri bawah.
+3. QR di layar terima kasih membuka `dengar/?e=<slug>&t=<token>`: `get_my_message` → `r2-sign` GET (hanya file milik token itu) → pemutar. Tamu bisa menghapus pesannya sendiri (`delete_my_message`).
+4. Data acara disimpan di tablet, jadi telepon tetap bisa dibuka tanpa sinyal setelah dimuat sekali.
+5. Kredit "dibuat oleh dua kenari" disembunyikan bila `events.config.kredit === false`.
+6. Masa simpan dan arsip ke Drive ditangani skrip Serah Terima (membaca `audio_messages`).
+
+Tes database: `cd supabase/tes && node --test uji.mjs`.
 
 ## Coba di laptop
 
