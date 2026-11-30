@@ -289,6 +289,8 @@
       await load('link', { rel: 'stylesheet', href: `../themes/${ev.style}/theme.css` });
       await load('script', { src: `../themes/${ev.style}/theme.js` });
       theme = window.UNDANGAN_THEME || {};
+      // Layered scenes, particles, scroll reveal (engine/adegan.js); styles without pictures keep their look.
+      if (window.DK_ADEGAN) await window.DK_ADEGAN.pasang(ev, theme).catch((e) => console.warn(e));
       if (theme.fonts) await load('link', { rel: 'stylesheet', href: theme.fonts }).catch(() => {});
       await document.fonts?.ready;
       bind(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub();

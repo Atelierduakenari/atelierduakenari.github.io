@@ -1,0 +1,130 @@
+// Mesin adegan: lapisan gambar + kamera + partikel untuk semua gaya.
+// - Semua gaya: partikel ringan sesuai gaya, bagian isi muncul saat digulir, ledakan kecil saat layar diketuk,
+//   tombol "Dress code" mengambang. Tampilan lama tidak diubah.
+// - Gaya yang punya themes/<gaya>/adegan/latar.webp mendapat adegan penuh: sampul berlapis dengan parallax
+//   (sentuhan + kemiringan HP), pembuka (pintu / tirai / gerbang terbelah) lalu kamera mundur pelan, judul memudar,
+//   dan adegan per bagian. Nama lapisan standar (produk/PROMPT-AI-ADEGAN.md): latar, tengah-kiri, tengah-kanan, depan,
+//   pintu, acara (latar bagian jadwal), penutup (latar bagian akhir). Semua selain latar opsional.
+// - Gaya bisa mengatur lewat theme.adegan = { pembuka: 'pintu'|'tirai'|'terbelah'|false, partikel: 'kelopak+burung'|... }.
+//   pembuka: false = pakai pembuka bawaan gaya (misalnya Pixel).
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const PARTIKEL = {
+    jawa: 'kelopak+burung', 'jawa-keraton': 'kelopak+burung', bugis: 'kelopak+burung', banjar: 'kelopak+burung', 'kutai-dayak': 'burung',
+    peranakan: 'kelopak', islami: 'bintang', 'cat-air': 'kelopak', scrapbook: 'kelopak', surat: 'kelopak', minimal: null,
+    pesta: 'konfeti', 'ulang-tahun-anak': 'konfeti', bioskop: 'bintang', vinyl: 'not', pixel: 'hati',
+  };
+  const ada = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = src; });
+  const css = (href) => { if (!document.querySelector(`link[href="${href}"]`)) document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href })); };
+
+  // ---------- semua gaya ----------
+  function partikel(jenis) {
+    if (reduce || !jenis) return;
+    const satu = (j, i) => {
+      if (j === 'burung') return `<b class="ad-burung" style="top:${12 + i * 9}%;animation-delay:${i * 9}s;animation-duration:${26 + i * 5}s"></b>`;
+      if (j === 'bintang') return `<i class="ad-p ad-bintang" style="left:${(i * 37) % 100}%;top:${(i * 53) % 100}%;animation-delay:${(i % 5) * .7}s"></i>`;
+      return `<i class="ad-p ad-${j}" style="left:${(i * 13 + 5) % 100}%;animation-delay:${i * 1.6}s;animation-duration:${11 + (i % 4) * 2}s">${j === 'not' ? (i % 2 ? '♪' : '♫') : ''}</i>`;
+    };
+    const html = jenis.split('+').map((j) => Array.from({ length: j === 'burung' ? 2 : j === 'bintang' ? 14 : 9 }, (_, i) => satu(j, i)).join('')).join('');
+    document.body.insertAdjacentHTML('beforeend', `<div class="ad-partikel" aria-hidden="true">${html}</div>`);
+  }
+
+  function muncul(main) {
+    if (reduce || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((list) => list.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('ad-in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
+    main.querySelectorAll('.sec:not(.hero)').forEach((s) => { s.classList.add('ad-muncul'); io.observe(s); });
+  }
+
+  function ketuk(main, jenis) {
+    if (reduce) return;
+    const j = (jenis || 'kelopak').split('+')[0] === 'burung' ? 'kelopak' : (jenis || 'kelopak').split('+')[0];
+    main.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('a,button,input,textarea,select,label,.hub-board')) return;
+      const box = document.createElement('div'); box.className = 'ad-ledak'; box.setAttribute('aria-hidden', 'true');
+      box.style.left = `${e.clientX}px`; box.style.top = `${e.clientY}px`;
+      box.innerHTML = Array.from({ length: 8 }, (_, i) => `<i class="ad-${j === 'not' ? 'kelopak' : j}" style="--a:${i * 45}deg"></i>`).join('');
+      document.body.appendChild(box); setTimeout(() => box.remove(), 900);
+    });
+  }
+
+  function tombolDress(main, ev) {
+    const guide = main.querySelector('.sec.guide');
+    if (!ev.dress_code || !guide || guide.hidden || document.querySelector('.ad-dress')) return;
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ad-dress', textContent: 'Dress code' });
+    b.onclick = () => guide.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    document.body.appendChild(b);
+  }
+
+  // ---------- adegan penuh ----------
+  const lapisan = (base, punya) => `<div class="ad-scene" aria-hidden="true">
+    <img class="ad-l ad-latar" src="${base}latar.webp" alt="" decoding="async">
+    ${punya['tengah-kiri'] ? `<img class="ad-l ad-tengah ad-tengah-kiri" src="${base}tengah-kiri.webp" alt="" decoding="async">` : ''}
+    ${punya['tengah-kanan'] ? `<img class="ad-l ad-tengah ad-tengah-kanan" src="${base}tengah-kanan.webp" alt="" decoding="async">` : ''}
+    ${punya.depan ? `<img class="ad-l ad-depan" src="${base}depan.webp" alt="" decoding="async">` : ''}</div>`;
+
+  function parallax(root) {
+    if (reduce) return;
+    const set = (x, y) => { root.style.setProperty('--px', x.toFixed(3)); root.style.setProperty('--py', y.toFixed(3)); };
+    root.addEventListener('pointermove', (e) => set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5), { passive: true });
+    addEventListener('deviceorientation', (e) => { if (e.gamma != null) set(Math.max(-1, Math.min(1, e.gamma / 30)) / 2, Math.max(-1, Math.min(1, (e.beta - 45) / 30)) / 2); }, { passive: true });
+  }
+
+  function pembuka(cara, base, punya, ev) {
+    return (stage) => new Promise((done) => {
+      const tutup = cara === 'pintu' ? `<div class="ad-pintu ad-kiri"><img src="${base}pintu.webp" alt=""></div><div class="ad-pintu ad-kanan"><img src="${base}pintu.webp" alt=""></div>`
+        : cara === 'tirai' ? '<div class="ad-tirai ad-kiri"></div><div class="ad-tirai ad-kanan"></div>'
+        : `<div class="ad-belah ad-kiri"><img src="${base}latar.webp" alt=""></div><div class="ad-belah ad-kanan"><img src="${base}latar.webp" alt=""></div>`;
+      stage.innerHTML = `<div class="ad-stage ad-buka-${cara}">${lapisan(base, punya)}
+        <p class="ad-judul"><small>${esc(ev.label || 'The Wedding of')}</small>${ev.names.map(esc).join('<span>&amp;</span>')}</p>${tutup}</div>`;
+      const s = stage.firstElementChild;
+      const imgs = [...s.querySelectorAll('img')].map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))).filter(Boolean);
+      Promise.race([Promise.all(imgs), new Promise((r) => setTimeout(r, 1200))]).then(() => {
+        requestAnimationFrame(() => setTimeout(() => s.classList.add('ad-jalan'), 300));
+        setTimeout(done, 3800);
+      });
+    });
+  }
+
+  function adeganBagian(main, base) {
+    const BAGIAN = { hero: 'latar.webp', schedule: 'acara.webp', share: 'penutup.webp' };
+    const pasang = async (sec, file) => { if (await ada(base + file)) { sec.style.setProperty('--adegan', `url("${base}${file}")`); sec.classList.add('ad-ber-adegan'); } };
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver((list) => list.forEach((en) => {
+      if (en.isIntersecting) { pasang(en.target, BAGIAN[en.target.dataset.adegan]); io.unobserve(en.target); }
+    }), { rootMargin: '400px 0px' }) : null;
+    for (const [cls, file] of Object.entries(BAGIAN)) {
+      const sec = main.querySelector(`.sec.${cls}`); if (!sec) continue;
+      sec.dataset.adegan = cls; io ? io.observe(sec) : pasang(sec, file);
+    }
+  }
+
+  async function pasang(ev, theme) {
+    css('../engine/adegan.css');
+    const cfg = theme.adegan || {};
+    const jenis = 'partikel' in cfg ? cfg.partikel : Object.hasOwn(PARTIKEL, ev.style) ? PARTIKEL[ev.style] : 'kelopak';
+    const base = `../themes/${ev.style}/adegan/`;
+    const latar = await ada(base + 'latar.webp');
+    const nama = ['tengah-kiri', 'tengah-kanan', 'depan', 'pintu'];
+    const punya = {};
+    if (latar) (await Promise.all(nama.map((n) => ada(`${base}${n}.webp`)))).forEach((ok, i) => { punya[nama[i]] = ok; });
+
+    const lamaDecorate = theme.decorate;
+    theme.decorate = (main, e) => {
+      lamaDecorate?.(main, e);
+      muncul(main); partikel(jenis); ketuk(main, jenis); tombolDress(main, e);
+      if (latar) adeganBagian(main, base);
+    };
+    if (!latar) return false;
+
+    document.body.classList.add('ad-aktif');
+    const lamaCover = theme.cover;
+    theme.cover = (cover, e) => { lamaCover?.(cover, e); cover.insertAdjacentHTML('afterbegin', lapisan(base, punya)); cover.classList.add('ad-cover'); parallax(cover); };
+    if (cfg.pembuka !== false) {
+      const cara = cfg.pembuka || (punya.pintu ? 'pintu' : 'terbelah');
+      theme.open = pembuka(cara === 'pintu' && !punya.pintu ? 'tirai' : cara, base, punya, ev);
+    }
+    return true;
+  }
+
+  window.DK_ADEGAN = { pasang };
+})();
