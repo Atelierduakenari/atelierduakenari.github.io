@@ -1,5 +1,7 @@
 # Prompt AI untuk gambar adegan undangan (semua adat)
 
+> **Sejak 1 Des 2026 gaya Jawa memakai karya antik asli, bukan AI** (lihat `produk/undangan-digital/themes/jawa/SUMBER-LUKISAN.md` dan `brand/STANDAR-DESAIN.md`). Prompt di bawah hanya cadangan untuk adat yang karya antiknya tidak ditemukan.
+
 Dipakai pemilik untuk membuat gambar adegan undangan sinematik dengan AI (ChatGPT, Gemini, atau Canva AI). Hasilnya diserahkan ke chat Undangan atau chat utama, lalu dipasang di `produk/undangan-digital/themes/<gaya>/adegan/`.
 
 ## Cara pakai (dari HP)
@@ -46,7 +48,7 @@ Untuk gaya `jawa-keraton` yang sudah ada: `gebyok` = `pintu`, `pelaminan` = `aca
 ## Adat Nusantara
 
 ### Jawa (Keraton Solo/Yogya)
-- **LATAR:** `A grand Javanese joglo pendopo pavilion with carved teak pillars and a tiered roof, flanked by banyan trees, frangipani and jasmine, golden janur decorations, misty mountain in the far background, vintage antique hand-painted illustration, soft watercolor and gouache on aged cream paper, delicate fine linework, muted earthy palette with gold accents, dreamy morning mist, highly detailed, elegant wedding invitation background, vertical 9:16 composition, empty space in the upper-middle for a title, no text, no letters, no people, no watermark`
+- **LATAR:** `A grand Javanese joglo pendopo pavilion with carved teak pillars and a tiered roof, flanked by banyan trees and jasmine, golden janur decorations, misty mountain in the far background, vintage antique hand-painted illustration, soft watercolor and gouache on aged cream paper, delicate fine linework, muted earthy palette with gold accents, dreamy morning mist, highly detailed, elegant wedding invitation background, vertical 9:16 composition, empty space in the upper-middle for a title, no text, no letters, no people, no watermark`
 - Bunga: melati, kantil, mawar merah tua · Tirai: beludru marun · Samping: gunungan wayang berukir emas · Pintu: pintu gebyok ukir Jepara · Acara: pelaminan basahan dengan gebyok emas · Penutup: candi Prambanan bersiluet
 
 ### Sunda

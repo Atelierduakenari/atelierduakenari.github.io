@@ -103,6 +103,8 @@ Klien yang menyewa beberapa layanan sekaligus harus mendapat **satu nada desain*
 
 ## Kualitas (semua produk)
 
+- **Standar desain wajib:** `brand/STANDAR-DESAIN.md` (gerbang rilis: berdampingan dengan dua acuan terbaik, uji HP tiga ukuran, bahan asli dan sah). Chat utama menjaga standar ini; hasil yang tidak lolos kembali ke chat pembuatnya.
+
 - Rapi di HP 360–430px dan di tablet. Tidak ada geser ke samping.
 - Tombol minimal 44px. Kontras WCAG AA. Bisa dipakai dengan keyboard.
 - Hormati "kurangi gerakan".
