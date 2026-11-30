@@ -30,7 +30,7 @@
         {
           "id": "satu",
           "nama": "Satu Telepon",
-          "isi": "1 tablet bergaya telepon jadul, sapaan pengantin, QR dengar ulang",
+          "isi": "1 tablet bergaya telepon jadul: tamu menyebut nama lalu merekam ucapan. Hanya suara + nama",
           "harga": null
         },
         {
@@ -44,6 +44,12 @@
         {
           "id": "film-suara",
           "nama": "Film pesan suara",
+          "harga": null
+        },
+        {
+          "id": "foto-penelepon",
+          "nama": "Foto siapa yang mengucapkan",
+          "isi": "Kamera tablet memotret tamu saat merekam (dengan izin), jadi pengantin tahu wajah di balik setiap ucapan",
           "harga": null
         }
       ]
@@ -105,6 +111,12 @@
       "nama": "Buku Tamu Digital",
       "pilihan": [
         {
+          "id": "meja-tamu",
+          "nama": "Meja Penerima Tamu",
+          "isi": "Tablet di meja depan: tamu check-in (scan QR undangan atau cari nama), jumlah orang, dan dokumentasi hadiah (foto amplop/kado + catatan). Pengantin menerima daftar tamu & hadiah lengkap",
+          "harga": null
+        },
+        {
           "id": "tv",
           "nama": "Layar TV",
           "isi": "Satu mode tampilan (kenari, lampion, atau pohon) + buku PDF",
@@ -148,6 +160,23 @@
     }
   },
   "paket_gabungan": [
+    {
+      "id": "welcome-table",
+      "nama": "The Welcome Table",
+      "tujuan": "Semua tamu dan hadiah tercatat: siapa datang, berapa orang, hadiah apa, ucapan suara, dan foto mereka",
+      "harga_min": null,
+      "harga_maks": null,
+      "isi_usulan": {
+        "buku-tamu-digital": "meja-tamu",
+        "telepon-pesan-suara": "satu",
+        "ipadbooth-acara": "stand",
+        "serah-terima": "standar"
+      },
+      "pilihan_tambahan": [
+        "telepon-pesan-suara:foto-penelepon",
+        "ipadbooth-acara:keliling (ganti stand)"
+      ]
+    },
     {
       "id": "keepsake",
       "nama": "The Keepsake",

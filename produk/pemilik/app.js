@@ -137,10 +137,14 @@
 
   function isiPilihan() {
     $('#gaya').replaceChildren(...Object.entries(preset).map(([id, t]) => new Option(t.nama, id)));
-    $('#gabungan').append(...paket.paket_gabungan.map((p) => new Option(`${p.nama} (Rp${(p.harga_min / 1e6).toLocaleString('id-ID')}–${(p.harga_maks / 1e6).toLocaleString('id-ID')} jt)`, p.id)));
+    const jt = (v) => (v / 1e6).toLocaleString('id-ID');
+    $('#gabungan').append(...paket.paket_gabungan.map((p) => new Option(`${p.nama} (${p.harga_min ? `Rp${jt(p.harga_min)}–${jt(p.harga_maks)} jt` : 'harga belum ditentukan'})`, p.id)));
+    // Per service: its option, its add-ons (config.paket[id].tambahan) and, for the booth, rental hours.
     $('#layanan').replaceChildren(...Object.entries(paket.layanan).map(([id, l]) => {
       const s = el('select', { name: `paket:${id}` }, new Option('Tidak dipakai', ''), ...l.pilihan.map((p) => new Option(p.nama, p.id)));
-      return el('label', {}, l.nama, s);
+      const ext = (l.tambahan || []).map((t) => el('label', { className: 'centang' }, el('input', { type: 'checkbox', name: `tambahan:${id}`, value: t.id }), t.nama));
+      const jam = l.satuan === 'jam' ? [el('label', {}, 'Jumlah jam', el('input', { type: 'number', name: `jam:${id}`, min: 1, max: 12, value: 3 }))] : [];
+      return el('div', { className: 'satu-layanan' }, el('label', {}, l.nama, s), ...jam, ...ext);
     }));
     $('#gabungan').onchange = () => {
       const p = paket.paket_gabungan.find((x) => x.id === $('#gabungan').value);
@@ -178,7 +182,11 @@
     f().gaya.value = a?.style || 'jawa';
     warnaGaya();
     if (c.theme) for (const k of ['bg', 'fg', 'accent', 'card']) if (/^#[0-9a-f]{6}$/i.test(c.theme[k] || '')) f()[k].value = c.theme[k];
-    for (const id of Object.keys(paket.layanan)) $(`[name="paket:${id}"]`).value = c.paket?.[id]?.pilihan || '';
+    for (const id of Object.keys(paket.layanan)) {
+      $(`[name="paket:${id}"]`).value = c.paket?.[id]?.pilihan || '';
+      for (const cb of document.querySelectorAll(`[name="tambahan:${id}"]`)) cb.checked = (c.paket?.[id]?.tambahan || []).includes(cb.value);
+      const j = $(`[name="jam:${id}"]`); if (j) j.value = c.paket?.[id]?.jam || 3;
+    }
     f().kredit.checked = c.kredit !== false;
     f().status.value = a?.status || 'draft';
     $('#pesan-simpan').textContent = '';
@@ -197,9 +205,10 @@
       const pk = {};
       for (const id of Object.keys(paket.layanan)) {
         const v = $(`[name="paket:${id}"]`).value;
-        if (v) pk[id] = { ...(lama.paket?.[id] || {}), pilihan: v };
+        if (!v) continue;
+        pk[id] = { ...(lama.paket?.[id] || {}), pilihan: v, tambahan: [...document.querySelectorAll(`[name="tambahan:${id}"]:checked`)].map((cb) => cb.value) };
+        const j = $(`[name="jam:${id}"]`); if (j) pk[id].jam = Math.min(12, Math.max(1, Number(j.value) || 3));
       }
-      if (pk['ipadbooth-acara'] && !pk['ipadbooth-acara'].jam) pk['ipadbooth-acara'].jam = 3;
       // Merge into the existing config so fields edited elsewhere (schedule, gallery, gift, ...) are kept.
       const config = {
         ...lama,
