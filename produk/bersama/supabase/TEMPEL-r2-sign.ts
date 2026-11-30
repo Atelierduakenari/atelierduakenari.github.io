@@ -1,0 +1,180 @@
+// TEMPEL KE SUPABASE: Edge Functions > r2-sign > index.ts, ganti semua isinya, lalu Deploy (Verify JWT mati).
+// File ini dibuat otomatis dari functions/r2-sign/inti.ts + index.ts. Jangan diedit di sini.
+// Supabase Edge Function r2-sign (BERSAMA semua produk Dua Kenari).
+// Membuat presigned URL Cloudflare R2 yang berlaku beberapa menit. Kunci R2 hanya ada di secrets fungsi ini.
+// Deploy: supabase functions deploy r2-sign --no-verify-jwt   (perangkat acara tidak login; keamanan = kode perangkat/moderasi)
+// Secrets: supabase secrets set R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... R2_BUCKET=dua-kenari-media
+import { AwsClient } from 'npm:aws4fetch@1.0.20';
+
+// Logika r2-sign tanpa ketergantungan Deno, supaya bisa dites dengan Node (lihat ../../tes/).
+// PUT: perangkat acara (kode perangkat) minta URL unggah sementara. GET: pengantin (kode moderasi) minta URL lihat sementara.
+
+const PRODUCTS = ['buku-tamu-digital', 'ipadbooth-acara', 'qr-digicam', 'telepon-pesan-suara'] as const;
+const TYPES: Record<string, { mime: string; max: number }> = {
+  jpg: { mime: 'image/jpeg', max: 15e6 }, png: { mime: 'image/png', max: 15e6 }, webp: { mime: 'image/webp', max: 15e6 },
+  webm: { mime: 'video/webm', max: 200e6 }, mp4: { mime: 'video/mp4', max: 200e6 }, mov: { mime: 'video/quicktime', max: 200e6 },
+  m4a: { mime: 'audio/mp4', max: 30e6 }, mp3: { mime: 'audio/mpeg', max: 30e6 }, ogg: { mime: 'audio/ogg', max: 30e6 },
+  weba: { mime: 'audio/webm', max: 30e6 },
+};
+
+// GET checkers per product (SQL functions, service_role only). `files: true` means the checker also receives the
+// requested file list, so a guest's token can only open its own files, not other guests' files in the same event.
+const VIEWERS: Record<string, { fn: string; files?: boolean }> = {
+  'buku-tamu-digital': { fn: 'gb_event_by_key' },
+  'telepon-pesan-suara': { fn: 'audio_boleh_lihat', files: true },
+  'ipadbooth-acara': { fn: 'booth_boleh_lihat', files: true },
+  'qr-digicam': { fn: 'digicam_boleh_lihat', files: true },
+};
+function viewerCall(r: GetReq): { fn: string; args: Record<string, unknown> } | null {
+  const v = VIEWERS[r.product];
+  if (!v) return null;
+  return { fn: v.fn, args: v.files ? { p_slug: r.slug, p_key: r.key, p_files: r.files } : { p_slug: r.slug, p_key: r.key } };
+}
+const SLUG = /^[a-z0-9-]{3,60}$/;
+
+// code = event device code; guest = invitation guest code (only for a remote voice message, Telepon 'pesan-jauh').
+type PutReq = { mode: 'put'; slug: string; code?: string; guest?: string; product: string; ext: string; size: number };
+type GetReq = { mode: 'get'; slug: string; key: string; product: string; files: string[] };
+
+function validate(b: any): PutReq | GetReq {
+  if (!b || typeof b !== 'object') throw new Error('BAD_REQUEST');
+  if (!SLUG.test(b.slug || '')) throw new Error('BAD_SLUG');
+  if (!PRODUCTS.includes(b.product)) throw new Error('BAD_PRODUCT');
+  if (b.mode === 'put') {
+    const t = TYPES[String(b.ext || '').toLowerCase()];
+    if (!t) throw new Error('BAD_TYPE');
+    if (!Number.isInteger(b.size) || b.size <= 0 || b.size > t.max) throw new Error('BAD_SIZE');
+    const ext = b.ext.toLowerCase();
+    if (b.guest !== undefined) { // remote voice message from the invitation: narrower than a device upload
+      if (b.product !== 'telepon-pesan-suara' || !['weba', 'm4a'].includes(ext)) throw new Error('BAD_TYPE');
+      if (b.size > 10e6) throw new Error('BAD_SIZE');
+      if (typeof b.guest !== 'string' || !/^[a-z0-9]{3,16}$/.test(b.guest)) throw new Error('BAD_CODE');
+      return { mode: 'put', slug: b.slug, guest: b.guest, product: b.product, ext, size: b.size };
+    }
+    if (typeof b.code !== 'string' || b.code.length < 6 || b.code.length > 40) throw new Error('BAD_CODE');
+    return { mode: 'put', slug: b.slug, code: b.code, product: b.product, ext, size: b.size };
+  }
+  if (b.mode === 'get') {
+    const files = Array.isArray(b.files) ? b.files.slice(0, 200) : [];
+    // Hanya file acara itu sendiri, di folder produk itu, tanpa "..".
+    const prefix = `events/${b.slug}/${b.product}/`;
+    if (!files.length || files.some((f: unknown) => typeof f !== 'string' || !f.startsWith(prefix) || f.includes('..') || !/^[a-z0-9/._-]+$/.test(f))) throw new Error('BAD_FILES');
+    if (typeof b.key !== 'string' || b.key.length < 6 || b.key.length > 40) throw new Error('BAD_CODE');
+    return { mode: 'get', slug: b.slug, key: b.key, product: b.product, files };
+  }
+  throw new Error('BAD_MODE');
+}
+
+// Owner dashboard: any file of one event (all products), checked against the logged-in owner in index.ts.
+type OwnerReq = { mode: 'pemilik'; slug: string; files: string[] };
+function validateOwner(b: any): OwnerReq {
+  if (!b || !SLUG.test(b.slug || '')) throw new Error('BAD_SLUG');
+  const files = Array.isArray(b.files) ? b.files.slice(0, 200) : [];
+  const prefix = `events/${b.slug}/`;
+  if (!files.length || files.some((f: unknown) => typeof f !== 'string' || !f.startsWith(prefix) || f.includes('..') || !/^[a-z0-9/._-]+$/.test(f))) throw new Error('BAD_FILES');
+  return { mode: 'pemilik', slug: b.slug, files };
+}
+
+// First owner sign-up without e-mail (only while no owner exists; checked in index.ts).
+function validateDaftar(b: any): { email: string; password: string } {
+  const email = String(b?.email || '').trim().toLowerCase();
+  const password = String(b?.password || '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) throw new Error('BAD_EMAIL');
+  if (password.length < 8 || password.length > 72) throw new Error('BAD_PASSWORD');
+  return { email, password };
+}
+
+// KONVENSI: events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext>
+function objectKey(r: PutReq, now: Date, id: string): string {
+  const day = new Date(now.getTime() + 8 * 3600e3).toISOString().slice(0, 10); // tanggal WITA
+  return `events/${r.slug}/${r.product}/${day}/${id}.${r.ext}`;
+}
+
+type Signer = { sign: (req: Request, opts: any) => Promise<Request> };
+async function presign(aws: Signer, cfg: { account: string; bucket: string }, key: string, method: 'PUT' | 'GET', seconds: number, headers: Record<string, string> = {}) {
+  const url = new URL(`https://${cfg.account}.r2.cloudflarestorage.com/${cfg.bucket}/${key}`);
+  url.searchParams.set('X-Amz-Expires', String(seconds));
+  // allHeaders: content-type & content-length ikut ditandatangani, jadi ukuran/tipe tidak bisa dipalsukan saat PUT.
+  const signed = await aws.sign(new Request(url, { method, headers }), { aws: { signQuery: true, allHeaders: true } });
+  return signed.url;
+}
+
+const env = (k: string) => Deno.env.get(k) ?? '';
+const aws = new AwsClient({ accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY'), service: 's3', region: 'auto' });
+const cfg = { account: env('R2_ACCOUNT_ID'), bucket: env('R2_BUCKET') || 'dua-kenari-media' };
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+// Fungsi SQL dipanggil dengan service role (device_event & gb_event_by_key tidak terbuka untuk tamu).
+// New projects may only inject the new secret keys (SUPABASE_SECRET_KEYS, JSON); those go in apikey alone, not as a Bearer JWT.
+const LEGACY = env('SUPABASE_SERVICE_ROLE_KEY');
+const SECRET = (() => { try { return String(Object.values(JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}'))[0] ?? ''); } catch { return ''; } })();
+const AUTH: Record<string, string> = LEGACY ? { apikey: LEGACY, Authorization: `Bearer ${LEGACY}` } : { apikey: SECRET };
+async function rpc(fn: string, args: unknown) {
+  const r = await fetch(`${env('SUPABASE_URL')}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { ...AUTH, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  });
+  if (!r.ok) throw new Error('DB');
+  return r.json();
+}
+const rest = (path: string, init: RequestInit = {}) => fetch(`${env('SUPABASE_URL')}${path}`, { ...init, headers: { ...AUTH, 'Content-Type': 'application/json', ...(init.headers || {}) } });
+
+// Owner dashboard: the caller's login token decides; only files of an event that user owns are signed.
+async function ownerFiles(req: Request, body: unknown) {
+  const o = validateOwner(body);
+  const who = await fetch(`${env('SUPABASE_URL')}/auth/v1/user`, { headers: { apikey: req.headers.get('apikey') || '', Authorization: req.headers.get('authorization') || '' } });
+  if (!who.ok) return json({ error: 'LOGIN' }, 401);
+  const { id } = await who.json();
+  const owned = await (await rest(`/rest/v1/events?slug=eq.${o.slug}&owner=eq.${id}&select=id`)).json();
+  if (!Array.isArray(owned) || !owned.length) return json({ error: 'NOT_OWNER' }, 403);
+  const urls: Record<string, string> = {};
+  for (const f of o.files) urls[f] = await presign(aws, cfg, f, 'GET', 3600);
+  return json({ urls });
+}
+
+// First owner account without e-mail confirmation; refused once any owner exists (pemilik_pertama makes this user the owner).
+async function firstOwner(body: unknown) {
+  const d = validateDaftar(body);
+  const ada = await (await rest('/rest/v1/pemilik?select=user_id&limit=1')).json();
+  if (!Array.isArray(ada)) return json({ error: 'SERVER' }, 500);
+  if (ada.length) return json({ error: 'SUDAH_ADA' }, 409);
+  const r = await rest('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ ...d, email_confirm: true }) });
+  if (!r.ok) return json({ error: 'DAFTAR', detail: ((await r.json().catch(() => ({}))) as { msg?: string }).msg || '' }, 400);
+  return json({ ok: true });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+  if (req.method !== 'POST') return json({ error: 'METHOD' }, 405);
+  let body: any, r;
+  try { body = await req.json(); } catch { return json({ error: 'BAD_REQUEST' }, 400); }
+  try {
+    if (body?.mode === 'pemilik') return await ownerFiles(req, body);
+    if (body?.mode === 'daftar-pemilik') return await firstOwner(body);
+  } catch (e) {
+    const m = (e as Error).message;
+    return /^BAD_/.test(m) ? json({ error: m }, 400) : json({ error: 'SERVER' }, 500);
+  }
+  try { r = validate(body); } catch (e) { return json({ error: (e as Error).message }, 400); }
+  try {
+    if (r.mode === 'put') {
+      const key = objectKey(r, new Date(), crypto.randomUUID());
+      // A guest code gets a one-file "ticket" (Telepon SQL checks the add-on, the guest, and the limits); a device needs its code.
+      const ok = r.guest
+        ? await rpc('audio_jauh_tiket_baru', { p_slug: r.slug, p_guest_code: r.guest, p_r2_key: key })
+        : await rpc('device_event', { p_slug: r.slug, p_code: r.code });
+      if (!ok) return json({ error: 'BAD_CODE' }, 403);
+      const headers = { 'content-type': TYPES[r.ext].mime, 'content-length': String(r.size) };
+      return json({ key, url: await presign(aws, cfg, key, 'PUT', 300, headers), headers });
+    }
+    const v = viewerCall(r);
+    if (!v || !(await rpc(v.fn, v.args))) return json({ error: 'BAD_CODE' }, 403);
+    const urls: Record<string, string> = {};
+    for (const f of r.files) urls[f] = await presign(aws, cfg, f, 'GET', 3600);
+    return json({ urls });
+  } catch {
+    return json({ error: 'SERVER' }, 500); // detail error tidak dibocorkan ke perangkat
+  }
+});

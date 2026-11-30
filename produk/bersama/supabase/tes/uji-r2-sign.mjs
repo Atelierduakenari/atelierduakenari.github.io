@@ -3,6 +3,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { AwsClient } from 'aws4fetch'
 import { validate, validateOwner, validateDaftar, objectKey, presign, viewerCall } from '../functions/r2-sign/inti.ts'
+import { readFileSync } from 'node:fs'
+import { satuFile } from '../buat-tempel-r2-sign.mjs'
+
+test('TEMPEL-r2-sign.ts (versi satu file untuk dasbor Supabase) sama dengan inti.ts + index.ts', () => {
+  const ada = readFileSync(new URL('../TEMPEL-r2-sign.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  assert.equal(ada, satuFile(), 'jalankan: node produk/bersama/supabase/buat-tempel-r2-sign.mjs')
+})
 
 test('pemeriksa GET: telepon & booth ikut menerima daftar file, buku tamu tidak', () => {
   const g = (product) => validate({ mode: 'get', slug: 'laras-bima', key: 'tokentamu1', product, files: [`events/laras-bima/${product}/2027-02-14/a.weba`] })
