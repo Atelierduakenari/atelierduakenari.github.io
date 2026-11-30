@@ -61,20 +61,20 @@
   },
   "surat": {
     "nama": "Surat & Perangko",
-    "bg": "#F3EBDD",
-    "fg": "#2F2A24",
-    "accent": "#A03C2C",
-    "card": "#E8DCC6",
+    "bg": "#F3EAD8",
+    "fg": "#2B2A3A",
+    "accent": "#2F4A7A",
+    "card": "#EADFC8",
     "font_display": "IM Fell English",
     "font_body": "Jost",
     "motif": "surat"
   },
   "bioskop": {
     "nama": "Tiket Bioskop",
-    "bg": "#121014",
-    "fg": "#F4EEE2",
-    "accent": "#D9A441",
-    "card": "#221D22",
+    "bg": "#120A0C",
+    "fg": "#F7EBD3",
+    "accent": "#E6B656",
+    "card": "#241316",
     "font_display": "Limelight",
     "font_body": "Jost",
     "motif": "bioskop"
