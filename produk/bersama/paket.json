@@ -51,6 +51,17 @@
           "nama": "Foto siapa yang mengucapkan",
           "isi": "Kamera tablet memotret tamu saat merekam (dengan izin), jadi pengantin tahu wajah di balik setiap ucapan",
           "harga": null
+        },
+        {
+          "id": "pesan-jauh",
+          "nama": "Pesan suara dari jauh",
+          "isi": "Tamu yang tidak bisa datang merekam ucapan langsung dari undangan digital",
+          "harga": null
+        },
+        {
+          "id": "vinyl-usb",
+          "nama": "Kenang-kenangan fisik: piringan hitam atau USB berisi pesan suara",
+          "harga": null
         }
       ]
     },
@@ -103,6 +114,13 @@
           "id": "album-tv",
           "nama": "Album + Slideshow TV",
           "isi": "Foto tamu tampil bergantian di TV acara",
+          "harga": null
+        }
+      ],
+      "tambahan": [
+        {
+          "id": "cetak-album",
+          "nama": "Semua foto digicam dicetak jadi album dan dikirim ke pengantin",
           "harga": null
         }
       ]
