@@ -68,7 +68,10 @@
     sesi = bacaLokal(SESI, null);
     if (!sesi) { try { const t = sessionStorage.getItem('dk-owner'); if (t) sesi = { access_token: t, exp: Date.now() + 3600e3 }; } catch {} }
     if (!sesi) return tampil('#v-masuk');
-    if (!(await api('/rest/v1/rpc/is_pemilik', { method: 'POST', body: '{}' }))) {
+    // Not the owner yet? While nobody holds the owner role, the first account to log in takes it (klaim_pemilik_pertama).
+    const pemilik = (await api('/rest/v1/rpc/is_pemilik', { method: 'POST', body: '{}' }))
+      || (await api('/rest/v1/rpc/klaim_pemilik_pertama', { method: 'POST', body: '{}' }).catch(() => false));
+    if (!pemilik) {
       $('#status').textContent = 'Akun ini belum punya izin pemilik. Minta pemilik utama menambahkan akun Anda.';
       $('#nav').hidden = false; return;
     }

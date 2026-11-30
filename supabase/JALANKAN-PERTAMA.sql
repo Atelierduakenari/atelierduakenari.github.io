@@ -105,6 +105,20 @@ begin
 end $$;
 revoke all on function public.klaim_acara_contoh() from public, anon;
 grant execute on function public.klaim_acara_contoh() to authenticated;
+-- An account made BEFORE this owner rule existed never fired the trigger above. While there is no owner at all,
+-- the first signed-in account that asks (the dashboard does, on login) becomes the owner and takes the samples.
+create or replace function public.klaim_pemilik_pertama() returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return false; end if;
+  perform pg_advisory_xact_lock(4242001);  -- two first logins at once cannot both become owner
+  if not exists (select 1 from pemilik) then
+    insert into pemilik(user_id) values (auth.uid()) on conflict do nothing;
+    update events set owner = auth.uid() where owner is null;
+  end if;
+  return exists (select 1 from pemilik where user_id = auth.uid());
+end $$;
+revoke all on function public.klaim_pemilik_pertama() from public, anon;
+grant execute on function public.klaim_pemilik_pertama() to authenticated;
 
 drop policy if exists owner_events on public.events;
 create policy owner_events on public.events for all to authenticated
