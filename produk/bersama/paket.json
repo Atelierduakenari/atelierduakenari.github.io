@@ -171,7 +171,7 @@
         {
           "id": "keliling",
           "nama": "Wawancara Keliling",
-          "isi": "Kru membawa HP, mendatangi tamu, dan merekam jawaban mereka atas kartu pertanyaan (bagaimana pasangan bertemu, siapa yang jatuh cinta duluan, doa untuk pengantin). Semua video untuk pengantin",
+          "isi": "Kru mendatangi tamu dan merekam jawaban mereka dengan kamera HP biasa, konsep pertanyaan disiapkan pemilik. Video diserahkan ke pengantin lewat serah terima",
           "harga": null
         }
       ],
@@ -188,7 +188,8 @@
           "nama": "Kartu pertanyaan khusus dari pengantin",
           "harga": null
         }
-      ]
+      ],
+      "tanpa_aplikasi": true
     },
     "serah-terima": {
       "nama": "Serah Terima Kenangan",

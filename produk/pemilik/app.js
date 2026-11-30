@@ -14,7 +14,6 @@
     'telepon-pesan-suara': { pilihan: 'gagang', tambahan: ['film-suara', 'foto-penelepon', 'pesan-jauh'] },
     'ipadbooth-acara': { pilihan: 'keliling-stand', jam: 3, tambahan: ['video', 'cetak'] },
     'qr-digicam': { pilihan: 'album-tv' },
-    'wawancara-tamu': { pilihan: 'keliling', jam: 3, tambahan: ['film-wawancara', 'pertanyaan-khusus'] },
     'serah-terima': { pilihan: 'standar' },
   };
   let sesi = null, acara = [], preset = {}, paket = {}, sedang = null, ulang = 0, saringStatus = '', saringAsal = '';
@@ -189,7 +188,6 @@
     if (pk['telepon-pesan-suara']) L.push([`Telepon: tablet${kode.dev ? ` (kode ${kode.dev})` : ' (isi kode perangkat)'}`, u(`telepon-pesan-suara/?e=${e}`)], ['Telepon: halaman pemilik', u(`telepon-pesan-suara/pemilik/?e=${e}`)]);
     if (pk['telepon-pesan-suara'] && kode.suara) L.push(['Telepon: kotak suara pengantin', u(`telepon-pesan-suara/pengantin/?e=${e}&k=${kode.suara}`)]);
     if (pk['ipadbooth-acara']) L.push([`iPadBooth: pasang ke acara ${a.slug}${kode.dev ? `, kode ${kode.dev}` : ''}`, u('ipadbooth-acara/')]);
-    if (pk['wawancara-tamu']) L.push([`Wawancara tamu: HP kru${kode.dev ? ` (kode ${kode.dev})` : ' (isi kode perangkat)'}`, u(`ipadbooth-acara/wawancara/?e=${e}`)]);
     if (pk['serah-terima']) L.push(['Serah terima: halaman pemilik', u(`serah-terima/pemilik.html?e=${e}`)]);
     return L;
   }

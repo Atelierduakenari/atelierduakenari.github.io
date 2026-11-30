@@ -14,7 +14,6 @@ PARTS = [  # order matters: core tables first, shared devices next, then product
     ('Undangan Digital: events, guests, rsvps, wishes', 'produk/undangan-digital/supabase/schema.sql'),
     ('Perangkat acara bersama (event_devices)', 'produk/bersama/supabase/perangkat.sql'),
     ('iPadBooth', 'produk/ipadbooth-acara/supabase/booth.sql'),
-    ('Wawancara Tamu (iPadBooth)', 'produk/ipadbooth-acara/supabase/wawancara.sql'),
     ('Buku Tamu Digital', 'produk/buku-tamu-digital/supabase/guestbook.sql'),
     ('Serah Terima', 'produk/serah-terima/supabase/delivery.sql'),
     ('Telepon Pesan Suara', 'produk/telepon-pesan-suara/supabase/audio.sql'),
@@ -38,7 +37,7 @@ PRESET = json.loads(committed('produk/bersama/tema-preset.json'))
 PAKET_CONTOH = {'undangan-digital': {'pilihan': 'personal'},
                 'telepon-pesan-suara': {'pilihan': 'gagang', 'tambahan': ['film-suara', 'foto-penelepon', 'pesan-jauh']},
                 'ipadbooth-acara': {'pilihan': 'keliling-stand', 'jam': 3, 'tambahan': ['video', 'cetak']}, 'qr-digicam': {'pilihan': 'album-tv'},
-                'buku-tamu-digital': {'pilihan': 'polaroid'}, 'wawancara-tamu': {'pilihan': 'keliling', 'jam': 3, 'tambahan': ['film-wawancara', 'pertanyaan-khusus']},
+                'buku-tamu-digital': {'pilihan': 'polaroid'},
                 'serah-terima': {'pilihan': 'standar'}}
 contoh = subprocess.run(['git', 'ls-tree', '--name-only', 'HEAD', 'produk/undangan-digital/events/'], cwd=root,
                         capture_output=True, check=True, text=True).stdout.split()
