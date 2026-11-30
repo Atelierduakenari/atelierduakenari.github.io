@@ -58,7 +58,7 @@ test('catat foto idempoten, terhubung ke event_devices; tamu melihat lewat kode 
   assert.equal(await add(), true); assert.equal(await add(), true)
   assert.equal(await one(O, `select count(*)::int from booth_photos p join event_devices d on d.id = p.device_id`), 1)
   const g = await one(null, `select booth_photo_get($1, $2)`, [ID, SHARE])
-  assert.equal(g.status, 'ada'); assert.equal(g.r2_key, KEY); assert.equal(g.slug, 'acara-a')
+  assert.equal(g.status, 'ada'); assert.equal(g.r2_key, KEY); assert.equal(g.slug, 'acara-a'); assert.equal(g.kredit, true)
   assert.equal((await one(null, `select booth_photo_get($1, 'salahsalahsalahsalah')`, [ID])).status, 'dikirim')
   assert.equal((await as(null, `select * from booth_gallery('acara-a', $1)`, [code])).length, 1)
 })

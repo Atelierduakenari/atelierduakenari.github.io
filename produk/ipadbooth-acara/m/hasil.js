@@ -13,12 +13,9 @@ async function rpc(fn,a){const r=await fetch(CFG.supabaseUrl.replace(/\/+$/,"")+
   if(!r.ok)throw new Error("Server "+r.status);return r.json()}
 
 function pakaiTema(d){
-  const t=d.theme||{},R=document.documentElement.style,hex=v=>/^#[0-9a-fA-F]{6}$/.test(v||"");
-  if(hex(t.bg))R.setProperty("--bg",t.bg);if(hex(t.fg))R.setProperty("--fg",t.fg);if(hex(t.accent))R.setProperty("--ac",t.accent);
-  const nama=/^[A-Za-z0-9 ]{2,40}$/;
-  if(nama.test(t.font_display||"")){R.setProperty("--fd",`"${t.font_display}",Georgia,serif`);
-    const l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+t.font_display.replace(/ /g,"+")+"&display=swap";document.head.appendChild(l)}
+  window.DK_TEMA.terapkan(d.theme); // satu acara = satu tema (produk/bersama/tema.js)
   if(Array.isArray(d.names))$("judul").textContent=d.names.join(" & ");
+  if(d.kredit===false)document.querySelector(".kredit").hidden=true; // events.config.kredit === false
 }
 
 async function muat(){

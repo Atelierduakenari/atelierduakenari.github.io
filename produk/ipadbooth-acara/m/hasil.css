@@ -1,5 +1,5 @@
 /* Halaman hasil tamu: warna & huruf dari tema acara (diisi hasil.js), merek kita hanya kredit kecil. */
-:root{--bg:#FBF6EC;--fg:#2E2A26;--ac:#5E1C26;--fd:"DM Serif Display",Georgia,serif;--fb:Jost,system-ui,sans-serif}
+:root{--bg:var(--tema-bg,#FBF6EC);--fg:var(--tema-fg,#2E2A26);--ac:var(--tema-aksen,#5E1C26);--fd:var(--tema-huruf-judul,"DM Serif Display",Georgia,serif);--fb:var(--tema-huruf-teks,Jost,system-ui,sans-serif)}
 *{box-sizing:border-box}
 body{margin:0;min-height:100dvh;background:var(--bg);color:var(--fg);font:17px/1.55 var(--fb);display:flex;flex-direction:column;
   padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left))}

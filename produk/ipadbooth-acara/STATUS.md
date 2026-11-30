@@ -1,30 +1,26 @@
-# iPadBooth Acara · status (30 Nov 2026)
+﻿# iPadBooth Acara · status (30 Nov 2026)
 
-## Bisa dicoba sekarang: `uji/` (mode uji, tanpa database)
-- Kamera: depan/belakang alat ini, **atau HP lain sebagai kamera** (pindai QR di iPad; gambar HP tampil langsung di iPad; foto diambil resolusi penuh dari HP). Sambungan HP↔iPad lewat PeerJS (butuh internet saat menyambung).
-- Acara contoh = contoh Undangan Digital (Laras & Bima / Sekar & Wisnu / Nadia & Fajar): nama, tanggal, warna, huruf sama.
-- 8 gaya foto, hitung mundur besar, kalimat izin tamu, simpan foto.
-- Galeri di alat ini (sembunyikan/tampilkan) + slideshow layar penuh untuk TV.
-- Diuji otomatis di laptop dengan kamera palsu: sambung HP, strip 3 foto, galeri, slideshow.
+Aplikasi: `uji/` (satu aplikasi untuk mode uji & mode acara). `index.html` membuka `uji/`.
 
-## Draf siap, belum dijalankan
-- `supabase/booth.sql`: `booth_photos` + RPC + RLS, perangkat memakai tabel bersama `event_devices` (kode perangkat dari `device_new`). Tes: `supabase/tes/uji.mjs` (7/7 lulus di PGlite).
-- Unggah file memakai r2-sign bersama milik chat utama (`produk/bersama/supabase/functions/r2-sign`), folder `events/<slug>/ipadbooth-acara/`.
+## FITUR-200: yang sudah ada
+- A1 tema lewat `bersama/tema.js` (+ fallback `tema-preset.json`) · A2/120 kredit & watermark "dk" mati bila `events.config.kredit === false`
+- A3 paket `events.config.paket['ipadbooth-acara']` (keliling / stand / keliling-stand, jam, tambahan video & cetak; tanpa paket = nonaktif)
+- A4–6 RLS + RPC, r2-sign, `event_devices` (booth.sql, 8/8 tes PGlite) · A7/100 kalimat izin di layar · A8/108 tamu minta hapus (m/)
+- A10/98 antrean offline IndexedDB → r2-sign → R2 → booth_photo_add · A11 status sinyal, antrean, sisa sewa, baterai di pojok kamera
+- A15 label CONTOH · A17 menu kru dikunci kode perangkat (mode acara), Wake Lock, layar penuh · A18 PWA (manifest, ikon dk, service worker)
+- 93 keliling (kamera belakang, 1 foto, hitung 2, ketuk layar untuk mulai) · 94 stand · 95 bingkai ikut tema + motif → pola
+- 96 hitung mundur besar · 97 QR tamu · 99 kamera depan/belakang + kamera HP lain · 101 8 gaya cetak
+- 102 video gerak berbingkai · 103 bingkai PNG pemilik dari `events.config.booth.frames` (kiosk) · 104 satu tangan · 105 tinjau & ulangi
+- 106 galeri + sembunyikan · 107 slideshow TV (dari alat ini) · 109 cahaya redup (cerahkan otomatis + layar jadi lampu untuk selfie)
+- 110 penghitung jam sewa · 113 cetak 4x6 (AirPrint) · 114 kirim link ke WhatsApp tamu · 121 statistik di galeri
+- 122 JPEG 0,86 · 123 pengingat baterai (bila browser memberi data) · 125 poster kenangan otomatis
 
-## Mode acara (siap, menunggu config.js diisi)
-- `kirim.js`: antrean offline IndexedDB → r2-sign (put, ipadbooth-acara) → PUT R2 → booth_photo_add. Diuji dengan server tiruan + sinyal putus 2x.
-- Kru: Pasang ke acara (slug + kode perangkat bersama). QR tamu langsung muncul; foto menyusul saat ada sinyal.
-- `m/`: halaman hasil tamu bertema acara (dikirim / unduh / bagikan / minta hapus) lewat booth_photo_get + r2-sign get.
-- Booth lama dari toko teh (booth.js, unggah ke Supabase Storage) sudah dihapus; `index.html` membuka `uji/`.
+## Belum
+- 103 editor bingkai tanpa coding di halaman pemilik (kiosk sudah membaca `booth.frames`; perlu tempat unggah PNG pemilik)
+- 107/111 slideshow semua tablet dari server: butuh r2-sign GET dengan kode perangkat (diminta ke chat utama)
+- 112 stiker per motif · 115 kulit lembut · 116 ganti latar · 117 mode grup · 118 tag nama dari QR undangan · 119 penanda momen · 124 bingkai VIP
+- A19 dua bahasa · A20–24 (log, dasbor, cek kesehatan, ekspor, cadangan) milik halaman pemilik bersama
 
-- Tema: `produk/bersama/tema.js` (DK_TEMA.terapkan) untuk layar kru; bingkai foto ikut warna, huruf, dan motif acara (motif → pola bingkai di `acara.js`).
-- Paket: `events.config.paket['ipadbooth-acara']`. Keliling = kamera belakang, 1 foto, hitung 2; Stand = kamera depan/HP, strip, hitung 3; tidak ada di paket = booth tidak aktif.
-
-## Belum dibuat
-- Tambahan paket: video gerak berbingkai, cetak di tempat.
-- Slideshow TV di perangkat lain (ambil dari `booth_gallery`).
-- Editor bingkai PNG di halaman pemilik.
-
-## Butuh pemilik
-- Akun GitHub Dua Kenari (untuk link uji di iPad/HP).
-- Project Supabase `dua-kenari` + bucket R2 `dua-kenari-media`.
+## Diuji (laptop, kamera palsu, server tiruan)
+HP→iPad strip 3 · kamera depan · galeri/slideshow · video berbingkai · cetak/WA · mode acara + sinyal putus 2x · halaman tamu (dikirim/unduh/hapus).
+Belum diuji di iPad/HP sungguhan dan di Supabase/R2 sungguhan.

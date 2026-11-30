@@ -95,7 +95,8 @@ returns jsonb language sql stable security definer set search_path = public as $
   select coalesce(
     (select case when p.status = 'tampil'
               then jsonb_build_object('status', 'ada', 'slug', e.slug, 'r2_key', p.r2_key, 'kind', p.kind, 'layout', p.layout,
-                                      'names', e.config->'names', 'theme', coalesce(e.config->'theme', '{}'::jsonb))
+                                      'names', e.config->'names', 'theme', coalesce(e.config->'theme', '{}'::jsonb),
+                                      'kredit', coalesce(e.config->'kredit', 'true'::jsonb) <> 'false'::jsonb)
               else jsonb_build_object('status', 'dihapus') end
      from booth_photos p join events e on e.id = p.event_id
      where p.id = p_id and p.share_hash = booth__sha(p_share)),

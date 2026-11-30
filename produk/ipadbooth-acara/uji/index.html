@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#2E2A26">
-<title>Uji iPadBooth · Dua Kenari</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="iPadBooth">
+<title>iPadBooth · Dua Kenari</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../ikon-dk.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../ikon-dk-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="uji.css">
 </head>
@@ -14,7 +19,7 @@
 
 <!-- 1. Pilih kamera -->
 <section class="layar" id="l-awal">
-  <h1 id="judul-acara">Laras &amp; Bima</h1>
+  <h1 id="judul-acara">Memuat acara…</h1>
   <p class="sub" id="sub-awal">Pilih kamera untuk booth ini</p>
   <p class="paket" id="paket-info" hidden></p>
   <div class="pilih">
@@ -22,7 +27,7 @@
     <button class="opsi" data-sumber="environment"><b>Kamera belakang alat ini</b><span>Kru memotret tamu</span></button>
     <button class="opsi utama" data-sumber="hp"><b>Kamera HP lain</b><span>Layar di sini, kamera dari HP</span></button>
   </div>
-  <label class="tema">Acara contoh (sama dengan contoh undangan)
+  <label class="tema" id="tema-label">Acara contoh (sama dengan contoh undangan)
     <select id="tema"></select>
   </label>
   <p class="galat" id="galat-awal" hidden></p>
@@ -33,7 +38,7 @@
     <button class="tombol emas">Pasang</button>
     <button class="kecil" type="button" id="p-lepas" hidden>Lepas dari acara</button>
   </form>
-  <button class="kecil" id="ke-galeri">Galeri &amp; slideshow TV</button>
+  <button class="kecil" id="ke-galeri">Galeri, slideshow &amp; statistik</button>
 </section>
 
 <!-- 5. Galeri acara (di alat ini) -->
@@ -41,7 +46,11 @@
   <h2>Galeri acara</h2>
   <p class="sub" id="galeri-info"></p>
   <div class="kisi" id="kisi"></div>
-  <div class="aksi"><button class="tombol emas" id="mulai-slide">Putar slideshow</button><button class="tombol" id="tutup-galeri">Kembali</button></div>
+  <div class="aksi">
+    <button class="tombol emas" id="mulai-slide">Putar slideshow</button>
+    <button class="tombol" id="buat-poster">Poster kenangan</button>
+    <button class="tombol" id="tutup-galeri">Kembali</button>
+  </div>
 </section>
 
 <!-- 6. Slideshow TV -->
@@ -67,31 +76,60 @@
 
 <!-- 3. Booth -->
 <section class="layar booth" id="l-booth" hidden>
-  <div class="cermin"><video id="vid" playsinline muted autoplay></video>
+  <div class="cermin" id="cermin"><video id="vid" playsinline muted autoplay></video>
     <div class="hitung" id="hitung" aria-live="assertive"></div>
     <div class="kilat" id="kilat"></div>
     <div class="ke" id="ke"></div>
+    <div class="sinyal" id="sinyal" aria-live="polite"></div>
   </div>
   <div class="kendali">
     <div class="gaya" id="gaya" role="radiogroup" aria-label="Gaya foto"></div>
+    <label class="video-sakelar" id="video-sakelar" hidden><input type="checkbox" id="pakai-video"> Video gerak</label>
     <button class="jepret" id="mulai" aria-label="Mulai foto"><span>Mulai</span></button>
     <p class="izin">Dengan berfoto, foto masuk album acara. Tamu bisa minta dihapus kapan saja.</p>
-    <div class="info"><span id="sumber-info"></span><button class="kecil" id="ganti">Ganti kamera</button></div>
+    <div class="info"><span id="sumber-info"></span><button class="kecil" id="ganti">Menu kru</button></div>
   </div>
 </section>
 
 <!-- 4. Hasil -->
 <section class="layar" id="l-hasil" hidden>
-  <div class="hasil"><img id="hasil-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Hasil foto berbingkai"></div>
-  <div class="aksi">
-    <a class="tombol emas" id="unduh" download="dua-kenari.jpg">Simpan foto</a>
-    <button class="tombol" id="lagi">Foto lagi</button>
+  <div class="hasil"><img id="hasil-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Hasil foto berbingkai">
+    <video id="hasil-vid" playsinline muted loop hidden></video></div>
+  <div class="aksi" id="aksi-tinjau">
+    <button class="tombol emas" id="pakai">Pakai foto ini</button>
+    <button class="tombol" id="ulang">Ulangi</button>
   </div>
+  <div class="aksi" id="aksi-selesai" hidden>
+    <a class="tombol" id="unduh" download="dua-kenari.jpg">Simpan</a>
+    <button class="tombol" id="cetak" hidden>Cetak</button>
+    <button class="tombol" id="ke-wa" hidden>Kirim ke WhatsApp</button>
+    <button class="tombol emas" id="lagi">Foto berikutnya</button>
+  </div>
+  <form class="wa" id="f-wa" hidden>
+    <label>Nomor WhatsApp tamu (dengan izin tamu)<input id="wa-no" inputmode="tel" autocomplete="off" placeholder="0812…"></label>
+    <button class="tombol emas">Buka WhatsApp</button>
+  </form>
   <div class="qr-tamu" id="qr-tamu" hidden><div class="qr" id="qr-hasil"></div><p>Pindai untuk mengunduh foto. Fotonya muncul begitu terkirim.</p></div>
   <p class="catatan" id="antrean"></p>
-  <p class="catatan" id="catatan-uji">Di versi acara, di sini muncul QR untuk tamu. Di mode uji, foto disimpan langsung ke alat ini.</p>
+  <p class="catatan" id="catatan-uji">Mode uji: tidak ada QR tamu karena belum tersambung ke server. Foto tersimpan di galeri alat ini.</p>
 </section>
 
+<!-- Menu kru (dikunci PIN = kode perangkat di mode acara) -->
+<dialog id="d-kru" aria-labelledby="kru-judul">
+  <form id="f-pin">
+    <h2 id="kru-judul">Menu kru</h2>
+    <label id="pin-label">Kode perangkat<input id="pin" autocomplete="off" autocapitalize="none"></label>
+    <p class="galat" id="pin-galat" hidden></p>
+    <div class="kru-aksi" id="kru-aksi" hidden>
+      <button type="button" class="tombol" data-kru="kamera">Ganti kamera</button>
+      <button type="button" class="tombol" data-kru="galeri">Galeri &amp; slideshow</button>
+      <button type="button" class="tombol" data-kru="layar">Layar penuh</button>
+    </div>
+    <div class="aksi"><button class="tombol emas" id="pin-ok">Buka</button><button type="button" class="tombol" id="kru-tutup">Tutup</button></div>
+  </form>
+</dialog>
+
+<img id="cetak-img" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
 <script src="../vendor/qrcode-generator-1.4.4.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script src="../../bersama/tema.js"></script>
