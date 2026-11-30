@@ -77,11 +77,15 @@ def main():
         taruh("ipadbooth", v)
     suara = {taruh("telepon-pesan-suara", f): {"nama": n, "detik": None}
              for f, n in zip(sorted((CONTOH / "suara").glob("*.m4a"))[:3], ["Keluarga Hasan", "Tante Maya", "Om Bambang"])}
+    k_suara = list(suara)
+    suara[k_suara[0]]["foto"] = taruh("telepon-pesan-suara", foto[11], nama="penelepon-1.jpg")  # foto penelepon
+    tersembunyi = taruh("telepon-pesan-suara", sorted((CONTOH / "suara").glob("*.m4a"))[0], nama="dihapus.m4a")
+    suara[tersembunyi] = {"nama": "Tamu minta hapus", "detik": None, "foto": taruh("telepon-pesan-suara", foto[12], nama="penelepon-dihapus.jpg")}
     taruh("buku-tamu-digital", CONTOH / "buku-tamu.pdf", nama="buku-tamu.pdf")
     for i, p in enumerate(sorted((CONTOH / "buku").glob("*.jpg"))):
         taruh("buku-tamu-digital", p, nama=f"halaman-{i + 1:03}.jpg")
     taruh("buku-tamu-digital", CONTOH / "poster-pohon.png", nama="poster-pohon.png")
-    disembunyikan = [booth_foto[2]]  # tamu minta fotonya dihapus
+    disembunyikan = [booth_foto[2], tersembunyi, suara[tersembunyi]["foto"]]  # tamu minta foto / pesan (beserta fotonya) dihapus
     kapsul = R2 / "buku-tamu-digital" / "kapsul" / "pesan-1.m4a"  # kapsul waktu: tidak boleh ikut dihapus
     kapsul.parent.mkdir(parents=True); shutil.copy(sorted((CONTOH / "suara").glob("*.m4a"))[0], kapsul)
 
@@ -92,7 +96,7 @@ def main():
           "suara": suara, "disembunyikan": disembunyikan, "ucapan": 26}
     (ROOT / "lokal" / "db.json").write_text(json.dumps(db, ensure_ascii=False), encoding="utf-8")
     total_r2 = len(list(R2.rglob("*.*")))
-    print(f"{total_r2} file di R2 tiruan, 1 disembunyikan\n")
+    print(f"{total_r2} file di R2 tiruan, {len(disembunyikan)} disembunyikan\n")
 
     print("1. Siapkan pertama kali")
     r, out, kode = jalan("siapkan", SLUG)
@@ -100,7 +104,7 @@ def main():
     if not r:
         print(out); sys.exit(1)
     m = r["row"]["manifest"]
-    cek("arsip Drive lengkap", r["cocok"] == r["wajib"] == total_r2 - 1, f"{r['cocok']}/{r['wajib']}")
+    cek("arsip Drive lengkap", r["cocok"] == r["wajib"] == total_r2 - len(disembunyikan), f"{r['cocok']}/{r['wajib']}")
     cek("foto disembunyikan TIDAK ikut", disembunyikan[0] not in json.dumps(json.loads((ROOT / "lokal" / "drive" / "_index.json").read_text())))
     cek("isi halaman: film, buku tamu, album, suara, poster", bagian(m) == {"film", "guestbook", "album", "voice", "poster"}, ",".join(m))
     cek("album 10 foto + ZIP", m["album"]["count"] == 10 and "zip" in m["album"], m["album"]["count"])
@@ -116,6 +120,9 @@ def main():
     cek("highlight Instagram tegak <= 60 dtk", bool(hl) and info["streams"][0]["height"] > info["streams"][0]["width"]
         and float(info["format"]["duration"]) <= 60 and "highlight" in m["film"], f"{float(info.get('format', {}).get('duration', 0)):.0f} dtk")
     cek("ZIP pesan suara (unduh per bagian)", "voice_zip" in m)
+    cek("foto penelepon ikut pesan suara, bukan album", "photo" in m["voice"][0] and m["album"]["count"] == 10
+        and any(p.endswith("Pesan Suara/penelepon-1.jpg") for p in isi_drive()), [p for p in isi_drive() if "penelepon" in p])
+    cek("pesan dihapus: suara & fotonya tidak diarsip", not any("dihapus" in p for p in isi_drive()))
     cek("statistik kenangan", m.get("stats", {}).get("foto") == 10 and m["stats"]["pesan_suara"] == 3 and m["stats"]["ucapan"] == 26, m.get("stats"))
     drive1 = isi_drive()
 

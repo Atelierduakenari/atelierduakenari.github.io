@@ -226,7 +226,7 @@
     ol.innerHTML = list.map((v, i) => `
       <li class="voice">
         <button class="play" type="button" data-i="${i}" aria-label="Putar pesan dari ${esc(v.guest || 'tamu')}">${ICON_PLAY}</button>
-        <div><p class="voice-name">${esc(v.guest || 'Tamu tanpa nama')}</p><p class="voice-meta">${v.duration ? dur(v.duration) : 'Pesan suara'}</p></div>
+        <div><p class="voice-name">${v.photo ? `<img class="voice-foto" src="${esc(thumbUrl(v.photo, 120))}" alt="" loading="lazy">` : ''}${esc(v.guest || 'Tamu tanpa nama')}</p><p class="voice-meta">${v.duration ? dur(v.duration) : 'Pesan suara'}</p></div>
         <a class="voice-dl" href="${esc(fileUrl(v.file))}" download aria-label="Unduh pesan dari ${esc(v.guest || 'tamu')}">Unduh</a>
         <div class="voice-bar"><i></i></div>
       </li>`).join('');

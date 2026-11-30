@@ -73,7 +73,7 @@ Pemilik cukup menjalankan file gabungan `supabase/JALANKAN-PERTAMA.sql` di Supab
 ```powershell
 python skrip\uji_acara.py
 ```
-Uji ini memakai satu acara contoh lengkap, dengan R2, Drive, dan database tiruan. Yang diperiksa: arsip lengkap, foto yang disembunyikan tidak ikut, aman diulang, bisa lanjut setelah terputus, pengingat, dan penghapusan aman. Hasil 30 Nov 2026: **22/22 lolos**.
+Uji ini memakai satu acara contoh lengkap, dengan R2, Drive, dan database tiruan. Yang diperiksa: arsip lengkap, foto yang disembunyikan tidak ikut, aman diulang, bisa lanjut setelah terputus, pengingat, dan penghapusan aman. Hasil 30 Nov 2026: **30/30 lolos**.
 
 ```powershell
 python skrip\uji_film.py
@@ -83,7 +83,7 @@ Uji ini memakai 50 klip campuran: tegak/miring, iPhone (HEVC, 60 fps, metadata p
 ## Keamanan & privasi
 
 - Halaman dibuka dengan link rahasia + PIN 6 angka. Setelah 5 kali salah, halaman terkunci 15 menit. Di database hanya tersimpan hash PIN.
-- File yang **disembunyikan pemilik atau diminta hapus oleh tamu** (di Booth, Digicam, Telepon, dan Buku Tamu) **tidak ikut diarsipkan**, dan ikut terhapus dari R2.
+- File yang **disembunyikan pemilik atau diminta hapus oleh tamu** (di Booth, Digicam, Telepon, dan Buku Tamu) **tidak ikut diarsipkan**, dan ikut terhapus dari R2. Foto penelepon (Telepon) ikut pesannya: diarsip di folder Pesan Suara, dan ikut terhapus kalau pesannya dihapus.
 - Folder Drive acara dibagikan "siapa pun yang punya link". Link-nya hanya muncul setelah PIN dimasukkan, kecuali link folder Album Foto yang memang untuk tamu (lewat kartu terima kasih).
 - Service key Supabase, kunci R2, dan token Google hanya ada di laptop pemilik.
 

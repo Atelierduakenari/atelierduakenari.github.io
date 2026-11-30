@@ -266,10 +266,12 @@ class Supabase:
              f"/rest/v1/digicam_photos?{e}&hidden=is.true", f"/rest/v1/digicam_photos?{e}&delete_requested_at=not.is.null",
              f"/rest/v1/audio_messages?{e}&status=eq.hidden", f"/rest/v1/audio_messages?{e}&delete_requested_at=not.is.null",
              f"/rest/v1/guestbook_entries?{e}&hidden=is.true"]
+        f = f"event_id=eq.{event_id}&select=photo_r2_key&photo_r2_key=not.is.null"
+        q += [f"/rest/v1/audio_messages?{f}&status=eq.hidden", f"/rest/v1/audio_messages?{f}&delete_requested_at=not.is.null"]
         keys = set()
-        for jalur in q:  # tabel yang belum dibuat produknya dilewati
+        for jalur in q:  # tabel/kolom yang belum dibuat produknya dilewati
             for x in self._req("GET", jalur, boleh_gagal=True) or []:
-                keys.add(x["r2_key"])
+                keys.update(v for v in x.values() if v)
         return keys
 
     def jumlah_ucapan(self, event_id):
@@ -277,7 +279,8 @@ class Supabase:
 
     def info_suara(self, event_id):
         r = self._req("GET", f"/rest/v1/audio_messages?event_id=eq.{event_id}&select=*", boleh_gagal=True) or []
-        return {x["r2_key"]: {"nama": x.get("guest_name"), "detik": x.get("durasi") or x.get("duration")} for x in r}
+        return {x["r2_key"]: {"nama": x.get("guest_name"), "detik": x.get("durasi") or x.get("duration"), "foto": x.get("photo_r2_key")}
+                for x in r}
 
     def serahan(self, event_id):
         r = self._req("GET", f"/rest/v1/deliveries?event_id=eq.{event_id}&select=*")
@@ -366,6 +369,8 @@ def jenis(key):
     nama = Path(key).name.lower()
     if produk.startswith("telepon") and ext in SUARA:
         return "suara", "suara"
+    if produk.startswith("telepon") and ext in FOTO:
+        return "suara", "foto-penelepon"  # audio_messages.photo_r2_key
     if produk.startswith("buku-tamu"):
         if ext == ".pdf" and not nama.startswith("poster"):
             return "bukutamu", "pdf"
@@ -465,6 +470,8 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
     foto = [o for o in berkas if o["jenis"] == "foto"]
     suara = [o for o in berkas if o["jenis"] == "suara"]
     video = [o for o in berkas if o["jenis"] == "video"]
+    per_key = {o["key"]: o for o in berkas}
+    foto_suara = {k: per_key[v["foto"]] for k, v in info_suara.items() if v.get("foto") in per_key}  # suara -> foto penelepon
 
     # ---- 2. film ucapan ----
     film_path = highlight = None
@@ -509,7 +516,7 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
     suara_zip = None
     if "voice" in layanan and suara:
         suara_zip = hasil / "Pesan Suara.zip"
-        tanda = [[o["key"], o["size"]] for o in suara]
+        tanda = [[o["key"], o["size"]] + ([foto_suara[o["key"]]["key"]] if o["key"] in foto_suara else []) for o in suara]
         cat = suara_zip.with_suffix(".json")
         if not (suara_zip.exists() and cat.exists() and json.loads(cat.read_text()) == tanda):
             tmp = suara_zip.with_suffix(".part")
@@ -517,7 +524,10 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
             with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as z:
                 for i, o in enumerate(suara, 1):
                     siapa = (info_suara.get(o["key"]) or {}).get("nama")
-                    z.write(o["path"], f"{i:03d} - {aman(siapa) if siapa else 'tamu'}{o['path'].suffix.lower()}")
+                    dasar = f"{i:03d} - {aman(siapa) if siapa else 'tamu'}"
+                    z.write(o["path"], dasar + o["path"].suffix.lower())
+                    if o["key"] in foto_suara:
+                        z.write(foto_suara[o["key"]]["path"], dasar + foto_suara[o["key"]]["path"].suffix.lower())
             tmp.replace(suara_zip)
             cat.write_text(json.dumps(tanda))
 
@@ -547,7 +557,7 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
         return fid
 
     LETAK = {"foto": "Album Foto", "video": "Video Booth", "suara": "Pesan Suara", "pdf": "Buku Tamu", "halaman": "Buku Tamu",
-             "poster": "Poster", "lain": "Lainnya"}
+             "poster": "Poster", "foto-penelepon": "Pesan Suara", "lain": "Lainnya"}
     for i, o in enumerate(berkas, 1):
         nama = Path(o["key"]).name
         if o["jenis"] == "suara":
@@ -592,6 +602,7 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
                              **({"zip": {"id": zip_id, "size": zip_path.stat().st_size}} if zip_id else {})}
     if suara and "voice" in layanan:
         manifest["voice"] = [{"file": F(o), "guest": (info_suara.get(o["key"]) or {}).get("nama"),
+                              **({"photo": F(foto_suara[o["key"]])} if o["key"] in foto_suara else {}),
                               "duration": (info_suara.get(o["key"]) or {}).get("detik") or round((film.probe(o["path"]) or [0])[0])} for o in suara]
     if suara_zip_id:
         manifest["voice_zip"] = {"id": suara_zip_id, "size": suara_zip.stat().st_size}
