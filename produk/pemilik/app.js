@@ -14,6 +14,7 @@
     'telepon-pesan-suara': { pilihan: 'gagang', tambahan: ['film-suara', 'foto-penelepon'] },
     'ipadbooth-acara': { pilihan: 'keliling-stand', jam: 3, tambahan: ['video', 'cetak'] },
     'qr-digicam': { pilihan: 'album-tv' },
+    'wawancara-tamu': { pilihan: 'keliling', jam: 3, tambahan: ['film-wawancara', 'pertanyaan-khusus'] },
     'serah-terima': { pilihan: 'standar' },
   };
   let sesi = null, acara = [], preset = {}, paket = {}, sedang = null, ulang = 0, saringStatus = '', saringAsal = '';
