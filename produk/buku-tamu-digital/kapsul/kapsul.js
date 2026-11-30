@@ -3,7 +3,11 @@
 (async () => {
   const $ = (s) => document.querySelector(s);
   let ev, c;
-  try { ev = await BT.event(); await BT.look(true); c = await BT.capsule.open(); }
+  try {
+    ev = await BT.event(); await BT.look(true);
+    if (!BT.paket().kapsul) return BT.blocked('Paket acara ini belum termasuk kapsul waktu.');
+    c = await BT.capsule.open();
+  }
   catch (e) {
     $('#loading').hidden = true; $('#failed').hidden = false;
     $('#failed-msg').textContent = /Kode/.test(e.message) ? 'Link kapsul tidak lengkap. Buka dari pesan WhatsApp tim Dua Kenari.' : 'Kapsul belum bisa dibuka. Periksa sinyal lalu muat ulang.';

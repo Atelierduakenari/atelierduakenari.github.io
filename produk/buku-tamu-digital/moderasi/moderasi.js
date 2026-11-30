@@ -5,6 +5,7 @@
 
   try { ev = await BT.event(); await BT.look(true); }
   catch (e) { console.warn(e); $('#loading').hidden = true; $('#failed').hidden = false; return; }
+  if (!BT.paket().aktif) return BT.blocked('Layanan Buku Tamu Digital belum aktif untuk acara ini. Hubungi tim Dua Kenari.');
   $('#loading').hidden = true;
   $('#contoh').hidden = !ev.is_sample;
   document.title = `Moderasi · ${BT.names()}`;
@@ -41,6 +42,13 @@
     $('#open-capsule').href = BT.url('kapsul', { k: BT.key });
   };
   mode.addEventListener('change', links); links();
+  // Hanya fitur yang termasuk paket acara yang ditampilkan.
+  const pk = BT.paket();
+  $('#open-polaroid').hidden = !pk.polaroid; $('#open-checkin').hidden = !pk.checkin;
+  $('#capsule-card').hidden = !pk.kapsul;
+  document.querySelector('[data-f="photos"]').hidden = !pk.polaroid;
+  $('#paket-info').textContent = pk.contoh ? 'Acara CONTOH: semua fitur menyala.'
+    : `Paket: ${pk.polaroid ? 'TV + Polaroid' : 'Layar TV'}${pk.kapsul ? ' · kapsul waktu' : ''}${pk.checkin ? ' · check-in' : ''}${pk.cetak ? ' · buku dicetak oleh tim Dua Kenari' : ''}.`;
 
   $('#approval').addEventListener('change', async (e) => {
     try { await BT.mod.approval(e.target.checked); data.approval = e.target.checked; render(); }

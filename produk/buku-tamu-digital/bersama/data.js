@@ -83,14 +83,15 @@ window.BT = (() => {
     window.UNDANGAN_THEME = null;
     await load('script', { src: `${U}themes/${style}/theme.js` }).catch(() => {});
     const fonts = [window.UNDANGAN_THEME?.fonts].filter(Boolean);
-    const t = ev.theme || {}, s = document.body.style;
-    for (const k of ['bg', 'fg', 'accent', 'card', 'muted']) if (/^#[0-9a-f]{3,8}$/i.test(t[k] || '')) s.setProperty(`--${k}`, t[k]);
-    for (const [k, v] of [['font_display', '--font-display'], ['font_body', '--font-body']]) {
-      if (!/^[A-Za-z0-9 ]{2,40}$/.test(t[k] || '')) continue;
-      fonts.push(`https://fonts.googleapis.com/css2?family=${t[k].trim().replace(/ /g, '+')}:wght@400;600&display=swap`);
-      s.setProperty(v, `'${t[k]}', ${k === 'font_display' ? 'serif' : 'system-ui, sans-serif'}`);
-    }
     await Promise.all(fonts.map((href) => load('link', { rel: 'stylesheet', href }).catch(() => {})));
+    // Satu acara = satu tema (KONVENSI): warna & huruf gaya undangan jadi dasar, events.config.theme menimpanya,
+    // lalu diterapkan lewat produk/bersama/tema.js (--tema-*). dasar.css menyambungkan --tema-* ke variabel halaman.
+    const cs0 = getComputedStyle(document.body), sv = (n) => cs0.getPropertyValue(n).trim();
+    const fam = (stack) => (stack.split(',')[0] || '').replace(/['"]/g, '').trim();
+    const base = { bg: sv('--bg'), fg: sv('--fg'), accent: sv('--accent'), card: sv('--card'),
+      font_display: fam(sv('--font-display')), font_body: fam(sv('--font-body')), motif: style };
+    const t = window.DK_TEMA ? DK_TEMA.terapkan({ ...base, ...(ev.theme || {}) }) : null;
+    if (t) document.documentElement.style.setProperty('--tema-di-aksen', lum(t.accent) > 0.6 ? '#1C1A19' : '#FFFFFF');
     await Promise.race([document.fonts?.ready, wait(2500)]);
     const cs = getComputedStyle(document.body), v = (n, d) => cs.getPropertyValue(n).trim() || d;
     const L = {
@@ -135,6 +136,16 @@ window.BT = (() => {
   const api = {
     live, slug, key, device, reduce, esc, wait, store, rpc, event, look,
     names: () => ev.names.filter(Boolean).join(' & '),
+    // Paket yang dibeli klien: events.config.paket['buku-tamu-digital'] = { pilihan: 'tv'|'polaroid', tambahan: [...] }
+    // (katalog: produk/bersama/paket.json). Tanpa paket = layanan tidak aktif, kecuali acara CONTOH (semua menyala).
+    paket() {
+      const p = ev?.paket?.['buku-tamu-digital'];
+      if (!p) return ev?.is_sample ? { aktif: true, polaroid: true, kapsul: true, cetak: true, checkin: true, contoh: true } : { aktif: false };
+      const t = Array.isArray(p.tambahan) ? p.tambahan : [];
+      return { aktif: true, pilihan: p.pilihan, polaroid: p.pilihan === 'polaroid', kapsul: t.includes('kapsul'), cetak: t.includes('cetak-buku'), checkin: t.includes('checkin') };
+    },
+    // Tampilkan pesan "tidak termasuk paket" di elemen #failed lalu berhenti.
+    blocked(msg) { const f = document.querySelector('#failed'); document.querySelector('#loading').hidden = true; if (f) { f.querySelector('p').textContent = msg; f.hidden = false; } },
 
     async submit(b) {
       if (live) return rpc('submit_wish', { p_slug: slug, p_code: null, p_name: b.name, p_text: b.text, p_anon: b.anon, p_trap: b.trap || null });

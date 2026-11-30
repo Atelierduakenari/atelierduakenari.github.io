@@ -17,6 +17,7 @@
   }
   try { ev = await BT.event(); L = await BT.look(true); }
   catch { $('#loading').hidden = true; $('#failed').hidden = false; return; }
+  if (!BT.paket().polaroid) return BT.blocked('Paket acara ini belum termasuk polaroid + tanda tangan.');
   document.title = `Polaroid · ${BT.names()}`;
   $('#names').textContent = BT.names();
   $('#contoh').hidden = !ev.is_sample;

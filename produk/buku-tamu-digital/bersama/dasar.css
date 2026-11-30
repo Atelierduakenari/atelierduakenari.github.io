@@ -44,3 +44,14 @@
 .seg-tabs button{min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--fg);font:600 15px var(--font-body);cursor:pointer;padding:6px 10px}
 .seg-tabs button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 .capsule-note{margin:0;padding:12px 14px;border-radius:12px;border:1.5px dashed var(--accent);font-size:15px;text-align:left}
+
+/* Satu acara = satu tema: variabel halaman & gaya undangan dibaca dari --tema-* (produk/bersama/tema.js).
+   html[data-motif] body lebih kuat dari body.theme-<gaya>, jadi warna klien selalu menang. */
+html[data-motif] body{--bg:var(--tema-bg);--fg:var(--tema-fg);--accent:var(--tema-aksen);--card:var(--tema-kartu);
+  --font-display:var(--tema-huruf-judul);--font-body:var(--tema-huruf-teks);--on-accent:var(--tema-di-aksen,#FFFFFF)}
+/* Ornamen kecil per motif di bawah nama pengantin; motif yang belum dikenal = garis polos. */
+.tulis-names::after,.tv-names::after,.kapsul h1::after,.ci h1::after,.mod h1::after{content:"";display:block;width:48px;height:2px;margin:.35em auto 0;background:var(--tema-aksen)}
+.tv-names::after,.ci h1::after,.mod h1::after{margin-left:0}
+[data-motif="jawa"] :is(.tulis-names,.tv-names,.kapsul h1,.ci h1,.mod h1)::after{content:"❖ ❖ ❖";width:auto;height:auto;background:none;color:var(--tema-aksen);font-size:.32em;letter-spacing:.6em}
+[data-motif="pixel"] :is(.tulis-names,.tv-names,.kapsul h1,.ci h1,.mod h1)::after{content:"♥ ♥ ♥";width:auto;height:auto;background:none;color:var(--tema-aksen);font:400 .3em/1 'Press Start 2P',monospace;letter-spacing:.4em}
+[data-motif="minimal"] :is(.tulis-names,.tv-names,.kapsul h1,.ci h1,.mod h1)::after{width:72px;height:1px}

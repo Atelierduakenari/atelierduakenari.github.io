@@ -16,6 +16,7 @@
   try {
     ev = await BT.event();
     L = await BT.look(true);
+    if (!BT.paket().aktif) { $('#start-msg').textContent = 'Layanan Buku Tamu Digital belum aktif untuk acara ini. Hubungi tim Dua Kenari.'; return; }
     const name = (qs.get('mode') || ev.guestbook.mode || 'kenari').replace(/[^a-z]/g, '');
     await new Promise((ok, no) => { const s = Object.assign(document.createElement('script'), { src: `mode-${name}.js`, onload: ok, onerror: no }); document.head.appendChild(s); })
       .catch(() => new Promise((ok) => { const s = Object.assign(document.createElement('script'), { src: 'mode-kenari.js', onload: ok }); document.head.appendChild(s); }));
@@ -30,7 +31,7 @@
   $('#card').classList.add(M.cardSide || 'left');
   document.body.classList.toggle('scene-dark', !!M.sceneDark && !L.dark); // teks di atas langit malam harus terang
   $('#contoh').hidden = !ev.is_sample;
-  const sambut = window.TV_SAMBUT ? TV_SAMBUT(L) : null;   // check-in tamu: avatar pixel disambut di jalur bawah
+  const sambut = window.TV_SAMBUT && BT.paket().checkin ? TV_SAMBUT(L) : null;   // check-in tamu: avatar pixel disambut di jalur bawah
   const greeted = new Set();
   const formUrl = BT.url('tulis');
   $('#qr-code').innerHTML = BT.qr(formUrl);

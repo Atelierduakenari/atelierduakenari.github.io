@@ -29,8 +29,9 @@ before(async () => {
   await db.exec(f('../../../bersama/supabase/perangkat.sql'))
   await db.exec(f('../guestbook.sql'))
   await db.query(`insert into auth.users(id, email) values ($1, 'o@x.test'), ($2, 'x@x.test')`, [O, X])
-  await as(O, `insert into events(slug, style, status) values ('acara-a', 'pixel', 'live'), ('acara-draft', 'pixel', 'draft')`)
-  await as(X, `insert into events(slug, style, status) values ('acara-b', 'pixel', 'live')`)
+  const pk = '{"paket":{"buku-tamu-digital":{"pilihan":"polaroid","tambahan":["kapsul","checkin"]}}}'
+  await as(O, `insert into events(slug, style, status, config) values ('acara-a', 'pixel', 'live', $1), ('acara-draft', 'pixel', 'draft', $1), ('acara-tanpa-paket', 'pixel', 'live', '{}')`, [pk])
+  await as(X, `insert into events(slug, style, status, config) values ('acara-b', 'pixel', 'live', $1)`, [pk])
 })
 
 test('tamu (anon) tidak bisa membaca tabel langsung', async () => {
@@ -166,4 +167,13 @@ test('check-in lewat nama: perlu kode perangkat, hasil terbatas', async () => {
   const r = await as(null, 'select * from gb_guest_search($1, $2, $3)', ['acara-a', dev, 'SARI'])
   assert.deepEqual(r, [{ code: 'k7x2', name: 'Ibu Sari & Keluarga', checked_in: true }])
   assert.equal((await as(null, 'select * from gb_guest_search($1, $2, $3)', ['acara-a', dev, '%'])).length, 0)
+})
+
+test('paket: tanpa paket Buku Tamu, TV & fitur tambahan tidak jalan; paket "tv" tidak bisa polaroid', async () => {
+  assert.equal(await one(null, 'select gb_tv_feed($1, null)', ['acara-tanpa-paket']), null)
+  assert.match(await err(as(null, 'select gb_capsule_submit($1, $2, $3, null)', ['acara-tanpa-paket', 'Budi', 'Halo dari masa lalu'])), /Tidak termasuk paket/)
+  await as(O, `update events set config = config || '{"paket":{"buku-tamu-digital":{"pilihan":"tv","tambahan":[]}}}' where slug = 'acara-a'`)
+  assert.match(await err(as(null, 'select gb_entry_add($1, $2, $3, $4)', ['acara-a', dev, 'Budi', 'events/acara-a/buku-tamu-digital/2027-02-14/b.jpg'])), /Tidak termasuk paket/)
+  assert.match(await err(as(null, 'select gb_checkin($1, $2, $3)', ['acara-a', dev, 'k7x2'])), /Tidak termasuk paket/)
+  assert.ok(await one(null, 'select gb_tv_feed($1, null)', ['acara-a']), 'paket tv: layar TV tetap jalan')
 })

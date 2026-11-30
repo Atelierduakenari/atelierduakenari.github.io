@@ -7,6 +7,7 @@
 <title>Moderasi Ucapan</title>
 <link rel="stylesheet" href="../bersama/dasar.css">
 <script src="../../undangan-digital/config.js" defer></script>
+<script src="../../bersama/tema.js" defer></script>
 <script src="../bersama/contoh.js" defer></script>
 <script src="../bersama/data.js" defer></script>
 <script src="moderasi.js" defer></script>
@@ -27,6 +28,7 @@
   <div>
     <p class="kicker">Moderasi ucapan</p>
     <h1 id="names"></h1>
+    <p class="muted" id="paket-info" style="margin:6px 0 0;font-size:14px"></p>
   </div>
 
   <label class="switch"><input type="checkbox" id="approval"> <span><b>Tampil di TV hanya setelah disetujui</b><br><small class="muted">Kalau mati, ucapan langsung tampil. Ucapan yang disembunyikan selalu hilang dari TV dalam ±5 detik.</small></span></label>
@@ -53,7 +55,7 @@
     <p class="muted" style="margin:0;font-size:14px">Tablet minta <b>kode perangkat</b> dari tim Dua Kenari saat pertama dibuka.</p>
   </nav>
 
-  <section class="links" aria-labelledby="h-capsule">
+  <section class="links" id="capsule-card" aria-labelledby="h-capsule">
     <h2 id="h-capsule" style="margin:0;font:400 22px/1.2 var(--font-display)">Kapsul waktu</h2>
     <p style="margin:0" id="capsule-info"></p>
     <div class="mod-bar">

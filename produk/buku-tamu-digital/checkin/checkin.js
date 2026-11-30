@@ -16,6 +16,7 @@
   }
   try { ev = await BT.event(); await BT.look(true); }
   catch { $('#loading').hidden = true; $('#failed').hidden = false; return; }
+  if (!BT.paket().checkin) return BT.blocked('Paket acara ini belum termasuk check-in avatar pixel.');
   document.title = `Check-in · ${BT.names()}`;
   $('#names').textContent = BT.names();
   $('#contoh').hidden = !ev.is_sample;

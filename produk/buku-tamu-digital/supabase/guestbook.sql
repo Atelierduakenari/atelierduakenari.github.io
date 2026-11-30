@@ -2,6 +2,8 @@
 -- Urutan: produk/undangan-digital/supabase/schema.sql -> produk/bersama/supabase/perangkat.sql -> file ini.
 -- Tidak mengubah kolom tabel inti. Ucapan tetap di tabel `wishes` milik Undangan Digital.
 -- Pengaturan per acara ada di events.config.guestbook = { "mode": "kenari"|"lampion"|"pohon", "approval": false }.
+-- Paket yang dibeli: events.config.paket['buku-tamu-digital'] = { "pilihan": "tv"|"polaroid", "tambahan": ["kapsul","cetak-buku","checkin"] }.
+-- Tanpa paket itu, layanan tidak aktif untuk acara tersebut (KONVENSI: Paket). Fungsi di bawah memeriksanya di server.
 
 create extension if not exists pgcrypto;
 
@@ -101,7 +103,7 @@ create or replace function public.gb_tv_feed(p_slug text, p_since timestamptz de
 returns jsonb language sql stable security definer set search_path = public as $$
   with ev as (
     select id, coalesce((config #>> '{guestbook,approval}')::boolean, false) as approval
-    from events where slug = p_slug and status = 'live'
+    from events where slug = p_slug and status = 'live' and config->'paket' ? 'buku-tamu-digital'
   ), vis as (
     select w.id, case when w.anon then null else w.name end as name, w.body as text,
            greatest(w.created_at, coalesce(m.approved_at, w.created_at)) as at
@@ -195,6 +197,7 @@ returns uuid language plpgsql volatile security definer set search_path = public
 declare v_event uuid := device_event(p_slug, p_device); v_id uuid;
 begin
   if v_event is null then raise exception 'Kode perangkat salah'; end if;
+  if not exists (select 1 from events where id = v_event and config #>> '{paket,buku-tamu-digital,pilihan}' = 'polaroid') then raise exception 'Tidak termasuk paket'; end if;
   if p_r2_key !~ ('^events/' || p_slug || '/buku-tamu-digital/[0-9-]+/[a-z0-9-]+\.(jpg|png|webp)$') then raise exception 'File tidak valid'; end if;
   if char_length(btrim(coalesce(p_guest, ''))) not between 1 and 60 then raise exception 'Nama tidak valid'; end if;
   insert into guestbook_entries(event_id, guest, r2_key) values (v_event, btrim(p_guest), p_r2_key)
@@ -222,6 +225,7 @@ begin
   select id, (coalesce((config->>'date')::timestamptz::date, current_date) + interval '1 year')::date
     into v_event, v_date from events where slug = p_slug and status = 'live';
   if v_event is null then raise exception 'Acara tidak ditemukan'; end if;
+  if not exists (select 1 from events where id = v_event and config #> '{paket,buku-tamu-digital,tambahan}' ? 'kapsul') then raise exception 'Tidak termasuk paket'; end if;
   if char_length(v_name) not between 1 and 60 then raise exception 'Nama tidak valid'; end if;
   if char_length(btrim(coalesce(p_text, ''))) not between 2 and 1000 then raise exception 'Pesan terlalu pendek atau panjang'; end if;
   select count(*) into v_recent from time_capsule
@@ -267,6 +271,7 @@ returns jsonb language plpgsql volatile security definer set search_path = publi
 declare v_event uuid := device_event(p_slug, p_device); v_guest uuid; v_name text; v_new boolean;
 begin
   if v_event is null then raise exception 'Kode perangkat salah'; end if;
+  if not exists (select 1 from events where id = v_event and config #> '{paket,buku-tamu-digital,tambahan}' ? 'checkin') then raise exception 'Tidak termasuk paket'; end if;
   select id, name into v_guest, v_name from guests where event_id = v_event and code = lower(btrim(coalesce(p_code, '')));
   if v_guest is null then raise exception 'Kode tamu tidak ditemukan'; end if;
   insert into guestbook_checkins(event_id, guest_id) values (v_event, v_guest) on conflict do nothing;
@@ -288,6 +293,7 @@ returns table(code text, name text, checked_in boolean) language plpgsql stable 
 declare v_event uuid := device_event(p_slug, p_device);
 begin
   if v_event is null then raise exception 'Kode perangkat salah'; end if;
+  if not exists (select 1 from events where id = v_event and config #> '{paket,buku-tamu-digital,tambahan}' ? 'checkin') then raise exception 'Tidak termasuk paket'; end if;
   if char_length(btrim(coalesce(p_q, ''))) < 2 then return; end if;
   return query select g.code, g.name, exists (select 1 from guestbook_checkins c where c.guest_id = g.id)
     from guests g where g.event_id = v_event and g.name ilike '%' || replace(replace(btrim(p_q), '%', ''), '_', '') || '%'

@@ -46,6 +46,21 @@ Servernya harus dijalankan dari folder `produk/`, bukan dari folder `buku-tamu-d
 
 Kode moderasi dan kode perangkat untuk DEMO sama-sama `demo`.
 
+## Tema & paket (aturan pemilik)
+
+- **Satu acara = satu tema.** Warna dan huruf diambil dari gaya undangan klien, ditimpa `events.config.theme`, lalu diterapkan lewat `produk/bersama/tema.js` (`--tema-*` dan `data-motif`). Formulir, TV, moderasi, buku/PDF, poster, kapsul, dan tablet semuanya senada dengan undangan. Ornamen kecil sudah ada untuk motif `jawa`, `pixel`, dan `minimal`; motif lain memakai garis polos.
+- **Paket.** Fitur menyala sesuai `events.config.paket['buku-tamu-digital']`:
+
+  | Isi paket | Yang menyala |
+  |---|---|
+  | `pilihan: "tv"` | formulir HP, layar TV (satu mode), moderasi, buku/PDF, poster |
+  | `pilihan: "polaroid"` | semua isi "tv" + tablet polaroid & tanda tangan |
+  | `tambahan: "kapsul"` | tab Kapsul waktu di HP + halaman kapsul |
+  | `tambahan: "cetak-buku"` | catatan di moderasi; buku dicetak oleh tim |
+  | `tambahan: "checkin"` | tablet check-in + sambutan avatar di TV. **Belum ada di katalog `paket.json`**; sudah diusulkan ke chat utama. |
+
+  Tanpa paket Buku Tamu, layanan tidak aktif. Ini dijaga juga di database: TV, polaroid, kapsul, dan check-in ditolak server. Pengecualiannya acara CONTOH, yang menyalakan semua fitur untuk mockup.
+
 ## Satu sumber ucapan
 
 Ucapan disimpan di tabel `wishes` milik Undangan Digital, lewat fungsi `submit_wish` yang sudah ada. Jadi ucapan yang ditulis di halaman undangan **ikut muncul di TV**, dan ucapan dari TV/QR ikut tampil di undangan.
@@ -115,7 +130,7 @@ npm install
 npm test
 ```
 
-Hasil 30 Nov 2026: **15/15 lolos**. Yang dites:
+Hasil 30 Nov 2026: **16/16 lolos** (termasuk tes paket). Yang dites:
 - tamu tidak bisa membaca tabel;
 - kode moderasi yang salah atau dari acara lain ditolak;
 - ucapan yang disembunyikan hilang dari TV;

@@ -10,6 +10,7 @@
   try {
     ev = await BT.event();
     await BT.look(true);
+    if (!BT.paket().aktif) return BT.blocked('Layanan Buku Tamu Digital belum aktif untuk acara ini. Hubungi tim Dua Kenari.');
   } catch (e) {
     console.warn(e); $('#loading').hidden = true; $('#failed').hidden = false; return;
   }
@@ -26,6 +27,7 @@
   const MAX = { wish: 280, capsule: 1000 };
   const capsuleDate = () => { const d = new Date(ev.date || Date.now()); d.setFullYear(d.getFullYear() + 1); return BT.fmt(d.toISOString(), { day: 'numeric', month: 'long', year: 'numeric' }); };
   $('#capsule-date').textContent = capsuleDate();
+  if (!BT.paket().kapsul) document.querySelector('.seg-tabs').hidden = true;   // kapsul waktu = tambahan berbayar
   const setKind = (k) => {
     kind = k;
     document.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind === k));
