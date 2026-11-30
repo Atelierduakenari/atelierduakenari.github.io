@@ -7,6 +7,7 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; } /* components set display (e.g. .tombol inline-flex); hidden must still win */
 body { margin: 0; background: var(--krem); color: var(--tinta); font: 16px/1.5 Jost, system-ui, sans-serif; }
 h1, h2, h3 { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; color: var(--marun); margin: 0 0 .5rem; }
 h1 { font-size: 1.9rem; } h2 { font-size: 1.35rem; margin-top: 1.5rem; } h3 { font-size: 1.1rem; margin-top: 1.25rem; }
@@ -99,7 +100,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; } legend { font-weight: 6
 .remah { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; font-size: .9rem; color: var(--pudar); margin-bottom: .5rem; }
 .remah a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .tab { display: flex; gap: .25rem; border-bottom: 1px solid var(--garis); margin: .5rem 0 1rem; overflow-x: auto; }
-.tab a { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .9rem; border-bottom: 3px solid transparent; color: var(--pudar); text-decoration: none; white-space: nowrap; }
+.tab a { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .6rem; font-size: .95rem; border-bottom: 3px solid transparent; color: var(--pudar); text-decoration: none; white-space: nowrap; }
 .tab a[aria-selected="true"] { color: var(--marun); border-bottom-color: var(--marun); font-weight: 600; }
 .tab a:focus-visible { outline: 3px solid var(--emas); outline-offset: -3px; }
 .pratinjau { margin: .75rem 0; border-radius: 12px; padding: 1.25rem; text-align: center; display: grid; gap: .35rem; justify-items: center; }
