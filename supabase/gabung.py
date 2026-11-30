@@ -18,11 +18,20 @@ out = ['-- ATELIER DUA KENARI · jalankan di SQL Editor project Supabase "dua-ke
 for title, p in PARTS:
     out += [f'-- ===================== {title} ({p})', (root / p).read_text(encoding='utf-8-sig'), '']
 out.append('-- ===================== Acara CONTOH untuk uji coba (boleh dihapus kapan saja)')
+PRESET = json.loads((root / 'produk/bersama/tema-preset.json').read_text(encoding='utf-8'))
+# Sample events get every service at its fullest option so each product can be tried in Supabase.
+PAKET_CONTOH = {'undangan-digital': {'pilihan': 'personal'}, 'telepon-pesan-suara': {'pilihan': 'gagang'},
+                'ipadbooth-acara': {'pilihan': 'keliling-stand', 'jam': 3}, 'qr-digicam': {'pilihan': 'album-tv'},
+                'buku-tamu-digital': {'pilihan': 'polaroid'}, 'serah-terima': {'pilihan': 'standar'}}
 for f in sorted((root / 'produk/undangan-digital/events').glob('contoh-*.json')):
     ev = json.loads(f.read_text(encoding='utf-8-sig'))
     slug, style = f.stem, ev.pop('style')
     guests = ev.pop('demo_guests', {})
     ev.pop('demo_wishes', None)
+    # Missing theme keys fall back to the style's preset, so one sample looks the same in every product.
+    base = {k: v for k, v in PRESET.get(style, {}).items() if k != 'nama'}
+    ev['theme'] = {**base, **(ev.get('theme') or {})}
+    ev.setdefault('paket', PAKET_CONTOH)
     cfg = json.dumps(ev, ensure_ascii=False).replace("'", "''")
     out.append(f"insert into public.events(slug, style, config, status, owner) values ('{slug}', '{style}', '{cfg}'::jsonb, 'live', null) "
                "on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';")

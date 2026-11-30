@@ -4,58 +4,187 @@
     "undangan-digital": {
       "nama": "Undangan Digital",
       "pilihan": [
-        { "id": "katalog", "nama": "Gaya Katalog", "isi": "Pilih satu dari 15 gaya, warna dan foto disesuaikan", "harga": null },
-        { "id": "personal", "nama": "Personal", "isi": "Gaya katalog + motif/ornamen khusus dan musik pilihan", "harga": null },
-        { "id": "eksklusif", "nama": "Eksklusif", "isi": "Gaya dibuat khusus, boleh dari referensi klien", "harga": null }
+        {
+          "id": "katalog",
+          "nama": "Gaya Katalog",
+          "isi": "Pilih satu dari 15 gaya, warna dan foto disesuaikan",
+          "harga": null
+        },
+        {
+          "id": "personal",
+          "nama": "Personal",
+          "isi": "Gaya katalog + motif/ornamen khusus dan musik pilihan",
+          "harga": null
+        },
+        {
+          "id": "eksklusif",
+          "nama": "Eksklusif",
+          "isi": "Gaya dibuat khusus, boleh dari referensi klien",
+          "harga": null
+        }
       ]
     },
     "telepon-pesan-suara": {
       "nama": "Telepon Pesan Suara",
       "pilihan": [
-        { "id": "satu", "nama": "Satu Telepon", "isi": "1 tablet bergaya telepon jadul, sapaan pengantin, QR dengar ulang", "harga": null },
-        { "id": "gagang", "nama": "Telepon + Gagang Retro", "isi": "Gagang telepon retro asli + meja dekorasi", "harga": null }
+        {
+          "id": "satu",
+          "nama": "Satu Telepon",
+          "isi": "1 tablet bergaya telepon jadul, sapaan pengantin, QR dengar ulang",
+          "harga": null
+        },
+        {
+          "id": "gagang",
+          "nama": "Telepon + Gagang Retro",
+          "isi": "Gagang telepon retro asli + meja dekorasi",
+          "harga": null
+        }
       ],
-      "tambahan": [{ "id": "film-suara", "nama": "Film pesan suara", "harga": null }]
+      "tambahan": [
+        {
+          "id": "film-suara",
+          "nama": "Film pesan suara",
+          "harga": null
+        }
+      ]
     },
     "ipadbooth-acara": {
       "nama": "iPadBooth",
       "pilihan": [
-        { "id": "keliling", "nama": "Keliling", "isi": "Kru mendatangi tamu satu per satu, tanpa antre", "harga": null },
-        { "id": "stand", "nama": "Stand", "isi": "Booth tetap dengan latar dan lampu, tamu yang datang", "harga": null },
-        { "id": "keliling-stand", "nama": "Keliling + Stand", "isi": "Dua kru: satu keliling, satu di stand", "harga": null }
+        {
+          "id": "keliling",
+          "nama": "Keliling",
+          "isi": "Kru mendatangi tamu satu per satu, tanpa antre",
+          "harga": null
+        },
+        {
+          "id": "stand",
+          "nama": "Stand",
+          "isi": "Booth tetap dengan latar dan lampu, tamu yang datang",
+          "harga": null
+        },
+        {
+          "id": "keliling-stand",
+          "nama": "Keliling + Stand",
+          "isi": "Dua kru: satu keliling, satu di stand",
+          "harga": null
+        }
       ],
       "satuan": "jam",
-      "tambahan": [{ "id": "video", "nama": "Video gerak berbingkai", "harga": null }, { "id": "cetak", "nama": "Cetak foto di tempat", "harga": null }]
+      "tambahan": [
+        {
+          "id": "video",
+          "nama": "Video gerak berbingkai",
+          "harga": null
+        },
+        {
+          "id": "cetak",
+          "nama": "Cetak foto di tempat",
+          "harga": null
+        }
+      ]
     },
     "qr-digicam": {
       "nama": "QR Digicam",
       "pilihan": [
-        { "id": "album", "nama": "Album Acara", "isi": "Kamera jadul di HP tamu, foto masuk album", "harga": null },
-        { "id": "album-tv", "nama": "Album + Slideshow TV", "isi": "Foto tamu tampil bergantian di TV acara", "harga": null }
+        {
+          "id": "album",
+          "nama": "Album Acara",
+          "isi": "Kamera jadul di HP tamu, foto masuk album",
+          "harga": null
+        },
+        {
+          "id": "album-tv",
+          "nama": "Album + Slideshow TV",
+          "isi": "Foto tamu tampil bergantian di TV acara",
+          "harga": null
+        }
       ]
     },
     "buku-tamu-digital": {
       "nama": "Buku Tamu Digital",
       "pilihan": [
-        { "id": "tv", "nama": "Layar TV", "isi": "Satu mode tampilan (kenari, lampion, atau pohon) + buku PDF", "harga": null },
-        { "id": "polaroid", "nama": "TV + Polaroid", "isi": "Ditambah foto polaroid dan tanda tangan di tablet", "harga": null }
+        {
+          "id": "tv",
+          "nama": "Layar TV",
+          "isi": "Satu mode tampilan (kenari, lampion, atau pohon) + buku PDF",
+          "harga": null
+        },
+        {
+          "id": "polaroid",
+          "nama": "TV + Polaroid",
+          "isi": "Ditambah foto polaroid dan tanda tangan di tablet",
+          "harga": null
+        }
       ],
-      "tambahan": [{ "id": "kapsul", "nama": "Kapsul waktu (ulang tahun pernikahan pertama)", "harga": null }, { "id": "cetak-buku", "nama": "Buku tamu dicetak", "harga": null }]
+      "tambahan": [
+        {
+          "id": "kapsul",
+          "nama": "Kapsul waktu (ulang tahun pernikahan pertama)",
+          "harga": null
+        },
+        {
+          "id": "cetak-buku",
+          "nama": "Buku tamu dicetak",
+          "harga": null
+        },
+        {
+          "id": "checkin",
+          "nama": "Check-in tamu + avatar pixel di TV",
+          "harga": null
+        }
+      ]
     },
-    "serah-terima": { "nama": "Serah Terima Kenangan", "pilihan": [{ "id": "standar", "nama": "Standar", "isi": "Selalu termasuk di setiap paket", "harga": 0 }] }
+    "serah-terima": {
+      "nama": "Serah Terima Kenangan",
+      "pilihan": [
+        {
+          "id": "standar",
+          "nama": "Standar",
+          "isi": "Selalu termasuk di setiap paket",
+          "harga": 0
+        }
+      ]
+    }
   },
   "paket_gabungan": [
     {
-      "id": "keepsake", "nama": "The Keepsake", "harga_min": 1250000, "harga_maks": 1750000,
-      "isi_usulan": { "undangan-digital": "katalog", "buku-tamu-digital": "tv", "serah-terima": "standar" }
+      "id": "keepsake",
+      "nama": "The Keepsake",
+      "harga_min": 1250000,
+      "harga_maks": 1750000,
+      "isi_usulan": {
+        "undangan-digital": "katalog",
+        "buku-tamu-digital": "tv",
+        "serah-terima": "standar"
+      }
     },
     {
-      "id": "love-story", "nama": "The Love Story", "harga_min": 3500000, "harga_maks": 4750000,
-      "isi_usulan": { "undangan-digital": "personal", "telepon-pesan-suara": "satu", "qr-digicam": "album-tv", "buku-tamu-digital": "tv", "serah-terima": "standar" }
+      "id": "love-story",
+      "nama": "The Love Story",
+      "harga_min": 3500000,
+      "harga_maks": 4750000,
+      "isi_usulan": {
+        "undangan-digital": "personal",
+        "telepon-pesan-suara": "satu",
+        "qr-digicam": "album-tv",
+        "buku-tamu-digital": "tv",
+        "serah-terima": "standar"
+      }
     },
     {
-      "id": "heritage", "nama": "The Heritage Collection", "harga_min": 6000000, "harga_maks": 8500000,
-      "isi_usulan": { "undangan-digital": "eksklusif", "telepon-pesan-suara": "gagang", "ipadbooth-acara": "keliling", "qr-digicam": "album-tv", "buku-tamu-digital": "polaroid", "serah-terima": "standar" }
+      "id": "heritage",
+      "nama": "The Heritage Collection",
+      "harga_min": 6000000,
+      "harga_maks": 8500000,
+      "isi_usulan": {
+        "undangan-digital": "eksklusif",
+        "telepon-pesan-suara": "gagang",
+        "ipadbooth-acara": "keliling",
+        "qr-digicam": "album-tv",
+        "buku-tamu-digital": "polaroid",
+        "serah-terima": "standar"
+      }
     }
   ]
 }

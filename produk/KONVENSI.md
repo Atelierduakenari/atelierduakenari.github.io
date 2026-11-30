@@ -65,6 +65,8 @@ Klien yang menyewa beberapa layanan sekaligus harus mendapat **satu nada desain*
 - **Satu sumber:** `events.config.theme`. Tidak ada produk yang boleh menyimpan warna atau huruf acara di tempat lain.
 - **Satu cara menerapkan:** pakai `produk/bersama/tema.js` → `DK_TEMA.terapkan(acara.theme)`. Lalu di CSS pakai `var(--tema-bg)`, `var(--tema-fg)`, `var(--tema-aksen)`, `var(--tema-kartu)`, `var(--tema-huruf-judul)`, `var(--tema-huruf-teks)`, dan `[data-motif="..."]` untuk ornamen.
 - `motif` = nama gaya undangan yang dipilih klien (misalnya `jawa`, `pixel`, `scrapbook`). Setiap produk menyiapkan ornamen kecil yang cocok untuk motif yang ada, dan jatuh ke tampilan polos kalau motifnya belum dikenal.
+- **15 tema siap pakai** ada di `produk/bersama/tema-preset.json` (satu per gaya undangan, dibuat dari theme.css undangan oleh `buat-tema-preset.py`). Isi `events.config.theme` acara baru dari preset ini, lalu ubah warnanya sesuai permintaan klien. Acara CONTOH di `JALANKAN-PERTAMA.sql` otomatis memakai preset gayanya.
+- Daftar fitur per layanan (Dasar → Menengah → Lanjut) ada di `produk/FITUR-200.md`.
 - Merek Dua Kenari tetap kecil saja: "dibuat oleh dua kenari".
 
 ### Paket
