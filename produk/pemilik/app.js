@@ -178,7 +178,7 @@
     if (pk['buku-tamu-digital']) {
       L.push(['Buku tamu: formulir tamu', u(`buku-tamu-digital/tulis/?e=${e}`)], ['Buku tamu: layar TV', u(`buku-tamu-digital/tv/?e=${e}&mode=kenari`)]);
       if (kode.dev && pk['buku-tamu-digital'].pilihan === 'meja-tamu') L.push(['Meja penerima tamu (tablet)', u(`buku-tamu-digital/meja/?e=${e}&d=${kode.dev}`)]);
-      if (kode.dev) L.push(['Polaroid buku tamu (tablet)', u(`buku-tamu-digital/polaroid/?e=${e}&d=${kode.dev}`)]);
+      if (kode.dev && pk['buku-tamu-digital'].pilihan === 'polaroid') L.push(['Polaroid buku tamu (tablet)', u(`buku-tamu-digital/polaroid/?e=${e}&d=${kode.dev}`)]);
       if (kode.gb) L.push(['Moderasi buku tamu (pengantin)', u(`buku-tamu-digital/moderasi/?e=${e}&k=${kode.gb}`)], ['Rekap tamu & hadiah (pengantin)', u(`buku-tamu-digital/rekap/?e=${e}&k=${kode.gb}`)]);
     }
     if (pk['qr-digicam'] && kode.dev) L.push(['Digicam: QR meja tamu', u(`qr-digicam/?e=${e}&k=${kode.dev}`)], ['Digicam: layar TV', u(`qr-digicam/tv/?e=${e}&k=${kode.dev}`)]);

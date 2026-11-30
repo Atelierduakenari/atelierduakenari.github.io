@@ -12,7 +12,7 @@ h1, h2, h3 { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; 
 h1 { font-size: 1.9rem; } h2 { font-size: 1.35rem; margin-top: 1.5rem; } h3 { font-size: 1.1rem; margin-top: 1.25rem; }
 a { color: var(--marun); }
 a, button, summary, select, label[for], input[type=checkbox] { cursor: pointer; }
-main { max-width: 960px; margin: 0 auto; padding: 1rem 16px calc(var(--nav-h) + 2.5rem + env(safe-area-inset-bottom)); }
+main { max-width: 960px; margin: 0 auto; padding: 1rem 16px 2rem; }
 main:focus { outline: none; }
 .lewati { position: absolute; left: -999px; top: 0; background: var(--marun); color: var(--krem); padding: .5rem 1rem; z-index: 30; }
 .lewati:focus { left: 8px; top: 8px; }
@@ -150,5 +150,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; } legend { font-weight: 6
 .layar-tombol { display: flex; justify-content: center; gap: .75rem; padding: .5rem 16px calc(1rem + env(safe-area-inset-bottom)); }
 .layar-tombol .tombol { min-width: 64px; background: rgba(255, 255, 255, .1); color: #fff; border-color: rgba(255, 255, 255, .4); }
 
+.kaki { max-width: 960px; margin: 0 auto; padding: 0 16px calc(var(--nav-h) + 1.5rem + env(safe-area-inset-bottom)); color: var(--pudar); font-size: .8rem; }
+@media (min-width: 900px) { .kaki { padding-bottom: 2rem; } }
 @media (max-width: 560px) { .dua, .layanan { grid-template-columns: 1fr; } .warna { grid-template-columns: 1fr 1fr; } h1 { font-size: 1.65rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } .acara:hover, .galeri button:hover img { transform: none; } }
