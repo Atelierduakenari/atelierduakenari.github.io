@@ -365,6 +365,7 @@
     const el = $('#queue');
     if (!st.live) { el.textContent = 'Mode contoh: foto hanya disimpan di HP ini.'; el.dataset.state = 'contoh'; return; }
     if (st.menunggu && !st.online) { el.textContent = `Tidak ada sinyal · ${st.menunggu} foto aman di HP, dikirim otomatis nanti`; el.dataset.state = 'offline'; }
+    else if (st.menunggu && st.galat) { el.textContent = `${st.menunggu} foto aman di HP · album acara belum siap menerima, dicoba lagi otomatis`; el.dataset.state = 'offline'; }
     else if (st.menunggu) { el.textContent = `Mengirim ${st.menunggu} foto ke album acara…`; el.dataset.state = 'kirim'; }
     else if (st.terkirim) { el.textContent = `✓ ${st.terkirim} foto sudah masuk album acara`; el.dataset.state = 'ok'; }
     else { el.textContent = st.online ? '' : 'Tidak ada sinyal. Foto tetap bisa diambil.'; el.dataset.state = st.online ? '' : 'offline'; }
