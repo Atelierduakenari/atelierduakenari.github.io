@@ -98,6 +98,8 @@ def main():
     kapsul.parent.mkdir(parents=True); shutil.copy(sorted((CONTOH / "suara").glob("*.m4a"))[0], kapsul)
 
     acara = json.loads((PRODUK / "undangan-digital" / "events" / f"{SLUG}.json").read_text(encoding="utf-8"))
+    # paket lengkap milik uji ini sendiri, supaya tidak ikut berubah bila acara contoh bersama diubah
+    acara["paket"] = json.loads((PRODUK / "serah-terima" / "contoh" / f"{SLUG}.base.json").read_text(encoding="utf-8"))["paket"]
     acara["serah_terima"] = {"retention_days": 60}
     db = {"events": {SLUG: {"style": acara["style"], "status": "live", "config": acara}},
           "tamu": {SLUG: ["Bapak Rudi & Keluarga", "Dimas & Laras", "Nadia"]},
@@ -188,6 +190,29 @@ def main():
     cek("arsip Drive tetap ada", len(isi_drive()) == len(drive1))
     _, out, _ = jalan("pengingat")
     cek("hilang dari daftar pengingat", SLUG not in out)
+
+    print("\n6. Database asli: tabel yang belum dipasang")
+    import urllib.error
+    import urllib.request
+    asli = urllib.request.urlopen
+
+    def palsu(kode, isi):
+        def buka(req, timeout=None):
+            raise urllib.error.HTTPError(req.full_url, kode, "x", {}, io.BytesIO(isi.encode()))
+        return buka
+    sb = st.Supabase({"SUPABASE_URL": "https://contoh.supabase.co", "SUPABASE_SERVICE_KEY": "x"})
+    try:
+        urllib.request.urlopen = palsu(404, '{"code":"PGRST205","message":"Could not find the table"}')
+        cek("booth_interviews belum ada = tanpa wawancara", sb.wawancara("e1") == {} and sb.disembunyikan("e1") == set())
+        urllib.request.urlopen = palsu(403, '{"code":"42501","message":"permission denied for table booth_photos"}')
+        try:
+            sb.disembunyikan("e1")
+            berhenti = False
+        except SystemExit:
+            berhenti = True
+        cek("izin ditolak = berhenti, bukan dianggap kosong", berhenti)
+    finally:
+        urllib.request.urlopen = asli
 
     print(f"\n{sum(hasil)}/{len(hasil)} lolos")
     sys.exit(0 if all(hasil) else 1)
