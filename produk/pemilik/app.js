@@ -101,7 +101,7 @@
     if (hal === 'acara' && slug) {
       const a = acara.find((x) => x.slug === slug);
       if (!a) { location.hash = '#acara'; return; }
-      return buka(a, ['pantau', 'atur', 'alat'].includes(tab) ? tab : 'pantau');
+      return buka(a, ['pantau', 'isi', 'atur', 'alat'].includes(tab) ? tab : 'pantau');
     }
     if (hal === 'baru') return buka(null, 'atur', slug && acara.find((x) => x.slug === slug));
     if (hal === 'acara') return daftarAcara();
@@ -372,13 +372,14 @@
 
   // ---------- Detail acara: tabs are addresses (#acara/<slug>/pantau|atur|alat) ----------
   function pilihTab(id) {
-    for (const [t, p] of [['pantau', '#pantau'], ['atur', '#form-acara'], ['alat', '#alat']]) {
+    for (const [t, p] of [['pantau', '#pantau'], ['isi', '#isi-undangan'], ['atur', '#form-acara'], ['alat', '#alat']]) {
       const on = t === id;
       $(`#t-${t}`).setAttribute('aria-selected', String(on));
       $(p).hidden = !on;
     }
-    $('#remah-nama').textContent = sedang ? `${nama(sedang)} › ${{ pantau: 'Pantau', atur: 'Atur acara', alat: 'Kode & link' }[id]}` : 'Acara baru';
+    $('#remah-nama').textContent = sedang ? `${nama(sedang)} › ${{ pantau: 'Pantau', isi: 'Isi undangan', atur: 'Atur acara', alat: 'Kode & link' }[id]}` : 'Acara baru';
     clearInterval(ulang);
+    if (id === 'isi' && sedang) window.DK_ISI?.muat(sedang);
     if (id === 'pantau' && sedang) { pantau(sedang); ulang = setInterval(() => { if (!document.hidden) pantau(sedang); }, 20000); }
   }
 
@@ -446,12 +447,12 @@
     $('#tab').hidden = !a;
     $('#tindakan-acara').hidden = !a;
     if (a) {
-      for (const t of ['pantau', 'atur', 'alat']) $(`#t-${t}`).href = `#acara/${a.slug}/${t}`;
+      for (const t of ['pantau', 'isi', 'atur', 'alat']) $(`#t-${t}`).href = `#acara/${a.slug}/${t}`;
       $('#duplikat').href = `#baru/${a.slug}`;
       $('#arsipkan').textContent = a.status === 'archived' ? 'Aktifkan lagi' : 'Arsipkan';
       pilihTab(tab);
     } else {
-      $('#pantau').hidden = true; $('#alat').hidden = true; $('#form-acara').hidden = false;
+      $('#pantau').hidden = true; $('#alat').hidden = true; $('#isi-undangan').hidden = true; $('#form-acara').hidden = false;
       $('#remah-nama').textContent = 'Acara baru';
     }
     $('#isi').focus({ preventScroll: true });
@@ -576,5 +577,16 @@
     pratinjau();
   };
   for (const b of $$('[data-buat]')) b.onclick = () => buatKode(b.dataset.buat);
+  // isi.js (tab "Isi undangan") saves through here, so the same merge rules and the list refresh apply.
+  window.DK_DASBOR = {
+    C, api, token,
+    async simpanIsi(isiBaru) {
+      const config = { ...(sedang.config || {}), ...isiBaru };
+      const [hasil] = await api(`/rest/v1/events?id=eq.${sedang.id}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ config }) });
+      const i = acara.findIndex((x) => x.id === hasil.id); if (i >= 0) acara[i] = hasil;
+      sedang = hasil;
+      return hasil;
+    },
+  };
   mulai().catch((err) => { $('#status').hidden = false; $('#status').textContent = `Gagal memuat: ${err.message}`; });
 })();

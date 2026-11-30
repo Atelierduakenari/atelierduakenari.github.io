@@ -150,6 +150,25 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; } legend { font-weight: 6
 .layar-tombol { display: flex; justify-content: center; gap: .75rem; padding: .5rem 16px calc(1rem + env(safe-area-inset-bottom)); }
 .layar-tombol .tombol { min-width: 64px; background: rgba(255, 255, 255, .1); color: #fff; border-color: rgba(255, 255, 255, .4); }
 
+/* Isi undangan editor */
+textarea { display: block; width: 100%; margin-top: .25rem; padding: .5rem .75rem; border: 1px solid var(--garis); border-radius: 10px; font: inherit; color: var(--tinta); background: #fff; resize: vertical; }
+textarea:focus-visible { outline: 3px solid var(--emas); outline-offset: 2px; }
+.sembunyi { display: none; }
+.label { font-weight: 600; color: var(--tinta); margin: .75rem 0 .25rem; }
+.bagian-isi { border-top: 1px solid var(--garis); padding-top: 1rem; margin-top: 1rem; }
+.bagian-isi > legend { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; font-size: 1.25rem; color: var(--marun); padding: 0; }
+.blok-foto { margin: .5rem 0 1rem; }
+.slot-foto { display: grid; place-items: center; width: 160px; aspect-ratio: 3 / 4; border: 1px dashed var(--garis); border-radius: 10px; overflow: hidden; background: var(--kertas); color: var(--pudar); font-size: .85rem; margin-bottom: .5rem; }
+.slot-foto img { width: 100%; height: 100%; object-fit: cover; }
+.mempelai { padding: .5rem 0 .75rem; border-bottom: 1px dashed var(--garis); }
+.daftar-isi { display: grid; gap: .75rem; margin: .5rem 0; }
+.baris-isi { background: var(--kertas); border-radius: 10px; padding: .5rem .75rem .75rem; }
+.galeri-isi { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); margin: .5rem 0; }
+.item-galeri { display: grid; gap: .25rem; }
+.item-galeri img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.isi-form .warna .centang { gap: .35rem; }
+.isi-form .warna input[type=color] { width: 56px; }
+
 .kaki { max-width: 960px; margin: 0 auto; padding: 0 16px calc(var(--nav-h) + 1.5rem + env(safe-area-inset-bottom)); color: var(--pudar); font-size: .8rem; }
 @media (min-width: 900px) { .kaki { padding-bottom: 2rem; } }
 @media (max-width: 560px) { .dua, .layanan { grid-template-columns: 1fr; } .warna { grid-template-columns: 1fr 1fr; } h1 { font-size: 1.65rem; } }
