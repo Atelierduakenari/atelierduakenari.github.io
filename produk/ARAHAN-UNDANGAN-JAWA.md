@@ -32,3 +32,10 @@ Jangan menggambar ilustrasi rumit dengan kode. Pemilik sudah menolak hasil seper
 1. **Mesin adegan dulu:** lapisan, parallax, buka pintu/tirai, dan adegan per bagian. Slot aset harus mudah diganti (`themes/<gaya>/adegan/*.webp`), dengan placeholder sementara.
 2. **Tetap ringan:** lapisan di-lazy-load, muatan awal di bawah 600 KB, dan tetap lancar di HP murah.
 3. **Lapor ke chat utama** dengan screenshot HP setelah pembukanya jadi.
+
+## Tambahan referensi (video ke-4 dan ke-5)
+
+- **Undangan ulang tahun anak bergaya video (motion graphic).** Teks besar masuk bergantian ("Join us" → "to celebrate"), lalu angka umur besar, tokoh yang turun dari atas, siluet kota, dan info tanggal/alamat yang tegas. Pola ini dipakai untuk gaya `ulang-tahun-anak`.
+  - **Tokoh berlisensi (Spider-Man, Disney, dan sejenisnya) tidak boleh dipakai.** Buat tokoh orisinal: superhero umum, dinosaurus, astronot, atau gambar AI milik pemilik.
+  - Undangan bisa diekspor menjadi video MP4 vertikal untuk dibagikan di status WhatsApp atau IG Story.
+- **Gaya baru Minang.** Rumah gadang, air terjun, bunga, dan judul aksara bersambung. Referensi Simanten diberi label "Contains AI-generated media", jadi pemain besar memakai ilustrasi AI. Jalur aset AI dari pemilik adalah pilihan yang tepat. Gaya `minang` ditambahkan sebagai gaya ke-16, setelah mesin adegan selesai.
