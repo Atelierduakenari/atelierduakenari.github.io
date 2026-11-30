@@ -229,6 +229,9 @@ class DriveLokal:
 # =====================================================================
 # Database (Supabase, kunci service_role hanya di laptop) — asli & versi uji
 # =====================================================================
+TIDAK_ADA = ('"PGRST205"', '"PGRST204"', '"42P01"', '"42703"')  # tabel / kolom tidak ada
+
+
 class Supabase:
     def __init__(self, env):
         self.url = env["SUPABASE_URL"].rstrip("/")
@@ -245,9 +248,12 @@ class Supabase:
                 body = r.read()
                 return json.loads(body) if body else None
         except urllib.error.HTTPError as e:
-            if boleh_gagal:
+            isi = e.read().decode(errors="replace")[:300]
+            # boleh_gagal hanya untuk tabel/kolom yang memang belum dipasang (mis. booth_interviews).
+            # Error lain (izin ditolak, server) tetap berhenti: kalau tidak, daftar "disembunyikan" bisa kosong diam-diam.
+            if boleh_gagal and (e.code == 404 or any(k in isi for k in TIDAK_ADA)):
                 return None
-            raise SystemExit(f"Supabase menolak ({e.code}): {e.read().decode()[:300]}")
+            raise SystemExit(f"Supabase menolak ({e.code}): {isi}")
 
     def acara(self, slug):
         r = self._req("GET", f"/rest/v1/events?slug=eq.{urllib.parse.quote(slug)}&select=id,slug,style,status,config")

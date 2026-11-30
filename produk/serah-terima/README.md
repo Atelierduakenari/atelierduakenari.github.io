@@ -60,8 +60,8 @@ Huruf film: kalau tema klien memakai huruf Google (misalnya Cormorant Garamond),
 ### 4. Login Google Drive (sekali)
 1. Buka console.cloud.google.com dan buat project "Dua Kenari".
 2. **APIs & Services > Library**: aktifkan **Google Drive API**.
-3. **OAuth consent screen**: pilih External, isi nama aplikasi, lalu tambahkan email Google Dua Kenari sebagai *test user*.
-4. **Credentials > Create credentials > OAuth client ID**: pilih jenis **Desktop app**, lalu unduh JSON-nya.
+3. **Google Auth Platform > Get started**: pilih External dan isi nama aplikasi. Lalu buka **Audience > Publish app**. Kalau tidak dipublikasikan, login kedaluwarsa setiap 7 hari. Izin `drive.file` tidak butuh verifikasi Google.
+4. **Clients > Create client**: pilih jenis **Desktop app**, lalu unduh JSON-nya.
 5. Simpan file itu sebagai `C:\Users\<nama>\.dua-kenari\google-client.json`.
 6. Saat pertama kali menjalankan `siapkan`, browser terbuka. Pilih akun Google Dua Kenari, lalu klik Izinkan. Skrip hanya bisa melihat file yang ia buat sendiri (izin `drive.file`), bukan seluruh isi Drive Anda.
 
@@ -73,7 +73,7 @@ Pemilik cukup menjalankan file gabungan `supabase/JALANKAN-PERTAMA.sql` di Supab
 ```powershell
 python skrip\uji_acara.py
 ```
-Uji ini memakai satu acara contoh lengkap, dengan R2, Drive, dan database tiruan. Yang diperiksa: arsip lengkap, foto yang disembunyikan tidak ikut, aman diulang, bisa lanjut setelah terputus, pengingat, dan penghapusan aman. Hasil 30 Nov 2026: **32/32 lolos**.
+Uji ini memakai satu acara contoh lengkap, dengan R2, Drive, dan database tiruan. Yang diperiksa: arsip lengkap, foto yang disembunyikan tidak ikut, aman diulang, bisa lanjut setelah terputus, pengingat, dan penghapusan aman. Uji ini juga memastikan tabel yang belum dipasang (misalnya Wawancara Tamu) dianggap kosong, tetapi izin yang ditolak membuat skrip berhenti. Hasil 1 Des 2026: **34/34 lolos**.
 
 ```powershell
 python skrip\uji_film.py
