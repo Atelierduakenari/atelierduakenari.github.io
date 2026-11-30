@@ -25,7 +25,7 @@ Ganti `e=` untuk mencoba gaya undangan lain: `contoh-minimal` (Nadia & Fajar), `
 |---|---|
 | `./?e=<slug>` | Tablet telepon (kios). Tanpa `?e`, membuka acara terakhir (dari layar utama/PWA). `&lang=id+en` untuk mencoba dua bahasa. |
 | `dengar/?e=<slug>&t=<token>` | Tamu (dari QR): dengar ulang, simpan kartu gelombang suara (PNG), hapus pesan sendiri. |
-| `pemilik/` | Pemilik (masuk lewat email): dengar, sembunyikan/tampilkan, hapus, unduh semua (ZIP + daftar.csv), ekspor CSV, buat link pengantin, jejak aktivitas. |
+| `pemilik/` | Pemilik (masuk lewat email): dengar, sembunyikan/tampilkan, hapus (tanda hapus; baris dan file suara/foto dibersihkan skrip Serah Terima), unduh semua (ZIP + daftar.csv), ekspor CSV, buat link pengantin, jejak aktivitas. |
 | `tanda/?e=<slug>` | Papan meja A4 siap cetak, mengikuti tema acara. |
 | `pengantin/?e=<slug>&k=<kunci>` | Pengantin: kotak surat suara, putar semua. Kunci dibuat pemilik dengan `audio_new_listen_key`. Acara CONTOH tanpa `k` menampilkan pesan dari tablet yang sama. |
 

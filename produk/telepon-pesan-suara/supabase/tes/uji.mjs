@@ -109,8 +109,10 @@ test('pemilik bisa menyembunyikan dan menghapus; pemilik lain tidak melihat', as
   assert.equal((await as(X, `select id from audio_messages`)).length, 0)
   await as(O, `update audio_messages set status = 'hidden' where id = $1`, [M1])
   assert.equal((await one(null, `select audio_inbox('acara-a', $1)`, [listen])).messages.length, 0)
-  await as(O, `delete from audio_messages where id = $1`, [M2])
-  assert.equal(await one(O, `select count(*)::int from audio_messages`), 1)
+  assert.match(await err(as(O, `delete from audio_messages where id = $1`, [M2])), /permission denied/) // hapus = tanda saja
+  await as(O, `update audio_messages set status = 'hidden', delete_requested_at = now() where id = $1`, [M1])
+  assert.equal(await one(O, `select count(*)::int from audio_messages`), 2)
+  assert.equal((await as(O, `select actor from audio_log where action = 'dihapus_pemilik' and message_id = $1`, [M1]))[0].actor, O)
 })
 
 test('batas kiriman: >10 pesan pada menit rekaman yang sama ditolak; kirim ulang tetap boleh', async () => {

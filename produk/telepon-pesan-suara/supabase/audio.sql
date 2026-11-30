@@ -67,6 +67,9 @@ drop policy if exists owner_audio_log on public.audio_log;
 create policy owner_audio_log on public.audio_log for select to authenticated
   using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
 revoke insert, update, delete on public.audio_log from authenticated;  -- log hanya ditulis fungsi di bawah
+-- Pesan tidak pernah dihapus permanen dari browser (file R2 tidak ikut terhapus): pemilik memberi tanda hapus
+-- (status 'hidden' + delete_requested_at); skrip Serah Terima yang membersihkan baris dan filenya.
+revoke delete on public.audio_messages from authenticated;
 
 -- ---------- Bantuan internal ----------
 create or replace function public.audio__sha(p text) returns text language sql immutable
@@ -88,10 +91,11 @@ language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then
     insert into audio_log(event_id, message_id, action, actor) values (new.event_id, new.id, case when new.status = 'ready' then 'dikirim' else 'dibuat' end, auth.uid());
-  elsif tg_op = 'UPDATE' and old.status is distinct from new.status then
+  elsif tg_op = 'UPDATE' and (old.status is distinct from new.status or (old.delete_requested_at is null and new.delete_requested_at is not null)) then
     insert into audio_log(event_id, message_id, action, actor) values (new.event_id, new.id,
-      case when new.status = 'ready' and old.status = 'pending' then 'dikirim'
-           when new.status = 'hidden' and new.delete_requested_at is not null and old.delete_requested_at is null then 'dihapus_tamu'
+      -- Tanda hapus: tamu (RPC, tanpa akun) atau pemilik (login). File R2-nya dihapus skrip Serah Terima.
+      case when old.delete_requested_at is null and new.delete_requested_at is not null then (case when auth.uid() is null then 'dihapus_tamu' else 'dihapus_pemilik' end)
+           when new.status = 'ready' and old.status = 'pending' then 'dikirim'
            when new.status = 'hidden' then 'disembunyikan'
            else 'ditampilkan' end, auth.uid());
   elsif tg_op = 'DELETE' then

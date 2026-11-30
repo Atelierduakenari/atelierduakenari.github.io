@@ -59,14 +59,14 @@
     $('#rows').replaceChildren(...msgs.map((m) => {
       const tr = document.createElement('tr'); tr.className = m.status === 'hidden' ? 'hidden' : '';
       const td = (t) => Object.assign(document.createElement('td'), { textContent: t });
-      const st = m.status === 'pending' ? 'belum terunggah' : m.status === 'hidden' ? (m.delete_requested_at ? 'dihapus tamu' : 'disembunyikan') : 'tampil';
+      const st = m.status === 'pending' ? 'belum terunggah' : m.status === 'hidden' ? (m.delete_requested_at ? 'dihapus' : 'disembunyikan') : 'tampil';
       const who = `${m.guest_name || 'Tanpa nama'}${m.untuk === 'orangtua' ? ' (untuk orang tua)' : ''}${m.phone ? ` · ${m.phone}` : ''}`;
       const act = document.createElement('td');
       const b = (label, cls, fn) => { const x = Object.assign(document.createElement('button'), { className: `btn sm ${cls}`, textContent: label }); x.onclick = fn; act.append(x); };
       if (m.status === 'ready') b('▶', 'ghost', () => play(m));
       if (m.status === 'ready') b('Sembunyikan', 'ghost', () => setStatus(m, 'hidden'));
       if (m.status === 'hidden' && m.r2_key && !m.delete_requested_at) b('Tampilkan', 'ghost', () => setStatus(m, 'ready'));
-      b('Hapus', 'danger', () => remove(m));
+      if (!m.delete_requested_at) b('Hapus', 'danger', () => remove(m));
       const stc = td(''); stc.append(Object.assign(document.createElement('span'), { className: 'tag', textContent: st }));
       const whoTd = td(who);
       if (m.photo_r2_key && m.status === 'ready') whoTd.prepend(Object.assign(document.createElement('img'), { className: 'foto', alt: `Foto ${m.guest_name || 'penelepon'}`, dataset: { key: m.photo_r2_key } }));
@@ -93,8 +93,9 @@
     loadEvent();
   }
   async function remove(m) {
-    if (!confirm(`Hapus pesan ${m.guest_name || 'tanpa nama'} untuk selamanya? Ini tidak bisa dibatalkan. File suaranya dibersihkan dari cloud saat serah terima.`)) return;
-    await api(`/rest/v1/audio_messages?id=eq.${m.id}`, { method: 'DELETE' }).catch((e) => alert(e.message));
+    if (!confirm(`Hapus pesan ${m.guest_name || 'tanpa nama'}? Pesan langsung hilang dari kotak suara pengantin. File suara dan fotonya dibersihkan dari cloud saat serah terima.`)) return;
+    // Tanda hapus saja: browser tidak bisa menghapus file R2. Baris + file dibersihkan skrip Serah Terima.
+    await api(`/rest/v1/audio_messages?id=eq.${m.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'hidden', delete_requested_at: new Date().toISOString() }) }).catch((e) => alert(e.message));
     loadEvent();
   }
 
