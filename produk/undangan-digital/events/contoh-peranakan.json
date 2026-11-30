@@ -1,0 +1,18 @@
+{
+  "is_sample": true,
+  "style": "peranakan",
+  "label": "Undangan Pernikahan",
+  "names": ["Mei Lan", "Kevin"],
+  "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]",
+  "date": "2027-02-06T11:00:00+08:00",
+  "timezone": "Asia/Makassar",
+  "tz_label": "WITA",
+  "quote": { "text": "Terima kasih telah menjadi bagian dari perjalanan kami. Kehadiran Anda adalah berkah bagi kedua keluarga.", "source": "Mei Lan & Kevin" },
+  "schedule": [
+    { "title": "Upacara Teh (Tea Pai)", "start": "2027-02-06T11:00:00+08:00", "end": "2027-02-06T13:00:00+08:00", "place": "[Rumah Keluarga], Samarinda", "maps_query": "Samarinda" },
+    { "title": "Resepsi", "start": "2027-02-06T18:30:00+08:00", "end": "2027-02-06T21:30:00+08:00", "place": "[Nama Restoran], Samarinda", "maps_query": "Samarinda" }
+  ],
+  "theme": {},
+  "demo_guests": { "k7x2": "Om Hendra & Keluarga" },
+  "demo_wishes": []
+}

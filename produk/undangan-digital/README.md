@@ -1,6 +1,6 @@
 # Undangan Digital · Atelier Dua Kenari
 
-Status: **Fase 1**. Ada mesin undangan dan 9 gaya: Pixel Kenangan, Keraton Jawa, Modern Minimal, Scrapbook Polaroid, Islami Elegan, Vinyl & Kaset, Taman Cat Air, Ulang Tahun Anak, Pesta & Sweet Seventeen.
+Status: **Fase 1**. Ada mesin undangan dan 13 gaya: Pixel Kenangan, Keraton Jawa, Modern Minimal, Scrapbook Polaroid, Islami Elegan, Vinyl & Kaset, Taman Cat Air, Ulang Tahun Anak, Pesta & Sweet Seventeen, Kutai & Dayak, Banjar Sasirangan, Bugis Makassar, Peranakan.
 
 ## Coba di laptop
 
@@ -36,7 +36,7 @@ Keamanan:
 
 1. Salin `events/contoh-minimal.json` menjadi `events/<nama-acara>.json`.
 2. Ubah isinya:
-   - `style`: `pixel`, `jawa`, `minimal`, `scrapbook`, `islami`, `vinyl`, `cat-air`, `ulang-tahun-anak`, atau `pesta`.
+   - `style`: `pixel`, `jawa`, `minimal`, `scrapbook`, `islami`, `vinyl`, `cat-air`, `ulang-tahun-anak`, `pesta`, `kutai-dayak`, `banjar`, `bugis`, atau `peranakan`.
    - Nama, tanggal (format `2027-09-11T18:30:00+08:00` untuk WITA), dan jadwal.
    - Tamu di `demo_guests`: kode 4–16 huruf kecil/angka, diikuti nama tamu.
 3. Musik: taruh file .mp3 di folder `musik/`, lalu isi `"music": "../musik/nama-lagu.mp3"`. Bisa juga link lengkap dari R2. Tanpa `music`, gaya Pixel memakai lagu chiptune bawaannya.
@@ -61,11 +61,18 @@ Unggah folder `produk/undangan-digital/` ke repo GitHub Pages yang sudah dipakai
 
 ## Catatan budaya
 
+Untuk setiap gaya budaya: **periksa dengan keluarga klien** sebelum undangan dikirim (warna, motif, istilah acara). Simbol sakral tidak dipakai sebagai hiasan.
+
+- **Kutai & Dayak:** hanya sulur ukir abstrak (pakis). Burung enggang, wajah/figur, dan benda ritual sengaja tidak dipakai karena bermakna sakral bagi banyak keluarga Dayak. Kalau keluarga klien ingin menambahkan motif tertentu, minta contoh dan izinnya dari mereka.
+- **Banjar Sasirangan:** motif gigi haruan (zigzag) dan titik jumputan, pola kain sehari-hari. Warna kain bisa disesuaikan dengan pilihan keluarga.
+- **Bugis Makassar:** pola kotak lipa' sabbe (sarung sutra). Gelar seperti "Andi" atau "Puang" ditulis persis sesuai permintaan keluarga.
+- **Peranakan:** ubin bunga dan pintu kayu berukir. Hiasan 囍 hanya muncul bila label acara memuat "nikah"/"wedding". Tanyakan dulu apakah keluarga menginginkannya.
+
 Gaya Keraton Jawa memakai gunungan dan batik kawung. Keduanya lazim dipakai sebagai dekorasi pernikahan Jawa, tapi tetap konfirmasikan ke keluarga klien setiap kali.
 
 ## Belum ada (fase berikutnya)
 
 - Katalog gaya lengkap dan halaman admin (Fase 2)
-- 6 gaya lain (Fase 3): Bugis Makassar, Banjar Sasirangan, Kutai & Dayak, Peranakan, Surat & Perangko, Tiket Bioskop
+- 2 gaya lain (Fase 3): Surat & Perangko, Tiket Bioskop
 - QR check-in, ucapan ke Buku Tamu Digital, dan kapsul waktu (Fase 4)
 - Foto di Cloudflare R2. Galeri belum dibuat.
