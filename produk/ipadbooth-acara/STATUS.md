@@ -23,3 +23,12 @@ Aplikasi: `uji/` (satu aplikasi untuk mode uji & mode acara). `index.html` membu
 ## Diuji (laptop, kamera palsu, server tiruan)
 HP→iPad strip 3 · kamera depan · galeri/slideshow · video berbingkai · cetak/WA · mode acara + sinyal putus 2x · halaman tamu (dikirim/unduh/hapus).
 Belum diuji di iPad/HP sungguhan dan di Supabase/R2 sungguhan.
+
+## Wawancara Tamu (layanan 'wawancara-tamu', 2026-11-30)
+- Halaman kru: `wawancara/?e=<slug>` (masuk dengan kode perangkat; data acara disimpan untuk offline).
+- Kartu: bank 20 pertanyaan bawaan (`wawancara/pertanyaan.js`, dari konten/segmen-wawancara-tamu.md) + `config.wawancara.pertanyaan` bila tambahan 'pertanyaan-khusus'. Pertanyaan tampil besar sebagai teleprompter.
+- Izin: centang pengantin wajib, centang IG/TikTok bawaan kosong; pengingat anak tidak boleh tampil.
+- Rekam: video tegak + suara, kamera belakang (tombol tukar), maks 60 dtk, tinjau/ulang/simpan. Antrean kirim.js → r2-sign PUT → `wawancara_add`.
+- Database: `supabase/wawancara.sql` (tabel `booth_interviews`, RPC `wawancara_add`, `wawancara_jumlah`), tes `supabase/tes/uji-wawancara.mjs` (3 lulus).
+- Gating: `config.paket['wawancara-tamu']`; penghitung sewa dari `jam`; statistik klip HP ini / acara / boleh IG.
+- Belum: uji di HP sungguhan; SQL belum dijalankan di Supabase.

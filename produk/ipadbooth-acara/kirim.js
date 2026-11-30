@@ -32,8 +32,10 @@ async function kirimSatu(rec){
     if(!p.ok)throw new Error("R2 "+p.status);
     rec.r2_key=key;await taruh(rec); // file sudah di R2; jangan unggah ulang bila langkah 3 gagal
   }
-  await rpc("booth_photo_add",{p_slug:rec.slug,p_code:rec.code,p_id:rec.id,p_share:rec.share,p_r2_key:rec.r2_key,
-    p_kind:rec.kind,p_layout:rec.layout,p_taken_at:rec.taken_at}); // 3: catat di database
+  // 3: catat di database. rec.catat = RPC lain (mis. wawancara_add) dengan argumen tambahan rec.args.
+  if(rec.catat)await rpc(rec.catat,Object.assign({p_slug:rec.slug,p_code:rec.code,p_id:rec.id,p_r2_key:rec.r2_key,p_taken_at:rec.taken_at},rec.args));
+  else await rpc("booth_photo_add",{p_slug:rec.slug,p_code:rec.code,p_id:rec.id,p_share:rec.share,p_r2_key:rec.r2_key,
+    p_kind:rec.kind,p_layout:rec.layout,p_taken_at:rec.taken_at});
   rec.terkirim=Date.now();delete rec.blob;await taruh(rec); // blob dilepas supaya penyimpanan tablet tidak penuh
 }
 

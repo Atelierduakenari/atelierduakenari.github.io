@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1F1B18">
+<title>Wawancara Tamu · Kru Dua Kenari</title>
+<link rel="icon" href="../ikon-dk.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../ikon-dk-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="wawancara.css">
+</head>
+<body>
+<header class="atas">
+  <span class="dk" aria-hidden="true">dk</span>
+  <b id="acara">Wawancara Tamu</b>
+  <span class="status" id="status" role="status"></span>
+</header>
+
+<!-- 1. Masuk (khusus kru) -->
+<section id="s-masuk" hidden>
+  <h1>Masuk kru</h1>
+  <p class="sub">Isi alamat acara dan kode perangkat dari admin Dua Kenari.</p>
+  <form id="f-masuk">
+    <label>Alamat acara<input id="m-slug" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+    <label>Kode perangkat<input id="m-kode" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+    <button class="tombol utama">Masuk</button>
+  </form>
+  <p class="galat" id="galat-masuk" role="alert" hidden></p>
+</section>
+
+<!-- 2. Pilih kartu pertanyaan -->
+<section id="s-kartu" hidden>
+  <div class="angka" id="angka"></div>
+  <h1>Pilih kartu pertanyaan</h1>
+  <p class="sub">Tamu boleh memilih sendiri atau melewati pertanyaan.</p>
+  <div id="kartu"></div>
+  <button class="kecil" id="keluar" type="button">Keluar dari acara</button>
+</section>
+
+<!-- 3. Data tamu + izin -->
+<section id="s-izin" hidden>
+  <p class="tanya-kecil" id="tanya-izin"></p>
+  <div class="ingat" role="note">
+    <b>Sebelum merekam</b>
+    <ul>
+      <li>Jangan mewawancarai anak. Anak juga tidak boleh tampil di latar.</li>
+      <li>Tunjukkan layar ini ke tamu dan biarkan tamu sendiri yang mencentang.</li>
+      <li>Kalau tamu ragu, ucapkan terima kasih dan pergi.</li>
+    </ul>
+  </div>
+  <form id="f-izin">
+    <label>Nama panggilan tamu (boleh kosong)<input id="t-nama" maxlength="80" autocomplete="off"></label>
+    <fieldset class="hubungan"><legend>Hubungan dengan pengantin (boleh kosong)</legend>
+      <label><input type="radio" name="hub" value="keluarga">Keluarga</label>
+      <label><input type="radio" name="hub" value="teman">Teman</label>
+      <label><input type="radio" name="hub" value="kantor">Kantor</label>
+      <label><input type="radio" name="hub" value="lainnya">Lainnya</label>
+    </fieldset>
+    <label class="centang"><input type="checkbox" id="izin-pengantin">
+      <span>Video saya boleh diberikan ke pengantin sebagai kenang-kenangan. <em>(wajib untuk merekam)</em></span></label>
+    <label class="centang"><input type="checkbox" id="izin-promosi">
+      <span>Video saya <b>boleh juga</b> dipakai di Instagram/TikTok Atelier Dua Kenari. <em>(boleh tidak dicentang)</em></span></label>
+    <p class="kecil-teks">Tamu boleh minta videonya dihapus kapan saja lewat kru atau admin Dua Kenari.</p>
+    <div class="aksi">
+      <button class="tombol" type="button" id="kembali-kartu">Ganti pertanyaan</button>
+      <button class="tombol utama" id="ke-rekam" disabled>Buka kamera</button>
+    </div>
+  </form>
+</section>
+
+<!-- 4. Rekam (teleprompter) -->
+<section id="s-rekam" class="penuh" hidden>
+  <video id="kamera" playsinline muted autoplay></video>
+  <p class="prompter" id="prompter"></p>
+  <div class="waktu" id="waktu" aria-live="polite">0:00 / 1:00</div>
+  <div class="bawah">
+    <button class="bulat kecil-bulat" id="tukar" type="button" aria-label="Tukar kamera depan/belakang">⟲</button>
+    <button class="bulat rekam" id="rekam" type="button" aria-label="Mulai merekam"></button>
+    <button class="bulat kecil-bulat" id="batal-rekam" type="button" aria-label="Batal, kembali">✕</button>
+  </div>
+  <p class="galat" id="galat-rekam" role="alert" hidden></p>
+</section>
+
+<!-- 5. Tinjau -->
+<section id="s-tinjau" hidden>
+  <p class="tanya-kecil" id="tanya-tinjau"></p>
+  <video id="hasil" playsinline controls></video>
+  <div class="aksi">
+    <button class="tombol" type="button" id="ulang">Rekam ulang</button>
+    <button class="tombol utama" type="button" id="simpan">Simpan</button>
+  </div>
+  <a class="kecil" id="unduh-uji" download hidden>Unduh video (mode uji)</a>
+</section>
+
+<p class="pesan" id="pesan" role="status" hidden></p>
+
+<script src="../config.js"></script>
+<script src="../kirim.js"></script>
+<script src="pertanyaan.js"></script>
+<script src="wawancara.js"></script>
+</body>
+</html>
