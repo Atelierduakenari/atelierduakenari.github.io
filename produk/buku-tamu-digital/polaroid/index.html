@@ -29,44 +29,45 @@
     <p class="kicker">Buku tamu</p>
     <h1 id="names"></h1>
     <p class="lead">Abadikan dirimu dalam polaroid, lalu bubuhkan tanda tangan untuk buku tamu pengantin.</p>
-    <button type="button" class="btn btn-primary big" id="go">Ambil polaroid</button>
+    <button type="button" class="btn btn-primary big" id="go" data-t>Ambil polaroid</button>
   </section>
 
   <section class="scr" id="s-consent" hidden>
-    <h2>Boleh kami memotret Anda?</h2>
+    <h2 data-t>Boleh kami memotret Anda?</h2>
     <p class="lead">Foto dan tanda tangan Anda masuk ke <b>buku tamu digital</b> milik pengantin dan disimpan sesuai masa simpan acara. Anda bisa meminta foto dihapus kapan saja lewat tim Dua Kenari.</p>
-    <div class="row"><button type="button" class="btn" data-back>Tidak, kembali</button><button type="button" class="btn btn-primary" id="agree">Ya, saya setuju</button></div>
+    <div class="row"><button type="button" class="btn" data-back data-t>Tidak, kembali</button><button type="button" class="btn btn-primary" id="agree" data-t>Ya, saya setuju</button></div>
   </section>
 
   <section class="scr" id="s-camera" hidden>
     <div class="cam"><video id="video" playsinline muted autoplay></video><canvas id="shot" hidden></canvas><p class="count" id="count" aria-live="assertive"></p></div>
     <p class="err" id="cam-err" role="alert" hidden></p>
     <div class="row" id="cam-acts">
-      <button type="button" class="btn" data-back>Batal</button>
-      <button type="button" class="btn btn-primary big" id="snap">Jepret (3 detik)</button>
+      <button type="button" class="btn" data-back data-t>Batal</button>
+      <button type="button" class="btn btn-primary big" id="snap" data-t>Jepret (3 detik)</button>
       <label class="btn" id="file-wrap" hidden>Pilih foto<input type="file" id="file" accept="image/*" capture="user" hidden></label>
     </div>
     <div class="row" id="review-acts" hidden>
-      <button type="button" class="btn" id="retake">Ulangi</button>
-      <button type="button" class="btn btn-primary big" id="use">Pakai foto ini</button>
+      <button type="button" class="btn" id="retake" data-t>Ulangi</button>
+      <button type="button" class="btn btn-primary big" id="use" data-t>Pakai foto ini</button>
     </div>
   </section>
 
   <section class="scr" id="s-sign" hidden>
-    <h2>Tulis nama &amp; tanda tangan</h2>
-    <div class="field"><label for="name">Nama Anda</label><input id="name" maxlength="40" autocomplete="off" required></div>
+    <h2 data-t="Tulis nama & tanda tangan">Tulis nama &amp; tanda tangan</h2>
+    <div class="field"><label for="name" data-t>Nama Anda</label><input id="name" maxlength="40" autocomplete="off" required></div>
     <div class="sign-wrap">
       <canvas id="sign" aria-label="Kotak tanda tangan. Tanda tangan dengan jari."></canvas>
       <button type="button" class="btn small" id="clear">Hapus</button>
     </div>
     <p class="err" id="sign-err" role="alert" hidden></p>
-    <div class="row"><button type="button" class="btn" id="back-cam">Kembali</button><button type="button" class="btn btn-primary big" id="save">Simpan ke buku tamu</button></div>
+    <div class="row"><button type="button" class="btn" id="back-cam" data-t>Kembali</button><button type="button" class="btn btn-primary big" id="save" data-t>Simpan ke buku tamu</button></div>
   </section>
 
   <section class="scr" id="s-done" hidden>
     <div id="result-wrap"></div>
-    <h2>Terima kasih!</h2>
+    <h2 data-t>Terima kasih!</h2>
     <p class="lead" id="done-msg"></p>
+    <a class="minta-hapus" id="minta-hapus" data-t>Minta hapus data saya</a>
   </section>
 
   <p class="queue pol-queue" id="queue" role="status" hidden></p>

@@ -11,6 +11,26 @@ window.BT = (() => {
   const cfg = window.UNDANGAN_CONFIG || {};
   const live = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 19. Dua bahasa per acara: events.config.guestbook.bahasa = "en" (atau "id+en" = tamu bisa memilih). ?lang=en untuk mencoba.
+  let lang = ((qs.get('lang') || '').match(/^(id|en)$/) || [])[1] || (() => { try { return localStorage.getItem('gb-lang'); } catch { return null; } })() || 'id';
+  const DICT = {
+    en: {
+      'Buku Tamu': 'Guest Book', 'Tulis ucapan dan doa. Ucapanmu akan muncul di layar acara.': 'Write your wishes. They will appear on the event screen.',
+      'Nama Anda': 'Your name', 'Ucapan': 'Your wish', 'karakter tersisa': 'characters left', 'Sembunyikan nama saya di layar': 'Hide my name on screen',
+      'Kirim ucapan': 'Send wish', 'Mengirim…': 'Sending…', 'Terima kasih!': 'Thank you!', 'Tulis ucapan lagi': 'Write another wish',
+      'Ucapan untuk layar': 'Wish for the screen', 'Kapsul waktu': 'Time capsule', 'Kunci di kapsul waktu': 'Seal in time capsule',
+      'Pesan untuk dibuka 1 tahun lagi': 'Message to open in one year', 'Ucapanmu sedang terbang ke layar.': 'Your wish is flying to the screen.',
+      'Tulis nama Anda dulu.': 'Please write your name first.', 'Ucapannya masih kosong.': 'Your wish is still empty.',
+      'Pindai & tulis ucapanmu': 'Scan & write your wish', 'Ucapan & doa untuk': 'Wishes for', 'ucapan': 'wishes', 'tamu hadir': 'guests arrived',
+      'Pilihan pengantin': "Couple's pick", 'Tamu undangan': 'Guest', 'Selamat datang': 'Welcome',
+      'Minta hapus data saya': 'Ask to delete my data', 'offline': 'Offline · will send automatically when the signal is back',
+      'Ambil polaroid': 'Take a polaroid', 'Boleh kami memotret Anda?': 'May we take your photo?', 'Ya, saya setuju': 'Yes, I agree', 'Tidak, kembali': 'No, go back',
+      'Tulis nama & tanda tangan': 'Write your name & sign', 'Simpan ke buku tamu': 'Save to guest book', 'Hapus': 'Clear', 'Kembali': 'Back',
+      'Pakai foto ini': 'Use this photo', 'Ulangi': 'Retake', 'Jepret (3 detik)': 'Snap (3 seconds)', 'Batal': 'Cancel',
+    },
+    id: { offline: 'Sedang offline · kiriman disimpan dan terkirim otomatis saat sinyal kembali' },
+  };
+  const T = (s) => (DICT[lang] && DICT[lang][s]) || (lang !== 'id' && DICT.id[s]) || DICT.id[s] || s;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const store = {
@@ -93,6 +113,16 @@ window.BT = (() => {
     const t = window.DK_TEMA ? DK_TEMA.terapkan({ ...base, ...(ev.theme || {}) }) : null;
     if (t) document.documentElement.style.setProperty('--tema-di-aksen', lum(t.accent) > 0.6 ? '#1C1A19' : '#FFFFFF');
     await Promise.race([document.fonts?.ready, wait(2500)]);
+    // 2. Kredit "dibuat oleh dua kenari" bisa dimatikan per acara (paket premium): events.config.kredit = false.
+    document.documentElement.classList.toggle('tanpa-kredit', ev.kredit === false);
+    document.documentElement.lang = lang;
+    offlineBadge();
+    // 18. PWA: bisa dipasang ke layar utama tablet (ikon "dk") dan tetap terbuka saat offline.
+    if (location.protocol.startsWith('http') && !document.querySelector('link[rel=manifest]')) {
+      document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'manifest', href: '../manifest.webmanifest' }));
+      document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'apple-touch-icon', href: '../ikon-dk-192.png' }));
+      navigator.serviceWorker?.register('../sw.js').catch(() => {});
+    }
     const cs = getComputedStyle(document.body), v = (n, d) => cs.getPropertyValue(n).trim() || d;
     const L = {
       style, bg: v('--bg', '#FFFFFF'), fg: v('--fg', '#1C1A19'), accent: v('--accent', '#8A6D3B'), card: v('--card', '#F6F3EE'),
@@ -100,6 +130,16 @@ window.BT = (() => {
     };
     L.dark = lum(L.bg) < 0.4;
     return L;
+  }
+  // 11. Status sinyal terlihat jelas di layar HP/tablet (TV punya penanda sendiri).
+  function offlineBadge() {
+    if (document.body.classList.contains('tv') || document.querySelector('.bt-offline')) return;
+    const b = Object.assign(document.createElement('p'), { className: 'bt-offline', hidden: navigator.onLine });
+    b.setAttribute('role', 'status');
+    b.textContent = T('offline');
+    document.body.appendChild(b);
+    addEventListener('online', () => { b.hidden = true; });
+    addEventListener('offline', () => { b.hidden = false; });
   }
   function lum(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex.length === 4 ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex);
@@ -110,7 +150,12 @@ window.BT = (() => {
 
   // ---------- DEMO store ----------
   const K = { mine: `gb:${slug}`, inv: `wish:${slug}`, hidden: `gb-hidden:${slug}`, ok: `gb-ok:${slug}`, appr: `gb-approval:${slug}`,
-    cap: `gb-capsule:${slug}`, chk: `gb-checkin:${slug}`, entHidden: `gb-ent-hidden:${slug}` };
+    cap: `gb-capsule:${slug}`, chk: `gb-checkin:${slug}`, entHidden: `gb-ent-hidden:${slug}`,
+    star: `gb-star:${slug}`, req: `gb-req:${slug}`, log: `gb-log:${slug}` };
+  // Sama dengan gb_kasar() di guestbook.sql (versi demo).
+  const KASAR = /(^|[^a-z])(anjing|anjir|anjay|bangsat|bajingan|brengsek|kontol|memek|ngentot|entot|jancok|jancuk|cuk|asu|goblok|goblog|tolol|bego|idiot|babi|tai|taik|kampret|keparat|setan|sialan|pelacur|lonte|perek|fuck|shit|bitch)([^a-z]|$)/;
+  const kasar = (w) => KASAR.test(`${w.name || ''} ${w.text}`.toLowerCase());
+  const demoLog = (action, target) => { const l = store.get(K.log, []); l.unshift({ actor: 'kode moderasi', action, target, at: new Date().toISOString() }); store.set(K.log, l.slice(0, 50)); };
   const demoDevice = () => { if (device !== 'demo') throw new Error('Kode perangkat salah'); };
   async function demoPhotos() {
     const hidden = store.get(K.entHidden, []);
@@ -134,7 +179,15 @@ window.BT = (() => {
 
   // ---------- API ----------
   const api = {
-    live, slug, key, device, reduce, esc, wait, store, rpc, event, look,
+    live, slug, key, device, reduce, esc, wait, store, rpc, event, look, T,
+    get lang() { return lang; },
+    // Pilihan bahasa untuk tamu bila acara memakai dua bahasa. Elemen [data-t] diterjemahkan dari teks Indonesianya.
+    bahasa() { if (qs.get('lang')) return [lang]; const b = ev?.guestbook?.bahasa || 'id'; return b === 'id+en' ? ['id', 'en'] : [b]; },
+    setLang(l) { lang = l; try { localStorage.setItem('gb-lang', l); } catch {} document.documentElement.lang = l; api.translate(); },
+    translate(root = document) {
+      root.querySelectorAll('[data-t]').forEach((el) => { el.dataset.t = el.dataset.t || el.textContent.trim(); });
+      root.querySelectorAll('[data-t]').forEach((el) => { el.textContent = T(el.dataset.t); });
+    },
     names: () => ev.names.filter(Boolean).join(' & '),
     // Paket yang dibeli klien: events.config.paket['buku-tamu-digital'] = { pilihan: 'tv'|'polaroid', tambahan: [...] }
     // (katalog: produk/bersama/paket.json). Tanpa paket = layanan tidak aktif, kecuali acara CONTOH (semua menyala).
@@ -159,13 +212,13 @@ window.BT = (() => {
     // TV: { now, items:[{id,name,text,at}], hidden:[id] }
     async feed(since) {
       if (live) return rpc('gb_tv_feed', { p_slug: slug, p_since: since || null });
-      const hidden = store.get(K.hidden, []), ok = store.get(K.ok, {}), appr = demoApproval();
-      const items = demoAll().filter((w) => !hidden.includes(w.id) && (!appr || ok[w.id]))
-        .map((w) => ({ id: w.id, name: w.anon ? null : w.name, text: w.text, at: appr ? ok[w.id] : w.at }))
+      const hidden = store.get(K.hidden, []), ok = store.get(K.ok, {}), appr = demoApproval(), star = store.get(K.star, {});
+      const items = demoAll().filter((w) => !hidden.includes(w.id) && (star[w.id] || ok[w.id] || (!appr && !kasar(w))))
+        .map((w) => ({ id: w.id, name: w.anon ? null : w.name, text: w.text, star: !!star[w.id], at: [star[w.id], ok[w.id], appr ? null : w.at].filter(Boolean).sort().pop() }))
         .filter((w) => !since || w.at > since).sort((a, b) => a.at.localeCompare(b.at));
       const after = since || new Date(Date.now() - 120e3).toISOString();
       const arrivals = store.get(K.chk, []).filter((c) => c.at > after);
-      return { now: new Date().toISOString(), items, hidden, arrivals };
+      return { now: new Date().toISOString(), items, hidden, arrivals, hadir: store.get(K.chk, []).length };
     },
 
     mod: {
@@ -173,19 +226,30 @@ window.BT = (() => {
         if (live) return rpc('gb_mod_list', { p_slug: slug, p_key: key });
         if (key !== 'demo') throw new Error('Kode moderasi salah');
         const hidden = store.get(K.hidden, []), ok = store.get(K.ok, {});
-        return { approval: demoApproval(), items: demoAll().reverse().map((w) => ({ ...w, hidden: hidden.includes(w.id), approved: !!ok[w.id] })),
-          entries: (await demoPhotos()).reverse(), capsules: store.get(K.cap, []).length, checkins: store.get(K.chk, []).length };
+        const star = store.get(K.star, {});
+        return { approval: demoApproval(), items: demoAll().reverse().map((w) => ({ ...w, hidden: hidden.includes(w.id), approved: !!ok[w.id], star: !!star[w.id], kasar: kasar(w) })),
+          entries: (await demoPhotos()).reverse(), capsules: store.get(K.cap, []).length, checkins: store.get(K.chk, []).length,
+          requests: store.get(K.req, []).filter((r) => !r.done_at), log: store.get(K.log, []) };
       },
       async setEntry(id, action) {
         if (live) return rpc('gb_mod_set_entry', { p_slug: slug, p_key: key, p_id: id, p_action: action });
         const h = new Set(store.get(K.entHidden, [])); action === 'hide' ? h.add(id) : h.delete(id); store.set(K.entHidden, [...h]);
+        demoLog(action, `polaroid ${id}`);
+      },
+      async requestDone(id) {
+        if (live) return rpc('gb_mod_request_done', { p_slug: slug, p_key: key, p_id: id });
+        const l = store.get(K.req, []), r = l.find((x) => x.id === id); if (r) r.done_at = new Date().toISOString(); store.set(K.req, l);
+        demoLog('hapus-selesai', r ? `${r.name} (${r.what})` : id);
       },
       async set(id, action) {
         if (live) return rpc('gb_mod_set', { p_slug: slug, p_key: key, p_id: id, p_action: action });
         const hidden = new Set(store.get(K.hidden, [])), ok = store.get(K.ok, {});
         if (action === 'hide') hidden.add(id); if (action === 'show') hidden.delete(id);
         if (action === 'approve') ok[id] = ok[id] || new Date().toISOString(); if (action === 'unapprove') delete ok[id];
-        store.set(K.hidden, [...hidden]); store.set(K.ok, ok);
+        const star = store.get(K.star, {});
+        if (action === 'star') star[id] = new Date().toISOString(); if (action === 'unstar') delete star[id];
+        store.set(K.hidden, [...hidden]); store.set(K.ok, ok); store.set(K.star, star);
+        const w = demoAll().find((x) => x.id === id); demoLog(action, w ? `${w.name || '?'}: ${w.text.slice(0, 60)}` : id);
       },
       async approval(on) {
         if (live) return rpc('gb_mod_approval', { p_slug: slug, p_key: key, p_on: on });
@@ -241,6 +305,35 @@ window.BT = (() => {
       add: (b) => idb.set(`antre-ucapan:${slug}:${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, b),
       list: async () => { const ks = (await idb.keys(`antre-ucapan:${slug}:`)).sort(); return Promise.all(ks.map(async (k) => ({ k, ...(await idb.get(k)) }))); },
       done: (k) => idb.del(k),
+    },
+
+    // 17. Mode kios untuk tablet: layar penuh di ketukan pertama, layar tidak mati, menu tekan-lama dimatikan.
+    // Keluar: tekan lama pojok kiri atas 3 detik lalu ketik kode perangkat (?d=). Tanpa kode perangkat, cukup tekan lama.
+    kiosk() {
+      let off = false, hold;
+      const full = () => { if (!off && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); };
+      const wake = async () => { try { await navigator.wakeLock?.request('screen'); } catch {} };
+      addEventListener('pointerdown', full);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); wake();
+      addEventListener('contextmenu', (e) => { if (!off) e.preventDefault(); });
+      const zone = Object.assign(document.createElement('div'), { className: 'kiosk-exit', title: 'Tekan lama 3 detik untuk keluar (kru)' });
+      zone.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(zone);
+      zone.addEventListener('pointerdown', () => { hold = setTimeout(() => {
+        const code = device ? prompt('Kode perangkat untuk keluar dari mode kios:') : '';
+        if (device && (code || '').replace(/[^a-z0-9]/gi, '').toLowerCase() !== device.toLowerCase()) return;
+        off = true; document.exitFullscreen?.().catch(() => {}); zone.remove();
+        alert('Mode kios dimatikan. Tutup tab ini atau buka ulang halaman untuk menyalakan lagi.');
+      }, 3000); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => zone.addEventListener(ev, () => clearTimeout(hold)));
+    },
+
+    // 8. Tamu minta datanya dihapus (tanpa akun). Ditindaklanjuti dari halaman moderasi.
+    async deleteRequest(b) {
+      if (live) return rpc('gb_delete_request', { p_slug: slug, p_name: b.name, p_what: b.what, p_note: b.note || null, p_trap: b.trap || null });
+      await wait(400); if (b.trap) return;
+      const l = store.get(K.req, []); l.push({ id: `r-${Date.now().toString(36)}`, name: b.name, what: b.what, note: b.note || null, created_at: new Date().toISOString() });
+      store.set(K.req, l.slice(-100));
     },
 
     // Kapsul waktu: pesan dikunci sampai ulang tahun pernikahan pertama.

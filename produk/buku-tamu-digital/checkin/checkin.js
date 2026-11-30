@@ -86,7 +86,6 @@
       } catch { stop(); fail('Kamera belum bisa dibuka. Cari dengan nama atau ketik kodenya.'); }
     };
   }
-  const wake = async () => { try { await navigator.wakeLock?.request('screen'); } catch {} };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); wake();
+  BT.kiosk();   // layar penuh, tidak mati, keluar dengan kode perangkat
   $('#q').focus();
 })();

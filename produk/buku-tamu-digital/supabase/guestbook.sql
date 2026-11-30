@@ -301,3 +301,197 @@ begin
 end $$;
 revoke all on function public.gb_guest_search(text,text,text) from public, anon, authenticated;
 grant execute on function public.gb_guest_search(text,text,text) to anon, authenticated;
+
+-- =====================================================================================
+-- FITUR-200 (Buku Tamu): sorotan pengantin, filter kata kasar, log moderasi, permintaan hapus data, pesan suara di buku.
+-- gb_tv_feed, gb_mod_list, gb_mod_set, gb_mod_set_entry, gb_mod_approval, gb_book di bawah MENGGANTIKAN versi di atas.
+-- =====================================================================================
+
+-- 173. Ucapan pilihan pengantin (disorot di TV).
+create table if not exists public.guestbook_highlights (
+  wish_id uuid primary key references public.wishes(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  at timestamptz not null default now()
+);
+-- 20. Log aktivitas moderasi (siapa = "kode moderasi" atau "pemilik").
+create table if not exists public.guestbook_log (
+  id bigint generated always as identity primary key,
+  event_id uuid not null references public.events(id) on delete cascade,
+  actor text not null default 'kode moderasi',
+  action text not null,
+  target text,
+  at timestamptz not null default now()
+);
+-- 8. Tamu minta datanya dihapus (ucapan, polaroid, kapsul). Tim/pengantin menindaklanjuti dari halaman moderasi.
+create table if not exists public.guestbook_delete_requests (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 60),
+  what text not null check (what in ('ucapan', 'polaroid', 'kapsul', 'semua')),
+  note text check (note is null or char_length(note) <= 300),
+  created_at timestamptz not null default now(),
+  done_at timestamptz
+);
+alter table public.guestbook_highlights enable row level security;
+alter table public.guestbook_log enable row level security;
+alter table public.guestbook_delete_requests enable row level security;
+revoke all on public.guestbook_highlights, public.guestbook_log, public.guestbook_delete_requests from anon;
+drop policy if exists owner_gb_highlights on public.guestbook_highlights;
+create policy owner_gb_highlights on public.guestbook_highlights for all to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
+  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+drop policy if exists owner_gb_log on public.guestbook_log;
+create policy owner_gb_log on public.guestbook_log for select to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+drop policy if exists owner_gb_delreq on public.guestbook_delete_requests;
+create policy owner_gb_delreq on public.guestbook_delete_requests for all to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
+  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+
+-- 165. Filter kata kasar: ucapan yang cocok tidak tampil di TV sampai disetujui/disorot pengantin.
+-- shortcut: daftar kata sederhana (Indonesia + daerah umum); tambah kata di sini bila ada yang lolos.
+create or replace function public.gb_kasar(p text) returns boolean language sql immutable as $$
+  select lower(coalesce(p, '')) ~ '(^|[^a-z])(anjing|anjir|anjay|bangsat|bajingan|brengsek|kontol|memek|ngentot|entot|jancok|jancuk|cuk|asu|goblok|goblog|tolol|bego|idiot|babi|tai|taik|kampret|keparat|setan|sialan|pelacur|lonte|perek|fuck|shit|bitch)([^a-z]|$)';
+$$;
+
+create or replace function public.gb__log(p_event uuid, p_action text, p_target text) returns void
+language sql volatile security definer set search_path = public as $$
+  insert into guestbook_log(event_id, action, target) values (p_event, p_action, left(p_target, 200));
+$$;
+
+-- TV: + sorotan (star), kata kasar ditahan, jumlah tamu hadir (check-in).
+create or replace function public.gb_tv_feed(p_slug text, p_since timestamptz default null)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with ev as (
+    select id, coalesce((config #>> '{guestbook,approval}')::boolean, false) as approval
+    from events where slug = p_slug and status = 'live' and config->'paket' ? 'buku-tamu-digital'
+  ), vis as (
+    select w.id, case when w.anon then null else w.name end as name, w.body as text,
+           (h.wish_id is not null) as star,
+           greatest(w.created_at, coalesce(m.approved_at, w.created_at), coalesce(h.at, w.created_at)) as at
+    from wishes w join ev on ev.id = w.event_id
+    left join guestbook_moderation m on m.wish_id = w.id
+    left join guestbook_highlights h on h.wish_id = w.id
+    where not w.hidden
+      and (h.wish_id is not null or m.wish_id is not null or (not ev.approval and not gb_kasar(w.name || ' ' || w.body)))
+  )
+  select case when not exists (select 1 from ev) then null else jsonb_build_object(
+    'now', now(),
+    'items', coalesce((select jsonb_agg(v order by v.at) from (select * from vis where at > coalesce(p_since, '-infinity') order by at limit 300) v), '[]'),
+    'hidden', coalesce((select jsonb_agg(w.id) from (select w.id from wishes w join ev on ev.id = w.event_id where w.hidden limit 2000) w), '[]'),
+    'arrivals', coalesce((select jsonb_agg(a order by a.at) from (
+      select c.id, g.name, c.at from guestbook_checkins c join ev on ev.id = c.event_id join guests g on g.id = c.guest_id
+      where c.at > coalesce(p_since, now() - interval '2 minutes') order by c.at limit 50) a), '[]'),
+    'hadir', (select count(*) from guestbook_checkins c join ev on ev.id = c.event_id)
+  ) end;
+$$;
+
+create or replace function public.gb_mod_list(p_slug text, p_key text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key);
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  return jsonb_build_object(
+    'approval', (select coalesce((config #>> '{guestbook,approval}')::boolean, false) from events where id = v_event),
+    'items', coalesce((select jsonb_agg(x order by x.at desc) from (
+      select w.id, w.name, w.anon, w.body as text, w.created_at as at, w.hidden, (m.wish_id is not null) as approved,
+             (h.wish_id is not null) as star, gb_kasar(w.name || ' ' || w.body) as kasar
+      from wishes w left join guestbook_moderation m on m.wish_id = w.id left join guestbook_highlights h on h.wish_id = w.id
+      where w.event_id = v_event order by w.created_at desc limit 3000) x), '[]'),
+    'entries', coalesce((select jsonb_agg(x order by x.at desc) from (
+      select id, guest as name, r2_key, hidden, created_at as at from guestbook_entries where event_id = v_event) x), '[]'),
+    'capsules', (select count(*) from time_capsule where event_id = v_event),
+    'checkins', (select count(*) from guestbook_checkins where event_id = v_event),
+    'requests', coalesce((select jsonb_agg(x order by x.created_at) from (
+      select id, name, what, note, created_at from guestbook_delete_requests where event_id = v_event and done_at is null) x), '[]'),
+    'log', coalesce((select jsonb_agg(x order by x.at desc) from (
+      select actor, action, target, at from guestbook_log where event_id = v_event order by at desc limit 50) x), '[]'));
+end $$;
+
+create or replace function public.gb_mod_set(p_slug text, p_key text, p_id uuid, p_action text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key); v_who text;
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  select coalesce(name, '?') || ': ' || left(body, 60) into v_who from wishes where id = p_id and event_id = v_event;
+  if v_who is null then raise exception 'Ucapan tidak ditemukan'; end if;
+  case p_action
+    when 'hide' then update wishes set hidden = true where id = p_id;
+    when 'show' then update wishes set hidden = false where id = p_id;
+    when 'approve' then insert into guestbook_moderation(wish_id, event_id) values (p_id, v_event) on conflict do nothing;
+    when 'unapprove' then delete from guestbook_moderation where wish_id = p_id;
+    when 'star' then insert into guestbook_highlights(wish_id, event_id) values (p_id, v_event) on conflict do nothing;
+    when 'unstar' then delete from guestbook_highlights where wish_id = p_id;
+    else raise exception 'Aksi tidak dikenal';
+  end case;
+  perform gb__log(v_event, p_action, v_who);
+end $$;
+
+create or replace function public.gb_mod_set_entry(p_slug text, p_key text, p_id uuid, p_action text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key); v_who text;
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  if p_action not in ('hide', 'show') then raise exception 'Aksi tidak dikenal'; end if;
+  update guestbook_entries set hidden = (p_action = 'hide') where id = p_id and event_id = v_event returning 'polaroid ' || guest into v_who;
+  if v_who is null then raise exception 'Foto tidak ditemukan'; end if;
+  perform gb__log(v_event, p_action, v_who);
+end $$;
+
+create or replace function public.gb_mod_approval(p_slug text, p_key text, p_on boolean)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key);
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  update events set config = jsonb_set(config, '{guestbook}', coalesce(config->'guestbook', '{}') || jsonb_build_object('approval', coalesce(p_on, false)))
+  where id = v_event;
+  perform gb__log(v_event, case when p_on then 'approval-on' else 'approval-off' end, null);
+end $$;
+
+-- 8. Permintaan hapus dari tamu (tanpa akun). Jebakan anti-spam + maks 3 per 10 menit per nama.
+create or replace function public.gb_delete_request(p_slug text, p_name text, p_what text, p_note text, p_trap text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid; v_name text := btrim(coalesce(p_name, ''));
+begin
+  if coalesce(p_trap, '') <> '' then return; end if;
+  select id into v_event from events where slug = p_slug and status in ('live', 'archived');
+  if v_event is null then raise exception 'Acara tidak ditemukan'; end if;
+  if char_length(v_name) not between 1 and 60 then raise exception 'Nama tidak valid'; end if;
+  if (select count(*) from guestbook_delete_requests where event_id = v_event and lower(name) = lower(v_name) and created_at > now() - interval '10 minutes') >= 3
+    then raise exception 'Terlalu banyak permintaan, coba lagi nanti'; end if;
+  insert into guestbook_delete_requests(event_id, name, what, note) values (v_event, v_name, p_what, nullif(left(btrim(coalesce(p_note, '')), 300), ''));
+end $$;
+create or replace function public.gb_mod_request_done(p_slug text, p_key text, p_id uuid)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key); v_who text;
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  update guestbook_delete_requests set done_at = now() where id = p_id and event_id = v_event and done_at is null returning name || ' (' || what || ')' into v_who;
+  if v_who is null then raise exception 'Permintaan tidak ditemukan'; end if;
+  perform gb__log(v_event, 'hapus-selesai', v_who);
+end $$;
+
+-- 170. Pesan suara di buku tamu: dibaca dari tabel Telepon Pesan Suara bila tabelnya sudah ada (tidak wajib).
+create or replace function public.gb_book(p_slug text, p_key text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key); v_voices jsonb := '[]';
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  if to_regclass('public.audio_messages') is not null then
+    execute $q$select coalesce(jsonb_agg(jsonb_build_object('name', guest_name, 'duration', duration) order by recorded_at), '[]')
+               from audio_messages where event_id = $1 and status = 'ready'$q$ into v_voices using v_event;
+  end if;
+  return (select e.config || jsonb_build_object('style', e.style)
+    || jsonb_build_object('wishes', coalesce((select jsonb_agg(x order by x.at) from (
+         select case when w.anon then null else w.name end as name, w.body as text, w.created_at as at,
+                exists (select 1 from guestbook_highlights h where h.wish_id = w.id) as star
+         from wishes w where w.event_id = v_event and not w.hidden) x), '[]'))
+    || jsonb_build_object('entries', coalesce((select jsonb_agg(x order by x.at) from (
+         select g.id, g.guest as name, g.r2_key, g.created_at as at from guestbook_entries g where g.event_id = v_event and not g.hidden) x), '[]'))
+    || jsonb_build_object('voices', v_voices)
+    from events e where e.id = v_event);
+end $$;
+
+revoke all on function public.gb_kasar(text), public.gb__log(uuid,text,text), public.gb_delete_request(text,text,text,text,text),
+  public.gb_mod_request_done(text,text,uuid) from public, anon, authenticated;
+grant execute on function public.gb_delete_request(text,text,text,text,text), public.gb_mod_request_done(text,text,uuid) to anon, authenticated;

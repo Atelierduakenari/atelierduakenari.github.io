@@ -1,0 +1,22 @@
+// Buku Tamu · service worker: halaman tablet/HP/TV tetap terbuka walau sinyal gedung hilang (KONVENSI: offline dulu).
+// Jaringan dulu, cadangan dari cache. RPC Supabase, r2-sign, dan R2 tidak pernah di-cache (ditangani antrean IndexedDB).
+// start_url sengaja tidak diisi di manifest: tablet yang dipasang ke layar utama membuka alamat persis saat dipasang (?e=&d=).
+const CACHE = 'dk-bukutamu-v1';
+const INTI = ['bersama/data.js', 'bersama/dasar.css', 'bersama/avatar.js', 'bersama/contoh.js', 'tulis/index.html', 'tulis/tulis.js',
+  'tv/index.html', 'tv/tv.js', 'tv/tv.css', 'tv/util.js', 'tv/sambut.js', 'tv/mode-kenari.js', 'tv/mode-lampion.js', 'tv/mode-pohon.js',
+  'polaroid/index.html', 'polaroid/polaroid.js', 'polaroid/polaroid.css', 'checkin/index.html', 'checkin/checkin.js',
+  '../bersama/tema.js', '../undangan-digital/config.js', '../undangan-digital/engine/engine.css', 'ikon-dk-192.png'];
+
+self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(INTI)).catch(() => {})));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith('dk-bukutamu') && n !== CACHE).map((n) => caches.delete(n))))));
+self.addEventListener('fetch', (e) => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  const boleh = u.origin === location.origin || /fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(u.host);
+  if (!boleh || u.pathname.includes('/rest/v1/') || u.pathname.includes('/functions/v1/')) return;
+  e.respondWith(fetch(r).then((res) => {
+    if (res.ok) { const salin = res.clone(); caches.open(CACHE).then((c) => c.put(r, salin)); }
+    return res;
+  }).catch(() => caches.match(r).then((m) => m || Response.error())));
+});

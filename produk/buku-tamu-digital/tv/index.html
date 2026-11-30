@@ -20,21 +20,23 @@
 <canvas id="scene" aria-hidden="true"></canvas>
 
 <header class="tv-head" id="head" hidden>
-  <p class="tv-kicker">Ucapan &amp; doa untuk</p>
+  <p class="tv-kicker" data-t="Ucapan & doa untuk">Ucapan &amp; doa untuk</p>
   <p class="tv-names" id="names"></p>
 </header>
 
 <article class="tv-card" id="card" aria-live="polite" hidden>
+  <p class="tv-star" id="star" hidden>★ <span data-t>Pilihan pengantin</span></p>
   <p class="tv-text" id="text"></p>
   <p class="tv-from" id="from"></p>
 </article>
 
 <aside class="tv-qr" id="qr" hidden>
   <div class="tv-qr-code" id="qr-code"></div>
-  <p>Pindai &amp; tulis<br>ucapanmu</p>
+  <p data-t="Pindai & tulis ucapanmu">Pindai &amp; tulis ucapanmu</p>
 </aside>
 
 <p class="tv-count" id="count" hidden></p>
+<p class="tv-hadir" id="hadir" hidden></p>
 <p class="tv-credit"><span class="dk">dk</span> dibuat oleh dua kenari</p>
 <p class="tv-badge" id="offline" role="status" hidden>Sinyal putus · menampilkan ucapan tersimpan</p>
 <span class="contoh" id="contoh" hidden>CONTOH</span>
@@ -43,6 +45,7 @@
   <div class="tv-start-box">
     <p id="start-msg" role="status">Memuat…</p>
     <button type="button" class="btn btn-primary" id="go" hidden>Mulai layar penuh</button>
+    <label class="choice" id="music-wrap" hidden><input type="checkbox" id="music" checked> Putar musik latar</label>
     <p class="muted tv-start-hint" id="start-hint" hidden>Tekan <kbd>F</kbd> untuk layar penuh lagi, <kbd>S</kbd> untuk simulasi ucapan contoh.</p>
   </div>
 </div>

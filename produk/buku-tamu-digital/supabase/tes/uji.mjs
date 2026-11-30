@@ -177,3 +177,39 @@ test('paket: tanpa paket Buku Tamu, TV & fitur tambahan tidak jalan; paket "tv" 
   assert.match(await err(as(null, 'select gb_checkin($1, $2, $3)', ['acara-a', dev, 'k7x2'])), /Tidak termasuk paket/)
   assert.ok(await one(null, 'select gb_tv_feed($1, null)', ['acara-a']), 'paket tv: layar TV tetap jalan')
 })
+
+// ---------- FITUR-200 ----------
+test('sorotan, kata kasar ditahan, log moderasi', async () => {
+  await as(O, `update events set config = config || '{"paket":{"buku-tamu-digital":{"pilihan":"polaroid","tambahan":["kapsul","checkin"]}}}' where slug = 'acara-a'`)
+  await wish('Iseng', 'dasar bangsat kalian')
+  let d = await feed()
+  assert.ok(!d.items.some((i) => /bangsat/.test(i.text)), 'kata kasar tidak langsung tampil')
+  const m = await one(null, 'select gb_mod_list($1, $2)', ['acara-a', key])
+  const kasar = m.items.find((i) => /bangsat/.test(i.text)), baik = m.items.find((i) => i.name === 'Tante Rina')
+  assert.equal(kasar.kasar, true)
+  assert.equal((await db.query('select gb_kasar($1) as k', ['Asuransi keluarga'])).rows[0].k, false, 'kata yang mengandung "asu" tidak ikut tersaring')
+  await as(null, 'select gb_mod_set($1, $2, $3, $4)', ['acara-a', key, baik.id, 'star'])
+  d = await feed()
+  assert.equal(d.items.find((i) => i.id === baik.id).star, true)
+  assert.equal(typeof d.hadir, 'number')
+  const log = (await one(null, 'select gb_mod_list($1, $2)', ['acara-a', key])).log
+  assert.equal(log[0].action, 'star'); assert.match(log[0].target, /Tante Rina/)
+  assert.match(await err(as(null, 'select * from guestbook_log')), /permission denied/)
+})
+
+test('permintaan hapus dari tamu: masuk ke moderasi, ditandai selesai', async () => {
+  await as(null, 'select gb_delete_request($1, $2, $3, $4, null)', ['acara-a', 'Budi', 'polaroid', 'Tolong hapus foto saya'])
+  await as(null, 'select gb_delete_request($1, $2, $3, $4, $5)', ['acara-a', 'Bot', 'semua', null, 'http://spam'])
+  assert.match(await err(as(null, 'select gb_delete_request($1, $2, $3, $4, null)', ['acara-a', 'Budi', 'rahasia', null])), /check|violates/)
+  let r = (await one(null, 'select gb_mod_list($1, $2)', ['acara-a', key])).requests
+  assert.deepEqual(r.map((x) => x.name), ['Budi'])
+  await as(null, 'select gb_mod_request_done($1, $2, $3)', ['acara-a', key, r[0].id])
+  r = (await one(null, 'select gb_mod_list($1, $2)', ['acara-a', key])).requests
+  assert.equal(r.length, 0)
+})
+
+test('buku: daftar pesan suara kosong bila tabel telepon belum ada', async () => {
+  const b = await one(null, 'select gb_book($1, $2)', ['acara-a', key])
+  assert.deepEqual(b.voices, [])
+  assert.ok(b.wishes.some((w) => w.star))
+})

@@ -17,6 +17,18 @@
   document.title = `Ucapan untuk ${BT.names()}`;
   $('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#111';
   $('#names').textContent = BT.names();
+  // 19. Dua bahasa: tombol ID/EN bila acara memakai "id+en"; satu bahasa = langsung dipakai.
+  const langs = BT.bahasa();
+  if (langs.length === 1 && langs[0] !== BT.lang) BT.setLang(langs[0]);
+  if (langs.length > 1) {
+    $('#lang').hidden = false;
+    const mark = () => document.querySelectorAll('[data-l]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === BT.lang));
+    document.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { BT.setLang(b.dataset.l); mark(); setKind(kind); }));
+    mark();
+  }
+  BT.translate();
+  $('#minta-hapus').href = BT.url('hapus');
+  if (kiosk) BT.kiosk();   // tablet meja tamu
   $('#contoh').hidden = !ev.is_sample;
   if (!kiosk) $('#name').value = BT.store.get(NK, '');
   $('#loading').hidden = true; $('#main').hidden = false;
@@ -33,14 +45,15 @@
     document.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.kind === k));
     $('#capsule-note').hidden = k !== 'capsule';
     $('#anon-wrap').hidden = k === 'capsule';
-    $('#text-label').textContent = k === 'capsule' ? 'Pesan untuk dibuka 1 tahun lagi' : 'Ucapan';
+    $('#text-label').textContent = BT.T(k === 'capsule' ? 'Pesan untuk dibuka 1 tahun lagi' : 'Ucapan');
     ta.maxLength = MAX[k]; ta.rows = k === 'capsule' ? 6 : 4;
-    btn.textContent = k === 'capsule' ? 'Kunci di kapsul waktu' : 'Kirim ucapan';
+    btn.textContent = BT.T(k === 'capsule' ? 'Kunci di kapsul waktu' : 'Kirim ucapan');
     left();
   };
   document.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => setKind(b.dataset.kind)));
   const left = () => { $('#left').textContent = MAX[kind] - ta.value.length; $('#left-wrap').classList.toggle('low', ta.value.length > MAX[kind] - 30); };
   ta.addEventListener('input', left);
+  setKind(kind);   // pasang label & tombol sesuai bahasa yang dipilih
 
   const show = (msg) => { err.textContent = msg; err.hidden = !msg; };
   const offline = (e) => !navigator.onLine || e instanceof TypeError; // fetch gagal karena jaringan = TypeError
@@ -48,9 +61,9 @@
   $('#form').addEventListener('submit', async (e) => {
     e.preventDefault(); show('');
     const b = { name: $('#name').value.trim(), text: ta.value.trim(), anon: $('#anon').checked, trap: $('#web').value };
-    if (!b.name) { show('Tulis nama Anda dulu.'); $('#name').focus(); return; }
-    if (b.text.length < 2) { show('Ucapannya masih kosong.'); ta.focus(); return; }
-    btn.disabled = true; const label = btn.textContent; btn.textContent = 'Mengirim…';
+    if (!b.name) { show(BT.T('Tulis nama Anda dulu.')); $('#name').focus(); return; }
+    if (b.text.length < 2) { show(BT.T('Ucapannya masih kosong.')); ta.focus(); return; }
+    btn.disabled = true; const label = btn.textContent; btn.textContent = BT.T('Mengirim…');
     if (kind === 'capsule') {
       try { await BT.capsule.submit(b); done(false, true); }
       catch (x) { show(offline(x) ? 'Sinyal sedang lemah. Coba kirim lagi sebentar.' : /Terlalu banyak/.test(x.message) ? 'Pesan Anda sudah banyak. Coba lagi beberapa menit lagi.' : 'Pesan belum terkirim. Coba lagi.'); }
@@ -72,7 +85,7 @@
   function done(queued, capsule) {
     $('#form').hidden = true; $('#done').hidden = false;
     $('#done-msg').textContent = capsule ? `Pesanmu terkunci di kapsul waktu dan akan dibuka pengantin pada ${capsuleDate()}.`
-      : queued ? 'Sinyal sedang lemah. Ucapanmu disimpan di HP ini dan terkirim otomatis begitu ada sinyal.' : 'Ucapanmu sedang terbang ke layar.';
+      : queued ? 'Sinyal sedang lemah. Ucapanmu disimpan di HP ini dan terkirim otomatis begitu ada sinyal.' : BT.T('Ucapanmu sedang terbang ke layar.');
     $('#done').focus();
     queue();
     if (kiosk) reset = setTimeout(again, 6000);

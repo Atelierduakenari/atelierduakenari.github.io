@@ -20,6 +20,9 @@
   if (!BT.paket().polaroid) return BT.blocked('Paket acara ini belum termasuk polaroid + tanda tangan.');
   document.title = `Polaroid · ${BT.names()}`;
   $('#names').textContent = BT.names();
+  if (BT.bahasa().includes('en') && !BT.bahasa().includes('id')) BT.setLang('en');
+  BT.translate();
+  $('#minta-hapus').href = BT.url('hapus');
   $('#contoh').hidden = !ev.is_sample;
   $('#loading').hidden = true; $('#app').hidden = false;
 
@@ -151,8 +154,6 @@
   }
   addEventListener('online', flush); setInterval(flush, 20000); queue(); flush();
 
-  // Layar tablet tidak boleh mati sendiri.
-  const wake = async () => { try { await navigator.wakeLock?.request('screen'); } catch {} };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); wake();
+  BT.kiosk();   // layar penuh, tidak mati, keluar dengan kode perangkat
   go('start');
 })();

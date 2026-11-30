@@ -107,7 +107,7 @@
         ctx.drawImage(cache, 0, 0);
         const cols = leafColors(L), r = Math.max(3, 0.03 * size * growth(n()));
         if (flying) {
-          flying.t += dt / 2.4;
+          flying.t += this.calm ? 1 : dt / 2.4;
           const k = Math.min(1, flying.t), e = 1 - (1 - k) ** 3, u = 1 - e, f = flying.from, to = flying.to;
           const cx = (f.x + to.x) / 2, cy = Math.min(f.y, to.y) - H * 0.25;
           const p = { x: u * u * f.x + 2 * u * e * cx + e * e * to.x, y: u * u * f.y + 2 * u * e * cy + e * e * to.y, rot: to.rot + (1 - k) * 6 };
@@ -124,7 +124,7 @@
           }
         }
         ctx.fillStyle = mix(L.accent, L.bg, 0.15, 0.7);
-        for (const p of petals) {
+        if (!this.calm) for (const p of petals) {
           p.y += p.v * dt; if (p.y > H + 10) petal(p);
           ctx.beginPath(); ctx.ellipse(p.x + Math.sin(t + p.ph) * 22, p.y, p.r, p.r * 0.6, t + p.ph, 0, 6.283); ctx.fill();
         }

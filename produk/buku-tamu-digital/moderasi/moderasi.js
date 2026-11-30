@@ -86,8 +86,23 @@
     $('#empty').hidden = !!list.length;
     $('#empty').textContent = 'Belum ada polaroid. Tamu membuatnya di tablet polaroid.';
   }
+  const ACT = { hide: 'menyembunyikan', show: 'menampilkan lagi', approve: 'menyetujui', unapprove: 'membatalkan persetujuan', star: 'menyorot', unstar: 'batal menyorot',
+    'approval-on': 'menyalakan mode persetujuan', 'approval-off': 'mematikan mode persetujuan', 'hapus-selesai': 'menyelesaikan permintaan hapus' };
+  function extras() {
+    const req = data.requests || [];
+    $('#req-card').hidden = !req.length;
+    $('#req-list').innerHTML = req.map((r) => `<li class="mod-item" data-req="${BT.esc(r.id)}"><header><b>${BT.esc(r.name)}</b><span class="tag warn">${BT.esc(r.what)}</span>
+      <small class="muted">${BT.fmt(r.created_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></header>
+      ${r.note ? `<p>${BT.esc(r.note)}</p>` : ''}<div class="acts"><button type="button" class="btn" data-done>Sudah dihapus · tandai selesai</button></div></li>`).join('');
+    $('#log-list').innerHTML = (data.log || []).map((l) => `<li>${BT.fmt(l.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${BT.esc(l.actor)} ${BT.esc(ACT[l.action] || l.action)}${l.target ? `: ${BT.esc(l.target)}` : ''}</li>`).join('') || '<li class="muted">Belum ada aktivitas.</li>';
+  }
+  $('#req-list').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-done]'); if (!b) return;
+    b.disabled = true;
+    try { await BT.mod.requestDone(b.closest('li').dataset.req); data = await BT.mod.list(); render(); } catch { b.disabled = false; fail('Belum tersimpan. Coba lagi.'); }
+  });
   function render() {
-    capsule();
+    capsule(); extras();
     $('#approval').checked = data.approval;
     const all = data.items;
     const counts = { all: all.length, wait: all.filter(waiting).length, hidden: all.filter((w) => w.hidden).length };
@@ -103,11 +118,14 @@
           <b>${BT.esc(w.name || 'Tanpa nama')}</b>
           ${w.anon ? '<span class="tag">nama disembunyikan di layar</span>' : ''}
           ${w.hidden ? '<span class="tag warn">disembunyikan</span>' : waiting(w) ? '<span class="tag warn">menunggu</span>' : ''}
+          ${w.kasar && !w.approved && !w.star ? '<span class="tag warn">kata kasar? ditahan dari TV</span>' : ''}
+          ${w.star ? '<span class="tag">★ pilihan pengantin</span>' : ''}
           <small class="muted">${BT.fmt(w.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>
         </header>
         <p>${BT.esc(w.text)}</p>
         <div class="acts">
-          ${waiting(w) ? '<button type="button" class="btn btn-primary" data-a="approve">Setujui</button>' : ''}
+          ${waiting(w) || (w.kasar && !w.approved && !w.hidden) ? '<button type="button" class="btn btn-primary" data-a="approve">Setujui</button>' : ''}
+          ${w.hidden ? '' : `<button type="button" class="btn" data-a="${w.star ? 'unstar' : 'star'}" aria-pressed="${!!w.star}">${w.star ? '★ Batal sorot' : '☆ Sorot di TV'}</button>`}
           ${w.hidden ? '<button type="button" class="btn" data-a="show">Tampilkan lagi</button>' : '<button type="button" class="btn" data-a="hide">Sembunyikan</button>'}
         </div>
       </li>`).join('');
@@ -127,6 +145,8 @@
     try {
       await BT.mod.set(id, a);
       if (a === 'hide') w.hidden = true; if (a === 'show') w.hidden = false; if (a === 'approve') w.approved = true;
+      if (a === 'star') w.star = true; if (a === 'unstar') w.star = false;
+      data = await BT.mod.list().catch(() => data);   // ambil ulang supaya log aktivitas ikut terbarui
       render();
     } catch { b.disabled = false; fail('Belum tersimpan. Periksa sinyal lalu coba lagi.'); }
   });

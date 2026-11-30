@@ -19,6 +19,10 @@ body.tv.idle{cursor:none}
 .tv-text{margin:0;font:400 5vh/1.32 var(--font-display);overflow-wrap:anywhere;text-wrap:pretty}
 .tv-text.long{font-size:3.9vh}
 .tv-text.short{font-size:6.2vh}
+.tv-star{margin:0 0 1.6vh;font:600 2.2vh var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.tv-hadir{position:fixed;left:4vw;bottom:13vh;margin:0;z-index:2;font:600 2.1vh var(--font-body);color:var(--fg);opacity:.85}
+.scene-dark .tv-hadir{color:#F7F1E3}
+@media (prefers-reduced-motion:reduce){.tv-card{transition:opacity .2s linear}.tv-card.out{transform:translateY(-50%)}}
 .tv-from{margin:2.6vh 0 0;font:600 3vh/1.2 var(--font-body);color:var(--accent)}
 .tv-from::before{content:"— "}
 .tv-card.empty .tv-from::before{content:none}

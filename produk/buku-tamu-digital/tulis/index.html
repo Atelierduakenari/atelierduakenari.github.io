@@ -21,27 +21,28 @@
 </div>
 
 <main id="main" class="sec tulis" hidden>
-  <p class="kicker">Buku Tamu</p>
+  <div class="lang-pick" id="lang" role="group" aria-label="Bahasa" hidden><button type="button" data-l="id">ID</button><button type="button" data-l="en">EN</button></div>
+  <p class="kicker" data-t>Buku Tamu</p>
   <h1 class="tulis-names" id="names"></h1>
-  <p class="muted" id="lead">Tulis ucapan dan doa. Ucapanmu akan muncul di layar acara.</p>
+  <p class="muted" id="lead" data-t>Tulis ucapan dan doa. Ucapanmu akan muncul di layar acara.</p>
 
   <div class="seg-tabs" role="group" aria-label="Jenis pesan">
-    <button type="button" data-kind="wish" aria-pressed="true">Ucapan untuk layar</button>
-    <button type="button" data-kind="capsule" aria-pressed="false">Kapsul waktu</button>
+    <button type="button" data-kind="wish" aria-pressed="true" data-t>Ucapan untuk layar</button>
+    <button type="button" data-kind="capsule" aria-pressed="false" data-t>Kapsul waktu</button>
   </div>
   <p class="capsule-note" id="capsule-note" hidden>Pesan ini <b>dikunci</b> dan baru dibaca pengantin di <b>ulang tahun pernikahan pertama</b> (<span id="capsule-date"></span>). Tidak tampil di layar acara.</p>
 
   <form id="form" class="form" novalidate>
     <div class="field">
-      <label for="name">Nama Anda</label>
+      <label for="name" data-t>Nama Anda</label>
       <input id="name" name="name" autocomplete="name" maxlength="60" required>
     </div>
     <div class="field">
       <label for="text" id="text-label">Ucapan</label>
       <textarea id="text" name="text" rows="4" maxlength="280" required></textarea>
-      <small class="hint" id="left-wrap"><span id="left">280</span> karakter tersisa</small>
+      <small class="hint" id="left-wrap"><span id="left">280</span> <span data-t>karakter tersisa</span></small>
     </div>
-    <label class="choice" id="anon-wrap"><input type="checkbox" id="anon"> Sembunyikan nama saya di layar</label>
+    <label class="choice" id="anon-wrap"><input type="checkbox" id="anon"> <span data-t>Sembunyikan nama saya di layar</span></label>
     <div class="hp" aria-hidden="true"><label for="web">Situs</label><input id="web" name="website" tabindex="-1" autocomplete="off"></div>
     <p class="err" id="err" role="alert" hidden></p>
     <button type="submit" class="btn btn-primary" id="send">Kirim ucapan</button>
@@ -49,9 +50,10 @@
 
   <section id="done" class="done" hidden tabindex="-1" aria-live="polite">
     <p class="done-mark" aria-hidden="true">✓</p>
-    <h2 id="done-title">Terima kasih!</h2>
+    <h2 id="done-title" data-t>Terima kasih!</h2>
     <p id="done-msg">Ucapanmu sedang terbang ke layar.</p>
-    <button type="button" class="btn" id="again">Tulis ucapan lagi</button>
+    <button type="button" class="btn" id="again" data-t>Tulis ucapan lagi</button>
+    <a class="minta-hapus" id="minta-hapus" data-t>Minta hapus data saya</a>
   </section>
 
   <p class="queue" id="queue" role="status" hidden></p>

@@ -137,7 +137,7 @@
           ctx.fillRect(x, y, c.w, 4); ctx.fillRect(x + 4, y - 3, c.w - 10, 3); ctx.fillRect(x + 2, y + 4, c.w - 4, 2);
         }
         // sesekali satu kenari melompat kecil atau menoleh
-        if ((hopT -= dt) < 0) {
+        if (!this.calm && (hopT -= dt) < 0) {
           hopT = 1.5 + Math.random() * 2.5;
           const perched = [...birds.values()].filter((b) => b.state === 'perch');
           const b = perched[Math.floor(Math.random() * perched.length)];
@@ -146,7 +146,7 @@
         const flapFrame = Math.floor(t * 8) % 2 ? 'up' : 'down';
         for (const b of birds.values()) {
           if (b.state === 'fly' || b.state === 'leave') {
-            b.t += dt / b.dur;
+            b.t += this.calm ? 1 : dt / b.dur;   // kurangi gerakan: langsung hinggap / pergi
             const k = Math.min(1, b.t), e = b.state === 'fly' ? 1 - (1 - k) ** 2 : k * k, u = 1 - e;
             const nx = u * u * b.from.x + 2 * u * e * b.ctrl.x + e * e * b.to.x;
             const ny = u * u * b.from.y + 2 * u * e * b.ctrl.y + e * e * b.to.y + Math.sin(t * 6 + b.order) * 1.2 * (1 - k);

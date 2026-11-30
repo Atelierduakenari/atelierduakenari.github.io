@@ -91,15 +91,16 @@
       },
       frame(dt, t) {
         ctx.globalAlpha = 1; ctx.drawImage(sky, 0, 0);
+        const k = this.calm ? 0.25 : 1;   // kurangi gerakan: naik jauh lebih pelan
         for (const l of lamps) {
-          l.y -= l.v * dt;
+          l.y -= l.v * dt * k;
           if (l.y < -80) reset(l, false);
           const flick = 0.82 + 0.18 * Math.sin(t * 3 + l.ph * 5);
           draw(sprites[l.size], l.x + Math.sin(t * 0.5 + l.ph) * 14 * l.depth, l.y, (0.35 + l.depth * 0.6) * flick);
         }
         for (let i = heroes.length - 1; i >= 0; i--) {
           const h = heroes[i];
-          h.y -= h.v * dt; h.v *= 1 - 0.02 * dt;
+          h.y -= h.v * dt * k; h.v *= 1 - 0.02 * dt;
           if (h.y < -200) { heroes.splice(i, 1); continue; }
           draw(sprites[3], h.x + Math.sin(t * 0.7 + h.ph) * 22, h.y, 0.92 + 0.08 * Math.sin(t * 4 + h.ph));
         }

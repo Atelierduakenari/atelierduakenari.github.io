@@ -55,3 +55,13 @@ html[data-motif] body{--bg:var(--tema-bg);--fg:var(--tema-fg);--accent:var(--tem
 [data-motif="jawa"] :is(.tulis-names,.tv-names,.kapsul h1,.ci h1,.mod h1)::after{content:"❖ ❖ ❖";width:auto;height:auto;background:none;color:var(--tema-aksen);font-size:.32em;letter-spacing:.6em}
 [data-motif="pixel"] :is(.tulis-names,.tv-names,.kapsul h1,.ci h1,.mod h1)::after{content:"♥ ♥ ♥";width:auto;height:auto;background:none;color:var(--tema-aksen);font:400 .3em/1 'Press Start 2P',monospace;letter-spacing:.4em}
 [data-motif="minimal"] :is(.tulis-names,.tv-names,.kapsul h1,.ci h1,.mod h1)::after{width:72px;height:1px}
+
+/* 2. kredit bisa dimatikan; 11. penanda offline di HP/tablet */
+.tanpa-kredit :is(.credit,.tv-credit){display:none!important}
+.bt-offline{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;margin:0 auto;max-width:520px;
+  background:#B3261E;color:#fff;border-radius:12px;padding:10px 14px;font:600 14px/1.4 var(--font-body);text-align:center}
+.minta-hapus{display:block;text-align:center;font-size:14px;color:var(--muted);padding:4px 0 0}
+.lang-pick{display:flex;gap:6px;justify-content:center}
+.lang-pick button{min-height:44px;min-width:44px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--fg);font:600 14px var(--font-body);cursor:pointer;padding:6px 12px}
+.lang-pick button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.kiosk-exit{position:fixed;left:0;top:0;width:64px;height:64px;z-index:70;touch-action:none}

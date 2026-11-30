@@ -6,6 +6,8 @@
   const $ = (s) => document.querySelector(s);
   const qs = new URLSearchParams(location.search);
   const POLL = 5000, SHOW = 7500, GAP = 1500, MAX = 1000;
+  // 178. ?hemat=1 untuk laptop lama: 20 fps. 13. "Kurangi gerakan" di perangkat TV: mode bergerak jauh lebih pelan.
+  const HEMAT = qs.has('hemat'), FRAME_MS = HEMAT ? 50 : 0;
   const CK = `tv-cache:${BT.slug}`;
   let ev, L, M, since = null;
   const pool = new Map();       // id -> wish (urut masuk; Map menjaga urutan)
@@ -22,12 +24,15 @@
       .catch(() => new Promise((ok) => { const s = Object.assign(document.createElement('script'), { src: 'mode-kenari.js', onload: ok }); document.head.appendChild(s); }));
     const make = window.TV_MODES[name] || window.TV_MODES.kenari;
     M = make($('#scene'), L);
+    M.calm = BT.reduce;   // dibaca mode untuk memperlambat/mematikan gerakan hiasan
   } catch (e) {
     console.warn(e); $('#start-msg').textContent = 'Acara tidak ditemukan. Periksa link layar TV.'; return;
   }
 
   document.title = `Layar Ucapan · ${BT.names()}`;
   $('#names').textContent = BT.names();
+  if (BT.bahasa()[0] === 'en') BT.setLang('en');
+  BT.translate();
   $('#card').classList.add(M.cardSide || 'left');
   document.body.classList.toggle('scene-dark', !!M.sceneDark && !L.dark); // teks di atas langit malam harus terang
   $('#contoh').hidden = !ev.is_sample;
@@ -52,13 +57,21 @@
     if (current?.id === id) hideCard();
   }
   function save() { BT.store.set(CK, { since, items: [...pool.values()].slice(-300) }); }
-  function count() { const n = pool.size; $('#count').hidden = !n; $('#count').textContent = `${n} ucapan`; }
+  let hadir = 0;
+  function count() {
+    const n = pool.size; $('#count').hidden = !n; $('#count').textContent = `${n} ${BT.T('ucapan')}`;
+    // 172. Penghitung tamu hadir (paket dengan check-in).
+    $('#hadir').hidden = !(sambut && hadir); $('#hadir').textContent = `${hadir} ${BT.T('tamu hadir')}`;
+  }
 
   async function poll(first) {
     try {
       const d = await BT.feed(since);
       if (!d) throw new Error('acara tidak live');
       for (const id of d.hidden || []) drop(id);
+      if (typeof d.hadir === 'number') hadir = d.hadir;
+      // Sorotan baru dari pengantin: perbarui ucapan yang sudah ada.
+      for (const w of d.items || []) if (pool.has(w.id) && w.star && !pool.get(w.id).star) { pool.get(w.id).star = true; queue.push(pool.get(w.id)); }
       for (const w of d.items || []) add(w, !first);
       for (const a of d.arrivals || []) {
         if (greeted.has(a.id)) continue;
@@ -84,7 +97,8 @@
     t.textContent = w.text;
     t.classList.toggle('long', w.text.length > 150);
     t.classList.toggle('short', w.text.length <= 60);
-    $('#from').textContent = w.name || 'Tamu undangan';
+    $('#from').textContent = w.name || BT.T('Tamu undangan');
+    $('#star').hidden = !w.star;
     card.classList.remove('empty');
     card.classList.remove('out');
   }
@@ -99,7 +113,9 @@
   function next() {
     let w = queue.shift(), fresh = !!w;
     if (!w && pool.size) {
-      const all = [...pool.values()], pick = all.filter((x) => !recent.includes(x.id));
+      // 173. Ucapan pilihan pengantin lebih sering tampil (±1 dari 3 putaran).
+      const stars = [...pool.values()].filter((x) => x.star && !recent.includes(x.id));
+      const all = stars.length && Math.random() < 0.35 ? stars : [...pool.values()], pick = all.filter((x) => !recent.includes(x.id));
       const src = pick.length ? pick : all;
       w = src[Math.floor(Math.random() * src.length)];
     }
@@ -119,6 +135,7 @@
   let last = performance.now();
   function resize() { M.resize(innerWidth, innerHeight); }
   function loop(t) {
+    if (FRAME_MS && t - last < FRAME_MS) return requestAnimationFrame(loop);
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
     if (!document.hidden) M.frame(dt, t / 1000);
     requestAnimationFrame(loop);
@@ -151,8 +168,12 @@
   requestAnimationFrame(loop);
   setInterval(() => poll(false), POLL);
 
+  // 177. Musik latar sesuai tema: lagu acara (events.config.music, sama dengan undangan) atau musik gaya undangan.
+  const song = ev.music ? Object.assign(new Audio(new URL(ev.music, new URL('../../undangan-digital/u/', location.href)).href), { loop: true, volume: 0.5 }) : null;   // path musik relatif terhadap halaman undangan
+  if (song || window.UNDANGAN_THEME?.music) $('#music-wrap').hidden = false;
   function begin(sim) {
     $('#start').hidden = true;
+    if (!$('#music-wrap').hidden && $('#music').checked) { if (song) song.play().catch(() => {}); else window.UNDANGAN_THEME.music.start(); }
     full(); wake();
     if (sim) simulate();
     next();

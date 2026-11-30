@@ -46,6 +46,37 @@ Servernya harus dijalankan dari folder `produk/`, bukan dari folder `buku-tamu-d
 
 Kode moderasi dan kode perangkat untuk DEMO sama-sama `demo`.
 
+## Status FITUR-200 (Buku Tamu)
+
+**Sudah ada:**
+- **A (lintas layanan):**
+  - No. 1–8, 10–20 dan 25.
+  - No. 2: kredit disembunyikan bila `config.kredit === false`.
+  - No. 8: halaman `hapus/`, permintaan masuk ke moderasi.
+  - No. 11: penanda offline.
+  - No. 13: TV ikut "kurangi gerakan".
+  - No. 17: mode kios, keluar dengan menekan lama pojok kiri atas lalu mengetik kode perangkat.
+  - No. 18: PWA, berisi `manifest.webmanifest` + `sw.js`.
+  - No. 19: bahasa ID/EN lewat `config.guestbook.bahasa = "en"` atau `"id+en"`.
+  - No. 20: log aktivitas di moderasi.
+- **F (Buku Tamu):**
+  - No. 153–170, 172, 173, 177, 178, 179.
+  - No. 165: filter kata kasar. Ucapan berkata kasar ditahan dari TV sampai disetujui.
+  - No. 170: pesan suara di buku. QR-nya dari `config.guestbook.link_suara`.
+  - No. 172: penghitung tamu hadir.
+  - No. 173: ★ sorotan pengantin.
+  - No. 177: musik latar, memakai lagu undangan atau musik gaya undangan.
+  - No. 178: `?hemat=1`.
+
+**Belum, dengan alasan:**
+- **No. 9** masa simpan: diurus skrip Serah Terima. Catatan: data kapsul waktu harus disimpan sampai ulang tahun pertama.
+- **No. 21–24:** dasbor, cek kesehatan, laporan, dan cadangan lintas layanan adalah milik chat utama.
+- **No. 171** mode TV khusus motif (wayang, pinisi): butuh aset ilustrasi; perlu arahan pemilik.
+- **No. 174** terjemahan otomatis: butuh layanan berbayar.
+- **No. 175** hardcover: bisa dibuat dari PDF A5 yang sudah ada; ini layanan cetak, bukan kode.
+- **No. 176** gambar tangan/stiker dari HP tamu: butuh unggahan tamu tanpa kode perangkat; perlu keputusan keamanan.
+- **No. 180** arsip per tahun: bersama Serah Terima.
+
 ## Tema & paket (aturan pemilik)
 
 - **Satu acara = satu tema.** Warna dan huruf diambil dari gaya undangan klien, ditimpa `events.config.theme`, lalu diterapkan lewat `produk/bersama/tema.js` (`--tema-*` dan `data-motif`). Formulir, TV, moderasi, buku/PDF, poster, kapsul, dan tablet semuanya senada dengan undangan. Ornamen kecil sudah ada untuk motif `jawa`, `pixel`, dan `minimal`; motif lain memakai garis polos.
@@ -130,7 +161,7 @@ npm install
 npm test
 ```
 
-Hasil 30 Nov 2026: **16/16 lolos** (termasuk tes paket). Yang dites:
+Hasil 30 Nov 2026: **19/19 lolos** (termasuk tes paket, sorotan, kata kasar, log, dan permintaan hapus). Yang dites:
 - tamu tidak bisa membaca tabel;
 - kode moderasi yang salah atau dari acara lain ditolak;
 - ucapan yang disembunyikan hilang dari TV;

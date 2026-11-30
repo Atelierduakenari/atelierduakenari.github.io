@@ -59,9 +59,14 @@
   if (!ev.wishes.length) page('pg-intro', '<p class="muted">Belum ada ucapan.</p>');
 
   // Pesan suara (Telepon Pesan Suara) dan polaroid: tampil bila datanya sudah ada.
-  const voices = ev.voices || [];
-  if (voices.length) for (let i = 0; i < voices.length; i += 8)
-    page('pg-media', `<h2>Pesan suara</h2><div class="grid">${voices.slice(i, i + 8).map((v) => `<div class="voice">${BT.qr(v.url)}<span><b>${esc(v.name || 'Tamu undangan')}</b><br>Pindai untuk mendengar</span></div>`).join('')}</div>`);
+  // 170. Pesan suara dari Telepon Pesan Suara: daftar nama + satu QR ke kotak surat suara pengantin
+  // (link diisi tim di events.config.guestbook.link_suara; file suara tetap privat di R2).
+  const voices = ev.voices || [], link = ev.guestbook?.link_suara;
+  const dur = (d) => `${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, '0')}`;
+  if (voices.length) for (let i = 0; i < voices.length; i += 14)
+    page('pg-media', `<h2>Pesan suara</h2>
+      ${i === 0 && link ? `<div class="voice" style="margin-bottom:5mm">${BT.qr(link)}<span><b>Dengarkan semua pesan suara</b><br>Pindai dengan kamera HP</span></div>` : ''}
+      <ol style="margin:0;padding-left:5mm;font-size:10pt;line-height:1.7">${voices.slice(i, i + 14).map((v) => `<li>${esc(v.name || 'Tamu undangan')} · ${dur(v.duration || 0)}</li>`).join('')}</ol>`);
   const photos = (ev.entries || []).filter((p) => p.url);
   if (photos.length) for (let i = 0; i < photos.length; i += 4)
     page('pg-media', `<h2>Polaroid tamu</h2><div class="grid">${photos.slice(i, i + 4).map((p) => `<figure style="margin:0"><img src="${esc(p.url)}" alt="Foto ${esc(p.name)}" style="width:100%;aspect-ratio:3/4;object-fit:cover"><figcaption>${esc(p.name)}</figcaption></figure>`).join('')}</div>`);
