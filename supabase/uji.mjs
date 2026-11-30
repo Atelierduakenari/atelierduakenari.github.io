@@ -64,6 +64,14 @@ assert.equal((await sebagai('22222222-2222-2222-2222-222222222222', `select coun
 
 await assert.rejects(anon(`select * from public.events`), /permission denied/);
 await assert.rejects(anon(`insert into public.wishes(event_id,name,body) select id,'x','yy' from events limit 1`), /permission denied/);
+// An account created before the owner rule existed can claim the owner role, but only while nobody holds it.
+const pemilikLama = (await db.query(`select user_id from pemilik`)).rows;
+await db.query(`delete from pemilik`);
+assert.equal((await sebagai('22222222-2222-2222-2222-222222222222', `select public.klaim_pemilik_pertama() ok`)).rows[0].ok, true);
+assert.equal((await sebagai('11111111-1111-1111-1111-111111111111', `select public.klaim_pemilik_pertama() ok`)).rows[0].ok, false); // taken already
+await assert.rejects(anon(`select public.klaim_pemilik_pertama()`), /permission denied/);
+await db.query(`delete from pemilik`); for (const x of pemilikLama) await db.query(`insert into pemilik(user_id) values ($1)`, [x.user_id]);
+
 // Grants run first in the bundle, so a product can still take a right away (Telepon: no DELETE on audio_messages).
 const priv = async (t, p) => (await db.query(`select has_table_privilege('authenticated', '${t}', '${p}') ok`)).rows[0].ok;
 assert.equal(await priv('public.events', 'SELECT'), true);
