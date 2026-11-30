@@ -11,7 +11,7 @@ create table if not exists public.events (
   style text not null check (style ~ '^[a-z0-9-]{2,30}$'),
   config jsonb not null default '{}'::jsonb,          -- names, date, schedule, theme, quote, gift, ... (sama seperti events/contoh-*.json)
   status text not null default 'draft' check (status in ('draft','live','archived')),
-  owner uuid not null default auth.uid() references auth.users(id),
+  owner uuid default auth.uid() references auth.users(id),          -- kosong = acara contoh, dikelola lewat SQL Editor
   created_at timestamptz not null default now()
 );
 

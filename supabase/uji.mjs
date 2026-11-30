@@ -1,0 +1,36 @@
+// Runs supabase/JALANKAN-PERTAMA.sql on a local PGlite with the Supabase shim, then exercises the guest RPCs as anon.
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+const proj = fileURLToPath(new URL('..', import.meta.url)).replace(/[\/]$/, ''); // repo root; reuses the PGlite install in produk/buku-tamu-digital/supabase/tes
+const { PGlite } = await import(pathToFileURL(`${proj}/produk/buku-tamu-digital/supabase/tes/node_modules/@electric-sql/pglite/dist/index.js`).href);
+const { pgcrypto } = await import(pathToFileURL(`${proj}/produk/buku-tamu-digital/supabase/tes/node_modules/@electric-sql/pglite/dist/contrib/pgcrypto.js`).href);
+const db = new PGlite({ extensions: { pgcrypto } });
+await db.exec(readFileSync(`${proj}/produk/buku-tamu-digital/supabase/tes/shim.sql`, 'utf8'));
+const sql = readFileSync(`${proj}/supabase/JALANKAN-PERTAMA.sql`, 'utf8');
+await db.exec(sql);
+await db.exec(sql); // must be safe to run twice
+
+const anon = async (q, p) => { await db.exec('set role anon'); try { return await db.query(q, p); } finally { await db.exec('reset role'); } };
+const ev = (await anon(`select public.get_event('contoh-pixel','k7x2') as e`)).rows[0].e;
+assert.equal(ev.guest_name, 'Ibu Sari & Keluarga'); assert.equal(ev.style, 'pixel'); assert.deepEqual(ev.names, ['Laras', 'Bima']);
+assert.equal((await anon(`select public.get_event('tidak-ada', null) as e`)).rows[0].e, null);
+
+await anon(`select public.submit_rsvp('contoh-pixel','k7x2','apa saja','yes',3)`);
+await anon(`select public.submit_rsvp('contoh-pixel','k7x2','apa saja','no',0)`); // change answer, still one row
+await anon(`select public.submit_rsvp('contoh-pixel',null,'Andi','yes',2)`);
+const r = (await db.query(`select name, attend, people from rsvps order by name`)).rows;
+assert.equal(r.length, 2); assert.equal(r.find((x) => x.name === 'Ibu Sari & Keluarga').attend, false);
+
+await anon(`select public.submit_wish('contoh-pixel','k7x2','x','Selamat ya!',false,'')`);
+await anon(`select public.submit_wish('contoh-pixel',null,'Rahasia','Bahagia selalu',true,'')`);
+await anon(`select public.submit_wish('contoh-pixel',null,'Bot','spam',false,'http://spam')`); // honeypot: ignored
+const w = (await anon(`select * from public.get_wishes('contoh-pixel')`)).rows;
+assert.equal(w.length, 2); assert.ok(w.some((x) => x.name === null && x.text === 'Bahagia selalu'));
+for (let i = 0; i < 2; i++) await anon(`select public.submit_wish('contoh-pixel','k7x2','x','lagi ${i}',false,'')`);
+await assert.rejects(anon(`select public.submit_wish('contoh-pixel','k7x2','x','keempat',false,'')`), /Terlalu banyak/);
+
+await assert.rejects(anon(`select * from public.events`), /permission denied/);
+await assert.rejects(anon(`insert into public.wishes(event_id,name,body) select id,'x','yy' from events limit 1`), /permission denied/);
+console.log('OK: schema runs twice; get_event, rsvp upsert, wishes, anon flag, honeypot, rate limit, table lockout');
