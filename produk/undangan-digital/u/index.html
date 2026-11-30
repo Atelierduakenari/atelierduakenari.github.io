@@ -39,6 +39,8 @@
     <p class="date-line" data-bind="date-long"></p>
   </section>
 
+  <nav class="jump" id="jump" aria-label="Lompat ke bagian" hidden></nav>
+
   <section class="sec hub" id="hub" hidden aria-labelledby="h-hub">
     <h2 id="h-hub">Silakan dibuka</h2>
     <p class="muted" id="hub-hint">Ketuk benda di atas meja.</p>
@@ -47,6 +49,16 @@
 
   <section class="sec quote" data-if="quote" aria-label="Kutipan">
     <blockquote><p data-bind="quote.text"></p><cite data-bind="quote.source"></cite></blockquote>
+  </section>
+
+  <section class="sec story" hidden aria-labelledby="h-story">
+    <h2 id="h-story">Cerita kami</h2>
+    <ol class="story-list" id="story"></ol>
+  </section>
+
+  <section class="sec gallery" hidden aria-labelledby="h-gal">
+    <h2 id="h-gal">Galeri</h2>
+    <div class="gal" id="gal"></div>
   </section>
 
   <section class="sec countdown" aria-labelledby="h-count">
@@ -64,6 +76,11 @@
     <h2 id="h-sched">Waktu &amp; tempat</h2>
     <div class="cards" id="sched"></div>
     <button type="button" class="btn btn-ghost" id="ics">Simpan ke kalender</button>
+  </section>
+
+  <section class="sec guide" hidden aria-labelledby="h-guide">
+    <h2 id="h-guide">Untuk tamu</h2>
+    <div class="guide-body" id="guide"></div>
   </section>
 
   <section class="sec rsvp" aria-labelledby="h-rsvp">

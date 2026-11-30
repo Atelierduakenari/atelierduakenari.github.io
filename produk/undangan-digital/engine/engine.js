@@ -58,6 +58,7 @@
 
   function applyTheme() {
     document.body.classList.add(`theme-${ev.style}`);
+    document.documentElement.dataset.motif = ev.style; // same hook as bersama/tema.js, so shared ornaments match
     for (const [k, v] of Object.entries(ev.theme || {})) if (/^[a-z-]+$/.test(k)) document.documentElement.style.setProperty(`--${k}`, v);
     document.title = `${ev.names.join(' & ')} · Undangan`;
     $('meta[name="theme-color"]').content = (ev.theme && ev.theme.bg) || getComputedStyle(document.body).backgroundColor;
@@ -79,6 +80,7 @@
     });
     document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !get(ev, el.dataset.if); });
     if (!ev.parents) $('.parents').hidden = true;
+    if (ev.kredit === false) $('.credit').hidden = true; // premium packages may hide "dibuat oleh dua kenari"
   }
 
   function schedule() {
@@ -88,6 +90,7 @@
         <p>${fmtDate(s.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
         <p class="muted">${fmtDate(s.start, { hour: '2-digit', minute: '2-digit' })}${s.end ? ` – ${fmtDate(s.end, { hour: '2-digit', minute: '2-digit' })}` : ''} ${esc(ev.tz_label || 'WITA')}</p>
         <p>${esc(s.place)}</p>
+        ${s.notes ? `<p class="muted note">${esc(s.notes)}</p>` : ''}
         <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.maps_query || s.place)}">Buka di Google Maps</a>
       </article>`).join('');
     $('#ics').onclick = () => {
@@ -144,6 +147,39 @@
       } catch { err.textContent = 'Gagal terkirim. Periksa sinyal lalu coba lagi.'; err.hidden = false; btn.textContent = 'Kirim konfirmasi'; }
       btn.disabled = false;
     });
+  }
+
+  // Optional sections, shown only when the event fills them in.
+  const safeUrl = (u, rel) => (typeof u === 'string' && (/^https:\/\//.test(u) || (rel && /^(\.\.\/|\/(?!\/))[^:]*$/.test(u))) ? u : null);
+  function extras() {
+    const story = (ev.story || []).filter((x) => x && x.title);
+    if (story.length) {
+      $('#story').innerHTML = story.map((x) => `<li>${x.date ? `<span class="when">${esc(x.date)}</span>` : ''}<h3>${esc(x.title)}</h3>${x.text ? `<p>${esc(x.text)}</p>` : ''}</li>`).join('');
+      $('.sec.story').hidden = false;
+    }
+    const pics = (ev.gallery || []).filter((g) => g && safeUrl(g.src, true));
+    if (pics.length) {
+      $('#gal').innerHTML = pics.map((g) => `<figure><img src="${esc(safeUrl(g.src, true))}" alt="${esc(g.alt || '')}" loading="lazy" decoding="async">${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ''}</figure>`).join('');
+      $('.sec.gallery').hidden = false;
+    }
+    const parts = [];
+    const dc = ev.dress_code;
+    if (dc && (dc.text || dc.colors?.length)) {
+      const sw = (dc.colors || []).filter((c) => /^#[0-9a-f]{3,8}$/i.test(c)).map((c) => `<span class="swatch" style="background:${c}" title="${c}"></span>`).join('');
+      parts.push(`<article class="card"><h3>Dress code</h3>${dc.text ? `<p>${esc(dc.text)}</p>` : ''}${sw ? `<p class="swatches" aria-hidden="true">${sw}</p>` : ''}</article>`);
+    }
+    if (ev.rules?.length) parts.push(`<article class="card"><h3>Mohon diperhatikan</h3><ul class="rules">${ev.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></article>`);
+    const live = ev.livestream && safeUrl(ev.livestream.url);
+    if (live) parts.push(`<article class="card"><h3>Siaran langsung</h3><p class="muted">${esc(ev.livestream.note || 'Bagi yang berhalangan hadir, ikuti acaranya dari rumah.')}</p>
+      <a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(live)}">${esc(ev.livestream.label || 'Tonton siaran langsung')}</a></article>`);
+    if (parts.length) { $('#guide').innerHTML = parts.join(''); $('.sec.guide').hidden = false; }
+    // Jump menu (themes with an explorable desk already have their own navigation).
+    if (!theme.hub) {
+      const links = [['h-sched', 'Acara', '.sec.schedule'], ['h-guide', 'Info tamu', '.sec.guide'], ['h-rsvp', 'RSVP', '.sec.rsvp'], ['h-wish', 'Ucapan', '.sec.wishes'], ['h-gal', 'Galeri', '.sec.gallery']]
+        .filter(([, , sel]) => !$(sel).hidden);
+      $('#jump').innerHTML = links.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('');
+      $('#jump').hidden = false;
+    }
   }
 
   // Personal check-in QR (only for guests with a code). Generated on the device by engine/qr.js: the code never leaves it.
@@ -243,7 +279,7 @@
       theme = window.UNDANGAN_THEME || {};
       if (theme.fonts) await load('link', { rel: 'stylesheet', href: theme.fonts }).catch(() => {});
       await document.fonts?.ready;
-      bind(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); hub();
+      bind(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub();
       if (theme.openLabel) $('#open').textContent = theme.openLabel;
       theme.cover?.($('#cover'), ev);
       $('#contoh').hidden = !ev.is_sample;

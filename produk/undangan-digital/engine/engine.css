@@ -108,3 +108,23 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .qr-box{width:min(64vw,220px);padding:10px;background:#fff;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .qr-box svg{display:block;width:100%;height:auto}
 .qr-checkin p{margin:0;max-width:300px;font-size:14px}
+
+/* optional sections: story, gallery, guest guide, jump menu */
+.jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 16px 8px;max-width:560px;margin:0 auto}
+.jump a{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);text-decoration:none;font-weight:600;font-size:15px}
+.jump a:hover{border-color:var(--accent)}
+.story-list{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--accent);text-align:left;display:grid;gap:22px}
+.story-list li{position:relative}
+.story-list li::before{content:"";position:absolute;left:-26px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--accent)}
+.story-list h3{margin:0;font:400 21px/1.25 var(--font-display)}
+.story-list p{margin:4px 0 0}
+.story-list .when{font-size:13px;font-weight:600;color:var(--accent)}
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.gal figure{margin:0}
+.gal img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--radius);display:block;background:var(--card)}
+.gal figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+.guide-body{display:grid;gap:14px}
+.swatches{display:flex;justify-content:center;gap:8px;margin-top:6px!important}
+.swatch{width:30px;height:30px;border-radius:50%;border:2px solid var(--line)}
+.rules{margin:0;padding-left:20px;text-align:left;display:grid;gap:4px}
+.note{font-size:14px}

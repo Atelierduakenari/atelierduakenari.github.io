@@ -57,6 +57,22 @@ Setiap `events/contoh-<gaya>.json` punya blok `theme` lengkap. Formatnya sama de
 - `font_display`, `font_body`, `motif` dibaca produk lain (telepon, booth, digicam, buku tamu, serah terima) lewat `produk/bersama/tema.js`, supaya satu acara terlihat seragam. `motif` selalu sama dengan `style`.
 - Gaya baru wajib punya `events/contoh-<gaya>.json` dengan blok `theme` lengkap.
 
+### Bagian opsional (muncul hanya kalau diisi)
+
+Contoh lengkap ada di `events/contoh-minimal.json`.
+
+| Kunci | Isi | Tampil sebagai |
+|---|---|---|
+| `story` | `[{ "date", "title", "text" }]` | Cerita kami (timeline) |
+| `gallery` | `[{ "src", "alt", "caption" }]`, `src` = link `https://` atau file di repo (`../events/foto/...`) | Galeri, gambar dimuat saat digulir |
+| `dress_code` | `{ "text", "colors": ["#hex", ...] }` | Kartu dress code + contoh warna |
+| `rules` | `["...", "..."]` | Kartu "Mohon diperhatikan" |
+| `livestream` | `{ "url": "https://...", "label", "note" }` | Tombol siaran langsung |
+| `schedule[].notes` | teks | Petunjuk parkir/arah di kartu jadwal |
+| `kredit` | `false` | Menyembunyikan "dibuat oleh dua kenari" (paket premium) |
+
+Menu lompat (Acara · Info tamu · RSVP · Ucapan · Galeri) otomatis berisi bagian yang ada. Gaya dengan meja jelajah tidak menampilkannya karena mejanya sudah jadi navigasi. Link selain `https://` dan file lokal ditolak, jadi data acara tidak bisa memuat skrip atau gambar dari situs lain.
+
 ### QR check-in
 
 Tamu dengan link pribadi (`&u=<kode>`) melihat "QR check-in di lokasi" di bawah RSVP. QR berisi link undangannya sendiri dan dibuat langsung di HP tamu oleh `engine/qr.js`, tanpa layanan luar, jadi kode tamu tidak terkirim ke pihak lain. Tablet check-in cukup memindai QR itu lalu membaca `e` dan `u` dari link. Link umum (tanpa kode) tidak menampilkan QR.
