@@ -23,6 +23,7 @@
 
 <section id="cover" class="cover" hidden aria-labelledby="cover-names">
   <div class="cover-inner">
+    <div class="cover-mono" id="cover-mono" hidden></div>
     <p class="cover-kicker" data-bind="label"></p>
     <h1 id="cover-names" class="cover-names" data-bind="names"></h1>
     <p class="cover-to">Kepada Yth.<b data-bind="guest"></b></p>
@@ -35,6 +36,7 @@
 <main id="main" hidden tabindex="-1">
   <section class="sec hero" aria-labelledby="h-names">
     <figure class="bingkai hero-foto" id="hero-foto" hidden></figure>
+    <div class="hero-mono" id="hero-mono" hidden></div>
     <h2 id="h-names" class="names" data-bind="names-break"></h2>
     <p class="parents" data-bind="parents"></p>
     <p class="date-line" data-bind="date-long"></p>
@@ -48,7 +50,7 @@
     <div class="hub-board" id="hub-board"></div>
   </section>
 
-  <section class="sec quote" data-if="quote" aria-label="Kutipan">
+  <section class="sec quote" data-if="quote.text" aria-label="Kutipan">
     <blockquote><p data-bind="quote.text"></p><cite data-bind="quote.source"></cite></blockquote>
   </section>
 
@@ -82,6 +84,7 @@
   <section class="sec gallery" hidden aria-labelledby="h-gal">
     <h2 id="h-gal">Galeri</h2>
     <div class="gal" id="gal"></div>
+    <div class="vid" id="vid" hidden></div>
     <dialog class="lightbox" id="lightbox" aria-label="Foto">
       <div class="lb-track" id="lb-track"></div>
       <button type="button" class="lb-close" id="lb-close" aria-label="Tutup foto">✕</button>
@@ -122,6 +125,7 @@
 
   <section class="sec wishes" aria-labelledby="h-wish">
     <h2 id="h-wish">Ucapan &amp; doa</h2>
+    <a class="btn btn-ghost pesan-suara" id="pesan-suara" hidden>Kirim pesan suara</a>
     <form id="wish-form" class="form" novalidate>
       <div class="field" id="wish-name-wrap" hidden>
         <label for="wish-name">Nama Anda</label>
@@ -141,17 +145,41 @@
     <p class="empty" id="wish-empty" hidden>Belum ada ucapan. Jadilah yang pertama.</p>
   </section>
 
-  <section class="sec gift" data-if="gift" aria-labelledby="h-gift">
-    <h2 id="h-gift">Tanda kasih</h2>
+  <section class="sec gift" id="gift-sec" hidden aria-labelledby="h-gift">
+    <h2 id="h-gift">Amplop &amp; kado</h2>
     <p class="muted">Doa restu Anda sudah lebih dari cukup. Bagi yang ingin memberi tanda kasih:</p>
     <div class="cards" id="gift"></div>
+    <form id="gift-form" class="form gift-form" novalidate hidden>
+      <h3>Sudah mengirim hadiah?</h3>
+      <p class="muted">Kabari kami supaya bisa kami ucapkan terima kasih.</p>
+      <div class="field" id="gift-name-wrap" hidden>
+        <label for="gift-name">Nama Anda</label>
+        <input id="gift-name" name="name" autocomplete="name" maxlength="60">
+      </div>
+      <div class="field">
+        <label for="gift-via">Lewat</label>
+        <select id="gift-via" name="via"><option value="transfer">Transfer rekening</option><option value="qris">QRIS</option><option value="kado">Kirim kado</option></select>
+      </div>
+      <div class="field">
+        <label for="gift-note">Catatan (boleh dikosongkan)</label>
+        <input id="gift-note" name="note" maxlength="120">
+      </div>
+      <p class="err" id="gift-err" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary" id="gift-btn">Konfirmasi sudah kirim hadiah</button>
+      <p class="ok" id="gift-ok" role="status" hidden></p>
+    </form>
   </section>
 
   <section class="sec share closing" aria-labelledby="h-closing">
+    <div class="closing-mono" id="closing-mono"></div>
     <h2 id="h-closing">Terima kasih</h2>
     <p class="closing-text" data-bind="closing"></p>
     <p class="closing-names" data-bind="names"></p>
-    <a class="btn btn-ghost" id="wa-share" target="_blank" rel="noopener">Bagikan lewat WhatsApp</a>
+    <div class="share-row">
+      <a class="btn btn-ghost" id="wa-share" target="_blank" rel="noopener">Bagikan lewat WhatsApp</a>
+      <button type="button" class="btn btn-ghost" id="story-ig">Buat gambar Story IG</button>
+    </div>
+    <p class="ok" id="story-ok" role="status" hidden></p>
   </section>
 
   <footer class="credit"><span class="dk">dk</span> dibuat oleh dua kenari</footer>

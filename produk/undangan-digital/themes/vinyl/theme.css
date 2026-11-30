@@ -15,7 +15,7 @@
 .theme-vinyl .kicker{font-family:'Space Mono',monospace;letter-spacing:.12em}
 
 .theme-vinyl .cd b{font-family:'Space Mono',monospace;font-weight:700}
-.theme-vinyl .card{text-align:left;border-left:3px solid var(--accent)}
+.theme-vinyl .card{text-align:left;border:1px solid var(--line)}
 .theme-vinyl .card .btn{justify-self:start}
 .vn-track{font:700 12px/1 'Space Mono',monospace;letter-spacing:.14em;color:var(--accent)}
 

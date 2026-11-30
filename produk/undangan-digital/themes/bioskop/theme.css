@@ -19,7 +19,7 @@
 .theme-bioskop .cover .btn-primary{background:#5A0F18;border-color:#5A0F18;color:#F7EBD3}
 .theme-bioskop .hero .names{color:var(--accent);text-shadow:0 0 22px rgba(230,182,86,.35)}
 .theme-bioskop .sec h2{color:var(--accent)}
-.theme-bioskop .card{border:1px solid var(--line);border-left:6px solid var(--velvet)}
+.theme-bioskop .card{border:1px solid var(--line);outline:1px dashed color-mix(in srgb,var(--velvet) 55%,transparent);outline-offset:-7px}
 .bk-studio{font:600 12px/1 'Jost',sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
 
 /* opening: lights dim, screen glows */

@@ -45,11 +45,16 @@
   "demo_wishes": [
     {
       "name": "Keluarga Hasan",
-      "text": "Mugi dados keluarga ingkang sakinah, mawaddah, warahmah."
+      "text": "Mugi dados keluarga ingkang sakinah, mawaddah, warahmah.",
+      "attend": "yes",
+      "likes": 4,
+      "reply": "Matur nuwun sanget, Pakdhe dan keluarga. Kami tunggu di pendopo."
     },
     {
       "name": "Dimas & Ayu",
-      "text": "Selamat ya Sekar dan Wisnu! Sampai ketemu di pendopo."
+      "text": "Selamat ya Sekar dan Wisnu! Maaf belum bisa datang, doa kami menyertai.",
+      "attend": "no",
+      "likes": 2
     }
   ],
   "photos": {
@@ -92,7 +97,8 @@
         "w": 1080,
         "h": 1440,
         "pos": "50% 20%"
-      }
+      },
+      "instagram": "contoh.sekar"
     },
     {
       "full_name": "Wisnu Aji Pradana",
@@ -102,7 +108,8 @@
         "alt": "Foto contoh: potret pengantin pria",
         "w": 1080,
         "h": 1440
-      }
+      },
+      "instagram": "contoh.wisnu"
     }
   ],
   "gallery": [
@@ -136,5 +143,60 @@
       "w": 1080,
       "h": 1620
     }
-  ]
+  ],
+  "story": [
+    {
+      "date": "2021",
+      "title": "Bertemu",
+      "text": "Kami berkenalan di sanggar tari Sekar Pandan. Wisnu menabuh gamelan, Sekar menari."
+    },
+    {
+      "date": "2022",
+      "title": "Saling mengenal",
+      "text": "Dua tahun berjalan pelan: latihan bersama, pulang bersama, dan banyak cerita."
+    },
+    {
+      "date": "2026",
+      "title": "Lamaran",
+      "text": "Keluarga Wisnu datang nontoni dan melamar dengan sederhana di rumah."
+    },
+    {
+      "date": "2027",
+      "title": "Menikah",
+      "text": "Kami melangkah ke ijab kabul dan panggih, dengan doa restu dari Anda."
+    }
+  ],
+  "videos": [
+    {
+      "youtube": "aqz-KE-bpKQ",
+      "title": "Contoh video (nanti diganti video pengantin)"
+    }
+  ],
+  "gift": [
+    {
+      "bank": "Bank Contoh",
+      "holder": "Sekar Ayuningtyas",
+      "number": "0000 1111 2222"
+    }
+  ],
+  "gift_address": {
+    "name": "Sekar Ayuningtyas",
+    "phone": "0812-0000-0000",
+    "address": "Jl. Contoh Melati No. 7, Sempaja, Samarinda 75119"
+  },
+  "qris": {
+    "src": "../events/foto-contoh/qris-contoh.svg",
+    "alt": "Contoh kode QRIS (bukan kode pembayaran asli)"
+  },
+  "paket": {
+    "undangan-digital": {
+      "pilihan": "personal"
+    },
+    "telepon-pesan-suara": {
+      "pilihan": "satu",
+      "tambahan": [
+        "pesan-jauh"
+      ]
+    }
+  }
 }

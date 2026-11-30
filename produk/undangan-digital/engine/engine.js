@@ -29,6 +29,8 @@
     rsvp: (b) => rpc('submit_rsvp', { p_slug: slug, p_code: code || null, p_name: b.name, p_attend: b.attend, p_count: b.count }),
     wish: (b) => rpc('submit_wish', { p_slug: slug, p_code: code || null, p_name: b.name, p_text: b.text, p_anon: b.anon, p_trap: b.trap }),
     wishes: () => rpc('get_wishes', { p_slug: slug }),
+    like: (id) => rpc('like_wish', { p_slug: slug, p_wish: id }),
+    giftConfirm: (b) => rpc('submit_gift', { p_slug: slug, p_code: code || null, p_name: b.name, p_via: b.via, p_note: b.note }),
   } : {
     async event() {
       const r = await fetch(`../events/${slug}.json`, { cache: 'no-store' });
@@ -46,10 +48,13 @@
       await wait(500);
       if (b.trap) return;
       const list = store.get(`wish:${slug}`, []);
-      list.unshift({ name: b.anon ? null : b.name, text: b.text, at: new Date().toISOString() });
+      const r = store.get(`rsvp:${slug}`, null);
+      list.unshift({ id: `l${Date.now()}`, name: b.anon ? null : b.name, text: b.text, attend: r ? r.attend : null, at: new Date().toISOString() });
       store.set(`wish:${slug}`, list.slice(0, 50));
     },
-    async wishes() { return [...store.get(`wish:${slug}`, []), ...(ev.demo_wishes || [])]; },
+    async wishes() { return [...store.get(`wish:${slug}`, []), ...(ev.demo_wishes || []).map((w, i) => ({ id: `d${i}`, ...w }))]; },
+    async like() { await wait(200); },
+    async giftConfirm(b) { await wait(500); store.set(`hadiah:${slug}`, [...store.get(`hadiah:${slug}`, []), { ...b, at: new Date().toISOString() }]); },
   };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -91,7 +96,9 @@
   function schedule() {
     // schedule[].groups: only guests in those groups see that item; items without groups are for everyone.
     const mine = (s) => !Array.isArray(s.groups) || !s.groups.length || s.groups.includes(ev.guest_group);
-    $('#sched').innerHTML = (ev.schedule || []).filter(mine).map((s) => `
+    const items = (ev.schedule || []).filter((s) => s && s.title && s.start && !isNaN(new Date(s.start))).filter(mine);
+    if (!items.length) { $('.sec.schedule').hidden = true; return; }
+    $('#sched').innerHTML = items.map((s) => `
       <article class="card">
         <h3>${esc(s.title)}</h3>
         <p>${fmtDate(s.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
@@ -103,7 +110,7 @@
     $('#ics').onclick = () => {
       const z = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
       const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//dua kenari//undangan//ID'];
-      for (const s of ev.schedule || []) lines.push('BEGIN:VEVENT', `UID:${slug}-${z(s.start)}@duakenari`, `DTSTAMP:${z(new Date().toISOString())}`, `DTSTART:${z(s.start)}`, `DTEND:${z(s.end || s.start)}`, `SUMMARY:${s.title} ${ev.names.join(' & ')}`, `LOCATION:${s.place}`, 'END:VEVENT');
+      for (const s of items) lines.push('BEGIN:VEVENT', `UID:${slug}-${z(s.start)}@duakenari`, `DTSTAMP:${z(new Date().toISOString())}`, `DTSTART:${z(s.start)}`, `DTEND:${z(s.end || s.start)}`, `SUMMARY:${s.title} ${ev.names.join(' & ')}`, `LOCATION:${s.place}`, 'END:VEVENT');
       lines.push('END:VCALENDAR');
       const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar' })), download: `${slug}.ics` });
       a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -122,18 +129,43 @@
   }
 
   function gift() {
-    if (!ev.gift) return;
-    $('#gift').innerHTML = ev.gift.map((g, i) => `
+    // ev.gift = rekening, ev.gift_address = { name, phone, address } (alamat kirim kado), ev.qris = { src, alt } (gambar dari pengantin)
+    const acc = ev.gift || [], addr = ev.gift_address, qris = ev.qris && safeUrl(ev.qris.src, true);
+    if (!acc.length && !(addr && addr.address) && !qris) return;
+    $('#gift-sec').hidden = false;
+    const cards = acc.map((g, i) => `
       <article class="card"><h3>${esc(g.bank)}</h3><p>${esc(g.holder)}</p><p class="acct" id="acct-${i}">${esc(g.number)}</p>
-      <button type="button" class="btn btn-ghost copy" data-copy="${i}">Salin nomor</button></article>`).join('');
+      <button type="button" class="btn btn-ghost copy" data-copy="${i}" data-label="Salin nomor">Salin nomor</button></article>`);
+    if (qris) cards.push(`<article class="card"><h3>QRIS</h3><img class="qris" src="${esc(qris)}" alt="${esc(ev.qris.alt || 'Kode QRIS untuk tanda kasih')}" width="600" height="600" loading="lazy"><p class="muted">Pindai dengan aplikasi bank atau dompet digital.</p></article>`);
+    if (addr && addr.address) cards.push(`<article class="card"><h3>Kirim kado</h3>${addr.name ? `<p>${esc(addr.name)}${addr.phone ? ` · ${esc(addr.phone)}` : ''}</p>` : ''}
+      <p class="acct" id="acct-alamat">${esc(addr.address)}</p><button type="button" class="btn btn-ghost copy" data-copy="alamat" data-label="Salin alamat">Salin alamat</button></article>`);
+    $('#gift').innerHTML = cards.join('');
     $('#gift').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-copy]'); if (!b) return;
       const txt = $(`#acct-${b.dataset.copy}`).textContent;
       try { await navigator.clipboard.writeText(txt); b.textContent = 'Tersalin ✓'; } catch { b.textContent = 'Salin manual: ' + txt; }
-      setTimeout(() => { b.textContent = 'Salin nomor'; }, 2500);
+      setTimeout(() => { b.textContent = b.dataset.label; }, 2500);
+    });
+    // "Sudah kirim hadiah": demo = disimpan di HP; live hanya bila RPC submit_gift sudah dipasang (ev.konfirmasi_hadiah === true).
+    if (live && ev.konfirmasi_hadiah !== true) return;
+    const f = $('#gift-form'), btn = $('#gift-btn'), err = $('#gift-err'), ok = $('#gift-ok');
+    f.hidden = false;
+    if (!code || !ev.guest_name) $('#gift-name-wrap').hidden = false;
+    if (!(addr && addr.address)) f.via.querySelector('[value="kado"]').remove();
+    if (!qris) f.via.querySelector('[value="qris"]').remove();
+    if (!acc.length) f.via.querySelector('[value="transfer"]').remove();
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); err.hidden = true; ok.hidden = true;
+      const name = (ev.guest_name || $('#gift-name').value).trim();
+      if (!name) { err.textContent = 'Tulis nama Anda dulu.'; err.hidden = false; $('#gift-name').focus(); return; }
+      btn.disabled = true; btn.textContent = 'Mengirim…';
+      try {
+        await api.giftConfirm({ name, via: f.via.value, note: f.note.value.trim() });
+        ok.textContent = 'Terima kasih! Kabar Anda sudah kami terima.'; ok.hidden = false; f.note.value = '';
+      } catch { err.textContent = 'Gagal terkirim. Periksa sinyal lalu coba lagi.'; err.hidden = false; }
+      btn.disabled = false; btn.textContent = 'Konfirmasi sudah kirim hadiah';
     });
   }
-
   function rsvp() {
     const f = $('#rsvp-form'), btn = $('#rsvp-btn'), err = $('#rsvp-err'), ok = $('#rsvp-ok');
     if (!code || !ev.guest_name) $('#rsvp-name-wrap').hidden = false;
@@ -169,7 +201,8 @@
       $('#story').innerHTML = story.map((x) => `<li>${x.date ? `<span class="when">${esc(x.date)}</span>` : ''}<h3>${esc(x.title)}</h3>${x.text ? `<p>${esc(x.text)}</p>` : ''}</li>`).join('');
       $('.sec.story').hidden = false;
     }
-    const pics = (ev.gallery || []).filter((g) => g && safeUrl(g.src, true));
+    const pics = ev.tanpa_foto === true ? [] : (ev.gallery || []).filter((g) => g && safeUrl(g.src, true));
+    videos();
     if (pics.length) {
       $('#gal').innerHTML = pics.map((g, i) => `<figure><button type="button" class="gal-open" data-i="${i}" aria-label="Perbesar foto ${i + 1}">${img(g)}</button>${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ''}</figure>`).join('');
       $('#lb-track').innerHTML = pics.map((g) => img(g)).join('');
@@ -214,22 +247,43 @@
   const BINGKAI = 'M0 1V.34C0 .15.22 0 .5 0S1 .15 1 .34V1Z';
   const bingkai = (f, eager) => (img(f, eager) ? `${img(f, eager)}<svg class="bingkai-garis" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="${theme.bingkai || BINGKAI}" vector-effect="non-scaling-stroke"/></svg>` : '');
   const latarFoto = (sec, f) => { const src = f && safeUrl(f.src, true); if (!src) return; sec.style.setProperty('--foto', `url("${src.replace(/["\\()]/g, '')}")`); sec.classList.add('ber-foto'); };
+  // Monogram: inisial pasangan dari nama, di dalam bingkai khas gaya (garis ganda). Dipakai di sampul, pemisah, penutup.
+  const inisial = () => ev.names.map((n) => [...String(n).trim()][0] || '').filter(Boolean).map((c) => c.toLocaleUpperCase('id'));
+  const garis = (dobel) => `<svg class="bingkai-garis" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path d="${theme.bingkai || BINGKAI}" vector-effect="non-scaling-stroke"/>${dobel ? `<path d="${theme.bingkai || BINGKAI}" transform="translate(.07 .06) scale(.86 .9)" vector-effect="non-scaling-stroke"/>` : ''}</svg>`;
+  const monogram = (huruf = inisial()) => `<div class="monogram" aria-hidden="true">${garis(true)}<span>${huruf.map(esc).join('<i>&amp;</i>')}</span></div>`;
+  // Sulur di pojok sampul lengkung (gambar sendiri; gaya bisa mengganti lewat theme.sudut).
+  const SUDUT = '<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 116C20 80 44 58 84 48"/><path d="M30 76C26 60 32 44 46 38"/><path d="M58 56C60 42 70 32 84 30"/><path d="M84 48c10-2 20 2 26 10"/></g><g fill="currentColor"><path d="M46 38c-10-2-16 4-16 12 8 0 14-4 16-12z"/><path d="M84 30c-6-8-14-8-20-2 6 6 14 6 20 2z"/><path d="M110 58c-2 10-10 14-18 12 2-8 8-12 18-12z"/><path d="M30 76c-9 2-12 10-9 17 7-3 10-9 9-17z"/><circle cx="66" cy="54" r="3"/><circle cx="16" cy="104" r="3.5"/></g></svg>';
   function photos() {
-    const p = ev.photos || {};
+    // ev.tanpa_foto: klien tidak memajang foto. Foto diganti monogram + ornamen; galeri foto disembunyikan.
+    const tanpa = ev.tanpa_foto === true;
+    const p = tanpa ? {} : (ev.photos || {});
+    if (tanpa) document.body.classList.add('tanpa-foto');
     document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="bingkai-clip" clipPathUnits="objectBoundingBox"><path d="${theme.bingkai || BINGKAI}"/></clipPath></svg>`);
-    if (img(p.cover) && !document.body.classList.contains('ad-aktif')) {
+    const adegan = document.body.classList.contains('ad-aktif');
+    if (img(p.cover) && !adegan && ev.sampul === 'lengkung') {
+      // Sampul berlapis: pola gaya di belakang, foto dalam lengkung, sulur di empat pojok di depan.
+      $('#cover').insertAdjacentHTML('afterbegin', `<div class="lengkung-lapis" aria-hidden="true"><figure class="bingkai lengkung-foto">${bingkai(p.cover, true)}</figure>
+        ${['kiri-atas', 'kanan-atas', 'kiri-bawah', 'kanan-bawah'].map((k) => `<span class="sudut sudut-${k}">${theme.sudut || SUDUT}</span>`).join('')}</div>`);
+      $('#cover').classList.add('sampul-lengkung');
+    } else if (img(p.cover) && !adegan) {
       $('#cover').insertAdjacentHTML('afterbegin', img(p.cover, true).replace('<img ', '<img class="cover-foto" '));
       $('#cover').classList.add('ber-foto');
-    }
+    } else if (!adegan && (tanpa || ev.monogram === true)) { $('#cover-mono').innerHTML = monogram(); $('#cover-mono').hidden = false; }
     if (img(p.hero)) { $('#hero-foto').innerHTML = bingkai(p.hero); $('#hero-foto').hidden = false; }
+    else if (tanpa) { $('#hero-mono').innerHTML = monogram(); $('#hero-mono').hidden = false; }
+    $('#closing-mono').innerHTML = monogram();
     const couple = (ev.couple || []).filter((c) => c && c.full_name);
     if (couple.length) {
-      $('#couple-row').innerHTML = couple.map((c) => `<article class="mempelai">${c.photo ? `<figure class="bingkai">${bingkai(c.photo)}</figure>` : ''}
-        <h3>${esc(c.full_name)}</h3>${c.parents ? `<p class="muted">${esc(c.parents)}</p>` : ''}</article>`).join('');
+      const ig = (h) => { const u = String(h || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, ''); return /^[A-Za-z0-9._]{1,30}$/.test(u) ? u : null; };
+      $('#couple-row').innerHTML = couple.map((c) => `<article class="mempelai">${!tanpa && img(c.photo) ? `<figure class="bingkai">${bingkai(c.photo)}</figure>`
+        : `<figure class="bingkai bingkai-inisial">${garis(true)}<span aria-hidden="true">${esc(([...c.full_name.trim()][0] || '').toLocaleUpperCase('id'))}</span></figure>`}
+        <h3>${esc(c.full_name)}</h3>${c.parents ? `<p class="muted">${esc(c.parents)}</p>` : ''}
+        ${ig(c.instagram) ? `<a class="ig" href="https://www.instagram.com/${ig(c.instagram)}/" target="_blank" rel="noopener">@${esc(ig(c.instagram))}</a>` : ''}</article>`).join('');
       $('#couple').hidden = false; $('.hero .parents').hidden = true;
     }
     latarFoto($('.sec.countdown'), p.countdown);
     latarFoto($('.sec.closing'), p.closing);
+    if (tanpa) { $('.sec.countdown').classList.add('pita-gelap'); $('.sec.closing').classList.add('pita-gelap'); }
     if (img(p.venue)) $('#sched').insertAdjacentHTML('beforebegin', `<figure class="sched-foto">${img(p.venue)}</figure>`);
     // Names appear letter by letter once (screen readers get the plain names from aria-label).
     const h = $('#h-names'); h.setAttribute('aria-label', ev.names.join(' dan '));
@@ -240,6 +294,21 @@
       else walk(n);
     });
     walk(h);
+  }
+
+  // ev.videos = [{ youtube: 'link atau id', title }] atau [{ src: 'https://….mp4', title }]. YouTube baru dimuat saat diketuk.
+  function videos() {
+    const yt = (v) => (String(v || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || String(v || '').match(/^([\w-]{11})$/) || [])[1];
+    const list = (ev.videos || []).filter((v) => v && (yt(v.youtube) || safeUrl(v.src, true)));
+    if (!list.length) return;
+    $('#vid').innerHTML = list.map((v) => yt(v.youtube)
+      ? `<figure><button type="button" class="vid-yt" data-yt="${yt(v.youtube)}" aria-label="Putar video ${esc(v.title || '')}"><img src="https://i.ytimg.com/vi/${yt(v.youtube)}/hqdefault.jpg" alt="" width="480" height="360" loading="lazy"><span class="vid-play" aria-hidden="true"></span></button>${v.title ? `<figcaption>${esc(v.title)}</figcaption>` : ''}</figure>`
+      : `<figure><video src="${esc(safeUrl(v.src, true))}" controls playsinline preload="metadata" width="1080" height="1920"></video>${v.title ? `<figcaption>${esc(v.title)}</figcaption>` : ''}</figure>`).join('');
+    $('#vid').addEventListener('click', (e) => {
+      const b = e.target.closest('.vid-yt'); if (!b) return;
+      b.outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0" title="${esc(b.getAttribute('aria-label'))}" width="560" height="315" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+    });
+    $('#vid').hidden = false; $('.sec.gallery').hidden = false;
   }
 
   // Personal check-in QR (only for guests with a code). Generated on the device by engine/qr.js: the code never leaves it.
@@ -255,11 +324,28 @@
   async function wishes() {
     const list = $('#wish-list'), empty = $('#wish-empty');
     const render = (arr) => {
-      list.innerHTML = arr.map((w) => `<li><b>${esc(w.name || 'Tamu')}</b><p>${esc(w.text)}</p></li>`).join('');
+      // attend: 'yes'|'no' dari RSVP, reply: balasan pengantin, likes: jumlah suka (kolom get_wishes, opsional)
+      const suka = !live || ev.suka_ucapan === true, liked = new Set(store.get(`suka:${slug}`, []).map(String));
+      const pengantin = ev.names.join(' & ');
+      list.innerHTML = arr.map((w) => `<li><div class="wish-head"><b>${esc(w.name || 'Tamu')}</b>${w.attend === 'yes' ? '<span class="hadir">Hadir</span>' : w.attend === 'no' ? '<span class="hadir tidak">Tidak hadir</span>' : ''}</div>
+        <p>${esc(w.text)}</p>${w.reply ? `<div class="balasan"><b>Balasan ${esc(pengantin)}</b><p>${esc(w.reply)}</p></div>` : ''}
+        ${suka && w.id ? `<button type="button" class="suka" data-id="${esc(w.id)}" aria-pressed="${liked.has(String(w.id))}" aria-label="Suka ucapan dari ${esc(w.name || 'Tamu')}"><span aria-hidden="true">♥</span> <span class="n">${(+w.likes || 0) + (liked.has(String(w.id)) ? 1 : 0) || ''}</span></button>` : ''}</li>`).join('');
       empty.hidden = arr.length > 0;
     };
     list.innerHTML = '<li class="muted">Memuat ucapan…</li>';
     try { render(await api.wishes()); } catch { list.innerHTML = ''; empty.textContent = 'Ucapan belum bisa dimuat. Coba muat ulang halaman.'; empty.hidden = false; }
+    list.addEventListener('click', async (e) => {
+      const b = e.target.closest('.suka'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
+      const n = b.querySelector('.n');
+      b.setAttribute('aria-pressed', 'true'); n.textContent = (+n.textContent || 0) + 1;
+      try { await api.like(b.dataset.id); store.set(`suka:${slug}`, [...store.get(`suka:${slug}`, []), b.dataset.id]); }
+      catch { b.setAttribute('aria-pressed', 'false'); n.textContent = (+n.textContent - 1) || ''; }
+    });
+    // Pesan suara dari jauh: hanya bila paket Telepon Pesan Suara punya tambahan 'pesan-jauh' dan tamu punya kode.
+    const tps = (ev.paket || {})['telepon-pesan-suara'];
+    if (code && tps && (tps.tambahan || []).includes('pesan-jauh')) {
+      const a = $('#pesan-suara'); a.href = `../../telepon-pesan-suara/jauh/?e=${slug}&u=${code}`; a.hidden = false;
+    }
     const f = $('#wish-form'), btn = $('#wish-btn'), err = $('#wish-err'), ta = $('#wish-text');
     if (!code || !ev.guest_name) $('#wish-name-wrap').hidden = false;
     ta.addEventListener('input', () => { $('#wish-left').textContent = 280 - ta.value.length; });
@@ -278,7 +364,43 @@
     });
   }
 
+  // Gambar Story IG 1080x1920 dibuat di HP tamu (canvas): foto dalam bingkai (bila boleh), nama, tanggal.
+  async function storyIG() {
+    const ok = $('#story-ok'), b = $('#story-ig');
+    b.disabled = true; b.textContent = 'Membuat gambar…'; ok.hidden = true;
+    try {
+      const W = 1080, H = 1920, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d');
+      const cs = getComputedStyle(document.body), v = (n) => cs.getPropertyValue(n).trim();
+      const disp = getComputedStyle($('#h-names')).fontFamily, body = cs.fontFamily;
+      x.fillStyle = v('--bg') || '#fff'; x.fillRect(0, 0, W, H);
+      const path = new Path2D(theme.bingkai || BINGKAI), fw = 760, fh = 1000, fx = (W - fw) / 2, fy = 220;
+      const p = ev.tanpa_foto === true ? {} : (ev.photos || {}), f = p.hero || p.cover;
+      let foto = null;
+      if (f && safeUrl(f.src, true)) foto = await new Promise((r) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = safeUrl(f.src, true); });
+      if (foto) {
+        x.save(); x.translate(fx, fy); x.scale(fw, fh); x.clip(path); x.setTransform(1, 0, 0, 1, 0, 0);
+        const s = Math.max(fw / foto.width, fh / foto.height);
+        x.drawImage(foto, fx + (fw - foto.width * s) / 2, fy + (fh - foto.height * s) / 2, foto.width * s, foto.height * s); x.restore();
+      }
+      x.save(); x.translate(fx - 18, fy - 18); x.scale(fw + 36, fh + 36); x.lineWidth = 3 / fw; x.strokeStyle = v('--bingkai-warna') || v('--accent'); x.stroke(path); x.restore();
+      x.textAlign = 'center'; x.fillStyle = v('--accent') || '#333';
+      if (!foto) { x.font = `400 260px ${disp}`; x.fillText(inisial().join('&'), W / 2, fy + fh / 2 + 100, fw - 80); }
+      x.fillStyle = v('--fg') || '#222'; x.font = `400 42px ${body}`; x.fillText(ev.label || 'Undangan Pernikahan', W / 2, 1350);
+      x.fillStyle = v('--accent') || '#333'; x.font = `italic 400 120px ${disp}`; x.fillText(ev.names.join(' & '), W / 2, 1500, W - 120);
+      x.fillStyle = v('--fg') || '#222'; x.font = `600 46px ${body}`; x.fillText(fmtDate(ev.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 1600);
+      x.font = `400 36px ${body}`; x.fillText('Sampai jumpa di hari bahagia kami', W / 2, 1700);
+      if (ev.is_sample) { x.font = '600 32px system-ui'; x.fillText('CONTOH', W / 2, 1830); }
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      const file = new File([blob], `story-${slug}.png`, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: ev.names.join(' & ') }).catch(() => {}); ok.textContent = 'Pilih Instagram lalu Story untuk membagikan.'; }
+      else { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ok.textContent = 'Gambar tersimpan. Unggah ke Story Instagram dari galeri HP.'; }
+      ok.hidden = false;
+    } catch (e) { console.warn(e); ok.textContent = 'Gambar belum bisa dibuat di HP ini. Coba lagi nanti.'; ok.hidden = false; }
+    b.disabled = false; b.textContent = 'Buat gambar Story IG';
+  }
+
   function share() {
+    $('#story-ig').onclick = storyIG;
     // Share via the style's preview page (u/s/<style>.html) so WhatsApp shows that style's cover image.
     const url = new URL(`s/${ev.style}.html?e=${slug}`, location.href).href;
     $('#wa-share').href = `https://wa.me/?text=${encodeURIComponent(`Undangan ${ev.names.join(' & ')}: ${url}`)}`;
@@ -341,6 +463,13 @@
       // Layered scenes, particles, scroll reveal (engine/adegan.js); styles without pictures keep their look.
       if (window.DK_ADEGAN) await window.DK_ADEGAN.pasang(ev, theme).catch((e) => console.warn(e));
       if (theme.fonts) await load('link', { rel: 'stylesheet', href: theme.fonts }).catch(() => {});
+      // ev.huruf === 'script': nama + judul bagian memakai huruf tulisan tangan milik gaya (theme.script) atau bawaan.
+      if (ev.huruf === 'script') {
+        const sc = theme.script || { family: 'Great Vibes', url: 'https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap' };
+        await load('link', { rel: 'stylesheet', href: sc.url }).catch(() => {});
+        document.documentElement.style.setProperty('--font-script', `'${sc.family}',cursive`);
+        document.body.classList.add('huruf-script');
+      }
       await document.fonts?.ready;
       bind(); photos(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub();
       if (theme.openLabel) $('#open').textContent = theme.openLabel;

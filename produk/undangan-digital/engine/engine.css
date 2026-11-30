@@ -172,6 +172,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 
 /* couple: two portraits facing each other */
 .couple-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.couple-row:has(> :only-child){grid-template-columns:min(62%,240px);justify-content:center}
 .mempelai{display:grid;gap:8px;min-width:0}
 .mempelai .bingkai{width:100%;aspect-ratio:3/4}
 .mempelai h3{margin:6px 0 0;font:400 clamp(21px,5.6vw,26px)/1.15 var(--font-display);overflow-wrap:anywhere}
@@ -219,3 +220,87 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .ad-muncul .bingkai,.ad-muncul .sched-foto{clip-path:inset(100% 0 0 0);transition:clip-path 1.2s cubic-bezier(.2,.7,.2,1) .15s}
 .ad-muncul.ad-in .bingkai,.ad-muncul.ad-in .sched-foto{clip-path:inset(-20px)}
 @media (prefers-reduced-motion:reduce){.ad-muncul .bingkai,.ad-muncul .sched-foto{clip-path:none}.cover-foto,.hero-foto,.hero .names .huruf{animation:none}}
+
+/* ---------- monogram (inisial pasangan dalam bingkai gaya) ---------- */
+.monogram{position:relative;display:grid;place-items:center;width:var(--mono-w,132px);aspect-ratio:3/4;margin:0 auto;color:var(--accent)}
+.monogram .bingkai-garis{inset:0}
+.monogram span{position:relative;padding-top:18%;font:400 var(--mono-size,44px)/1 var(--font-script,var(--font-display));letter-spacing:.02em;white-space:nowrap}
+.monogram i{font-style:italic;font-size:.55em;margin:0 .08em;color:var(--fg);opacity:.7}
+.cover-mono .monogram{--mono-w:120px;--mono-size:40px;color:inherit}
+.cover-mono .monogram .bingkai-garis path{stroke:currentColor}
+.cover-mono .monogram i,.pita-gelap .monogram i,.ber-foto .monogram i{color:inherit}
+.hero-mono .monogram{--mono-w:min(62vw,250px);--mono-size:clamp(64px,19vw,96px);margin:8px auto 4px;animation:bingkai-buka 1.4s cubic-bezier(.2,.7,.2,1) both}
+.closing-mono .monogram{--mono-w:76px;--mono-size:24px;margin-bottom:18px}
+.closing.ber-foto .closing-mono .monogram,.pita-gelap .closing-mono .monogram{color:#F3D9A0}
+.closing.ber-foto .closing-mono .bingkai-garis path,.pita-gelap .closing-mono .bingkai-garis path{stroke:#F3D9A0}
+/* initial in place of a portrait (tanpa foto) */
+.bingkai-inisial{display:grid;place-items:center;background:color-mix(in srgb,var(--card) 70%,transparent)}
+.bingkai-inisial span{padding-top:16%;font:400 clamp(64px,20vw,96px)/1 var(--font-script,var(--font-display));color:var(--accent)}
+/* dark bands without photos (tanpa foto keeps the light/dark rhythm) */
+.sec.pita-gelap{max-width:none;padding:88px max(24px,calc(50% - 256px));background:var(--gelap);color:var(--bg)}
+.sec.pita-gelap h2,.sec.pita-gelap .closing-names{color:var(--bg)}
+.sec.pita-gelap .cd b{color:#F3D9A0}
+.sec.pita-gelap .cd div>span{color:var(--bg);opacity:.85}
+.sec.pita-gelap .btn-ghost{color:var(--bg);border-color:var(--bg)}
+
+/* ---------- sampul bingkai lengkung: pola gaya, foto dalam lengkung, sulur di pojok ---------- */
+.cover.sampul-lengkung{align-content:center;padding-top:28px}
+.lengkung-lapis{position:relative;width:min(64vw,250px);margin:0 auto 18px;z-index:1}
+.lengkung-foto{width:100%;aspect-ratio:3/4;padding:9px;animation:bingkai-buka 1.6s cubic-bezier(.2,.7,.2,1) both}
+.lengkung-foto .bingkai-garis path{stroke-width:2}
+.sudut{position:absolute;width:44%;color:var(--bingkai-warna);pointer-events:none;animation:sulur 7s ease-in-out infinite alternate}
+.sudut svg{display:block;width:100%;height:auto}
+.sudut-kiri-bawah{left:-22%;bottom:-8%}
+.sudut-kanan-bawah{right:-22%;bottom:-8%;transform:scaleX(-1)}
+.sudut-kiri-atas{left:-20%;top:4%;transform:scaleY(-1);width:34%;opacity:.8}
+.sudut-kanan-atas{right:-20%;top:4%;transform:scale(-1);width:34%;opacity:.8}
+@keyframes sulur{from{rotate:-2deg}to{rotate:3deg}}
+.cover.sampul-lengkung .cover-inner{position:relative}
+.sampul-lengkung{display:flex!important;flex-direction:column;justify-content:center}
+
+/* ---------- huruf script (ev.huruf = 'script') ---------- */
+.huruf-script .cover-names,.huruf-script .hero .names,.huruf-script .sec h2,.huruf-script .closing-names,.huruf-script .mempelai h3{
+  font-family:var(--font-script);font-style:normal;font-weight:400;letter-spacing:0}
+.huruf-script .sec h2{font-size:clamp(34px,10vw,44px)}
+.huruf-script .hero .names{font-size:clamp(56px,17vw,84px)}
+.huruf-script .mempelai h3{font-size:clamp(26px,7vw,32px)}
+
+/* ---------- mempelai: Instagram ---------- */
+.mempelai .ig{justify-self:center;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);
+  text-decoration:none;font-size:14px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mempelai .ig:hover{border-color:var(--accent)}
+
+/* ---------- ucapan: hadir, balasan, suka ---------- */
+.wish-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hadir{font:600 12px/1 var(--font-body);padding:5px 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--fg);white-space:nowrap}
+.hadir.tidak{background:color-mix(in srgb,var(--fg) 8%,transparent);color:var(--muted)}
+.balasan{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:color-mix(in srgb,var(--bg) 60%,transparent);font-size:16px}
+.balasan b{font-family:var(--font-body)}
+.balasan p{margin:2px 0 0}
+.suka{margin-top:6px;min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 15px/1 var(--font-body);cursor:pointer}
+.suka:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.suka[aria-pressed="true"]{color:#B3261E;cursor:default}
+.pesan-suara{margin:0 auto 22px}
+
+/* ---------- amplop & kado ---------- */
+.qris{display:block;width:min(100%,240px);height:auto;margin:6px auto;background:#fff;border-radius:8px}
+.acct{overflow-wrap:anywhere}
+.gift-form{margin-top:26px;padding:22px 18px;border-radius:var(--radius);border:1px solid var(--line)}
+.gift-form h3{margin:0;font:400 22px/1.2 var(--font-display)}
+.gift-form>p{margin:0}
+
+/* ---------- video ---------- */
+.vid{display:grid;gap:12px;margin-top:12px}
+.vid figure{margin:0}
+.vid-yt{position:relative;display:block;width:100%;padding:0;border:0;background:#000;cursor:pointer;border-radius:var(--radius);overflow:hidden}
+.vid-yt img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;opacity:.85}
+.vid-play{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;background:var(--accent)}
+.vid-play::after{content:"";position:absolute;left:26px;top:21px;width:22px;height:26px;background:var(--on-accent);clip-path:polygon(0 0,100% 50%,0 100%)}
+.vid iframe,.vid video{display:block;width:100%;height:auto;aspect-ratio:16/9;border:0;border-radius:var(--radius);background:#000}
+.vid video{aspect-ratio:9/16;max-height:80svh;object-fit:contain}
+.vid figcaption{font-size:14px;color:var(--muted);margin-top:4px}
+
+/* share row */
+.share-row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.closing.ber-foto .ok{color:#F3D9A0}
+@media (prefers-reduced-motion:reduce){.sudut,.lengkung-foto,.hero-mono .monogram{animation:none}}

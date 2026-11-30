@@ -140,3 +140,23 @@ Semua kolom di bawah ini opsional. Tanpa foto, undangan tetap tampil dengan susu
 Format foto: `{ "src": "https://…", "alt": "…", "w": 1080, "h": 1440, "pos": "50% 30%" }`. `pos` adalah titik fokus potongan.
 Gaya bisa mengatur bentuk bingkai lewat `theme.bingkai` (path SVG di kotak 0..1; Jawa memakai gunungan), warna pita gelap lewat `--gelap`, dan warna garis bingkai lewat `--bingkai-warna`.
 Foto contoh: lihat `events/foto-contoh/SUMBER.md`.
+
+## Pilihan tambahan (data acara)
+
+| Kolom | Isi |
+|---|---|
+| `tanpa_foto: true` | Versi tanpa foto: monogram inisial di sampul, pembuka, dan mempelai; hitung mundur dan penutup jadi pita gelap; galeri foto disembunyikan. |
+| `sampul: "lengkung"` | Sampul berlapis: foto `photos.cover` di dalam bingkai gaya, sulur di empat pojok (gaya bisa mengganti lewat `theme.sudut`). |
+| `monogram: true` | Monogram di sampul walau tanpa foto sampul. Monogram selalu ada di penutup. |
+| `huruf: "script"` | Nama dan judul bagian memakai huruf tulisan tangan gaya (`theme.script = { family, url }`, bawaan Great Vibes). |
+| `couple[].instagram` | Nama akun (`@nama` atau link) tampil sebagai tombol di bagian mempelai. |
+| `story[]` | Cerita cinta. Template 4 tahap: Bertemu, Saling mengenal, Lamaran, Menikah (lihat `contoh-jawa.json`). |
+| `videos: [{ youtube, title }]` atau `[{ src, title }]` | Video di bagian galeri. YouTube baru dimuat saat diketuk (youtube-nocookie). |
+| `gift_address: { name, phone, address }` | Alamat kirim kado + tombol salin. |
+| `qris: { src, alt }` | Gambar QRIS dari pengantin. |
+| `konfirmasi_hadiah: true` | Formulir "Konfirmasi sudah kirim hadiah" di mode live (butuh RPC `submit_gift`). Di mode demo selalu tampil. |
+| `suka_ucapan: true` | Tombol suka di ucapan pada mode live (butuh RPC `like_wish`). Di mode demo selalu tampil. |
+| `paket['telepon-pesan-suara'].tambahan` berisi `pesan-jauh` | Tombol "Kirim pesan suara" di bagian ucapan, hanya untuk tamu berkode. |
+
+Ucapan membaca kolom opsional dari `get_wishes`: `id`, `attend` (`yes`/`no` dari RSVP), `reply` (balasan pengantin), `likes`.
+Tombol "Buat gambar Story IG" membuat gambar 1080×1920 di HP tamu (foto dalam bingkai atau monogram, nama, tanggal).
