@@ -41,7 +41,25 @@ Keamanan:
    - Tamu di `demo_guests`: kode 4–16 huruf kecil/angka, diikuti nama tamu.
 3. Musik: taruh file .mp3 di folder `musik/`, lalu isi `"music": "../musik/nama-lagu.mp3"`. Bisa juga link lengkap dari R2. Tanpa `music`, gaya Pixel memakai lagu chiptune bawaannya.
 4. Warna khusus klien: isi `"theme": { "bg": "#...", "fg": "#...", "accent": "#...", "card": "#..." }`.
+
 5. Hapus `"is_sample": true` supaya label CONTOH hilang.
+
+### Tema acara = sumber tema semua layanan
+
+Setiap `events/contoh-<gaya>.json` punya blok `theme` lengkap. Formatnya sama dengan `events.config.theme`, jadi bisa langsung disalin ke acara klien:
+
+```json
+"theme": { "bg": "#2A1215", "fg": "#F7EDE6", "accent": "#E8B4A0", "card": "#4A2328",
+           "font_display": "Cormorant Garamond", "font_body": "Jost", "motif": "scrapbook" }
+```
+
+- `bg`, `fg`, `accent`, `card` berisi warna bawaan gaya, sama dengan variabel di `themes/<gaya>/theme.css`. Undangan memakai keempat nilai ini sebagai variabel CSS, jadi klien yang minta warna lain cukup mengubahnya di sini.
+- `font_display`, `font_body`, `motif` dibaca produk lain (telepon, booth, digicam, buku tamu, serah terima) lewat `produk/bersama/tema.js`, supaya satu acara terlihat seragam. `motif` selalu sama dengan `style`.
+- Gaya baru wajib punya `events/contoh-<gaya>.json` dengan blok `theme` lengkap.
+
+### QR check-in
+
+Tamu dengan link pribadi (`&u=<kode>`) melihat "QR check-in di lokasi" di bawah RSVP. QR berisi link undangannya sendiri dan dibuat langsung di HP tamu oleh `engine/qr.js`, tanpa layanan luar, jadi kode tamu tidak terkirim ke pihak lain. Tablet check-in cukup memindai QR itu lalu membaca `e` dan `u` dari link. Link umum (tanpa kode) tidak menampilkan QR.
 
 ## Menambah gaya baru
 

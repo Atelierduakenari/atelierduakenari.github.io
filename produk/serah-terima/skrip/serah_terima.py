@@ -373,6 +373,23 @@ def jenis(key):
     return "lain", "lain"
 
 
+def layanan_dibeli(paket):
+    """Bagian halaman yang aktif menurut events.config.paket (katalog: produk/bersama/paket.json). None = acara lama tanpa paket."""
+    if not isinstance(paket, dict):
+        return None
+    tambahan = lambda k, i: i in ((paket.get(k) or {}).get("tambahan") or [])  # noqa: E731
+    s = set()
+    if paket.get("buku-tamu-digital"):
+        s |= {"guestbook", "poster"}
+    if paket.get("ipadbooth-acara") or paket.get("qr-digicam"):
+        s.add("album")
+    if paket.get("telepon-pesan-suara"):
+        s.add("voice")
+    if tambahan("telepon-pesan-suara", "film-suara") or tambahan("ipadbooth-acara", "video"):
+        s.add("film")
+    return s
+
+
 def tema_acara(ev):
     """Warna & huruf = gaya undangan (themes/<gaya>/theme.css) ditimpa config.theme klien — sama dengan halaman web."""
     tema = {}
@@ -387,7 +404,8 @@ def tema_acara(ev):
             m = re.search(rf"--{var}:\s*'([^']+)'", teks)
             if m:
                 tema[k] = m.group(1)
-    tema.update({k: v for k, v in ((ev.get("config") or {}).get("theme") or {}).items() if v})
+    tema["motif"] = ev.get("style")
+    tema.update({k: v for k, v in ((ev.get("config") or {}).get("theme") or {}).items() if v})  # config.theme = satu sumber
     return tema
 
 
@@ -405,7 +423,8 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
     ev = db.acara(slug)
     cfg = ev.get("config") or {}
     st_cfg = cfg.get("serah_terima") or {}
-    layanan = st_cfg.get("services") or SEMUA_LAYANAN
+    beli = layanan_dibeli(cfg.get("paket"))
+    layanan = beli if beli is not None else (st_cfg.get("services") or SEMUA_LAYANAN)
     folder = ARSIP / slug
     asli, hasil = folder / "asli", folder / "hasil"
     nama_pasangan = " & ".join(cfg.get("names") or [slug])

@@ -30,7 +30,7 @@
     const get = (url) => fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const [ev, files] = await Promise.all([get(`${U}events/${token}.json`), get(`contoh/${token}.json`)]);
     if (!ev || !files) return null;
-    const event = { label: ev.label, names: ev.names, date: ev.date, timezone: ev.timezone, tz_label: ev.tz_label, theme: ev.theme || {}, style: ev.style };
+    const event = { label: ev.label, names: ev.names, date: ev.date, timezone: ev.timezone, tz_label: ev.tz_label, theme: ev.theme || {}, style: ev.style, paket: ev.paket };
     demo = { pin: files.pin, data: { event, manifest: files.manifest, drive_url: files.drive_url, status: 'ready', purge_after: files.purge_after } };
     return { label: ev.label, names: ev.names, theme: event.theme, style: ev.style };
   }
@@ -47,30 +47,41 @@
   const names = (ev) => (ev.names || []).join(' & ');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-  // ---------- tema acara: gaya undangan (theme.css) + warna/huruf klien, sama seperti Buku Tamu ----------
-  const load = (tag, attrs) => new Promise((ok, no) => { const el = Object.assign(document.createElement(tag), attrs); el.onload = ok; el.onerror = no; document.head.append(el); });
-  let styled = false;
-  async function applyTheme(t = {}, style) {
-    if (!styled && /^[a-z0-9-]{2,30}$/.test(style || '')) {
-      styled = true;
-      document.body.classList.add(`theme-${style}`);
-      window.UNDANGAN_THEME = null;
-      await Promise.all([load('link', { rel: 'stylesheet', href: `${U}themes/${style}/theme.css` }), load('script', { src: `${U}themes/${style}/theme.js` })]).catch(() => {});
-      if (window.UNDANGAN_THEME?.fonts) load('link', { rel: 'stylesheet', href: window.UNDANGAN_THEME.fonts }).catch(() => {});
+  // ---------- tema: satu acara = satu tema (KONVENSI) lewat bersama/tema.js ----------
+  // Acara lama yang theme-nya belum berisi warna: warna & huruf diambil dari gaya undangannya, motif = gaya.
+  async function temaAcara(t = {}, style) {
+    const tema = { ...(t || {}) };
+    if (!tema.motif && /^[a-z0-9-]{2,30}$/.test(style || '')) tema.motif = style;
+    if (!tema.bg && /^[a-z0-9-]{2,30}$/.test(tema.motif || '')) {
+      const css = await fetch(`${U}themes/${tema.motif}/theme.css`).then((r) => (r.ok ? r.text() : '')).catch(() => '');
+      const warna = (v) => (css.match(new RegExp(`--${v}:\\s*(#[0-9A-Fa-f]{6})`)) || [])[1];
+      const huruf = (v) => (css.match(new RegExp(`--${v}:\\s*'([^']+)'`)) || [])[1];
+      for (const k of ['bg', 'fg', 'accent', 'card']) tema[k] ??= warna(k);
+      tema.font_display ??= huruf('font-display');
+      tema.font_body ??= huruf('font-body');
     }
-    const root = document.body.style;
-    for (const k of ['bg', 'fg', 'accent', 'card', 'muted']) if (/^#[0-9a-f]{3,8}$/i.test(t[k] || '')) root.setProperty(`--${k}`, t[k]);
-    const fams = [];
-    if (t.font_display) { root.setProperty('--font-display', `'${t.font_display}',Georgia,serif`); fams.push(t.font_display); }
-    if (t.font_body) { root.setProperty('--font-body', `'${t.font_body}',system-ui,sans-serif`); fams.push(t.font_body); }
-    const safe = fams.filter((f) => /^[A-Za-z0-9 ]{2,40}$/.test(f));
-    if (safe.length) {
-      const l = document.createElement('link');
-      l.rel = 'stylesheet';
-      l.href = `https://fonts.googleapis.com/css2?${safe.map((f) => `family=${f.replace(/ /g, '+')}:wght@400;500;600`).join('&')}&display=swap`;
-      document.head.append(l);
-    }
-    $('meta[name="theme-color"]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#FBF6EC';
+    return tema;
+  }
+  const terang = (hex) => { const n = parseInt(String(hex).slice(1, 7), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.6; };
+  let tertema = false;
+  async function applyTheme(t, style) {
+    if (tertema || !window.DK_TEMA) return;
+    tertema = true;
+    const r = window.DK_TEMA.terapkan(await temaAcara(t, style));
+    document.documentElement.style.setProperty('--on-accent', terang(r.accent) ? '#1C1A19' : '#FFFFFF');
+    $('meta[name="theme-color"]').content = r.bg;
+  }
+
+  // ---------- paket: hanya layanan yang dibeli (events.config.paket, katalog di bersama/paket.json) ----------
+  function layananDibeli(p) {
+    if (!p || typeof p !== 'object') return null; // acara tanpa data paket: tampilkan semua yang ada
+    const tambahan = (k, id) => Array.isArray(p[k]?.tambahan) && p[k].tambahan.includes(id);
+    const s = new Set();
+    if (p['buku-tamu-digital']) { s.add('guestbook'); s.add('poster'); }
+    if (p['ipadbooth-acara'] || p['qr-digicam']) s.add('album');
+    if (p['telepon-pesan-suara']) s.add('voice');
+    if (tambahan('telepon-pesan-suara', 'film-suara') || tambahan('ipadbooth-acara', 'video')) s.add('film');
+    return s;
   }
 
   // ---------- layar PIN ----------
@@ -100,7 +111,7 @@
   // ---------- isi ----------
   function render(res) {
     data = res;
-    const ev = res.event, m = res.manifest || {};
+    const ev = res.event; let m = res.manifest || {};
     applyTheme(ev.theme, ev.style);
     show($('#gate'), false); show($('#state'), false); show($('#isi'));
     $('#h-label').textContent = ev.label || 'Kenangan';
@@ -112,13 +123,14 @@
     }
     const coverPhoto = m.album?.cover || m.album?.photos?.[0];
     if (coverPhoto) { $('#h-photo').src = thumbUrl(coverPhoto, 900); show($('#h-photo-box')); }
-    const chips = [];
+    const chips = [], beli = layananDibeli(ev.paket), boleh = (k) => !beli || beli.has(k);
     const add = (id, label) => { show($(`#${id}`)); chips.push(`<a href="#${id}">${label}</a>`); };
-    if (m.film?.file) { add('film', 'Film ucapan'); renderFilm(m.film); }
-    if (m.guestbook?.pdf || m.guestbook?.pages?.length) { add('guestbook', 'Buku tamu'); renderBook(m.guestbook); }
-    if (m.album?.photos?.length) { add('album', 'Album foto'); renderAlbum(m.album); }
-    if (m.voice?.length) { add('voice', 'Surat suara'); renderVoice(m.voice); }
-    if (m.poster?.length) { add('poster', 'Poster'); renderPoster(m.poster); }
+    if (boleh('film') && m.film?.file) { add('film', 'Film ucapan'); renderFilm(m.film); }
+    if (boleh('guestbook') && (m.guestbook?.pdf || m.guestbook?.pages?.length)) { add('guestbook', 'Buku tamu'); renderBook(m.guestbook); }
+    if (boleh('album') && m.album?.photos?.length) { add('album', 'Album foto'); renderAlbum(m.album); }
+    if (boleh('voice') && m.voice?.length) { add('voice', 'Surat suara'); renderVoice(m.voice); }
+    if (boleh('poster') && m.poster?.length) { add('poster', 'Poster'); renderPoster(m.poster); }
+    if (!boleh('album')) m = { ...m, album: undefined }; // kartu terima kasih tanpa foto & link album
     chips.push('<a href="#thanks">Kartu terima kasih</a>');
     $('#chips').innerHTML = chips.join('');
     renderDrive(res);
@@ -239,7 +251,7 @@
   // ---------- kartu terima kasih ----------
   function renderCard(ev, m) {
     const cv = $('#card'), ctx = cv.getContext('2d'), msgEl = $('#card-msg');
-    const css = getComputedStyle(document.body);
+    const css = getComputedStyle(document.documentElement);
     const v = (k) => css.getPropertyValue(k).trim();
     const albumUrl = m.album?.folder_url || '';
     msgEl.value = 'Terima kasih sudah hadir dan mendoakan kami. Kehadiran kalian membuat hari itu lengkap.';

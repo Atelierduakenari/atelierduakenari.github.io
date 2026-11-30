@@ -1,10 +1,10 @@
 /* Serah Terima Kenangan. Warna & huruf mengikuti tema acara (events.config.theme); merek kita hanya di footer. */
-body{ /* nilai dasar; gaya undangan (.theme-<gaya>) dan config.theme klien menimpanya */
-  --bg:#FBF6EC; --fg:#2A2320; --accent:#8A6D3B; --card:#FFFFFF; --on-accent:#FFFFFF;
+html{ /* warna & huruf dari bersama/tema.js (DK_TEMA.terapkan) — satu acara = satu tema */
+  --bg:var(--tema-bg,#FBF6EC); --fg:var(--tema-fg,#2A2320); --accent:var(--tema-aksen,#8A6D3B); --card:var(--tema-kartu,#FFFFFF);
   --muted:color-mix(in srgb,var(--fg) 70%,var(--bg));
   --line:color-mix(in srgb,var(--fg) 14%,transparent);
   --soft:color-mix(in srgb,var(--accent) 9%,var(--bg));
-  --font-display:'DM Serif Display',Georgia,serif; --font-body:'Jost',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-display:var(--tema-huruf-judul,'DM Serif Display',Georgia,serif); --font-body:var(--tema-huruf-teks,'Jost',system-ui,sans-serif);
   --radius:16px; --shadow:0 1px 2px rgba(0,0,0,.06),0 12px 32px -12px rgba(0,0,0,.22);
   --maroon:#5E1C26; --gold:#D2A955; --cream:#F4F0E2;
 }
@@ -161,3 +161,17 @@ dialog img{width:100%;height:calc(100svh - 84px);object-fit:contain}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* ---------- ornamen kecil per motif (data-motif dari tema.js); motif lain = polos ---------- */
+[data-motif=jawa] .hero,[data-motif=jawa] .gate{position:relative}
+[data-motif=jawa] .hero::before,[data-motif=jawa] .gate::after{content:"";position:absolute;left:0;right:0;top:0;height:10px;opacity:.5;pointer-events:none;
+  background-image:radial-gradient(ellipse 34% 46% at 50% 0,var(--accent) 98%,transparent 100%),radial-gradient(ellipse 34% 46% at 50% 100%,var(--accent) 98%,transparent 100%);
+  background-size:20px 20px}
+[data-motif=jawa] .sec+.sec::before{width:72px;height:9px;opacity:.7;background:radial-gradient(circle,var(--accent) 3px,transparent 3.5px),
+  linear-gradient(var(--accent),var(--accent)) center/100% 1px no-repeat}
+[data-motif=pixel] .hero-photo{border-radius:0;outline-style:dashed}
+[data-motif=pixel] .btn,[data-motif=pixel] .chips a,[data-motif=pixel] .voice,[data-motif=pixel] .page,[data-motif=pixel] .sec-drive{border-radius:0}
+[data-motif=pixel] .sec+.sec::before{width:48px;height:6px;opacity:1;background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 12px)}
+[data-motif=scrapbook] .hero-photo{border-radius:6px;transform:rotate(-2deg);outline:0;border:10px solid var(--card)}
+[data-motif=scrapbook] .poster-card img,[data-motif=scrapbook] .page{transform:rotate(-.6deg)}
+[data-motif=minimal] .hero,[data-motif=polos] .hero{background:none}

@@ -127,6 +127,20 @@ def main():
     _, out, _ = jalan("pengingat")
     cek("acara muncul di daftar pengingat", SLUG in out and "60 hari" in out, out.strip().splitlines()[-1].strip())
 
+    print("\n4b. Paket: hanya layanan yang dibeli")
+    dbj = json.loads((ROOT / "lokal" / "db.json").read_text(encoding="utf-8"))
+    dbj["events"][SLUG]["config"]["paket"] = {"buku-tamu-digital": {"pilihan": "tv"}, "qr-digicam": {"pilihan": "album"}, "serah-terima": {"pilihan": "standar"}}
+    (ROOT / "lokal" / "db.json").write_text(json.dumps(dbj, ensure_ascii=False), encoding="utf-8")
+    r4, out, _ = jalan("siapkan", SLUG)
+    cek("tanpa Telepon & Booth video: halaman hanya buku tamu, poster, album", set(r4["row"]["manifest"]) == {"guestbook", "poster", "album"},
+        ",".join(r4["row"]["manifest"]))
+    cek("arsip Drive tetap lengkap (semua file asli)", r4["cocok"] == r4["wajib"])
+    dbj = json.loads((ROOT / "lokal" / "db.json").read_text(encoding="utf-8"))
+    dbj["events"][SLUG]["config"]["paket"] = {"telepon-pesan-suara": {"pilihan": "satu", "tambahan": ["film-suara"]}}
+    (ROOT / "lokal" / "db.json").write_text(json.dumps(dbj, ensure_ascii=False), encoding="utf-8")
+    r5, out, _ = jalan("siapkan", SLUG)
+    cek("Telepon + tambahan film-suara: film & surat suara", set(r5["row"]["manifest"]) == {"film", "voice"}, ",".join(r5["row"]["manifest"]))
+
     print("\n5. Penghapusan aman")
     _, out, kode = jalan("hapus", SLUG, "--ya")
     cek("menolak sebelum masa simpan habis", kode != 0 and "belum habis" in out)

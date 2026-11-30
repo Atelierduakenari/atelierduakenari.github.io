@@ -83,7 +83,7 @@ begin
   select config, style into v_cfg, v_style from events where id = d.event_id;
   return jsonb_build_object(
     'event', jsonb_build_object('label', v_cfg->>'label', 'names', v_cfg->'names', 'date', v_cfg->>'date',
-                                'timezone', v_cfg->>'timezone', 'tz_label', v_cfg->>'tz_label', 'style', v_style, 'theme', coalesce(v_cfg->'theme', '{}'::jsonb)),
+                                'timezone', v_cfg->>'timezone', 'tz_label', v_cfg->>'tz_label', 'style', v_style, 'paket', v_cfg->'paket', 'theme', coalesce(v_cfg->'theme', '{}'::jsonb)),
     'manifest', d.manifest, 'drive_url', d.drive_url, 'film_url', d.film_url,
     'status', d.status, 'purge_after', d.purge_after);
 end $$;

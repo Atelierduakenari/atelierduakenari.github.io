@@ -2,20 +2,55 @@
   "is_sample": true,
   "style": "pixel",
   "label": "Undangan Pernikahan",
-  "names": ["Laras", "Bima"],
+  "names": [
+    "Laras",
+    "Bima"
+  ],
   "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]",
   "date": "2027-02-14T10:00:00+08:00",
   "timezone": "Asia/Makassar",
   "tz_label": "WITA",
-  "quote": { "text": "Player 2 telah bergabung. Petualangan baru dimulai.", "source": "Laras & Bima" },
+  "quote": {
+    "text": "Player 2 telah bergabung. Petualangan baru dimulai.",
+    "source": "Laras & Bima"
+  },
   "schedule": [
-    { "title": "Akad Nikah", "start": "2027-02-14T10:00:00+08:00", "end": "2027-02-14T11:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda" },
-    { "title": "Resepsi", "start": "2027-02-14T19:00:00+08:00", "end": "2027-02-14T21:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda" }
+    {
+      "title": "Akad Nikah",
+      "start": "2027-02-14T10:00:00+08:00",
+      "end": "2027-02-14T11:00:00+08:00",
+      "place": "[Nama Gedung], Samarinda",
+      "maps_query": "Samarinda"
+    },
+    {
+      "title": "Resepsi",
+      "start": "2027-02-14T19:00:00+08:00",
+      "end": "2027-02-14T21:30:00+08:00",
+      "place": "[Nama Gedung], Samarinda",
+      "maps_query": "Samarinda"
+    }
   ],
-  "theme": {},
-  "demo_guests": { "k7x2": "Ibu Sari & Keluarga", "p4m9": "Dimas" },
+  "theme": {
+    "bg": "#1E2246",
+    "fg": "#F7F1E3",
+    "accent": "#FFC857",
+    "card": "#2B3063",
+    "font_display": "Pixelify Sans",
+    "font_body": "Pixelify Sans",
+    "motif": "pixel"
+  },
+  "demo_guests": {
+    "k7x2": "Ibu Sari & Keluarga",
+    "p4m9": "Dimas"
+  },
   "demo_wishes": [
-    { "name": "Tante Rina", "text": "Selamat menempuh hidup baru! Level up bersama sampai kakek nenek." },
-    { "name": null, "text": "Bahagia selalu, Laras & Bima." }
+    {
+      "name": "Tante Rina",
+      "text": "Selamat menempuh hidup baru! Level up bersama sampai kakek nenek."
+    },
+    {
+      "name": null,
+      "text": "Bahagia selalu, Laras & Bima."
+    }
   ]
 }

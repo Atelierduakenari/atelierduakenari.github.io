@@ -146,6 +146,16 @@
     });
   }
 
+  // Personal check-in QR (only for guests with a code). Generated on the device by engine/qr.js: the code never leaves it.
+  function qrCheckin() {
+    if (!code || !ev.guest_name || !window.DK_QR) return;
+    try {
+      const url = `${location.origin}${location.pathname}?e=${slug}&u=${code}`;
+      $('#qr').innerHTML = window.DK_QR.svg(url, { label: `QR check-in untuk ${esc(guest)}` });
+      $('#qr-wrap').hidden = false;
+    } catch (e) { console.warn(e); }
+  }
+
   async function wishes() {
     const list = $('#wish-list'), empty = $('#wish-empty');
     const render = (arr) => {
@@ -233,7 +243,7 @@
       theme = window.UNDANGAN_THEME || {};
       if (theme.fonts) await load('link', { rel: 'stylesheet', href: theme.fonts }).catch(() => {});
       await document.fonts?.ready;
-      bind(); schedule(); countdown(); gift(); rsvp(); wishes(); share(); hub();
+      bind(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); hub();
       if (theme.openLabel) $('#open').textContent = theme.openLabel;
       theme.cover?.($('#cover'), ev);
       $('#contoh').hidden = !ev.is_sample;
