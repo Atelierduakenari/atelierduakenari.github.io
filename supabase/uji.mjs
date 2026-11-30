@@ -43,4 +43,9 @@ await assert.rejects(anon(`select public.submit_wish('contoh-pixel','k7x2','x','
 
 await assert.rejects(anon(`select * from public.events`), /permission denied/);
 await assert.rejects(anon(`insert into public.wishes(event_id,name,body) select id,'x','yy' from events limit 1`), /permission denied/);
-console.log('OK: schema runs twice; get_event, rsvp upsert, wishes, anon flag, honeypot, rate limit, table lockout');
+// Grants run first in the bundle, so a product can still take a right away (Telepon: no DELETE on audio_messages).
+const priv = async (t, p) => (await db.query(`select has_table_privilege('authenticated', '${t}', '${p}') ok`)).rows[0].ok;
+assert.equal(await priv('public.events', 'SELECT'), true);
+assert.equal(await priv('public.audio_messages', 'UPDATE'), true);
+assert.equal(await priv('public.audio_messages', 'DELETE'), false);
+console.log('OK: schema runs twice; get_event, rsvp upsert, wishes, anon flag, honeypot, rate limit, table lockout, grants order');

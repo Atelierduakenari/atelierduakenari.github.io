@@ -21,6 +21,14 @@ PARTS = [  # order matters: core tables first, shared devices next, then product
 ]
 out = ['-- ATELIER DUA KENARI · jalankan di SQL Editor project Supabase "dua-kenari". Aman diulang.',
        '-- File ini DIBUAT OTOMATIS oleh supabase/gabung.py dari SQL tiap produk. Jangan diedit langsung.', '']
+# New Supabase projects may skip auto-granting tables to the API; signed-in owners still need them (RLS decides rows).
+# This runs FIRST, so a product file can still take a right away afterwards (e.g. no DELETE on audio_messages). Anon gets nothing.
+out += ['-- ===================== Hak akses API untuk pemilik yang login (baris tetap dijaga RLS; produk boleh mencabut sesudahnya)',
+        'grant usage on schema public to anon, authenticated;',
+        'alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;',
+        'alter default privileges in schema public grant usage, select on sequences to authenticated;',
+        'grant select, insert, update, delete on all tables in schema public to authenticated;',
+        'grant usage, select on all sequences in schema public to authenticated;', '']
 for title, p in PARTS:
     out += [f'-- ===================== {title} ({p})', committed(p), '']
 out.append('-- ===================== Acara CONTOH untuk uji coba (boleh dihapus kapan saja)')
@@ -50,11 +58,6 @@ for f in sorted(pathlib.PurePosixPath(x) for x in contoh if pathlib.PurePosixPat
                    f"{int(g['max']) if g.get('max') else 'null'} from public.events where slug = '{slug}' "
                    "on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;")
 
-# New Supabase projects may skip auto-granting tables to the API; signed-in owners still need them (RLS decides rows). Anon gets nothing.
-out += ['', '-- ===================== Hak akses API untuk pemilik yang login (baris tetap dijaga RLS)',
-        'grant usage on schema public to anon, authenticated;',
-        'grant select, insert, update, delete on all tables in schema public to authenticated;',
-        'grant usage, select on all sequences in schema public to authenticated;']
 target = root / 'supabase/JALANKAN-PERTAMA.sql'
 target.write_text('\n'.join(out) + '\n', encoding='utf-8', newline='\n')
 print('ok', target.stat().st_size, 'bytes,', len(PARTS), 'bagian')

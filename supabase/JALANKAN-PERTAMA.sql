@@ -1,6 +1,13 @@
 -- ATELIER DUA KENARI · jalankan di SQL Editor project Supabase "dua-kenari". Aman diulang.
 -- File ini DIBUAT OTOMATIS oleh supabase/gabung.py dari SQL tiap produk. Jangan diedit langsung.
 
+-- ===================== Hak akses API untuk pemilik yang login (baris tetap dijaga RLS; produk boleh mencabut sesudahnya)
+grant usage on schema public to anon, authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant usage, select on sequences to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 -- ===================== Undangan Digital: events, guests, rsvps, wishes (produk/undangan-digital/supabase/schema.sql)
 -- Undangan Digital Atelier Dua Kenari: tabel, Row Level Security, dan fungsi RPC.
 -- Jalankan sekali di Supabase (project TERPISAH dari Tjap Dua Koi): Dashboard > SQL Editor > tempel > Run.
@@ -1253,6 +1260,9 @@ drop policy if exists owner_audio_log on public.audio_log;
 create policy owner_audio_log on public.audio_log for select to authenticated
   using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
 revoke insert, update, delete on public.audio_log from authenticated;  -- log hanya ditulis fungsi di bawah
+-- Pesan tidak pernah dihapus permanen dari browser (file R2 tidak ikut terhapus): pemilik memberi tanda hapus
+-- (status 'hidden' + delete_requested_at); skrip Serah Terima yang membersihkan baris dan filenya.
+revoke delete on public.audio_messages from authenticated;
 
 -- ---------- Bantuan internal ----------
 create or replace function public.audio__sha(p text) returns text language sql immutable
@@ -1274,10 +1284,11 @@ language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then
     insert into audio_log(event_id, message_id, action, actor) values (new.event_id, new.id, case when new.status = 'ready' then 'dikirim' else 'dibuat' end, auth.uid());
-  elsif tg_op = 'UPDATE' and old.status is distinct from new.status then
+  elsif tg_op = 'UPDATE' and (old.status is distinct from new.status or (old.delete_requested_at is null and new.delete_requested_at is not null)) then
     insert into audio_log(event_id, message_id, action, actor) values (new.event_id, new.id,
-      case when new.status = 'ready' and old.status = 'pending' then 'dikirim'
-           when new.status = 'hidden' and new.delete_requested_at is not null and old.delete_requested_at is null then 'dihapus_tamu'
+      -- Tanda hapus: tamu (RPC, tanpa akun) atau pemilik (login). File R2-nya dihapus skrip Serah Terima.
+      case when old.delete_requested_at is null and new.delete_requested_at is not null then (case when auth.uid() is null then 'dihapus_tamu' else 'dihapus_pemilik' end)
+           when new.status = 'ready' and old.status = 'pending' then 'dikirim'
            when new.status = 'hidden' then 'disembunyikan'
            else 'ditampilkan' end, auth.uid());
   elsif tg_op = 'DELETE' then
@@ -1767,8 +1778,3 @@ insert into public.events(slug, style, config, status, owner) values ('contoh-ul
 insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Rafa & Bunda', null, null from public.events where slug = 'contoh-ulang-tahun-anak' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-vinyl', 'vinyl', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Dimas", "Ayu"], "parents": "Putra dari Bapak Hadi Santoso & Ibu Ratna Wulandari\nPutri dari Bapak Suryo Pranoto & Ibu Endah Lestari", "date": "2027-08-21T19:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Lagu yang sama, diputar berulang-ulang, dan kami belum pernah bosan.", "source": "Dimas & Ayu"}, "schedule": [{"title": "Akad Nikah", "start": "2027-08-21T09:00:00+08:00", "end": "2027-08-21T10:00:00+08:00", "place": "Balai Pertemuan Melati, Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi & Dansa", "start": "2027-08-21T19:00:00+08:00", "end": "2027-08-21T22:00:00+08:00", "place": "Balai Pertemuan Melati, Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#17120F", "fg": "#F3E9DA", "accent": "#E0A93B", "card": "#241C17", "font_display": "Gloock", "font_body": "Jost", "motif": "vinyl"}, "photos": {"hero": {"src": "https://images.unsplash.com/photo-1650377509488-724221735c19?w=1080&q=70&auto=format&fit=crop", "alt": "Foto contoh: pasangan pengantin berdiri berdampingan", "w": 1080, "h": 1620, "pos": "50% 35%"}, "countdown": {"src": "https://images.unsplash.com/photo-1678782086537-0cefd87257b6?w=1080&q=70&auto=format&fit=crop", "alt": ""}, "venue": {"src": "https://images.unsplash.com/photo-1610425303802-f09737e52e28?w=1080&q=70&auto=format&fit=crop", "alt": "Foto contoh: pendopo joglo dengan kursi tamu di taman", "w": 1080, "h": 1440}, "closing": {"src": "https://images.unsplash.com/photo-1541700513212-79f419c0221d?w=1080&q=70&auto=format&fit=crop", "alt": ""}}, "gallery": [{"src": "https://images.unsplash.com/photo-1650472185090-a8cfdd9a38d3?w=1080&q=70&auto=format&fit=crop", "alt": "Foto contoh: pasangan duduk berdua", "w": 1080, "h": 1620}, {"src": "https://images.unsplash.com/photo-1551843326-629cf58c42a5?w=1080&q=70&auto=format&fit=crop", "alt": "Foto contoh: pengantin wanita berbusana emas", "w": 1080, "h": 1620}, {"src": "https://images.unsplash.com/photo-1673073220743-ee78b02eb029?w=1080&q=70&auto=format&fit=crop", "alt": "Foto contoh: tangan pengantin berhias henna", "w": 1080, "h": 1620}, {"src": "https://images.unsplash.com/photo-1650377509488-724221735c19?w=1080&q=70&auto=format&fit=crop", "alt": "Foto contoh: pasangan pengantin berdiri", "w": 1080, "h": 1620}, {"src": "https://images.unsplash.com/photo-1673073206031-5294044a9433?w=1080&q=70&auto=format&fit=crop", "alt": "Foto contoh: pengantin wanita tersenyum", "w": 1080, "h": 1620}], "couple": [{"full_name": "Dimas", "parents": "Putra dari Bapak Hadi Santoso & Ibu Ratna Wulandari", "photo": {"src": "https://images.unsplash.com/photo-1650377509488-724221735c19?rect=560,1760,1560,2080&w=1080&q=70&auto=format", "alt": "Foto contoh: potret pengantin pria", "w": 1080, "h": 1440}}, {"full_name": "Ayu", "parents": "Putri dari Bapak Suryo Pranoto & Ibu Endah Lestari", "photo": {"src": "https://images.unsplash.com/photo-1650377509428-11e7fe8614a9?w=1080&h=1440&q=70&auto=format&fit=crop", "alt": "Foto contoh: potret pengantin wanita", "w": 1080, "h": 1440, "pos": "50% 20%"}}], "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
 insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Mas Bayu & Partner', null, null from public.events where slug = 'contoh-vinyl' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
-
--- ===================== Hak akses API untuk pemilik yang login (baris tetap dijaga RLS)
-grant usage on schema public to anon, authenticated;
-grant select, insert, update, delete on all tables in schema public to authenticated;
-grant usage, select on all sequences in schema public to authenticated;
