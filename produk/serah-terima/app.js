@@ -86,7 +86,6 @@
 
   // ---------- layar PIN ----------
   function renderGate(cover) {
-    $('#g-label').textContent = cover.label ? `Kenangan ${cover.label}` : 'Kenangan';
     $('#g-names').textContent = names(cover);
     document.title = `Kenangan ${names(cover)}`;
     show($('#state'), false); show($('#gate'));
@@ -114,15 +113,14 @@
     const ev = res.event; let m = res.manifest || {};
     applyTheme(ev.theme, ev.style);
     show($('#gate'), false); show($('#state'), false); show($('#isi'));
-    $('#h-label').textContent = ev.label || 'Kenangan';
     $('#h-names').textContent = names(ev);
     document.title = `Kenangan ${names(ev)}`;
     if (ev.date) {
       const d = new Date(ev.date);
-      $('#h-date').textContent = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ev.timezone || 'Asia/Makassar' });
+      $('#h-date').textContent = (ev.label ? `${ev.label.replace(/^undangan\s+/i, '')} · ` : '') + d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: ev.timezone || 'Asia/Makassar' });
     }
     const coverPhoto = m.album?.cover || m.album?.photos?.[0];
-    if (coverPhoto) { $('#h-photo').src = thumbUrl(coverPhoto, 900); show($('#h-photo-box')); }
+    if (coverPhoto) { $('#h-photo-box').replaceChildren(Object.assign(new Image(), { src: thumbUrl(coverPhoto, 900), alt: 'Foto kenangan' })); show($('#h-photo-box')); }
     const chips = [], beli = layananDibeli(ev.paket), boleh = (k) => !beli || beli.has(k);
     const add = (id, label) => { show($(`#${id}`)); chips.push(`<a href="#${id}">${label}</a>`); };
     if (boleh('film') && m.film?.file) { add('film', 'Film ucapan'); renderFilm(m.film); }
@@ -185,7 +183,7 @@
   function openLb(i) {
     lbIndex = (i + photos.length) % photos.length;
     const p = photos[lbIndex];
-    $('#lb-img').src = thumbUrl(p, 1600); $('#lb-img').alt = `Foto ${lbIndex + 1} dari ${photos.length}`;
+    $('#lb-frame').replaceChildren(Object.assign(new Image(), { src: thumbUrl(p, 1600), alt: `Foto ${lbIndex + 1} dari ${photos.length}` }));
     $('#lb-dl').href = fileUrl(p);
     if (!$('#lightbox').open) $('#lightbox').showModal();
   }
