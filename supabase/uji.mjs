@@ -27,6 +27,7 @@ const r = (await db.query(`select name, attend, people from rsvps order by name`
 assert.equal(r.length, 2); assert.equal(r.find((x) => x.name === 'Ibu Sari & Keluarga').attend, false);
 await db.query(`insert into auth.users(id, email) values ('11111111-1111-1111-1111-111111111111','a@x'), ('22222222-2222-2222-2222-222222222222','b@x') on conflict do nothing`);
 assert.deepEqual((await db.query(`select user_id from pemilik`)).rows.map((x) => x.user_id), ['11111111-1111-1111-1111-111111111111']); // only the first sign-up
+assert.equal((await db.query(`select count(*)::int n from events where owner is null`)).rows[0].n, 0); // the first owner takes the samples
 await db.query(`update guests set max_pax = 2 where code = 'k7x2'`); // per-invitation cap
 assert.equal((await anon(`select public.get_event('contoh-pixel','k7x2') as e`)).rows[0].e.guest_max, 2);
 await anon(`select public.submit_rsvp('contoh-pixel','k7x2','x','yes',5)`);

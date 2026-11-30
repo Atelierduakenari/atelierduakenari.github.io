@@ -72,11 +72,25 @@ create or replace function public.is_pemilik() returns boolean language sql stab
 $$;
 create or replace function public.pemilik_pertama() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if not exists (select 1 from pemilik) then insert into pemilik(user_id) values (new.id); end if;
+  if not exists (select 1 from pemilik) then
+    insert into pemilik(user_id) values (new.id);
+    update events set owner = new.id where owner is null;  -- the sample events, so the owner can watch and test them
+  end if;
   return new;
 end $$;
 drop trigger if exists dk_pemilik_pertama on auth.users;
 create trigger dk_pemilik_pertama after insert on auth.users for each row execute function public.pemilik_pertama();
+-- Samples seeded later (owner kosong) are taken over by a pemilik from the dashboard.
+create or replace function public.klaim_acara_contoh() returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not public.is_pemilik() then raise exception 'Hanya pemilik'; end if;
+  update events set owner = auth.uid() where owner is null;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.klaim_acara_contoh() from public, anon;
+grant execute on function public.klaim_acara_contoh() to authenticated;
 
 drop policy if exists owner_events on public.events;
 create policy owner_events on public.events for all to authenticated
