@@ -133,6 +133,15 @@ test('jejak aktivitas: dibuat, dikirim, didengar, dihapus tercatat; tamu tidak b
   assert.match(await err(as(O, `delete from audio_log`)), /permission denied/)
 })
 
+test('beberapa telepon & kotak orang tua: label telepon dan tujuan tersimpan, tampil di kotak suara', async () => {
+  const id = '55555555-2222-4333-8444-555555555555'
+  assert.equal(await one(null, `select register_audio('acara-a', $1, $2, $3, $4, 8, 'audio/mp4', null, 'Pakde', now(), 'Telepon 2', 'orangtua')`,
+    [code, id, 'tokenOrangTua1234567', key('acara-a', 5)]), 'ready')
+  const m = (await one(null, `select audio_inbox('acara-a', $1)`, [listen])).messages.find((x) => x.id === id)
+  assert.equal(m.phone, 'Telepon 2'); assert.equal(m.untuk, 'orangtua')
+  assert.equal(await one(O, `select untuk from audio_messages where id = $1`, [M1]), 'pengantin') // bawaan
+})
+
 test('perangkat dicabut: berhenti menerima', async () => {
   await as(O, `update event_devices set revoked = true`)
   assert.match(await err(reg(code, '33333333-2222-4333-8444-555555555553', 'tokenTigaTamu123456', null)), /Kode perangkat salah/)

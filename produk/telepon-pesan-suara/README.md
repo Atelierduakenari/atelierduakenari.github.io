@@ -1,6 +1,6 @@
 # Telepon Pesan Suara · Atelier Dua Kenari
 
-Status: **FITUR-200 tingkat Dasar + Menengah selesai**. Tablet merekam, menyimpan di IndexedDB, lalu mengirim ke R2 + `audio_messages` saat ada sinyal. Tamu mendapat QR dengar ulang. Mode live aktif setelah `undangan-digital/config.js` diisi; selama kosong, berjalan sebagai mockup (pesan hanya di tablet).
+Status: **FITUR-200 tingkat Dasar, Menengah, dan Lanjut selesai** (kecuali no. 85 transkrip; lihat bawah). Tablet merekam, menyimpan di IndexedDB, lalu mengirim ke R2 + `audio_messages` saat ada sinyal. Tamu mendapat QR dengar ulang. Mode live aktif setelah `undangan-digital/config.js` diisi; selama kosong, berjalan sebagai mockup (pesan hanya di tablet).
 
 ## Alur live
 
@@ -25,6 +25,8 @@ Ganti `e=` untuk mencoba gaya undangan lain: `contoh-minimal` (Nadia & Fajar), `
 |---|---|
 | `./?e=<slug>` | Tablet telepon (kios). Tanpa `?e`, membuka acara terakhir (dari layar utama/PWA). `&lang=id+en` untuk mencoba dua bahasa. |
 | `dengar/?e=<slug>&t=<token>` | Tamu (dari QR): dengar ulang, simpan kartu gelombang suara (PNG), hapus pesan sendiri. |
+| `pemilik/` | Pemilik (masuk lewat email): dengar, sembunyikan/tampilkan, hapus, unduh semua (ZIP + daftar.csv), ekspor CSV, buat link pengantin, jejak aktivitas. |
+| `tanda/?e=<slug>` | Papan meja A4 siap cetak, mengikuti tema acara. |
 | `pengantin/?e=<slug>&k=<kunci>` | Pengantin: kotak surat suara, putar semua. Kunci dibuat pemilik dengan `audio_new_listen_key`. Acara CONTOH tanpa `k` menampilkan pesan dari tablet yang sama. |
 
 ## Tingkat Menengah (sudah ada)
@@ -38,6 +40,24 @@ Ganti `e=` untuk mencoba gaya undangan lain: `contoh-minimal` (Nadia & Fajar), `
 - Dua bahasa: `config.audio_guestbook.bahasa = "en"` atau `"id+en"` (pola sama dengan Buku Tamu).
 - Server: maksimal 10 pesan per menit rekaman per acara dan 3.000 per acara. Jejak aktivitas `audio_log` (dibuat, dikirim, didengar tamu, kotak dibuka, disembunyikan, dihapus) hanya bisa dibaca pemilik.
 - Acara CONTOH di server live: layar "Pasang telepon" punya tombol "Coba sebagai CONTOH". Rekaman hanya disimpan di tablet.
+
+## Tingkat Lanjut (sudah ada)
+
+- No. 84, beberapa telepon per acara: menu kru → "Nama telepon" (mis. "Telepon 2 · dekat pintu"). Nama ini ikut tersimpan di `audio_messages.phone`.
+- No. 87, kotak untuk orang tua mempelai: `config.audio_guestbook.kotak_orangtua = true` menampilkan pilihan "Untuk pengantin / Untuk orang tua mempelai". Halaman pengantin menampilkan tab terpisah.
+- No. 88, tombol **?**: petunjuk dibacakan pelan dan ditulis besar, untuk tamu lansia.
+- No. 90, peringatan rekaman sunyi di layar tinjau.
+- No. 91, papan meja per motif: `tanda/`.
+- No. 92 dan A20, jejak audit `audio_log`. Dibaca di halaman pemilik.
+- A22, menu kru → "Cek kesiapan": internet, server acara, server unggah, kode, pesan tertahan, mikrofon, layar, baterai.
+- Panduan pasang untuk pemilik dan kru: `PANDUAN-PASANG.md`.
+
+Belum / di produk lain:
+- No. 85, transkrip otomatis: butuh layanan pengenal suara dari luar, dan suara tamu akan dikirim ke pihak ketiga. Ditunda sampai pemilik memilih layanan dan menyetujui sisi privasinya.
+- No. 86, film pesan suara: dibuat skrip Serah Terima (`serah-terima/skrip/film.py`), yang membaca `audio_messages`.
+- No. 89, pesan suara di buku tamu PDF: dikerjakan Buku Tamu (`gb_book`), dengan QR ke `pengantin/`.
+
+Tes: `cd supabase/tes && node --test uji.mjs && node uji-zip.mjs`.
 
 ## Satu ekosistem
 

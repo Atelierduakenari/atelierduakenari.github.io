@@ -27,6 +27,10 @@
     </header>
 
     <div class="plate">
+      <!-- Bantuan suara untuk tamu lansia (FITUR-200 no. 88) -->
+      <button class="help" id="help" aria-label="Bantuan: dengarkan petunjuk" hidden>?</button>
+      <p class="help-text" id="help-text" role="status" hidden></p>
+
       <!-- Memuat -->
       <section class="screen" data-screen="loading" aria-live="polite">
         <div class="dial dial-sm spin" aria-hidden="true"></div>
@@ -95,6 +99,10 @@
         <h1><label for="guest-name" data-t>Siapa yang menelepon?</label></h1>
         <input id="guest-name" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Nama Anda" aria-describedby="name-hint">
         <p class="small" id="name-hint" data-t>Boleh dikosongkan.</p>
+        <div class="untuk" id="untuk" role="radiogroup" aria-label="Pesan untuk" hidden>
+          <button class="key key-ghost key-sm" role="radio" data-untuk="pengantin" aria-checked="true" data-t>Untuk pengantin</button>
+          <button class="key key-ghost key-sm" role="radio" data-untuk="orangtua" aria-checked="false" data-t>Untuk orang tua mempelai</button>
+        </div>
         <button class="key key-ghost key-sm" id="scan-btn" data-t hidden>Pindai QR undangan</button>
         <video id="scan-video" class="scan" playsinline muted hidden></video>
         <div class="row">
@@ -184,6 +192,18 @@
     <button class="key key-ghost key-sm" id="list-close">Tutup</button>
   </div>
   <p class="small" id="kru-device"></p>
+
+  <h3>Kesiapan sebelum acara</h3>
+  <button class="key key-sm" id="health">Cek kesiapan</button>
+  <ul class="checks" id="checks"></ul>
+
+  <h3>Nama telepon</h3>
+  <p class="small">Pakai bila ada lebih dari satu telepon di acara ini (mis. "Telepon 2 · dekat pintu").</p>
+  <div class="row row-left">
+    <label class="sr-only" for="phone-name">Nama telepon</label>
+    <input id="phone-name" class="field field-sm" maxlength="40" autocomplete="off" placeholder="Telepon 1">
+    <button class="key key-ghost key-sm" id="phone-save">Simpan</button>
+  </div>
 
   <h3>Mikrofon & gagang</h3>
   <label class="small" for="mic-select">Sumber suara</label>

@@ -45,6 +45,8 @@
     'sisa': '', 'detik': 'seconds left',
     'Suaranya tidak terdengar. Coba rekam ulang lebih dekat ke gagang.': 'We could not hear you. Please record again, closer to the handset.',
     'Pesannya terlalu pendek. Silakan coba lagi.': 'The message is too short. Please try again.',
+    'Untuk pengantin': 'For the couple',
+    'Untuk orang tua mempelai': 'For the parents',
   };
   let lang = 'id';
   window.TPS_T = (s) => (lang === 'en' ? EN[s] ?? s : s);

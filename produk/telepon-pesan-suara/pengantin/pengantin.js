@@ -9,7 +9,7 @@
   const live = !!(SB.SUPABASE_URL && SB.SUPABASE_ANON_KEY) && !!key;
   const show = (s) => document.querySelectorAll('[data-state]').forEach((el) => (el.hidden = el.dataset.state !== s));
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  let items = [], cur = -1, all = false;
+  let everything = [], items = [], cur = -1, all = false, box = 'pengantin';
 
   async function rpc(fn, args) {
     const r = await fetch(`${SB.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
@@ -43,37 +43,50 @@
           if (!r.ok) throw new Error('r2');
           Object.assign(urls, (await r.json()).urls);
         }
-        items = info.messages.map((m) => ({ name: m.guest_name, at: m.recorded_at, dur: m.duration, src: urls[m.r2_key] }));
+        everything = info.messages.map((m) => ({ name: m.guest_name, at: m.recorded_at, dur: m.duration, src: urls[m.r2_key], phone: m.phone, untuk: m.untuk || 'pengantin' }));
       } else {
         $('#sample').hidden = false;
         info = await fetch(`../../undangan-digital/events/${slug}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
         if (!info.is_sample) { $('#fail-msg').textContent = 'Link ini tidak lengkap. Minta link kotak suara ke Atelier Dua Kenari.'; return show('fail'); }
-        items = (await localAll()).sort((a, b) => a.created_at.localeCompare(b.created_at))
-          .map((m) => ({ name: m.guest_name, at: m.created_at, dur: m.duration, src: URL.createObjectURL(new Blob([m.audio], { type: m.mime })) }));
+        everything = (await localAll()).sort((a, b) => a.created_at.localeCompare(b.created_at))
+          .map((m) => ({ name: m.guest_name, at: m.created_at, dur: m.duration, src: URL.createObjectURL(new Blob([m.audio], { type: m.mime })), phone: m.phone, untuk: m.untuk || 'pengantin' }));
       }
       const t = window.DK_TEMA.terapkan({ motif: info.style, ...info.theme });
       $('meta[name="theme-color"]').content = t.accent;
       $('#names').textContent = (info.names || []).join(' & ');
       $('.maker').hidden = info.kredit === false;
-      $('#count').textContent = `${items.length} pesan · ${fmt(items.reduce((s, m) => s + Number(m.dur || 0), 0))}`;
-      if (!items.length) return show('empty');
-      $('#msgs').replaceChildren(...items.map((m, i) => {
-        const li = document.createElement('li'), b = document.createElement('button');
-        const when = new Date(m.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-        b.innerHTML = '<span class="ico" aria-hidden="true">▶</span><span><b></b><span class="t"></span></span><span class="d"></span>';
-        b.querySelector('b').textContent = m.name || 'Tamu tanpa nama';
-        b.querySelector('.t').textContent = `pukul ${when}`;
-        b.querySelector('.d').textContent = fmt(m.dur);
-        b.onclick = () => { all = false; play(i); };
-        li.append(b); return li;
-      }));
-      show('ready');
+      // Pesan untuk orang tua mempelai (no. 87) di kotak terpisah; tab hanya muncul bila ada.
+      $('#tabs').hidden = !everything.some((m) => m.untuk === 'orangtua');
+      render();
     } catch (e) {
       $('#fail-msg').textContent = !navigator.onLine ? 'Sedang offline. Sambungkan internet, lalu coba lagi.'
         : /Link dengar salah/.test(e.message) ? 'Link ini sudah tidak berlaku. Minta link baru ke Atelier Dua Kenari.' : 'Server sedang sibuk. Coba lagi sebentar lagi.';
       show('fail');
     }
   }
+
+  function render() {
+    all = false; cur = -1; $('#player').pause();
+    items = everything.filter((m) => m.untuk === box);
+    document.querySelectorAll('[data-box]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.box === box)));
+    $('#count').textContent = `${items.length} pesan · ${fmt(items.reduce((s, m) => s + Number(m.dur || 0), 0))}`;
+    $('#now-label').textContent = 'Pilih pesan atau putar semua';
+    if (!items.length && !everything.length) return show('empty');
+    {
+      $('#msgs').replaceChildren(...items.map((m, i) => {
+        const li = document.createElement('li'), b = document.createElement('button');
+        const when = new Date(m.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        b.innerHTML = '<span class="ico" aria-hidden="true">▶</span><span><b></b><span class="t"></span></span><span class="d"></span>';
+        b.querySelector('b').textContent = m.name || 'Tamu tanpa nama';
+        b.querySelector('.t').textContent = `pukul ${when}${m.phone ? ` · ${m.phone}` : ''}`;
+        b.querySelector('.d').textContent = fmt(m.dur);
+        b.onclick = () => { all = false; play(i); };
+        li.append(b); return li;
+      }));
+      show('ready');
+    }
+  }
+  document.querySelectorAll('[data-box]').forEach((b) => (b.onclick = () => { box = b.dataset.box; render(); }));
 
   function play(i) {
     cur = i;

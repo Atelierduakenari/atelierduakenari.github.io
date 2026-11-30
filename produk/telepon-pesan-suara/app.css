@@ -263,6 +263,22 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
   font: 500 24px var(--tema-huruf-teks); text-align: center; letter-spacing: .08em;
   user-select: text; -webkit-user-select: text;
 }
+/* Bantuan suara (no. 88): tombol bulat besar di pojok pelat */
+.help {
+  position: absolute; top: 14px; right: 14px; z-index: 2;
+  width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--tema-fg);
+  background: var(--tema-bg); color: var(--tema-fg); font: 700 28px/1 var(--tema-huruf-judul); cursor: pointer;
+}
+.help:focus-visible { outline: 4px solid var(--brass); outline-offset: 3px; }
+.help-text {
+  position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 2; margin: 0;
+  padding: 14px 18px; border-radius: 14px; background: var(--tema-fg); color: var(--tema-bg); font-size: clamp(18px, 2.4vw, 22px); line-height: 1.4;
+}
+.untuk { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.untuk [aria-checked="true"] { background: var(--tema-aksen); color: var(--tema-bg); box-shadow: none; }
+.checks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 16px; }
+.checks li::before { content: attr(data-ok) " "; font-weight: 700; }
+.field-sm { min-height: 48px; font-size: 18px; letter-spacing: 0; flex: 1; min-width: 160px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- Tingkat Menengah: tinjau, pilihan bahasa, pindai QR, menu kru ---------- */

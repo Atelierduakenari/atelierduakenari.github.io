@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#5E1C26">
+<title>Pesan Suara · Pemilik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="pemilik.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <p class="brand"><i class="dk">dk</i> Atelier Dua Kenari · Telepon Pesan Suara</p>
+    <button class="btn ghost sm" id="logout" hidden>Keluar</button>
+  </header>
+
+  <p class="state" id="state" aria-live="polite">Memuat…</p>
+
+  <form id="login" class="card" hidden>
+    <h1>Masuk pemilik</h1>
+    <label for="email">Email pemilik</label>
+    <input id="email" type="email" required autocomplete="email">
+    <button class="btn" type="submit">Kirim link masuk</button>
+    <p class="small" id="login-msg" aria-live="polite"></p>
+  </form>
+
+  <section id="app" hidden>
+    <div class="bar">
+      <label for="event">Acara</label>
+      <select id="event"></select>
+    </div>
+
+    <div class="card">
+      <h2>Link kotak suara pengantin</h2>
+      <p class="small">Membuat link baru membuat link lama tidak berlaku. Simpan link-nya di WhatsApp pengantin.</p>
+      <div class="row">
+        <input id="link" readonly aria-label="Link kotak suara pengantin" placeholder="Belum ada link di perangkat ini">
+        <button class="btn ghost sm" id="copy">Salin</button>
+        <button class="btn sm" id="newkey">Buat link baru</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <p class="small" id="summary"></p>
+      <span class="grow"></span>
+      <button class="btn ghost sm" id="csv">Ekspor daftar (CSV)</button>
+      <button class="btn sm" id="zip">Unduh semua (ZIP)</button>
+    </div>
+    <p class="small" id="zip-msg" aria-live="polite"></p>
+
+    <audio id="player" controls preload="none" hidden></audio>
+    <table class="msgs">
+      <thead><tr><th>Waktu</th><th>Tamu</th><th>Durasi</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty" id="empty" hidden>Belum ada pesan suara untuk acara ini.</p>
+
+    <details class="card">
+      <summary>Jejak aktivitas</summary>
+      <ul class="log" id="log"></ul>
+    </details>
+  </section>
+</main>
+<script src="../../undangan-digital/config.js"></script>
+<script src="zip.js"></script>
+<script src="pemilik.js"></script>
+</body>
+</html>

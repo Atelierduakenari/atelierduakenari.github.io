@@ -26,6 +26,8 @@
     // Tinjau: tamu pergi tanpa memilih → pesan tetap dikirim (ia sudah setuju dan merekam).
     if (wait) idleTimer = setTimeout(() => (name === 'review' ? keep() : show('idle')), wait);
     if (name !== 'name') stopScan();
+    $('#help').hidden = !['idle', 'consent', 'name', 'review'].includes(name);
+    $('#help-text').hidden = true; window.speechSynthesis?.cancel();
     const f = document.querySelector(`[data-screen="${name}"] input, [data-screen="${name}"] .key:not(.key-ghost)`);
     f?.focus({ preventScroll: true });
   }
@@ -72,6 +74,7 @@
     cfg = { max_seconds: 60, dial_tone: 'builtin', text: {}, ...ev.audio_guestbook };
     buildDials(names.map((n) => n[0]).join('&') || '♥');
     $('#max-label').textContent = cfg.max_seconds;
+    $('#untuk').hidden = !cfg.kotak_orangtua; // kotak terpisah untuk orang tua mempelai (no. 87), dinyalakan per acara
     const bahasa = params.get('lang') || cfg.bahasa || 'id';
     $('#lang').hidden = bahasa !== 'id+en';
     window.TPS_LANG.set(bahasa === 'en' ? 'en' : 'id');
@@ -178,7 +181,7 @@
 
   // ---------- Alur tamu ----------
   $('[data-screen="idle"]').onclick = () => { audioCtx(); show('consent'); };
-  $('#agree').onclick = () => { $('#guest-name').value = ''; guestCode = null; show('name'); };
+  $('#agree').onclick = () => { $('#guest-name').value = ''; guestCode = null; setUntuk('pengantin'); show('name'); };
   $('#skip-name').onclick = () => { $('#guest-name').value = ''; guestCode = null; startCall(); };
   $('#call').onclick = () => startCall();
   $('#guest-name').oninput = () => { guestCode = null; }; // nama diketik ulang: bukan lagi tamu dari QR
@@ -251,6 +254,7 @@
         event_slug: slug,
         guest_name: $('#guest-name').value.trim().slice(0, 60) || null,
         guest_code: guestCode, // terisi bila tamu memindai QR undangan; server mengambil nama resminya
+        untuk, phone: store.get('telepon') || null,
         mime: type, duration, peaks: downsample(levels, 120),
         audio: await blob.arrayBuffer(), // ArrayBuffer, bukan Blob: Safari lama gagal menyimpan Blob di IndexedDB
         created_at: new Date().toISOString(), status: 'local',
@@ -420,7 +424,8 @@
           m.r2_key = j.key; await db('readwrite', (s) => s.put(m)); // file sudah aman di R2; tinggal dicatat
         }
         await rpc('register_audio', { p_slug: slug, p_device_code: store.get('kode'), p_id: m.id, p_token: m.token, p_r2_key: m.r2_key,
-          p_duration: m.duration, p_mime: m.mime, p_guest_code: m.guest_code || null, p_guest_name: m.guest_name, p_recorded_at: m.created_at });
+          p_duration: m.duration, p_mime: m.mime, p_guest_code: m.guest_code || null, p_guest_name: m.guest_name, p_recorded_at: m.created_at,
+          p_phone: m.phone || null, p_untuk: m.untuk || 'pengantin' });
         // shortcut: rekaman tetap disimpan di tablet sebagai cadangan; dihapus manual setelah serah terima.
         m.status = 'done'; await db('readwrite', (s) => s.put(m)); refreshQueue();
       }
@@ -556,6 +561,73 @@
 
   // ---------- PWA (no. 18): bisa dipasang ke layar utama dan dibuka tanpa sinyal ----------
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  // ---------- Pesan untuk siapa (no. 87) ----------
+  let untuk = 'pengantin';
+  function setUntuk(v) {
+    untuk = v === 'orangtua' ? 'orangtua' : 'pengantin';
+    document.querySelectorAll('[data-untuk]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.untuk === untuk)));
+  }
+  document.querySelectorAll('[data-untuk]').forEach((b) => (b.onclick = () => setUntuk(b.dataset.untuk)));
+
+  // ---------- Bantuan suara untuk tamu lansia (no. 88): petunjuk dibacakan + ditulis besar ----------
+  const HELP = {
+    id: {
+      idle: 'Sentuh layar ini atau angkat gagang telepon. Anda akan mendengar sapaan pengantin, lalu bunyi tuut. Setelah itu, bicaralah seperti menelepon.',
+      consent: 'Pesan suara Anda akan disimpan untuk pengantin. Sentuh tombol Setuju untuk lanjut, atau Batal kalau tidak jadi.',
+      name: 'Ketik nama Anda kalau mau, atau sentuh Lewati. Lalu sentuh Mulai menelepon.',
+      review: 'Pesan Anda sudah terekam. Sentuh Kirim pesan. Kalau mau mengulang, sentuh Rekam ulang.',
+    },
+    en: {
+      idle: 'Touch the screen or pick up the handset. You will hear the couple’s greeting, then a beep. After that, speak as if on a phone call.',
+      consent: 'Your voice message will be kept for the couple. Touch I agree to continue, or Cancel.',
+      name: 'Type your name if you like, or touch Skip. Then touch Start the call.',
+      review: 'Your message is recorded. Touch Send message. To try again, touch Record again.',
+    },
+  };
+  $('#help').onclick = (e) => {
+    e.stopPropagation(); // jangan ikut memulai panggilan di layar diam
+    clearTimeout(idleTimer);
+    const lang = window.TPS_LANG.get(), screen = document.querySelector('[data-screen]:not([hidden])')?.dataset.screen;
+    const text = HELP[lang][screen] || HELP[lang].idle;
+    $('#help-text').textContent = text; $('#help-text').hidden = false;
+    if (window.speechSynthesis) {
+      const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'en' ? 'en-US' : 'id-ID'; u.rate = 0.85;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+    idleTimer = setTimeout(() => (screen === 'review' ? keep() : show('idle')), 60e3);
+  };
+
+  // ---------- Nama telepon (no. 84): beberapa telepon dalam satu acara ----------
+  $('#phone-name').value = store.get('telepon') || '';
+  $('#phone-save').onclick = () => { store.set('telepon', $('#phone-name').value.trim().slice(0, 40)); $('#phone-save').textContent = 'Tersimpan'; setTimeout(() => ($('#phone-save').textContent = 'Simpan'), 1500); };
+
+  // ---------- Cek kesiapan sebelum acara (A no. 22) ----------
+  $('#health').onclick = async () => {
+    const out = [], add = (ok, text) => out.push([ok, text]);
+    add(navigator.onLine, navigator.onLine ? 'Internet tersambung' : 'Tidak ada internet: rekaman tetap disimpan, dikirim nanti');
+    if (live && !localOnly) {
+      const t0 = performance.now();
+      const ok = await rpc('get_event', { p_slug: slug, p_code: null }).then(Boolean).catch(() => false);
+      add(ok, ok ? `Server acara menjawab (${Math.round(performance.now() - t0)} ms)` : 'Server acara tidak menjawab');
+      const up = await fetch(`${SB.SUPABASE_URL}/functions/v1/r2-sign`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB.SUPABASE_ANON_KEY }, body: '{}' })
+        .then((r) => r.status === 400).catch(() => false); // 400 = fungsi hidup & menolak permintaan kosong
+      add(up, up ? 'Server unggah (r2-sign) siap' : 'Server unggah belum siap: pesan tertahan di tablet');
+      add(!!store.get('kode'), store.get('kode') ? 'Kode perangkat terpasang' : 'Kode perangkat belum dipasang');
+    } else add(true, 'Mode contoh: pesan hanya disimpan di tablet');
+    const wait = (await allMessages().catch(() => [])).filter((m) => m.status !== 'done' && live && !localOnly).length;
+    add(!wait, wait ? `${wait} pesan belum terkirim` : 'Tidak ada pesan tertahan');
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: micConstraints() });
+      add(true, `Mikrofon: ${st.getAudioTracks()[0]?.label || 'siap'}`); st.getTracks().forEach((x) => x.stop());
+    } catch (e) { add(false, `Mikrofon belum bisa dipakai (${e.name})`); }
+    add('wakeLock' in navigator, 'wakeLock' in navigator ? 'Layar bisa dijaga tetap menyala' : 'Layar bisa mati sendiri: matikan kunci otomatis di pengaturan tablet');
+    add(!!document.fullscreenEnabled, document.fullscreenEnabled ? 'Layar penuh tersedia' : 'Layar penuh tidak tersedia: pasang ke layar utama (PWA)');
+    await deviceStatus();
+    add(!warnBattery, warnBattery ? `Baterai lemah (${warnBattery}): colok charger` : 'Baterai cukup atau sedang mengisi');
+    $('#checks').replaceChildren(...out.map(([ok, t]) => Object.assign(document.createElement('li'), { textContent: t, title: ok ? 'baik' : 'perlu dicek' })));
+    [...$('#checks').children].forEach((li, i) => (li.dataset.ok = out[i][0] ? '✓' : '✗'));
+  };
 
   refreshQueue();
   loadEvent();
