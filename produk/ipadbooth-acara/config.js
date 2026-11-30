@@ -10,6 +10,6 @@
 window.BOOTH_CONFIG = {
   supabaseUrl: "https://vbeueqssgurlxbtbdxtg.supabase.co",
   supabaseKey: "sb_publishable_TnKLnhGmMRoltpwcptwmCQ_mC6z4WhG",
-  r2SignUrl: "",
+  r2SignUrl: "https://vbeueqssgurlxbtbdxtg.supabase.co/functions/v1/r2-sign",
   hasilUrl: ""
 };
