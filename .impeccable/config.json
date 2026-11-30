@@ -92,6 +92,24 @@
         ],
         "createdAt": "2026-11-30T08:14:12.656562Z",
         "reason": "claude: internal theme preview sheet; cream backdrop is brand palette from produk/KONVENSI.md"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/serah-terima/index.html"
+        ],
+        "createdAt": "2026-11-30T08:14:36.869Z",
+        "reason": "claude: radial-gradients are the tiled kawung batik ornament for data-motif=jawa (KONVENSI motif rule), not a glow"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/serah-terima/pemilik.html"
+        ],
+        "createdAt": "2026-11-30T08:14:37.091Z",
+        "reason": "claude: radial-gradients are the tiled kawung batik ornament for data-motif=jawa (KONVENSI motif rule), not a glow"
       }
     ]
   }

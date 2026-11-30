@@ -21,7 +21,7 @@ Pemilik menunjuk sesi **"Tjap Dua Merpati — Brand & Layanan Kenangan Acara"** 
 
 1. Commit **hanya file folder sendiri**: `git add produk/<produk>/`. **Jangan** `git add -A` atau `git add .`.
    Commit juga dengan pathspec: `git commit -m "..." -- produk/<produk>/`, supaya file yang sedang di-stage sesi lain tidak ikut.
-2. Sebelum push: `git pull --rebase`. **Jangan pakai `--autostash`** dan jangan `git stash`: perubahan sesi lain bisa hilang. Kalau pull menolak karena ada file belum di-commit, commit dulu milikmu (dengan pathspec) lalu ulangi. Kalau bentrok di file produk lain, berhenti dan lapor ke chat utama.
+2. Sebelum push: `git pull --rebase`. **Jangan pakai `--autostash`** dan jangan `git stash`: perubahan sesi lain bisa hilang. Kalau pull menolak karena file sesi lain belum di-commit, pakai `git pull --no-rebase origin main` (merge, aman selama file yang diubah tidak sama), lalu push. Kalau bentrok di file produk lain, berhenti dan lapor ke chat utama.
 3. Jangan force push, jangan hapus atau mengubah riwayat, dan jangan ubah pengaturan repo.
 4. Jangan commit `node_modules/`, file `.env`, atau kunci rahasia apa pun.
 5. Akhiri pesan commit dengan baris atribusi yang diminta sistem.
