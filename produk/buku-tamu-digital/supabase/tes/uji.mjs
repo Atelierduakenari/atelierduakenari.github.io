@@ -274,3 +274,14 @@ test('meja penerima tamu: check-in undangan & tanpa undangan, hadiah pribadi, re
   assert.equal(r.catat_nominal, true)
   assert.equal(r.tamu.find((t) => t.nama === 'Pak Joko').hadiah[1].nominal, 250000)
 })
+
+test('meja-tamu = superset tv: formulir, TV, moderasi, buku jalan; polaroid tetap terpisah; tambahan dari tambahan', async () => {
+  await as(O, `update events set config = config || '{"paket":{"buku-tamu-digital":{"pilihan":"meja-tamu","tambahan":["kapsul","cetak-buku","checkin"]}}}' where slug = 'acara-a'`)
+  await wish('Tamu Meja', 'Selamat dari meja depan')
+  assert.ok((await feed()).items.some((i) => i.name === 'Tamu Meja'), 'TV jalan')
+  assert.ok((await one(null, 'select gb_mod_list($1, $2)', ['acara-a', key])).items.length > 0, 'moderasi jalan')
+  assert.ok((await one(null, 'select gb_book($1, $2)', ['acara-a', key])).wishes.length > 0, 'buku jalan')
+  assert.equal((await as(null, 'select * from gb_guest_search($1, $2, $3)', ['acara-a', dev, 'rahm'])).length, 1, 'cari nama')
+  await as(null, 'select gb_capsule_submit($1, $2, $3, null)', ['acara-a', 'Budi', 'Halo setahun lagi'])
+  assert.match(await err(as(null, 'select gb_entry_add($1, $2, $3, $4, $5)', ['acara-a', dev, 'Ani', 'events/acara-a/buku-tamu-digital/2027-02-14/p.jpg', 'polaroid'])), /Tidak termasuk paket/)
+})

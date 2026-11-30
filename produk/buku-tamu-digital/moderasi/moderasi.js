@@ -51,7 +51,7 @@
   $('#capsule-card').hidden = !pk.kapsul;
   document.querySelector('[data-f="photos"]').hidden = !pk.polaroid;
   $('#paket-info').textContent = pk.contoh ? 'Acara CONTOH: semua fitur menyala.'
-    : `Paket: ${pk.polaroid ? 'TV + Polaroid' : 'Layar TV'}${pk.kapsul ? ' · kapsul waktu' : ''}${pk.checkin ? ' · check-in' : ''}${pk.cetak ? ' · buku dicetak oleh tim Dua Kenari' : ''}.`;
+    : `Paket: ${pk.meja ? 'Meja Penerima Tamu + Layar TV' : pk.polaroid ? 'TV + Polaroid' : 'Layar TV'}${pk.kapsul ? ' · kapsul waktu' : ''}${pk.checkin ? ' · check-in' : ''}${pk.cetak ? ' · buku dicetak oleh tim Dua Kenari' : ''}.`;
 
   $('#approval').addEventListener('change', async (e) => {
     try { await BT.mod.approval(e.target.checked); data.approval = e.target.checked; render(); }

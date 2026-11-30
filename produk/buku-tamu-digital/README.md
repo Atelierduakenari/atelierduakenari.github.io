@@ -95,7 +95,7 @@ Kode moderasi dan kode perangkat untuk DEMO sama-sama `demo`.
   | `pilihan: "polaroid"` | semua isi "tv" + tablet polaroid & tanda tangan |
   | `tambahan: "kapsul"` | tab Kapsul waktu di HP + halaman kapsul |
   | `tambahan: "cetak-buku"` | catatan di moderasi; buku dicetak oleh tim |
-  | `pilihan: "meja-tamu"` | Meja Penerima Tamu (`meja/`) + rekap pengantin (`rekap/`). Nominal amplop hanya bila `events.config.guestbook.catat_nominal = true`. |
+  | `pilihan: "meja-tamu"` | semua isi "tv" + Meja Penerima Tamu (`meja/`) + rekap pengantin (`rekap/`). Polaroid tetap pilihan terpisah. Nominal amplop hanya bila `events.config.guestbook.catat_nominal = true`. |
   | `tambahan: "checkin"` | tablet check-in + sambutan avatar di TV |
 
   Tanpa paket Buku Tamu, layanan tidak aktif. Ini dijaga juga di database: TV, polaroid, kapsul, dan check-in ditolak server. Pengecualiannya acara CONTOH, yang menyalakan semua fitur untuk mockup.
