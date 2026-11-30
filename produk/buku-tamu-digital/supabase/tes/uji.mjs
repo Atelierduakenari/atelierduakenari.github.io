@@ -26,6 +26,7 @@ before(async () => {
   db = new PGlite({ extensions: { pgcrypto } })
   await db.exec(f('./shim.sql'))
   await db.exec(f('../../../undangan-digital/supabase/schema.sql'))
+  await db.exec(f('../../../bersama/supabase/perangkat.sql'))
   await db.exec(f('../guestbook.sql'))
   await db.query(`insert into auth.users(id, email) values ($1, 'o@x.test'), ($2, 'x@x.test')`, [O, X])
   await as(O, `insert into events(slug, style, status) values ('acara-a', 'pixel', 'live'), ('acara-draft', 'pixel', 'draft')`)
@@ -111,4 +112,51 @@ test('kode lama tidak berlaku setelah kode baru dibuat', async () => {
   const old = key
   key = await one(O, `select guestbook_new_key('acara-a')`)
   assert.match(await err(as(null, 'select gb_mod_list($1, $2)', ['acara-a', old])), /Kode moderasi salah/)
+})
+
+// ---------- tahap 4 ----------
+let dev
+test('kode perangkat: hanya pemilik yang bisa membuat; tamu tidak bisa mengecek kode langsung', async () => {
+  assert.match(await err(as(X, `select device_new('acara-a', 'Tablet polaroid')`)), /tidak ditemukan/)
+  dev = await one(O, `select device_new('acara-a', 'Tablet polaroid')`)
+  assert.match(dev, /^[a-z0-9]{8}$/)
+  assert.match(await err(as(null, 'select device_event($1, $2)', ['acara-a', dev])), /permission denied/)
+})
+
+test('polaroid: perlu kode perangkat dan path file acara itu sendiri', async () => {
+  const ok = 'events/acara-a/buku-tamu-digital/2027-02-14/abc123.jpg'
+  assert.match(await err(as(null, 'select gb_entry_add($1, $2, $3, $4)', ['acara-a', 'salah123', 'Budi', ok])), /Kode perangkat salah/)
+  assert.match(await err(as(null, 'select gb_entry_add($1, $2, $3, $4)', ['acara-a', dev, 'Budi', 'events/acara-b/buku-tamu-digital/2027-02-14/x.jpg'])), /File tidak valid/)
+  assert.match(await err(as(null, 'select gb_entry_add($1, $2, $3, $4)', ['acara-a', dev, 'Budi', 'events/acara-a/buku-tamu-digital/../../x.jpg'])), /File tidak valid/)
+  await as(null, 'select gb_entry_add($1, $2, $3, $4)', ['acara-a', dev, 'Budi', ok])
+  const m = await one(null, 'select gb_mod_list($1, $2)', ['acara-a', key])
+  assert.equal(m.entries.length, 1)
+  await as(null, 'select gb_mod_set_entry($1, $2, $3, $4)', ['acara-a', key, m.entries[0].id, 'hide'])
+  assert.equal((await one(null, 'select gb_book($1, $2)', ['acara-a', key])).entries.length, 0)
+})
+
+test('kapsul waktu: terkunci sampai ulang tahun pertama, hanya pemilik yang melihat jadwal kirim', async () => {
+  await as(O, `update events set config = config || '{"date":"2027-02-14T10:00:00+08:00"}' where slug = 'acara-a'`)
+  const d = await one(null, 'select gb_capsule_submit($1, $2, $3, null)', ['acara-a', 'Om Budi', 'Selamat ulang tahun pernikahan pertama!'])
+  assert.equal(new Date(d).toISOString().slice(0, 10), '2028-02-14')
+  let c = await one(null, 'select gb_capsule_open($1, $2)', ['acara-a', key])
+  assert.equal(c.count, 1); assert.equal(c.items.length, 0, 'belum boleh dibuka')
+  await db.query(`update time_capsule set kirim_pada = current_date`)
+  c = await one(null, 'select gb_capsule_open($1, $2)', ['acara-a', key])
+  assert.equal(c.items[0].text, 'Selamat ulang tahun pernikahan pertama!')
+  assert.equal((await as(O, 'select * from gb_capsules_due(0)')).length, 1)
+  assert.equal((await as(X, 'select * from gb_capsules_due(0)')).length, 0)
+  assert.match(await err(as(null, 'select * from gb_capsules_due(0)')), /permission denied/)
+  assert.equal(await one(O, `select gb_capsule_mark_sent('acara-a')`), 1)
+  assert.equal((await as(O, 'select * from gb_capsules_due(0)')).length, 0)
+})
+
+test('check-in: kode tamu undangan -> nama muncul sekali di TV', async () => {
+  const ev = (await db.query(`select id from events where slug = 'acara-a'`)).rows[0].id
+  await db.query(`insert into guests(event_id, code, name) values ($1, 'k7x2', 'Ibu Sari & Keluarga')`, [ev])
+  const since = (await feed()).now
+  assert.match(await err(as(null, 'select gb_checkin($1, $2, $3)', ['acara-a', dev, 'zzzz'])), /tidak ditemukan/)
+  assert.deepEqual(await one(null, 'select gb_checkin($1, $2, $3)', ['acara-a', dev, 'K7X2']), { name: 'Ibu Sari & Keluarga', first: true })
+  assert.equal((await one(null, 'select gb_checkin($1, $2, $3)', ['acara-a', dev, 'k7x2'])).first, false)
+  assert.deepEqual((await feed(since)).arrivals.map((a) => a.name), ['Ibu Sari & Keluarga'])
 })

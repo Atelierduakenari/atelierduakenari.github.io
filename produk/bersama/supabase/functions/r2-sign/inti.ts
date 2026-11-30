@@ -1,0 +1,50 @@
+// Logika r2-sign tanpa ketergantungan Deno, supaya bisa dites dengan Node (lihat ../../tes/).
+// PUT: perangkat acara (kode perangkat) minta URL unggah sementara. GET: pengantin (kode moderasi) minta URL lihat sementara.
+
+export const PRODUCTS = ['buku-tamu-digital', 'ipadbooth-acara', 'qr-digicam', 'telepon-pesan-suara'] as const;
+export const TYPES: Record<string, { mime: string; max: number }> = {
+  jpg: { mime: 'image/jpeg', max: 15e6 }, png: { mime: 'image/png', max: 15e6 }, webp: { mime: 'image/webp', max: 15e6 },
+  webm: { mime: 'video/webm', max: 200e6 }, mp4: { mime: 'video/mp4', max: 200e6 }, mov: { mime: 'video/quicktime', max: 200e6 },
+  m4a: { mime: 'audio/mp4', max: 30e6 }, mp3: { mime: 'audio/mpeg', max: 30e6 }, ogg: { mime: 'audio/ogg', max: 30e6 },
+};
+const SLUG = /^[a-z0-9-]{3,60}$/;
+
+export type PutReq = { mode: 'put'; slug: string; code: string; product: string; ext: string; size: number };
+export type GetReq = { mode: 'get'; slug: string; key: string; product: string; files: string[] };
+
+export function validate(b: any): PutReq | GetReq {
+  if (!b || typeof b !== 'object') throw new Error('BAD_REQUEST');
+  if (!SLUG.test(b.slug || '')) throw new Error('BAD_SLUG');
+  if (!PRODUCTS.includes(b.product)) throw new Error('BAD_PRODUCT');
+  if (b.mode === 'put') {
+    const t = TYPES[String(b.ext || '').toLowerCase()];
+    if (!t) throw new Error('BAD_TYPE');
+    if (!Number.isInteger(b.size) || b.size <= 0 || b.size > t.max) throw new Error('BAD_SIZE');
+    if (typeof b.code !== 'string' || b.code.length < 6 || b.code.length > 40) throw new Error('BAD_CODE');
+    return { mode: 'put', slug: b.slug, code: b.code, product: b.product, ext: b.ext.toLowerCase(), size: b.size };
+  }
+  if (b.mode === 'get') {
+    const files = Array.isArray(b.files) ? b.files.slice(0, 200) : [];
+    // Hanya file acara itu sendiri, di folder produk itu, tanpa "..".
+    const prefix = `events/${b.slug}/${b.product}/`;
+    if (!files.length || files.some((f: unknown) => typeof f !== 'string' || !f.startsWith(prefix) || f.includes('..') || !/^[a-z0-9/._-]+$/.test(f))) throw new Error('BAD_FILES');
+    if (typeof b.key !== 'string' || b.key.length < 6 || b.key.length > 40) throw new Error('BAD_CODE');
+    return { mode: 'get', slug: b.slug, key: b.key, product: b.product, files };
+  }
+  throw new Error('BAD_MODE');
+}
+
+// KONVENSI: events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext>
+export function objectKey(r: PutReq, now: Date, id: string): string {
+  const day = new Date(now.getTime() + 8 * 3600e3).toISOString().slice(0, 10); // tanggal WITA
+  return `events/${r.slug}/${r.product}/${day}/${id}.${r.ext}`;
+}
+
+type Signer = { sign: (req: Request, opts: any) => Promise<Request> };
+export async function presign(aws: Signer, cfg: { account: string; bucket: string }, key: string, method: 'PUT' | 'GET', seconds: number, headers: Record<string, string> = {}) {
+  const url = new URL(`https://${cfg.account}.r2.cloudflarestorage.com/${cfg.bucket}/${key}`);
+  url.searchParams.set('X-Amz-Expires', String(seconds));
+  // allHeaders: content-type & content-length ikut ditandatangani, jadi ukuran/tipe tidak bisa dipalsukan saat PUT.
+  const signed = await aws.sign(new Request(url, { method, headers }), { aws: { signQuery: true, allHeaders: true } });
+  return signed.url;
+}

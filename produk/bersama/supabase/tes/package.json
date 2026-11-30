@@ -1,0 +1,7 @@
+{
+  "name": "dua-kenari-tes-r2-sign",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test uji-r2-sign.mjs" },
+  "devDependencies": { "aws4fetch": "1.0.20" }
+}

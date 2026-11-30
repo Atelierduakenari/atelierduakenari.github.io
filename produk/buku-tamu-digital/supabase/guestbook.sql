@@ -1,5 +1,5 @@
 -- Buku Tamu Digital Atelier Dua Kenari: tabel tambahan, Row Level Security, dan fungsi RPC.
--- Jalankan SETELAH produk/undangan-digital/supabase/schema.sql (butuh tabel events, guests, wishes).
+-- Urutan: produk/undangan-digital/supabase/schema.sql -> produk/bersama/supabase/perangkat.sql -> file ini.
 -- Tidak mengubah kolom tabel inti. Ucapan tetap di tabel `wishes` milik Undangan Digital.
 -- Pengaturan per acara ada di events.config.guestbook = { "mode": "kenari"|"lampion"|"pohon", "approval": false }.
 
@@ -40,12 +40,26 @@ create table if not exists public.time_capsule (
   created_at timestamptz not null default now()
 );
 
+-- Check-in tamu di pintu masuk (tahap 4): satu baris per tamu undangan; avatar pixel-nya disambut di TV.
+create table if not exists public.guestbook_checkins (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  guest_id uuid not null references public.guests(id) on delete cascade,
+  at timestamptz not null default now(),
+  unique (event_id, guest_id)
+);
+
 -- ---------- Row Level Security: tamu (anon) tidak menyentuh tabel; pemilik hanya acaranya sendiri ----------
 alter table public.guestbook_moderation enable row level security;
 alter table public.guestbook_keys       enable row level security;
 alter table public.guestbook_entries    enable row level security;
 alter table public.time_capsule         enable row level security;
-revoke all on public.guestbook_moderation, public.guestbook_keys, public.guestbook_entries, public.time_capsule from anon;
+alter table public.guestbook_checkins   enable row level security;
+revoke all on public.guestbook_moderation, public.guestbook_keys, public.guestbook_entries, public.time_capsule, public.guestbook_checkins from anon;
+drop policy if exists owner_gb_checkins on public.guestbook_checkins;
+create policy owner_gb_checkins on public.guestbook_checkins for all to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
+  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
 
 drop policy if exists owner_gb_moderation on public.guestbook_moderation;
 create policy owner_gb_moderation on public.guestbook_moderation for all to authenticated
@@ -98,7 +112,10 @@ returns jsonb language sql stable security definer set search_path = public as $
   select case when not exists (select 1 from ev) then null else jsonb_build_object(
     'now', now(),
     'items', coalesce((select jsonb_agg(v order by v.at) from (select * from vis where at > coalesce(p_since, '-infinity') order by at limit 300) v), '[]'),
-    'hidden', coalesce((select jsonb_agg(w.id) from (select w.id from wishes w join ev on ev.id = w.event_id where w.hidden limit 2000) w), '[]')
+    'hidden', coalesce((select jsonb_agg(w.id) from (select w.id from wishes w join ev on ev.id = w.event_id where w.hidden limit 2000) w), '[]'),
+    'arrivals', coalesce((select jsonb_agg(a order by a.at) from (
+      select c.id, g.name, c.at from guestbook_checkins c join ev on ev.id = c.event_id join guests g on g.id = c.guest_id
+      where c.at > coalesce(p_since, now() - interval '2 minutes') order by c.at limit 50) a), '[]')
   ) end;
 $$;
 
@@ -113,7 +130,11 @@ begin
     'items', coalesce((select jsonb_agg(x order by x.at desc) from (
       select w.id, w.name, w.anon, w.body as text, w.created_at as at, w.hidden, (m.wish_id is not null) as approved
       from wishes w left join guestbook_moderation m on m.wish_id = w.id
-      where w.event_id = v_event order by w.created_at desc limit 3000) x), '[]'));
+      where w.event_id = v_event order by w.created_at desc limit 3000) x), '[]'),
+    'entries', coalesce((select jsonb_agg(x order by x.at desc) from (
+      select id, guest as name, r2_key, hidden, created_at as at from guestbook_entries where event_id = v_event) x), '[]'),
+    'capsules', (select count(*) from time_capsule where event_id = v_event),
+    'checkins', (select count(*) from guestbook_checkins where event_id = v_event));
 end $$;
 
 create or replace function public.gb_mod_set(p_slug text, p_key text, p_id uuid, p_action text)
@@ -152,7 +173,7 @@ begin
          select case when w.anon then null else w.name end as name, w.body as text, w.created_at as at
          from wishes w where w.event_id = v_event and not w.hidden) x), '[]'))
     || jsonb_build_object('entries', coalesce((select jsonb_agg(x order by x.at) from (
-         select g.guest as name, g.r2_key, g.created_at as at from guestbook_entries g where g.event_id = v_event and not g.hidden) x), '[]'))
+         select g.id, g.guest as name, g.r2_key, g.created_at as at from guestbook_entries g where g.event_id = v_event and not g.hidden) x), '[]'))
     from events e where e.id = v_event);
   -- shortcut: pesan suara (audio_messages) belum ada karena produk Telepon Pesan Suara belum dibuat; tambahkan di sini saat tabelnya ada.
 end $$;
@@ -163,3 +184,100 @@ revoke all on function public.guestbook_new_key(text), public.gb_event_by_key(te
 grant execute on function public.gb_tv_feed(text,timestamptz), public.gb_mod_list(text,text), public.gb_mod_set(text,text,uuid,text),
   public.gb_mod_approval(text,text,boolean), public.gb_book(text,text) to anon, authenticated;
 grant execute on function public.guestbook_new_key(text) to authenticated;
+
+-- =====================================================================================
+-- Tahap 4: polaroid + tanda tangan, kapsul waktu, check-in. Perlu produk/bersama/supabase/perangkat.sql.
+-- =====================================================================================
+
+-- Tablet polaroid: simpan catatan foto yang sudah diunggah ke R2 lewat Edge Function r2-sign.
+create or replace function public.gb_entry_add(p_slug text, p_device text, p_guest text, p_r2_key text)
+returns uuid language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := device_event(p_slug, p_device); v_id uuid;
+begin
+  if v_event is null then raise exception 'Kode perangkat salah'; end if;
+  if p_r2_key !~ ('^events/' || p_slug || '/buku-tamu-digital/[0-9-]+/[a-z0-9-]+\.(jpg|png|webp)$') then raise exception 'File tidak valid'; end if;
+  if char_length(btrim(coalesce(p_guest, ''))) not between 1 and 60 then raise exception 'Nama tidak valid'; end if;
+  insert into guestbook_entries(event_id, guest, r2_key) values (v_event, btrim(p_guest), p_r2_key)
+  returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.gb_mod_set_entry(p_slug text, p_key text, p_id uuid, p_action text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key);
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  if p_action not in ('hide', 'show') then raise exception 'Aksi tidak dikenal'; end if;
+  update guestbook_entries set hidden = (p_action = 'hide') where id = p_id and event_id = v_event;
+  if not found then raise exception 'Foto tidak ditemukan'; end if;
+end $$;
+
+-- Kapsul waktu: tamu menulis pesan yang baru bisa dibuka pengantin di ulang tahun pernikahan pertama.
+-- Pengiriman lewat WhatsApp oleh tim (manual): lihat gb_capsules_due().
+create or replace function public.gb_capsule_submit(p_slug text, p_name text, p_text text, p_trap text)
+returns date language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid; v_date date; v_name text := btrim(coalesce(p_name, '')); v_recent int;
+begin
+  if coalesce(p_trap, '') <> '' then return null; end if;
+  select id, (coalesce((config->>'date')::timestamptz::date, current_date) + interval '1 year')::date
+    into v_event, v_date from events where slug = p_slug and status = 'live';
+  if v_event is null then raise exception 'Acara tidak ditemukan'; end if;
+  if char_length(v_name) not between 1 and 60 then raise exception 'Nama tidak valid'; end if;
+  if char_length(btrim(coalesce(p_text, ''))) not between 2 and 1000 then raise exception 'Pesan terlalu pendek atau panjang'; end if;
+  select count(*) into v_recent from time_capsule
+   where event_id = v_event and lower(guest) = lower(v_name) and created_at > now() - interval '10 minutes';
+  if v_recent >= 3 then raise exception 'Terlalu banyak pesan, coba lagi nanti'; end if;
+  insert into time_capsule(event_id, guest, pesan, kirim_pada) values (v_event, v_name, btrim(p_text), v_date);
+  return v_date;
+end $$;
+
+-- Pengantin membuka kapsul dengan kode moderasi. Isi pesan baru dikirim pada/sesudah tanggalnya (dijaga server).
+create or replace function public.gb_capsule_open(p_slug text, p_key text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key); v_date date;
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  select min(kirim_pada) into v_date from time_capsule where event_id = v_event;
+  return jsonb_build_object(
+    'open_on', v_date, 'count', (select count(*) from time_capsule where event_id = v_event),
+    'items', case when v_date is not null and current_date >= v_date then coalesce((select jsonb_agg(x order by x.at) from (
+      select guest as name, pesan as text, created_at as at from time_capsule where event_id = v_event) x), '[]') else '[]' end);
+end $$;
+
+-- Tim Dua Kenari (login pemilik): acara yang kapsulnya jatuh tempo dalam p_days hari dan belum dikirim.
+create or replace function public.gb_capsules_due(p_days int default 14)
+returns table(slug text, names jsonb, kirim_pada date, jumlah bigint) language sql stable security definer set search_path = public as $$
+  select e.slug, e.config->'names', min(t.kirim_pada), count(*)
+  from time_capsule t join events e on e.id = t.event_id
+  where e.owner = auth.uid() and not t.terkirim and t.kirim_pada <= current_date + greatest(0, least(p_days, 366))
+  group by e.slug, e.config->'names' order by 3;
+$$;
+create or replace function public.gb_capsule_mark_sent(p_slug text)
+returns int language plpgsql volatile security definer set search_path = public as $$
+declare n int;
+begin
+  update time_capsule t set terkirim = true from events e
+   where e.id = t.event_id and e.slug = p_slug and e.owner = auth.uid() and not t.terkirim;
+  get diagnostics n = row_count; return n;
+end $$;
+
+-- Check-in: tablet kru memindai QR/kode undangan tamu. Avatar pixel tamu lalu muncul di TV.
+create or replace function public.gb_checkin(p_slug text, p_device text, p_code text)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := device_event(p_slug, p_device); v_guest uuid; v_name text; v_new boolean;
+begin
+  if v_event is null then raise exception 'Kode perangkat salah'; end if;
+  select id, name into v_guest, v_name from guests where event_id = v_event and code = lower(btrim(coalesce(p_code, '')));
+  if v_guest is null then raise exception 'Kode tamu tidak ditemukan'; end if;
+  insert into guestbook_checkins(event_id, guest_id) values (v_event, v_guest) on conflict do nothing;
+  v_new := found;
+  return jsonb_build_object('name', v_name, 'first', v_new);
+end $$;
+
+revoke all on function public.gb_entry_add(text,text,text,text), public.gb_mod_set_entry(text,text,uuid,text),
+  public.gb_capsule_submit(text,text,text,text), public.gb_capsule_open(text,text), public.gb_capsules_due(int),
+  public.gb_capsule_mark_sent(text), public.gb_checkin(text,text,text) from public, anon, authenticated;
+grant execute on function public.gb_entry_add(text,text,text,text), public.gb_mod_set_entry(text,text,uuid,text),
+  public.gb_capsule_submit(text,text,text,text), public.gb_capsule_open(text,text), public.gb_checkin(text,text,text) to anon, authenticated;
+grant execute on function public.gb_capsules_due(int), public.gb_capsule_mark_sent(text) to authenticated;
+grant execute on function public.gb_event_by_key(text,text) to service_role;   -- untuk Edge Function r2-sign (mode GET)
