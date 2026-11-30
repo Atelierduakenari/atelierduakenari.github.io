@@ -46,5 +46,5 @@ for style, nama in NAMA.items():
     preset[style] = t
 
 out = root / 'produk/bersama/tema-preset.json'
-out.write_text(json.dumps(preset, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+out.write_text(json.dumps(preset, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
 print('ok', len(preset), 'tema')

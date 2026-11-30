@@ -927,7 +927,7 @@ revoke all on public.delivery_reminders from anon;
 -- Sampul halaman (nama + tema) supaya layar PIN sudah bertema. Tidak berisi file apa pun.
 create or replace function public.delivery_cover(p_token text)
 returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('label', e.config->>'label', 'names', e.config->'names', 'style', e.style, 'theme', coalesce(e.config->'theme', '{}'::jsonb))
+  select jsonb_build_object('label', e.config->>'label', 'names', e.config->'names', 'style', e.style, 'kredit', e.config->'kredit', 'theme', coalesce(e.config->'theme', '{}'::jsonb))
   from deliveries d join events e on e.id = d.event_id
   where d.token = p_token and d.status in ('ready','purged');
 $$;
@@ -953,7 +953,7 @@ begin
   select config, style into v_cfg, v_style from events where id = d.event_id;
   return jsonb_build_object(
     'event', jsonb_build_object('label', v_cfg->>'label', 'names', v_cfg->'names', 'date', v_cfg->>'date',
-                                'timezone', v_cfg->>'timezone', 'tz_label', v_cfg->>'tz_label', 'style', v_style, 'paket', v_cfg->'paket', 'theme', coalesce(v_cfg->'theme', '{}'::jsonb)),
+                                'timezone', v_cfg->>'timezone', 'tz_label', v_cfg->>'tz_label', 'style', v_style, 'paket', v_cfg->'paket', 'kredit', v_cfg->'kredit', 'theme', coalesce(v_cfg->'theme', '{}'::jsonb)),
     'manifest', d.manifest, 'drive_url', d.drive_url, 'film_url', d.film_url,
     'status', d.status, 'purge_after', d.purge_after);
 end $$;
@@ -970,503 +970,550 @@ begin
   update deliveries set pin_hash = crypt(p_pin, gen_salt('bf')), failed_pins = 0, locked_until = null where event_id = p_event;
 end $$;
 
+-- ---------- Ulasan, izin dipakai sebagai contoh, dan pilihan foto album cetak (fitur 199-200) ----------
+create table if not exists public.delivery_feedback (
+  delivery_id uuid primary key references public.deliveries(id) on delete cascade,
+  rating int check (rating between 1 and 5),
+  body text check (char_length(body) <= 600),
+  izin text not null default 'tidak' check (izin in ('boleh','tanpa_wajah','tidak')),
+  favorit jsonb not null default '[]'::jsonb check (jsonb_array_length(favorit) <= 300),
+  updated_at timestamptz not null default now()
+);
+alter table public.delivery_feedback enable row level security;
+revoke all on public.delivery_feedback from anon;
+drop policy if exists owner_feedback on public.delivery_feedback;
+create policy owner_feedback on public.delivery_feedback for select to authenticated
+  using (exists (select 1 from public.deliveries d join public.events e on e.id = d.event_id where d.id = delivery_id and e.owner = auth.uid()));
+
+-- Kirim ulasan / pilihan foto. PIN dicek dengan hitungan salah yang sama seperti open_delivery.
+-- Kolom yang dikirim null tidak menimpa isian sebelumnya.
+create or replace function public.kirim_umpan_balik(p_token text, p_pin text, p_rating int, p_body text, p_izin text, p_favorit jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare d deliveries;
+begin
+  select * into d from deliveries where token = p_token and status in ('ready','purged') for update;
+  if not found then return jsonb_build_object('error', 'not_found'); end if;
+  if d.locked_until is not null and d.locked_until > now() then return jsonb_build_object('error', 'locked'); end if;
+  if d.pin_hash is null or p_pin is null or crypt(p_pin, d.pin_hash) <> d.pin_hash then
+    update deliveries set failed_pins = case when d.failed_pins + 1 >= 5 then 0 else d.failed_pins + 1 end,
+                          locked_until = case when d.failed_pins + 1 >= 5 then now() + interval '15 minutes' else null end
+     where id = d.id;
+    return jsonb_build_object('error', 'pin');
+  end if;
+  if p_izin is not null and p_izin not in ('boleh','tanpa_wajah','tidak') then return jsonb_build_object('error', 'izin'); end if;
+  if p_favorit is not null and (jsonb_typeof(p_favorit) <> 'array' or jsonb_array_length(p_favorit) > 300) then return jsonb_build_object('error', 'favorit'); end if;
+  insert into delivery_feedback(delivery_id, rating, body, izin, favorit)
+  values (d.id, p_rating, left(btrim(p_body), 600), coalesce(p_izin, 'tidak'), coalesce(p_favorit, '[]'::jsonb))
+  on conflict (delivery_id) do update set
+    rating = case when p_rating is null then delivery_feedback.rating else excluded.rating end,
+    body = case when p_body is null then delivery_feedback.body else excluded.body end,
+    izin = case when p_izin is null then delivery_feedback.izin else excluded.izin end,
+    favorit = case when p_favorit is null then delivery_feedback.favorit else excluded.favorit end,
+    updated_at = now();
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public.kirim_umpan_balik(text,text,int,text,text,jsonb) from public;
+grant execute on function public.kirim_umpan_balik(text,text,int,text,text,jsonb) to anon, authenticated;
+
 revoke all on function public.delivery_cover(text), public.open_delivery(text,text), public.set_delivery_pin(uuid,text) from public;
 grant execute on function public.delivery_cover(text), public.open_delivery(text,text) to anon, authenticated;
 grant execute on function public.set_delivery_pin(uuid,text) to authenticated, service_role;
 
 
 -- ===================== Telepon Pesan Suara (produk/telepon-pesan-suara/supabase/audio.sql)
--- Telepon Pesan Suara · Atelier Dua Kenari
--- Urutan jalan: undangan-digital/supabase/schema.sql → bersama/supabase/perangkat.sql → file ini. Aman dijalankan ulang.
--- Prinsip (KONVENSI.md):
---  * Tablet telepon masuk dengan KODE PERANGKAT bersama (public.event_devices / device_event), bukan akun pemilik.
---  * Offline dulu: tablet membuat sendiri id pesan + token dengar ulang, jadi QR bisa langsung diberikan.
---    Halaman dengar ulang menampilkan "sedang dikirim" sampai filenya terunggah.
---  * Tamu (anon) tidak menyentuh tabel; hanya fungsi di bawah. File ada di R2 lewat Edge Function r2-sign.
---  * Tamu hanya bisa membuka pesannya sendiri (token per pesan). Pengantin membuka semua lewat kunci dengar rahasia.
-
-create extension if not exists pgcrypto;
-
-create table if not exists public.audio_messages (
-  id uuid primary key,                  -- dibuat tablet (offline)
-  event_id uuid not null references public.events(id) on delete cascade,
-  guest_id uuid references public.guests(id) on delete set null,   -- terisi bila tamu memindai QR undangan
-  guest_name text check (guest_name is null or char_length(guest_name) between 1 and 60),
-  r2_key text unique,                   -- null = metadata sudah masuk, file belum terunggah
-  duration numeric(5,1) not null check (duration > 0 and duration <= 600),
-  mime text not null check (mime ~ '^audio/(webm|mp4|ogg|mpeg)(;.*)?$'),
-  share_hash text not null unique,      -- sha256 token dengar ulang di QR tamu
-  status text not null default 'pending' check (status in ('pending','ready','hidden')),
-  delete_requested_at timestamptz,      -- tamu minta pesannya dihapus
-  recorded_at timestamptz not null,
-  created_at timestamptz not null default now()
-);
-create index if not exists audio_messages_event_time on public.audio_messages(event_id, recorded_at);
-
--- Kunci dengar pengantin (link rahasia "kotak surat suara"). Hanya hash yang disimpan.
-create table if not exists public.audio_listen_keys (
-  event_id uuid primary key references public.events(id) on delete cascade,
-  key_hash text not null unique,
-  created_at timestamptz not null default now()
-);
-
--- ---------- Row Level Security ----------
-alter table public.audio_messages    enable row level security;
-alter table public.audio_listen_keys enable row level security;
-revoke all on public.audio_messages, public.audio_listen_keys from anon;
-
--- Pemilik acara: dengarkan, sembunyikan (status = 'hidden'), atau hapus pesan acaranya sendiri.
-drop policy if exists owner_audio_messages on public.audio_messages;
-create policy owner_audio_messages on public.audio_messages for all to authenticated
-  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
-  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
-drop policy if exists owner_audio_listen_keys on public.audio_listen_keys;
-create policy owner_audio_listen_keys on public.audio_listen_keys for select to authenticated
-  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
-
--- ---------- Bantuan internal ----------
-create or replace function public.audio__sha(p text) returns text language sql immutable
-set search_path = public, extensions as $$ select encode(digest(coalesce(p, ''), 'sha256'), 'hex') $$;
-
-create or replace function public.audio__key_ok(p_slug text, p_key text) returns boolean
-language sql immutable as $$
-  -- KONVENSI: events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext> (id dibuat r2-sign, bukan id pesan)
-  select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(weba|webm|m4a|mp4|ogg|mp3)$')
-$$;
-
--- ---------- Tablet telepon ----------
--- Cek kode perangkat saat kru memasang tablet (supaya salah ketik ketahuan sebelum tamu merekam).
-create or replace function public.audio_device_ok(p_slug text, p_device_code text)
-returns boolean language sql stable security definer set search_path = public, extensions as $$
-  select device_event(p_slug, p_device_code) is not null;
-$$;
-
--- Catat pesan. Boleh dipanggil dua kali oleh antrean offline:
---   1) tanpa r2_key  → status 'pending' (QR sudah berlaku, halaman tamu: "sedang dikirim")
---   2) dengan r2_key → status 'ready'
--- Idempoten: mengirim ulang data yang sama tidak membuat baris ganda.
-create or replace function public.register_audio(
-  p_slug text, p_device_code text, p_id uuid, p_token text, p_r2_key text,
-  p_duration numeric, p_mime text, p_guest_code text default null, p_guest_name text default null,
-  p_recorded_at timestamptz default null)
-returns text language plpgsql security definer set search_path = public, extensions as $$
-declare v_event uuid; v_guest uuid; v_gname text; v_name text; v_status text;
-begin
-  v_event := device_event(p_slug, p_device_code);
-  if v_event is null then raise exception 'Kode perangkat salah atau acara belum live'; end if;
-  if char_length(coalesce(p_token, '')) not between 16 and 40 then raise exception 'Token dengar ulang tidak valid'; end if;
-  if p_r2_key is not null and not audio__key_ok(p_slug, p_r2_key) then raise exception 'Lokasi file tidak valid'; end if;
-  if p_guest_code is not null then
-    select id, name into v_guest, v_gname from guests where event_id = v_event and code = lower(p_guest_code);
-  end if;
-  v_name := left(nullif(btrim(coalesce(v_gname, p_guest_name, '')), ''), 60);
-
-  insert into audio_messages(id, event_id, guest_id, guest_name, r2_key, duration, mime, share_hash, status, recorded_at)
-  values (p_id, v_event, v_guest, v_name, p_r2_key, round(p_duration, 1), p_mime, audio__sha(p_token),
-          case when p_r2_key is null then 'pending' else 'ready' end,
-          least(coalesce(p_recorded_at, now()), now()))
-  on conflict (id) do update
-    set r2_key = coalesce(audio_messages.r2_key, excluded.r2_key),
-        status = case when audio_messages.status = 'pending' and excluded.r2_key is not null then 'ready' else audio_messages.status end
-    where audio_messages.event_id = excluded.event_id and audio_messages.share_hash = excluded.share_hash
-  returning status into v_status;
-  if v_status is null then raise exception 'Id pesan sudah dipakai'; end if;
-  return v_status;
-end $$;
-
--- ---------- Tamu: halaman dengar ulang (dari QR) ----------
--- 'dikirim' = belum terunggah (atau token salah; sengaja tidak dibedakan). Hanya pesan milik token itu.
-create or replace function public.get_my_message(p_token text)
-returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce(
-    (select case
-              when m.status = 'hidden' then jsonb_build_object('status', 'dihapus')
-              when m.status = 'pending' then jsonb_build_object('status', 'dikirim', 'names', e.config->'names', 'theme', coalesce(e.config->'theme', '{}'::jsonb), 'kredit', e.config->'kredit')
-              else jsonb_build_object('status', 'ada', 'slug', e.slug, 'r2_key', m.r2_key, 'mime', m.mime, 'duration', m.duration,
-                                      'guest_name', m.guest_name, 'recorded_at', m.recorded_at,
-                                      'names', e.config->'names', 'style', e.style, 'theme', coalesce(e.config->'theme', '{}'::jsonb),
-                                      'kredit', e.config->'kredit')
-            end
-     from audio_messages m join events e on e.id = m.event_id
-     where char_length(coalesce(p_token, '')) between 16 and 40 and m.share_hash = audio__sha(p_token)),
-    jsonb_build_object('status', 'dikirim'));
-$$;
-
--- Tamu minta pesannya dihapus: langsung disembunyikan; file dihapus dari R2 oleh pembersihan pemilik.
-create or replace function public.delete_my_message(p_token text)
-returns boolean language plpgsql security definer set search_path = public as $$
-begin
-  update audio_messages set status = 'hidden', delete_requested_at = now()
-   where char_length(coalesce(p_token, '')) between 16 and 40 and share_hash = audio__sha(p_token) and status <> 'hidden';
-  return found;
-end $$;
-
--- ---------- Pemilik ----------
--- Buat (atau ganti) kunci dengar pengantin. Kunci asli hanya tampil sekali; kunci lama langsung tidak berlaku.
-create or replace function public.audio_new_listen_key(p_slug text)
-returns text language plpgsql volatile security definer set search_path = public, extensions as $$
-declare v_event uuid; v_key text;
-begin
-  select id into v_event from events where slug = p_slug and owner = auth.uid();
-  if v_event is null then raise exception 'Acara tidak ditemukan'; end if;
-  v_key := encode(gen_random_bytes(16), 'hex');   -- 32 karakter: muat di batas kode r2-sign (6–40)
-  insert into audio_listen_keys(event_id, key_hash) values (v_event, audio__sha(v_key))
-  on conflict (event_id) do update set key_hash = excluded.key_hash, created_at = now();
-  return v_key;
-end $$;
-
--- ---------- Pengantin: kotak surat suara (link rahasia) ----------
-create or replace function public.audio__event_by_key(p_slug text, p_key text)
-returns uuid language sql stable security definer set search_path = public as $$
-  select e.id from events e join audio_listen_keys k on k.event_id = e.id
-  where e.slug = p_slug and char_length(coalesce(p_key, '')) between 6 and 40 and k.key_hash = audio__sha(p_key);
-$$;
-
-create or replace function public.audio_inbox(p_slug text, p_key text)
-returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare v_event uuid := audio__event_by_key(p_slug, p_key);
-begin
-  if v_event is null then raise exception 'Link dengar salah'; end if;
-  return (select jsonb_build_object('names', e.config->'names', 'style', e.style, 'theme', coalesce(e.config->'theme', '{}'::jsonb),
-           'messages', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'guest_name', m.guest_name, 'r2_key', m.r2_key,
-                                   'mime', m.mime, 'duration', m.duration, 'recorded_at', m.recorded_at) order by m.recorded_at)
-                                 from audio_messages m where m.event_id = v_event and m.status = 'ready'), '[]'::jsonb))
-          from events e where e.id = v_event);
-end $$;
-
--- ---------- Izin lihat untuk Edge Function r2-sign (dipanggil dengan service role) ----------
--- p_key = kunci dengar pengantin (semua pesan 'ready' acara itu) ATAU token dengar ulang tamu (hanya file pesannya sendiri).
--- p_files wajib dicek di sini: token tamu tidak boleh membuka file tamu lain di folder acara yang sama.
-create or replace function public.audio_boleh_lihat(p_slug text, p_key text, p_files text[])
-returns boolean language sql stable security definer set search_path = public as $$
-  with k as (select audio__event_by_key(p_slug, p_key) as ev)
-  select cardinality(coalesce(p_files, '{}')) > 0 and (
-    -- pengantin: setiap file harus pesan 'ready' di acara itu
-    ((select ev from k) is not null and not exists (
-       select 1 from unnest(p_files) f
-       where not exists (select 1 from audio_messages m where m.event_id = (select ev from k) and m.r2_key = f and m.status = 'ready')))
-    or
-    -- tamu: tepat satu file, milik token itu
-    (cardinality(p_files) = 1 and exists (
-       select 1 from audio_messages m join events e on e.id = m.event_id
-       where e.slug = p_slug and m.r2_key = p_files[1] and m.status = 'ready'
-         and char_length(coalesce(p_key, '')) between 16 and 40 and m.share_hash = audio__sha(p_key))));
-$$;
-
--- ---------- Hak akses fungsi ----------
-revoke all on function public.audio__sha(text), public.audio__key_ok(text,text),
-  public.audio__event_by_key(text,text), public.audio_boleh_lihat(text,text,text[]),
-  public.audio_new_listen_key(text),
-  public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz),
-  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
-  public.audio_device_ok(text,text)
-  from public, anon, authenticated;
-grant execute on function public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz),
-  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
-  public.audio_device_ok(text,text) to anon, authenticated;
-grant execute on function public.audio_new_listen_key(text) to authenticated;
-grant execute on function public.audio_boleh_lihat(text,text,text[]) to service_role;   -- hanya r2-sign
+-- Telepon Pesan Suara · Atelier Dua Kenari
+-- Urutan jalan: undangan-digital/supabase/schema.sql → bersama/supabase/perangkat.sql → file ini. Aman dijalankan ulang.
+-- Prinsip (KONVENSI.md):
+--  * Tablet telepon masuk dengan KODE PERANGKAT bersama (public.event_devices / device_event), bukan akun pemilik.
+--  * Offline dulu: tablet membuat sendiri id pesan + token dengar ulang, jadi QR bisa langsung diberikan.
+--    Halaman dengar ulang menampilkan "sedang dikirim" sampai filenya terunggah.
+--  * Tamu (anon) tidak menyentuh tabel; hanya fungsi di bawah. File ada di R2 lewat Edge Function r2-sign.
+--  * Tamu hanya bisa membuka pesannya sendiri (token per pesan). Pengantin membuka semua lewat kunci dengar rahasia.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.audio_messages (
+  id uuid primary key,                  -- dibuat tablet (offline)
+  event_id uuid not null references public.events(id) on delete cascade,
+  guest_id uuid references public.guests(id) on delete set null,   -- terisi bila tamu memindai QR undangan
+  guest_name text check (guest_name is null or char_length(guest_name) between 1 and 60),
+  r2_key text unique,                   -- null = metadata sudah masuk, file belum terunggah
+  duration numeric(5,1) not null check (duration > 0 and duration <= 600),
+  mime text not null check (mime ~ '^audio/(webm|mp4|ogg|mpeg)(;.*)?$'),
+  share_hash text not null unique,      -- sha256 token dengar ulang di QR tamu
+  status text not null default 'pending' check (status in ('pending','ready','hidden')),
+  delete_requested_at timestamptz,      -- tamu minta pesannya dihapus
+  recorded_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists audio_messages_event_time on public.audio_messages(event_id, recorded_at);
+
+-- Kunci dengar pengantin (link rahasia "kotak surat suara"). Hanya hash yang disimpan.
+create table if not exists public.audio_listen_keys (
+  event_id uuid primary key references public.events(id) on delete cascade,
+  key_hash text not null unique,
+  created_at timestamptz not null default now()
+);
+
+-- ---------- Row Level Security ----------
+alter table public.audio_messages    enable row level security;
+alter table public.audio_listen_keys enable row level security;
+revoke all on public.audio_messages, public.audio_listen_keys from anon;
+
+-- Pemilik acara: dengarkan, sembunyikan (status = 'hidden'), atau hapus pesan acaranya sendiri.
+drop policy if exists owner_audio_messages on public.audio_messages;
+create policy owner_audio_messages on public.audio_messages for all to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
+  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+drop policy if exists owner_audio_listen_keys on public.audio_listen_keys;
+create policy owner_audio_listen_keys on public.audio_listen_keys for select to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+
+-- ---------- Bantuan internal ----------
+create or replace function public.audio__sha(p text) returns text language sql immutable
+set search_path = public, extensions as $$ select encode(digest(coalesce(p, ''), 'sha256'), 'hex') $$;
+
+create or replace function public.audio__key_ok(p_slug text, p_key text) returns boolean
+language sql immutable as $$
+  -- KONVENSI: events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext> (id dibuat r2-sign, bukan id pesan)
+  select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(weba|webm|m4a|mp4|ogg|mp3)$')
+$$;
+
+-- ---------- Tablet telepon ----------
+-- Cek kode perangkat saat kru memasang tablet (supaya salah ketik ketahuan sebelum tamu merekam).
+create or replace function public.audio_device_ok(p_slug text, p_device_code text)
+returns boolean language sql stable security definer set search_path = public, extensions as $$
+  select device_event(p_slug, p_device_code) is not null;
+$$;
+
+-- Catat pesan. Boleh dipanggil dua kali oleh antrean offline:
+--   1) tanpa r2_key  → status 'pending' (QR sudah berlaku, halaman tamu: "sedang dikirim")
+--   2) dengan r2_key → status 'ready'
+-- Idempoten: mengirim ulang data yang sama tidak membuat baris ganda.
+create or replace function public.register_audio(
+  p_slug text, p_device_code text, p_id uuid, p_token text, p_r2_key text,
+  p_duration numeric, p_mime text, p_guest_code text default null, p_guest_name text default null,
+  p_recorded_at timestamptz default null)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare v_event uuid; v_guest uuid; v_gname text; v_name text; v_status text;
+begin
+  v_event := device_event(p_slug, p_device_code);
+  if v_event is null then raise exception 'Kode perangkat salah atau acara belum live'; end if;
+  if char_length(coalesce(p_token, '')) not between 16 and 40 then raise exception 'Token dengar ulang tidak valid'; end if;
+  if p_r2_key is not null and not audio__key_ok(p_slug, p_r2_key) then raise exception 'Lokasi file tidak valid'; end if;
+  if p_guest_code is not null then
+    select id, name into v_guest, v_gname from guests where event_id = v_event and code = lower(p_guest_code);
+  end if;
+  v_name := left(nullif(btrim(coalesce(v_gname, p_guest_name, '')), ''), 60);
+
+  insert into audio_messages(id, event_id, guest_id, guest_name, r2_key, duration, mime, share_hash, status, recorded_at)
+  values (p_id, v_event, v_guest, v_name, p_r2_key, round(p_duration, 1), p_mime, audio__sha(p_token),
+          case when p_r2_key is null then 'pending' else 'ready' end,
+          least(coalesce(p_recorded_at, now()), now()))
+  on conflict (id) do update
+    set r2_key = coalesce(audio_messages.r2_key, excluded.r2_key),
+        status = case when audio_messages.status = 'pending' and excluded.r2_key is not null then 'ready' else audio_messages.status end
+    where audio_messages.event_id = excluded.event_id and audio_messages.share_hash = excluded.share_hash
+  returning status into v_status;
+  if v_status is null then raise exception 'Id pesan sudah dipakai'; end if;
+  return v_status;
+end $$;
+
+-- ---------- Tamu: halaman dengar ulang (dari QR) ----------
+-- 'dikirim' = belum terunggah (atau token salah; sengaja tidak dibedakan). Hanya pesan milik token itu.
+create or replace function public.get_my_message(p_token text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(
+    (select case
+              when m.status = 'hidden' then jsonb_build_object('status', 'dihapus')
+              when m.status = 'pending' then jsonb_build_object('status', 'dikirim', 'names', e.config->'names', 'theme', coalesce(e.config->'theme', '{}'::jsonb), 'kredit', e.config->'kredit')
+              else jsonb_build_object('status', 'ada', 'slug', e.slug, 'r2_key', m.r2_key, 'mime', m.mime, 'duration', m.duration,
+                                      'guest_name', m.guest_name, 'recorded_at', m.recorded_at,
+                                      'names', e.config->'names', 'style', e.style, 'theme', coalesce(e.config->'theme', '{}'::jsonb),
+                                      'kredit', e.config->'kredit')
+            end
+     from audio_messages m join events e on e.id = m.event_id
+     where char_length(coalesce(p_token, '')) between 16 and 40 and m.share_hash = audio__sha(p_token)),
+    jsonb_build_object('status', 'dikirim'));
+$$;
+
+-- Tamu minta pesannya dihapus: langsung disembunyikan; file dihapus dari R2 oleh pembersihan pemilik.
+create or replace function public.delete_my_message(p_token text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  update audio_messages set status = 'hidden', delete_requested_at = now()
+   where char_length(coalesce(p_token, '')) between 16 and 40 and share_hash = audio__sha(p_token) and status <> 'hidden';
+  return found;
+end $$;
+
+-- ---------- Pemilik ----------
+-- Buat (atau ganti) kunci dengar pengantin. Kunci asli hanya tampil sekali; kunci lama langsung tidak berlaku.
+create or replace function public.audio_new_listen_key(p_slug text)
+returns text language plpgsql volatile security definer set search_path = public, extensions as $$
+declare v_event uuid; v_key text;
+begin
+  select id into v_event from events where slug = p_slug and owner = auth.uid();
+  if v_event is null then raise exception 'Acara tidak ditemukan'; end if;
+  v_key := encode(gen_random_bytes(16), 'hex');   -- 32 karakter: muat di batas kode r2-sign (6–40)
+  insert into audio_listen_keys(event_id, key_hash) values (v_event, audio__sha(v_key))
+  on conflict (event_id) do update set key_hash = excluded.key_hash, created_at = now();
+  return v_key;
+end $$;
+
+-- ---------- Pengantin: kotak surat suara (link rahasia) ----------
+create or replace function public.audio__event_by_key(p_slug text, p_key text)
+returns uuid language sql stable security definer set search_path = public as $$
+  select e.id from events e join audio_listen_keys k on k.event_id = e.id
+  where e.slug = p_slug and char_length(coalesce(p_key, '')) between 6 and 40 and k.key_hash = audio__sha(p_key);
+$$;
+
+create or replace function public.audio_inbox(p_slug text, p_key text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_event uuid := audio__event_by_key(p_slug, p_key);
+begin
+  if v_event is null then raise exception 'Link dengar salah'; end if;
+  return (select jsonb_build_object('names', e.config->'names', 'style', e.style, 'theme', coalesce(e.config->'theme', '{}'::jsonb),
+           'messages', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'guest_name', m.guest_name, 'r2_key', m.r2_key,
+                                   'mime', m.mime, 'duration', m.duration, 'recorded_at', m.recorded_at) order by m.recorded_at)
+                                 from audio_messages m where m.event_id = v_event and m.status = 'ready'), '[]'::jsonb))
+          from events e where e.id = v_event);
+end $$;
+
+-- ---------- Izin lihat untuk Edge Function r2-sign (dipanggil dengan service role) ----------
+-- p_key = kunci dengar pengantin (semua pesan 'ready' acara itu) ATAU token dengar ulang tamu (hanya file pesannya sendiri).
+-- p_files wajib dicek di sini: token tamu tidak boleh membuka file tamu lain di folder acara yang sama.
+create or replace function public.audio_boleh_lihat(p_slug text, p_key text, p_files text[])
+returns boolean language sql stable security definer set search_path = public as $$
+  with k as (select audio__event_by_key(p_slug, p_key) as ev)
+  select cardinality(coalesce(p_files, '{}')) > 0 and (
+    -- pengantin: setiap file harus pesan 'ready' di acara itu
+    ((select ev from k) is not null and not exists (
+       select 1 from unnest(p_files) f
+       where not exists (select 1 from audio_messages m where m.event_id = (select ev from k) and m.r2_key = f and m.status = 'ready')))
+    or
+    -- tamu: tepat satu file, milik token itu
+    (cardinality(p_files) = 1 and exists (
+       select 1 from audio_messages m join events e on e.id = m.event_id
+       where e.slug = p_slug and m.r2_key = p_files[1] and m.status = 'ready'
+         and char_length(coalesce(p_key, '')) between 16 and 40 and m.share_hash = audio__sha(p_key))));
+$$;
+
+-- ---------- Hak akses fungsi ----------
+revoke all on function public.audio__sha(text), public.audio__key_ok(text,text),
+  public.audio__event_by_key(text,text), public.audio_boleh_lihat(text,text,text[]),
+  public.audio_new_listen_key(text),
+  public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz),
+  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
+  public.audio_device_ok(text,text)
+  from public, anon, authenticated;
+grant execute on function public.register_audio(text,text,uuid,text,text,numeric,text,text,text,timestamptz),
+  public.get_my_message(text), public.delete_my_message(text), public.audio_inbox(text,text),
+  public.audio_device_ok(text,text) to anon, authenticated;
+grant execute on function public.audio_new_listen_key(text) to authenticated;
+grant execute on function public.audio_boleh_lihat(text,text,text[]) to service_role;   -- hanya r2-sign
 
 
 -- ===================== QR Digicam (produk/qr-digicam/supabase/digicam.sql)
--- QR Digicam · Atelier Dua Kenari: foto jepretan tamu, Row Level Security, dan fungsi RPC.
--- Jalankan SETELAH produk/undangan-digital/supabase/schema.sql dan produk/bersama/supabase/perangkat.sql. Aman dijalankan ulang.
---
--- Cara kerjanya:
---  * QR di meja berisi ?e=<slug>&k=<kode perangkat>. Pemilik membuat kode itu dengan device_new('<slug>', 'QR meja').
---    HP tamu memakai kode yang sama untuk minta URL unggah ke Edge Function r2-sign (product 'qr-digicam').
---  * Tiap HP membuat sendiri "sesi tamu" acak (disimpan di HP). Yang disimpan di database hanya hash-nya.
---  * Antrean offline boleh mengirim ulang: register_photo idempoten per r2_key, jadi jepretan tidak dihitung dua kali.
---  * Pengaturan per acara di events.config.digicam: { "shots": 24, "approval": false }.
---      shots    = jatah jepretan per sesi tamu (1–99, bawaan 24)
---      approval = true: foto baru tampil di TV/album setelah disetujui pemilik/pengantin
---  * Paket (KONVENSI): aktif hanya bila events.config.paket."qr-digicam".pilihan = 'album' atau 'album-tv'.
---    Slideshow TV (get_slideshow) hanya untuk 'album-tv'.
---  * Tamu (anon) tidak menyentuh tabel; hanya fungsi di bawah. Pemilik (login) mengelola foto acaranya lewat RLS.
-
-create extension if not exists pgcrypto;
-
-create table if not exists public.digicam_photos (
-  id uuid primary key,                                   -- sama dengan nama file di R2 (dibuat r2-sign)
-  event_id uuid not null references public.events(id) on delete cascade,
-  guest_session text not null check (guest_session ~ '^[0-9a-f]{64}$'),   -- sha256 sesi tamu, bukan aslinya
-  r2_key text not null unique,
-  hidden boolean not null default false,                 -- disembunyikan dari TV & album
-  approved boolean not null default true,                -- false = menunggu persetujuan (bila acara memakai approval)
-  created_at timestamptz not null default now(),
-  shown_at timestamptz not null default now()            -- kapan foto mulai boleh tampil (diperbarui saat disetujui)
-);
-alter table public.digicam_photos add column if not exists delete_requested_at timestamptz;  -- tamu minta hapus (UU PDP)
-create index if not exists digicam_photos_event_time on public.digicam_photos(event_id, shown_at desc);
-create index if not exists digicam_photos_session on public.digicam_photos(event_id, guest_session);
-
--- Kode moderasi untuk pengantin/kru (album acara + moderasi), satu per acara. Yang disimpan hanya hash-nya.
-create table if not exists public.digicam_keys (
-  event_id uuid primary key references public.events(id) on delete cascade,
-  code_hash text not null,
-  created_at timestamptz not null default now()
-);
-
--- Log aktivitas: siapa menyembunyikan/menampilkan/menyetujui foto apa, dan kapan.
-create table if not exists public.digicam_log (
-  id bigint generated always as identity primary key,
-  event_id uuid not null references public.events(id) on delete cascade,
-  photo_id uuid references public.digicam_photos(id) on delete set null,
-  action text not null,
-  actor text not null,                                   -- 'pemilik' | 'kode moderasi' | 'tamu'
-  at timestamptz not null default now()
-);
-create index if not exists digicam_log_event on public.digicam_log(event_id, at desc);
-
--- ---------- Row Level Security ----------
-alter table public.digicam_photos enable row level security;
-alter table public.digicam_keys enable row level security;
-alter table public.digicam_log enable row level security;
-revoke all on public.digicam_photos, public.digicam_keys, public.digicam_log from anon;
-drop policy if exists owner_digicam_log on public.digicam_log;
-create policy owner_digicam_log on public.digicam_log for select to authenticated
-  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
--- digicam_keys tanpa policy: pemilik pun tidak membaca hash; kode dibuat lewat digicam_new_key.
-
-drop policy if exists owner_digicam_photos on public.digicam_photos;
-create policy owner_digicam_photos on public.digicam_photos for all to authenticated
-  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
-  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
-
--- Foto yang baru disetujui ikut terambil TV berikutnya (TV mengambil berdasarkan shown_at, bukan created_at).
-create or replace function public.digicam__shown() returns trigger language plpgsql set search_path = public as $$
-begin
-  if new.approved and not new.hidden and (not old.approved or old.hidden) then new.shown_at := now(); end if;
-  return new;
-end $$;
-drop trigger if exists digicam_photos_shown on public.digicam_photos;
-create trigger digicam_photos_shown before update of approved, hidden on public.digicam_photos
-  for each row execute function public.digicam__shown();
-
--- Setiap perubahan tampil/sembunyi/setuju tercatat. Pelakunya diisi fungsi yang mengubah (bawaan: pemilik lewat RLS).
-create or replace function public.digicam__catat() returns trigger language plpgsql security definer set search_path = public as $$
-declare v_actor text := coalesce(nullif(current_setting('digicam.oleh', true), ''), 'pemilik');
-begin
-  if new.hidden is distinct from old.hidden then
-    insert into digicam_log(event_id, photo_id, action, actor) values (new.event_id, new.id, case when new.hidden then 'sembunyikan' else 'tampilkan' end, v_actor);
-  end if;
-  if new.approved is distinct from old.approved then
-    insert into digicam_log(event_id, photo_id, action, actor) values (new.event_id, new.id, case when new.approved then 'setujui' else 'batal setujui' end, v_actor);
-  end if;
-  return null;
-end $$;
-drop trigger if exists digicam_photos_catat on public.digicam_photos;
-create trigger digicam_photos_catat after update of hidden, approved on public.digicam_photos
-  for each row execute function public.digicam__catat();
-
--- ---------- Bantuan internal ----------
-create or replace function public.digicam__paket(p_config jsonb) returns text language sql immutable as $$
-  select case when p_config #>> '{paket,qr-digicam,pilihan}' in ('album', 'album-tv') then p_config #>> '{paket,qr-digicam,pilihan}' end
-$$;
-
-create or replace function public.digicam__session(p text) returns text language sql immutable
-set search_path = public, extensions as $$ select encode(digest(coalesce(p, ''), 'sha256'), 'hex') $$;
-
--- ---------- Tamu ----------
--- Catat satu jepretan setelah filenya masuk R2. Mengembalikan hitungan jatah sesi ini: {"used": 3, "shots": 24}.
-create or replace function public.register_photo(p_slug text, p_code text, p_session text, p_r2_key text)
-returns jsonb language plpgsql volatile security definer set search_path = public, extensions as $$
-declare
-  v_event uuid := device_event(p_slug, p_code);
-  v_cfg jsonb; v_shots int; v_approval boolean; v_sess text; v_used int; v_total int; v_id uuid;
-begin
-  if v_event is null then raise exception 'QR acara tidak dikenali'; end if;
-  if coalesce(p_session, '') !~ '^[A-Za-z0-9-]{16,64}$' then raise exception 'Sesi tamu tidak valid'; end if;
-  -- Hanya file acara ini, di folder qr-digicam, nama file = uuid dari r2-sign.
-  if coalesce(p_r2_key, '') !~ ('^events/' || p_slug || '/qr-digicam/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(jpg|webp)$') then
-    raise exception 'Lokasi file tidak valid'; end if;
-  v_id := substring(p_r2_key from '([0-9a-f-]{36})\.[a-z]+$')::uuid;
-
-  select config into v_cfg from events where id = v_event;
-  if digicam__paket(v_cfg) is null then raise exception 'Kamera acara belum aktif untuk acara ini'; end if;
-  v_shots := greatest(1, least(99, coalesce((v_cfg #>> '{digicam,shots}')::int, 24)));
-  v_approval := coalesce((v_cfg #>> '{digicam,approval}')::boolean, false);
-  v_sess := digicam__session(p_session);
-
-  -- Satu sesi diproses bergantian, supaya dua unggahan bersamaan tidak melewati jatah.
-  perform pg_advisory_xact_lock(hashtext(v_event::text || v_sess));
-
-  if not exists (select 1 from digicam_photos where r2_key = p_r2_key) then
-    select count(*) into v_used from digicam_photos where event_id = v_event and guest_session = v_sess;
-    if v_used >= v_shots then raise exception 'Rol film habis'; end if;
-    -- Batas kasar per acara, menahan penyalahgunaan QR yang tersebar.
-    select count(*) into v_total from digicam_photos where event_id = v_event;
-    if v_total >= 20000 then raise exception 'Album acara penuh'; end if;
-    insert into digicam_photos(id, event_id, guest_session, r2_key, approved)
-    values (v_id, v_event, v_sess, p_r2_key, not v_approval)
-    on conflict (r2_key) do nothing;
-  elsif not exists (select 1 from digicam_photos where r2_key = p_r2_key and event_id = v_event and guest_session = v_sess) then
-    raise exception 'Lokasi file tidak valid';
-  end if;
-
-  select count(*) into v_used from digicam_photos where event_id = v_event and guest_session = v_sess;
-  return jsonb_build_object('used', v_used, 'shots', v_shots);
-end $$;
-
--- Slideshow TV: foto yang tampil (tidak disembunyikan & sudah disetujui), terbaru setelah p_since.
--- TV memanggil ulang dengan p_since = nilai "now" sebelumnya. "hidden" = id foto yang baru disembunyikan,
--- supaya TV bisa membuangnya dari antrean. null bila acara tidak ditemukan / tidak live.
-create or replace function public.get_slideshow(p_slug text, p_since timestamptz default null)
-returns jsonb language sql stable security definer set search_path = public as $$
-  with ev as (select id from events where slug = p_slug and status = 'live' and digicam__paket(config) = 'album-tv')
-  select case when not exists (select 1 from ev) then null else jsonb_build_object(
-    'now', now(),
-    'total', (select count(*) from digicam_photos d join ev on ev.id = d.event_id where not d.hidden and d.approved),
-    'items', coalesce((select jsonb_agg(p order by p.at) from (
-       select d.id, d.r2_key, d.shown_at as at from digicam_photos d join ev on ev.id = d.event_id
-       where not d.hidden and d.approved and d.shown_at > coalesce(p_since, '-infinity')
-       order by d.shown_at desc limit 200) p), '[]'),
-    'hidden', coalesce((select jsonb_agg(h.id) from (
-       select d.id from digicam_photos d join ev on ev.id = d.event_id
-       where d.hidden or not d.approved order by d.created_at desc limit 2000) h), '[]')
-  ) end;
-$$;
-
--- Tamu minta semua fotonya dihapus (UU PDP): langsung disembunyikan dari TV & album, ditandai untuk dihapus
--- permanen dari R2 oleh pemilik. Mengembalikan jumlah foto yang terkena.
-create or replace function public.digicam_minta_hapus(p_slug text, p_code text, p_session text)
-returns int language plpgsql volatile security definer set search_path = public, extensions as $$
-declare v_event uuid := device_event(p_slug, p_code); v_n int;
-begin
-  if v_event is null then raise exception 'QR acara tidak dikenali'; end if;
-  if coalesce(p_session, '') !~ '^[A-Za-z0-9-]{16,64}$' then raise exception 'Sesi tamu tidak valid'; end if;
-  perform set_config('digicam.oleh', 'tamu', true);
-  update digicam_photos set hidden = true, delete_requested_at = coalesce(delete_requested_at, now())
-   where event_id = v_event and guest_session = digicam__session(p_session);
-  get diagnostics v_n = row_count;
-  return v_n;
-end $$;
-
--- ---------- Pengantin/kru: album acara + moderasi dengan kode moderasi ----------
--- Pemilik: buat (atau ganti) kode moderasi 10 karakter. Kode asli hanya tampil sekali.
-create or replace function public.digicam_new_key(p_slug text)
-returns text language plpgsql volatile security definer set search_path = public, extensions as $$
-declare v_event uuid; v_code text;
-begin
-  select id into v_event from events where slug = p_slug and owner = auth.uid();
-  if v_event is null then raise exception 'Acara tidak ditemukan'; end if;
-  v_code := lower(substr(translate(encode(gen_random_bytes(15), 'base64'), '+/=01lIoO', ''), 1, 10));
-  insert into digicam_keys(event_id, code_hash) values (v_event, crypt(v_code, gen_salt('bf')))
-  on conflict (event_id) do update set code_hash = excluded.code_hash, created_at = now();
-  return v_code;
-end $$;
-
-create or replace function public.digicam__event_by_key(p_slug text, p_key text)
-returns uuid language sql stable security definer set search_path = public, extensions as $$
-  select e.id from events e join digicam_keys k on k.event_id = e.id
-  where e.slug = p_slug and char_length(coalesce(p_key, '')) between 6 and 40 and k.code_hash = crypt(lower(p_key), k.code_hash);
-$$;
-
--- Semua foto acara (termasuk yang disembunyikan/menunggu), terbaru dulu, plus 50 log terakhir.
-create or replace function public.digicam_mod_list(p_slug text, p_key text)
-returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare v_event uuid := digicam__event_by_key(p_slug, p_key);
-begin
-  if v_event is null then raise exception 'Kode moderasi salah'; end if;
-  return jsonb_build_object(
-    'approval', (select coalesce((config #>> '{digicam,approval}')::boolean, false) from events where id = v_event),
-    'paket', (select digicam__paket(config) from events where id = v_event),
-    'items', coalesce((select jsonb_agg(x order by x.at desc) from (
-      select id, r2_key, created_at as at, hidden, approved, delete_requested_at is not null as minta_hapus
-      from digicam_photos where event_id = v_event order by created_at desc limit 5000) x), '[]'),
-    'log', coalesce((select jsonb_agg(l order by l.at desc) from (
-      select photo_id, action, actor, at from digicam_log where event_id = v_event order by at desc limit 50) l), '[]'));
-end $$;
-
-create or replace function public.digicam_mod_set(p_slug text, p_key text, p_id uuid, p_action text)
-returns void language plpgsql volatile security definer set search_path = public as $$
-declare v_event uuid := digicam__event_by_key(p_slug, p_key);
-begin
-  if v_event is null then raise exception 'Kode moderasi salah'; end if;
-  if not exists (select 1 from digicam_photos where id = p_id and event_id = v_event) then raise exception 'Foto tidak ditemukan'; end if;
-  perform set_config('digicam.oleh', 'kode moderasi', true);
-  case p_action
-    when 'hide' then update digicam_photos set hidden = true where id = p_id;
-    when 'show' then update digicam_photos set hidden = false where id = p_id and delete_requested_at is null; -- permintaan hapus tamu dihormati
-    when 'approve' then update digicam_photos set approved = true where id = p_id;
-    when 'unapprove' then update digicam_photos set approved = false where id = p_id;
-    else raise exception 'Aksi tidak dikenal';
-  end case;
-end $$;
-
--- Nyalakan/matikan "setujui dulu sebelum tampil". Hanya kunci config.digicam.approval yang bisa diubah.
-create or replace function public.digicam_mod_approval(p_slug text, p_key text, p_on boolean)
-returns void language plpgsql volatile security definer set search_path = public as $$
-declare v_event uuid := digicam__event_by_key(p_slug, p_key);
-begin
-  if v_event is null then raise exception 'Kode moderasi salah'; end if;
-  update events set config = jsonb_set(config, '{digicam}', coalesce(config->'digicam', '{}') || jsonb_build_object('approval', coalesce(p_on, false)))
-  where id = v_event;
-end $$;
-
--- Untuk Edge Function r2-sign (GET): boleh membuat URL lihat sementara bila kode QR acara cocok
--- dan SEMUA file yang diminta adalah foto acara ini yang sedang tampil (tidak disembunyikan, sudah disetujui).
--- Dipakai slideshow TV dan album acara. Hanya service_role.
-create or replace function public.digicam_boleh_lihat(p_slug text, p_key text, p_files text[])
-returns boolean language sql stable security definer set search_path = public, extensions as $$
-  with ev as (select e.id from events e where e.id = device_event(p_slug, p_key) and digicam__paket(e.config) is not null),
-       md as (select digicam__event_by_key(p_slug, p_key) as id)       -- kode moderasi: boleh melihat semua foto acara
-  select ((select id from ev) is not null or (select id from md) is not null)
-     and coalesce(cardinality(p_files), 0) between 1 and 200
-     and not exists (
-       select 1 from unnest(p_files) f
-       where not exists (select 1 from digicam_photos d
-                         where d.r2_key = f
-                           and ((d.event_id = (select id from ev) and not d.hidden and d.approved) or d.event_id = (select id from md))));
-$$;
-
--- Supabase memberi anon hak execute secara bawaan, jadi dicabut dulu lalu diberi seperlunya.
-revoke all on function public.digicam__session(text), public.digicam__shown(), public.digicam__paket(jsonb), public.register_photo(text,text,text,text),
-  public.get_slideshow(text,timestamptz), public.digicam_boleh_lihat(text,text,text[]),
-  public.digicam_minta_hapus(text,text,text), public.digicam__catat(), public.digicam_new_key(text), public.digicam__event_by_key(text,text),
-  public.digicam_mod_list(text,text), public.digicam_mod_set(text,text,uuid,text), public.digicam_mod_approval(text,text,boolean)
-  from public, anon, authenticated;
-grant execute on function public.digicam_new_key(text) to authenticated;
-grant execute on function public.digicam_mod_list(text,text), public.digicam_mod_set(text,text,uuid,text),
-  public.digicam_mod_approval(text,text,boolean) to anon, authenticated;
-grant execute on function public.register_photo(text,text,text,text), public.get_slideshow(text,timestamptz),
-  public.digicam_minta_hapus(text,text,text) to anon, authenticated;
-grant execute on function public.digicam_boleh_lihat(text,text,text[]) to service_role;   -- untuk Edge Function r2-sign
+-- QR Digicam · Atelier Dua Kenari: foto jepretan tamu, Row Level Security, dan fungsi RPC.
+-- Jalankan SETELAH produk/undangan-digital/supabase/schema.sql dan produk/bersama/supabase/perangkat.sql. Aman dijalankan ulang.
+--
+-- Cara kerjanya:
+--  * QR di meja berisi ?e=<slug>&k=<kode perangkat>. Pemilik membuat kode itu dengan device_new('<slug>', 'QR meja').
+--    HP tamu memakai kode yang sama untuk minta URL unggah ke Edge Function r2-sign (product 'qr-digicam').
+--  * Tiap HP membuat sendiri "sesi tamu" acak (disimpan di HP). Yang disimpan di database hanya hash-nya.
+--  * Antrean offline boleh mengirim ulang: register_photo idempoten per r2_key, jadi jepretan tidak dihitung dua kali.
+--  * Pengaturan per acara di events.config.digicam: { "shots": 24, "approval": false }.
+--      shots    = jatah jepretan per sesi tamu (1–99, bawaan 24)
+--      approval = true: foto baru tampil di TV/album setelah disetujui pemilik/pengantin
+--  * Paket (KONVENSI): aktif hanya bila events.config.paket."qr-digicam".pilihan = 'album' atau 'album-tv'.
+--    Slideshow TV (get_slideshow) hanya untuk 'album-tv'.
+--  * Tamu (anon) tidak menyentuh tabel; hanya fungsi di bawah. Pemilik (login) mengelola foto acaranya lewat RLS.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.digicam_photos (
+  id uuid primary key,                                   -- sama dengan nama file di R2 (dibuat r2-sign)
+  event_id uuid not null references public.events(id) on delete cascade,
+  guest_session text not null check (guest_session ~ '^[0-9a-f]{64}$'),   -- sha256 sesi tamu, bukan aslinya
+  r2_key text not null unique,
+  hidden boolean not null default false,                 -- disembunyikan dari TV & album
+  approved boolean not null default true,                -- false = menunggu persetujuan (bila acara memakai approval)
+  created_at timestamptz not null default now(),
+  shown_at timestamptz not null default now()            -- kapan foto mulai boleh tampil (diperbarui saat disetujui)
+);
+alter table public.digicam_photos add column if not exists delete_requested_at timestamptz;  -- tamu minta hapus (UU PDP)
+create index if not exists digicam_photos_event_time on public.digicam_photos(event_id, shown_at desc);
+create index if not exists digicam_photos_session on public.digicam_photos(event_id, guest_session);
+
+-- Kode moderasi untuk pengantin/kru (album acara + moderasi), satu per acara. Yang disimpan hanya hash-nya.
+create table if not exists public.digicam_keys (
+  event_id uuid primary key references public.events(id) on delete cascade,
+  code_hash text not null,
+  created_at timestamptz not null default now()
+);
+
+-- Log aktivitas: siapa menyembunyikan/menampilkan/menyetujui foto apa, dan kapan.
+create table if not exists public.digicam_log (
+  id bigint generated always as identity primary key,
+  event_id uuid not null references public.events(id) on delete cascade,
+  photo_id uuid references public.digicam_photos(id) on delete set null,
+  action text not null,
+  actor text not null,                                   -- 'pemilik' | 'kode moderasi' | 'tamu'
+  at timestamptz not null default now()
+);
+create index if not exists digicam_log_event on public.digicam_log(event_id, at desc);
+
+-- ---------- Row Level Security ----------
+alter table public.digicam_photos enable row level security;
+alter table public.digicam_keys enable row level security;
+alter table public.digicam_log enable row level security;
+revoke all on public.digicam_photos, public.digicam_keys, public.digicam_log from anon;
+drop policy if exists owner_digicam_log on public.digicam_log;
+create policy owner_digicam_log on public.digicam_log for select to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+-- digicam_keys tanpa policy: pemilik pun tidak membaca hash; kode dibuat lewat digicam_new_key.
+
+drop policy if exists owner_digicam_photos on public.digicam_photos;
+create policy owner_digicam_photos on public.digicam_photos for all to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
+  with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+
+-- Foto yang baru disetujui ikut terambil TV berikutnya (TV mengambil berdasarkan shown_at, bukan created_at).
+create or replace function public.digicam__shown() returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.approved and not new.hidden and (not old.approved or old.hidden) then new.shown_at := now(); end if;
+  return new;
+end $$;
+drop trigger if exists digicam_photos_shown on public.digicam_photos;
+create trigger digicam_photos_shown before update of approved, hidden on public.digicam_photos
+  for each row execute function public.digicam__shown();
+
+-- Setiap perubahan tampil/sembunyi/setuju tercatat. Pelakunya diisi fungsi yang mengubah (bawaan: pemilik lewat RLS).
+create or replace function public.digicam__catat() returns trigger language plpgsql security definer set search_path = public as $$
+declare v_actor text := coalesce(nullif(current_setting('digicam.oleh', true), ''), 'pemilik');
+begin
+  if new.hidden is distinct from old.hidden then
+    insert into digicam_log(event_id, photo_id, action, actor) values (new.event_id, new.id, case when new.hidden then 'sembunyikan' else 'tampilkan' end, v_actor);
+  end if;
+  if new.approved is distinct from old.approved then
+    insert into digicam_log(event_id, photo_id, action, actor) values (new.event_id, new.id, case when new.approved then 'setujui' else 'batal setujui' end, v_actor);
+  end if;
+  return null;
+end $$;
+drop trigger if exists digicam_photos_catat on public.digicam_photos;
+create trigger digicam_photos_catat after update of hidden, approved on public.digicam_photos
+  for each row execute function public.digicam__catat();
+
+-- ---------- Bantuan internal ----------
+create or replace function public.digicam__paket(p_config jsonb) returns text language sql immutable as $$
+  select case when p_config #>> '{paket,qr-digicam,pilihan}' in ('album', 'album-tv') then p_config #>> '{paket,qr-digicam,pilihan}' end
+$$;
+
+create or replace function public.digicam__session(p text) returns text language sql immutable
+set search_path = public, extensions as $$ select encode(digest(coalesce(p, ''), 'sha256'), 'hex') $$;
+
+-- ---------- Tamu ----------
+-- Catat satu jepretan setelah filenya masuk R2. Mengembalikan hitungan jatah sesi ini: {"used": 3, "shots": 24}.
+create or replace function public.register_photo(p_slug text, p_code text, p_session text, p_r2_key text)
+returns jsonb language plpgsql volatile security definer set search_path = public, extensions as $$
+declare
+  v_event uuid := device_event(p_slug, p_code);
+  v_cfg jsonb; v_shots int; v_approval boolean; v_sess text; v_used int; v_total int; v_id uuid;
+begin
+  if v_event is null then raise exception 'QR acara tidak dikenali'; end if;
+  if coalesce(p_session, '') !~ '^[A-Za-z0-9-]{16,64}$' then raise exception 'Sesi tamu tidak valid'; end if;
+  -- Hanya file acara ini, di folder qr-digicam, nama file = uuid dari r2-sign.
+  if coalesce(p_r2_key, '') !~ ('^events/' || p_slug || '/qr-digicam/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(jpg|webp)$') then
+    raise exception 'Lokasi file tidak valid'; end if;
+  v_id := substring(p_r2_key from '([0-9a-f-]{36})\.[a-z]+$')::uuid;
+
+  select config into v_cfg from events where id = v_event;
+  if digicam__paket(v_cfg) is null then raise exception 'Kamera acara belum aktif untuk acara ini'; end if;
+  v_shots := greatest(1, least(99, coalesce((v_cfg #>> '{digicam,shots}')::int, 24)));
+  v_approval := coalesce((v_cfg #>> '{digicam,approval}')::boolean, false);
+  v_sess := digicam__session(p_session);
+
+  -- Satu sesi diproses bergantian, supaya dua unggahan bersamaan tidak melewati jatah.
+  perform pg_advisory_xact_lock(hashtext(v_event::text || v_sess));
+
+  if not exists (select 1 from digicam_photos where r2_key = p_r2_key) then
+    select count(*) into v_used from digicam_photos where event_id = v_event and guest_session = v_sess;
+    if v_used >= v_shots then raise exception 'Rol film habis'; end if;
+    -- Batas kasar per acara, menahan penyalahgunaan QR yang tersebar.
+    select count(*) into v_total from digicam_photos where event_id = v_event;
+    if v_total >= 20000 then raise exception 'Album acara penuh'; end if;
+    insert into digicam_photos(id, event_id, guest_session, r2_key, approved)
+    values (v_id, v_event, v_sess, p_r2_key, not v_approval)
+    on conflict (r2_key) do nothing;
+  elsif not exists (select 1 from digicam_photos where r2_key = p_r2_key and event_id = v_event and guest_session = v_sess) then
+    raise exception 'Lokasi file tidak valid';
+  end if;
+
+  select count(*) into v_used from digicam_photos where event_id = v_event and guest_session = v_sess;
+  return jsonb_build_object('used', v_used, 'shots', v_shots);
+end $$;
+
+-- Slideshow TV: foto yang tampil (tidak disembunyikan & sudah disetujui), terbaru setelah p_since.
+-- TV memanggil ulang dengan p_since = nilai "now" sebelumnya. "hidden" = id foto yang baru disembunyikan,
+-- supaya TV bisa membuangnya dari antrean. null bila acara tidak ditemukan / tidak live.
+create or replace function public.get_slideshow(p_slug text, p_since timestamptz default null)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with ev as (select id from events where slug = p_slug and status = 'live' and digicam__paket(config) = 'album-tv')
+  select case when not exists (select 1 from ev) then null else jsonb_build_object(
+    'now', now(),
+    'total', (select count(*) from digicam_photos d join ev on ev.id = d.event_id where not d.hidden and d.approved),
+    'items', coalesce((select jsonb_agg(p order by p.at) from (
+       select d.id, d.r2_key, d.shown_at as at from digicam_photos d join ev on ev.id = d.event_id
+       where not d.hidden and d.approved and d.shown_at > coalesce(p_since, '-infinity')
+       order by d.shown_at desc limit 200) p), '[]'),
+    'hidden', coalesce((select jsonb_agg(h.id) from (
+       select d.id from digicam_photos d join ev on ev.id = d.event_id
+       where d.hidden or not d.approved order by d.created_at desc limit 2000) h), '[]')
+  ) end;
+$$;
+
+-- Tamu minta semua fotonya dihapus (UU PDP): langsung disembunyikan dari TV & album, ditandai untuk dihapus
+-- permanen dari R2 oleh pemilik. Mengembalikan jumlah foto yang terkena.
+create or replace function public.digicam_minta_hapus(p_slug text, p_code text, p_session text)
+returns int language plpgsql volatile security definer set search_path = public, extensions as $$
+declare v_event uuid := device_event(p_slug, p_code); v_n int;
+begin
+  if v_event is null then raise exception 'QR acara tidak dikenali'; end if;
+  if coalesce(p_session, '') !~ '^[A-Za-z0-9-]{16,64}$' then raise exception 'Sesi tamu tidak valid'; end if;
+  perform set_config('digicam.oleh', 'tamu', true);
+  update digicam_photos set hidden = true, delete_requested_at = coalesce(delete_requested_at, now())
+   where event_id = v_event and guest_session = digicam__session(p_session);
+  get diagnostics v_n = row_count;
+  return v_n;
+end $$;
+
+-- ---------- Pengantin/kru: album acara + moderasi dengan kode moderasi ----------
+-- Pemilik: buat (atau ganti) kode moderasi 10 karakter. Kode asli hanya tampil sekali.
+create or replace function public.digicam_new_key(p_slug text)
+returns text language plpgsql volatile security definer set search_path = public, extensions as $$
+declare v_event uuid; v_code text;
+begin
+  select id into v_event from events where slug = p_slug and owner = auth.uid();
+  if v_event is null then raise exception 'Acara tidak ditemukan'; end if;
+  v_code := lower(substr(translate(encode(gen_random_bytes(15), 'base64'), '+/=01lIoO', ''), 1, 10));
+  insert into digicam_keys(event_id, code_hash) values (v_event, crypt(v_code, gen_salt('bf')))
+  on conflict (event_id) do update set code_hash = excluded.code_hash, created_at = now();
+  return v_code;
+end $$;
+
+create or replace function public.digicam__event_by_key(p_slug text, p_key text)
+returns uuid language sql stable security definer set search_path = public, extensions as $$
+  select e.id from events e join digicam_keys k on k.event_id = e.id
+  where e.slug = p_slug and char_length(coalesce(p_key, '')) between 6 and 40 and k.code_hash = crypt(lower(p_key), k.code_hash);
+$$;
+
+-- Semua foto acara (termasuk yang disembunyikan/menunggu), terbaru dulu, plus 50 log terakhir.
+create or replace function public.digicam_mod_list(p_slug text, p_key text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_event uuid := digicam__event_by_key(p_slug, p_key);
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  return jsonb_build_object(
+    'approval', (select coalesce((config #>> '{digicam,approval}')::boolean, false) from events where id = v_event),
+    'paket', (select digicam__paket(config) from events where id = v_event),
+    'items', coalesce((select jsonb_agg(x order by x.at desc) from (
+      select id, r2_key, created_at as at, hidden, approved, delete_requested_at is not null as minta_hapus
+      from digicam_photos where event_id = v_event order by created_at desc limit 5000) x), '[]'),
+    'log', coalesce((select jsonb_agg(l order by l.at desc) from (
+      select photo_id, action, actor, at from digicam_log where event_id = v_event order by at desc limit 50) l), '[]'));
+end $$;
+
+create or replace function public.digicam_mod_set(p_slug text, p_key text, p_id uuid, p_action text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := digicam__event_by_key(p_slug, p_key);
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  if not exists (select 1 from digicam_photos where id = p_id and event_id = v_event) then raise exception 'Foto tidak ditemukan'; end if;
+  perform set_config('digicam.oleh', 'kode moderasi', true);
+  case p_action
+    when 'hide' then update digicam_photos set hidden = true where id = p_id;
+    when 'show' then update digicam_photos set hidden = false where id = p_id and delete_requested_at is null; -- permintaan hapus tamu dihormati
+    when 'approve' then update digicam_photos set approved = true where id = p_id;
+    when 'unapprove' then update digicam_photos set approved = false where id = p_id;
+    else raise exception 'Aksi tidak dikenal';
+  end case;
+end $$;
+
+-- Nyalakan/matikan "setujui dulu sebelum tampil". Hanya kunci config.digicam.approval yang bisa diubah.
+create or replace function public.digicam_mod_approval(p_slug text, p_key text, p_on boolean)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_event uuid := digicam__event_by_key(p_slug, p_key);
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  update events set config = jsonb_set(config, '{digicam}', coalesce(config->'digicam', '{}') || jsonb_build_object('approval', coalesce(p_on, false)))
+  where id = v_event;
+end $$;
+
+-- Untuk Edge Function r2-sign (GET): boleh membuat URL lihat sementara bila kode QR acara cocok
+-- dan SEMUA file yang diminta adalah foto acara ini yang sedang tampil (tidak disembunyikan, sudah disetujui).
+-- Dipakai slideshow TV dan album acara. Hanya service_role.
+create or replace function public.digicam_boleh_lihat(p_slug text, p_key text, p_files text[])
+returns boolean language sql stable security definer set search_path = public, extensions as $$
+  with ev as (select e.id from events e where e.id = device_event(p_slug, p_key) and digicam__paket(e.config) is not null),
+       md as (select digicam__event_by_key(p_slug, p_key) as id)       -- kode moderasi: boleh melihat semua foto acara
+  select ((select id from ev) is not null or (select id from md) is not null)
+     and coalesce(cardinality(p_files), 0) between 1 and 200
+     and not exists (
+       select 1 from unnest(p_files) f
+       where not exists (select 1 from digicam_photos d
+                         where d.r2_key = f
+                           and ((d.event_id = (select id from ev) and not d.hidden and d.approved) or d.event_id = (select id from md))));
+$$;
+
+-- Supabase memberi anon hak execute secara bawaan, jadi dicabut dulu lalu diberi seperlunya.
+revoke all on function public.digicam__session(text), public.digicam__shown(), public.digicam__paket(jsonb), public.register_photo(text,text,text,text),
+  public.get_slideshow(text,timestamptz), public.digicam_boleh_lihat(text,text,text[]),
+  public.digicam_minta_hapus(text,text,text), public.digicam__catat(), public.digicam_new_key(text), public.digicam__event_by_key(text,text),
+  public.digicam_mod_list(text,text), public.digicam_mod_set(text,text,uuid,text), public.digicam_mod_approval(text,text,boolean)
+  from public, anon, authenticated;
+grant execute on function public.digicam_new_key(text) to authenticated;
+grant execute on function public.digicam_mod_list(text,text), public.digicam_mod_set(text,text,uuid,text),
+  public.digicam_mod_approval(text,text,boolean) to anon, authenticated;
+grant execute on function public.register_photo(text,text,text,text), public.get_slideshow(text,timestamptz),
+  public.digicam_minta_hapus(text,text,text) to anon, authenticated;
+grant execute on function public.digicam_boleh_lihat(text,text,text[]) to service_role;   -- untuk Edge Function r2-sign
 
 
 -- ===================== Acara CONTOH untuk uji coba (boleh dihapus kapan saja)
 insert into public.events(slug, style, config, status, owner) values ('contoh-banjar', 'banjar', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Siti Rahmah", "Ahmad Fauzi"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-04-24T09:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Bismillah. Dengan rahmat Allah, kami menyatukan dua keluarga.", "source": "Siti & Fauzi"}, "schedule": [{"title": "Akad Nikah", "start": "2027-04-24T09:00:00+08:00", "end": "2027-04-24T10:00:00+08:00", "place": "[Nama Masjid], Samarinda", "maps_query": "Samarinda"}, {"title": "Bausung & Resepsi", "start": "2027-04-24T11:00:00+08:00", "end": "2027-04-24T15:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#F6F1E7", "fg": "#21312A", "accent": "#1F5E4A", "card": "#ECE4D3", "font_display": "Prata", "font_body": "Jost", "motif": "banjar"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Bapak Hasan & Keluarga' from public.events where slug = 'contoh-banjar' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Bapak Hasan & Keluarga', null, null from public.events where slug = 'contoh-banjar' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-bioskop', 'bioskop', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Tasya", "Galih"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-09-25T18:30:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Kencan pertama kami di bioskop, film yang sama sekali tidak kami tonton. Kali ini kalian semua ikut menonton.", "source": "Tasya & Galih"}, "schedule": [{"title": "Akad Nikah", "start": "2027-09-25T09:00:00+08:00", "end": "2027-09-25T10:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-09-25T18:30:00+08:00", "end": "2027-09-25T21:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#120A0C", "fg": "#F7EBD3", "accent": "#E6B656", "card": "#241316", "font_display": "Limelight", "font_body": "Jost", "motif": "bioskop"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Kak Dinda & Partner' from public.events where slug = 'contoh-bioskop' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Kak Dinda & Partner', null, null from public.events where slug = 'contoh-bioskop' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-bugis', 'bugis', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Andi Nurul", "Rizal"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-11-13T09:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Dengan memohon ridho Allah SWT, kami mengundang Bapak/Ibu/Saudara/i untuk hadir di hari bahagia kami.", "source": "Nurul & Rizal"}, "schedule": [{"title": "Akad Nikah", "start": "2027-11-13T09:00:00+08:00", "end": "2027-11-13T10:00:00+08:00", "place": "[Nama Masjid], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-11-13T19:00:00+08:00", "end": "2027-11-13T22:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#FBF5EC", "fg": "#3A1418", "accent": "#7D1A2A", "card": "#F2E6D6", "font_display": "Gilda Display", "font_body": "Jost", "motif": "bugis"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Puang Hasnah & Keluarga' from public.events where slug = 'contoh-bugis' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Puang Hasnah & Keluarga', null, null from public.events where slug = 'contoh-bugis' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-cat-air', 'cat-air', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Kirana", "Bayu"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-06-19T16:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Kami memilih merayakan di taman, di antara bunga dan orang-orang yang kami sayangi.", "source": "Kirana & Bayu"}, "schedule": [{"title": "Pemberkatan & Garden Party", "start": "2027-06-19T16:00:00+08:00", "end": "2027-06-19T20:00:00+08:00", "place": "[Nama Taman], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#FBF8F3", "fg": "#33402F", "accent": "#6F8C69", "card": "#F1EEE6", "font_display": "Italiana", "font_body": "Jost", "motif": "cat-air"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Kak Mega & Keluarga' from public.events where slug = 'contoh-cat-air' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Kak Mega & Keluarga', null, null from public.events where slug = 'contoh-cat-air' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-islami', 'islami', '{"is_sample": true, "label": "Walimatul ''Ursy", "names": ["Aisyah", "Fikri"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-10-15T08:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Dan di antara tanda-tanda kebesaran-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.", "source": "QS. Ar-Rum: 21"}, "schedule": [{"title": "Akad Nikah", "start": "2027-10-15T08:00:00+08:00", "end": "2027-10-15T09:00:00+08:00", "place": "[Nama Masjid], Samarinda", "maps_query": "Samarinda"}, {"title": "Walimah", "start": "2027-10-15T11:00:00+08:00", "end": "2027-10-15T13:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#0B2E26", "fg": "#F4EEDC", "accent": "#D4AF5A", "card": "#134238", "font_display": "Amiri", "font_body": "Jost", "motif": "islami"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Bapak Rudi & Keluarga' from public.events where slug = 'contoh-islami' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Bapak Rudi & Keluarga', null, null from public.events where slug = 'contoh-islami' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-jawa', 'jawa', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Sekar", "Wisnu"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-06-06T09:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Dan di antara tanda-tanda kekuasaan-Nya ialah Dia menciptakan untukmu pasangan hidup dari jenismu sendiri, supaya kamu merasa tenteram kepadanya.", "source": "QS. Ar-Rum: 21"}, "schedule": [{"title": "Akad Nikah", "start": "2027-06-06T09:00:00+08:00", "end": "2027-06-06T10:00:00+08:00", "place": "[Nama Masjid], Samarinda", "maps_query": "Samarinda"}, {"title": "Panggih & Resepsi", "start": "2027-06-06T11:00:00+08:00", "end": "2027-06-06T14:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#F4EBD6", "fg": "#3A2412", "accent": "#8C6420", "card": "#EBDDBE", "font_display": "Cormorant Garamond", "font_body": "Lora", "motif": "jawa"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Bapak Rudi & Keluarga' from public.events where slug = 'contoh-jawa' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Bapak Rudi & Keluarga', null, null from public.events where slug = 'contoh-jawa' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-kutai-dayak', 'kutai-dayak', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Lestari", "Yohanes"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-07-17T10:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Dua keluarga, satu rumah panjang. Terima kasih sudah datang menyaksikan.", "source": "Lestari & Yohanes"}, "schedule": [{"title": "Pemberkatan", "start": "2027-07-17T10:00:00+08:00", "end": "2027-07-17T11:30:00+08:00", "place": "[Nama Gereja], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-07-17T18:30:00+08:00", "end": "2027-07-17T21:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#141110", "fg": "#F4EFE6", "accent": "#E3B23C", "card": "#221C19", "font_display": "Tenor Sans", "font_body": "Jost", "motif": "kutai-dayak"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Bapak Markus & Keluarga' from public.events where slug = 'contoh-kutai-dayak' on conflict (event_id, code) do update set name = excluded.name;
-insert into public.events(slug, style, config, status, owner) values ('contoh-minimal', 'minimal', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Nadia", "Fajar"], "date": "2027-09-11T18:30:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "schedule": [{"title": "Pemberkatan & Resepsi", "start": "2027-09-11T18:30:00+08:00", "end": "2027-09-11T21:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda", "notes": "Parkir di basement gedung, pintu masuk dari jalan samping. [Isi petunjuk dari klien]"}], "gift": [{"bank": "[Nama Bank]", "holder": "[Nama Pemilik Rekening]", "number": "[Nomor Rekening]"}], "theme": {"bg": "#FAFAF7", "fg": "#141414", "accent": "#9C3D2E", "card": "#F0EFEA", "font_display": "Bodoni Moda", "font_body": "Jost", "motif": "minimal"}, "story": [{"date": "2019", "title": "Satu kantor, beda lantai", "text": "Bertemu di lift setiap pagi selama setahun sebelum akhirnya menyapa."}, {"date": "2025", "title": "Lamaran", "text": "Disaksikan dua keluarga di rumah Nadia."}], "gallery": [{"src": "../events/foto/contoh-1.svg", "alt": "Foto contoh 1"}, {"src": "../events/foto/contoh-2.svg", "alt": "Foto contoh 2"}, {"src": "../events/foto/contoh-3.svg", "alt": "Foto contoh 3"}, {"src": "../events/foto/contoh-4.svg", "alt": "Foto contoh 4"}], "dress_code": {"text": "Nuansa netral: hitam, putih, atau krem.", "colors": ["#141414", "#FAFAF7", "#D8CBB3"]}, "rules": ["Acara khusus dewasa.", "Mohon tidak mengirim karangan bunga papan."], "livestream": {"url": "https://www.youtube.com/", "label": "Tonton siaran langsung", "note": "[Link siaran dari klien] Bagi yang berhalangan hadir."}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Kak Mega' from public.events where slug = 'contoh-minimal' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Bapak Markus & Keluarga', null, null from public.events where slug = 'contoh-kutai-dayak' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
+insert into public.events(slug, style, config, status, owner) values ('contoh-minimal', 'minimal', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Nadia", "Fajar"], "date": "2027-09-11T18:30:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "schedule": [{"title": "Pemberkatan & Resepsi", "start": "2027-09-11T18:30:00+08:00", "end": "2027-09-11T21:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda", "notes": "Parkir di basement gedung, pintu masuk dari jalan samping. [Isi petunjuk dari klien]"}, {"title": "Jamuan Keluarga & VIP", "start": "2027-09-11T17:00:00+08:00", "end": "2027-09-11T18:00:00+08:00", "place": "[Ruang VIP], Samarinda", "maps_query": "Samarinda", "groups": ["vip"]}], "gift": [{"bank": "[Nama Bank]", "holder": "[Nama Pemilik Rekening]", "number": "[Nomor Rekening]"}], "theme": {"bg": "#FAFAF7", "fg": "#141414", "accent": "#9C3D2E", "card": "#F0EFEA", "font_display": "Bodoni Moda", "font_body": "Jost", "motif": "minimal"}, "story": [{"date": "2019", "title": "Satu kantor, beda lantai", "text": "Bertemu di lift setiap pagi selama setahun sebelum akhirnya menyapa."}, {"date": "2025", "title": "Lamaran", "text": "Disaksikan dua keluarga di rumah Nadia."}], "gallery": [{"src": "../events/foto/contoh-1.svg", "alt": "Foto contoh 1"}, {"src": "../events/foto/contoh-2.svg", "alt": "Foto contoh 2"}, {"src": "../events/foto/contoh-3.svg", "alt": "Foto contoh 3"}, {"src": "../events/foto/contoh-4.svg", "alt": "Foto contoh 4"}], "dress_code": {"text": "Nuansa netral: hitam, putih, atau krem.", "colors": ["#141414", "#FAFAF7", "#D8CBB3"]}, "rules": ["Acara khusus dewasa.", "Mohon tidak mengirim karangan bunga papan."], "livestream": {"url": "https://www.youtube.com/", "label": "Tonton siaran langsung", "note": "[Link siaran dari klien] Bagi yang berhalangan hadir."}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Kak Mega', null, null from public.events where slug = 'contoh-minimal' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'v1p9', 'Bapak Direktur & Ibu', 'vip', 2 from public.events where slug = 'contoh-minimal' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-peranakan', 'peranakan', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Mei Lan", "Kevin"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-02-06T11:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Terima kasih telah menjadi bagian dari perjalanan kami. Kehadiran Anda adalah berkah bagi kedua keluarga.", "source": "Mei Lan & Kevin"}, "schedule": [{"title": "Upacara Teh (Tea Pai)", "start": "2027-02-06T11:00:00+08:00", "end": "2027-02-06T13:00:00+08:00", "place": "[Rumah Keluarga], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-02-06T18:30:00+08:00", "end": "2027-02-06T21:30:00+08:00", "place": "[Nama Restoran], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#FBF3E6", "fg": "#3B1210", "accent": "#A8231F", "card": "#F3E4CF", "font_display": "Yeseva One", "font_body": "Jost", "motif": "peranakan"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Om Hendra & Keluarga' from public.events where slug = 'contoh-peranakan' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Om Hendra & Keluarga', null, null from public.events where slug = 'contoh-peranakan' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-pesta', 'pesta', '{"is_sample": true, "label": "Sweet Seventeen", "names": ["Alya"], "date": "2027-07-30T19:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Satu malam, lampu disko, dan playlist yang sudah aku siapkan dari bulan lalu.", "source": "Alya"}, "schedule": [{"title": "Party", "start": "2027-07-30T19:00:00+08:00", "end": "2027-07-30T23:00:00+08:00", "place": "[Nama Tempat], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#1A0F24", "fg": "#F7EFFA", "accent": "#F2C14E", "card": "#2A1A3A", "font_display": "Righteous", "font_body": "Jost", "motif": "pesta"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Nayla' from public.events where slug = 'contoh-pesta' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Nayla', null, null from public.events where slug = 'contoh-pesta' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-pixel', 'pixel', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Laras", "Bima"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-02-14T10:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Player 2 telah bergabung. Petualangan baru dimulai.", "source": "Laras & Bima"}, "schedule": [{"title": "Akad Nikah", "start": "2027-02-14T10:00:00+08:00", "end": "2027-02-14T11:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-02-14T19:00:00+08:00", "end": "2027-02-14T21:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#1E2246", "fg": "#F7F1E3", "accent": "#FFC857", "card": "#2B3063", "font_display": "Pixelify Sans", "font_body": "Pixelify Sans", "motif": "pixel"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Ibu Sari & Keluarga' from public.events where slug = 'contoh-pixel' on conflict (event_id, code) do update set name = excluded.name;
-insert into public.guests(event_id, code, name) select id, 'p4m9', 'Dimas' from public.events where slug = 'contoh-pixel' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Ibu Sari & Keluarga', null, null from public.events where slug = 'contoh-pixel' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'p4m9', 'Dimas', null, null from public.events where slug = 'contoh-pixel' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-scrapbook', 'scrapbook', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Nadia", "Raka"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-05-08T10:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Dan di antara tanda-tanda kebesaran-Nya ialah Dia menciptakan pasangan-pasangan untukmu dari jenismu sendiri, agar kamu merasa tenteram kepadanya, dan Dia menjadikan di antaramu rasa kasih dan sayang.", "source": "QS. Ar-Rum: 21"}, "schedule": [{"title": "Akad Nikah", "start": "2027-05-08T10:00:00+08:00", "end": "2027-05-08T11:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-05-08T19:00:00+08:00", "end": "2027-05-08T21:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#2A1215", "fg": "#F7EDE6", "accent": "#E8B4A0", "card": "#4A2328", "font_display": "Cormorant Garamond", "font_body": "Jost", "motif": "scrapbook"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Ibu Sari & Keluarga' from public.events where slug = 'contoh-scrapbook' on conflict (event_id, code) do update set name = excluded.name;
-insert into public.guests(event_id, code, name) select id, 'p4m9', 'Dimas' from public.events where slug = 'contoh-scrapbook' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Ibu Sari & Keluarga', null, null from public.events where slug = 'contoh-scrapbook' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'p4m9', 'Dimas', null, null from public.events where slug = 'contoh-scrapbook' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-surat', 'surat', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Wulan", "Arif"], "parents": "Putri dari Bapak [Nama] & Ibu [Nama]\nPutra dari Bapak [Nama] & Ibu [Nama]", "date": "2027-03-27T10:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Kami dulu berkirim surat setiap minggu. Kali ini, surat terakhir sebelum kami tinggal serumah.", "source": "Wulan & Arif"}, "schedule": [{"title": "Akad Nikah", "start": "2027-03-27T10:00:00+08:00", "end": "2027-03-27T11:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi", "start": "2027-03-27T19:00:00+08:00", "end": "2027-03-27T21:30:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#F3EAD8", "fg": "#2B2A3A", "accent": "#2F4A7A", "card": "#EADFC8", "font_display": "IM Fell English", "font_body": "Jost", "motif": "surat"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Bu Ratna & Keluarga' from public.events where slug = 'contoh-surat' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Bu Ratna & Keluarga', null, null from public.events where slug = 'contoh-surat' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-ulang-tahun-anak', 'ulang-tahun-anak', '{"is_sample": true, "label": "Ulang Tahun ke-5", "names": ["Kenzo"], "parents": "Anak dari Ayah [Nama] & Bunda [Nama]", "date": "2027-02-21T15:30:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Ayo main, makan kue, dan tiup lilin bareng Kenzo!", "source": "Kenzo"}, "schedule": [{"title": "Pesta Ulang Tahun", "start": "2027-02-21T15:30:00+08:00", "end": "2027-02-21T18:00:00+08:00", "place": "[Nama Tempat], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#FFF7DE", "fg": "#2A2A3A", "accent": "#E2483F", "card": "#FFFFFF", "font_display": "Baloo 2", "font_body": "Baloo 2", "motif": "ulang-tahun-anak"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Rafa & Bunda' from public.events where slug = 'contoh-ulang-tahun-anak' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Rafa & Bunda', null, null from public.events where slug = 'contoh-ulang-tahun-anak' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 insert into public.events(slug, style, config, status, owner) values ('contoh-vinyl', 'vinyl', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Dimas", "Ayu"], "parents": "Putra dari Bapak [Nama] & Ibu [Nama]\nPutri dari Bapak [Nama] & Ibu [Nama]", "date": "2027-08-21T19:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Lagu yang sama, diputar berulang-ulang, dan kami belum pernah bosan.", "source": "Dimas & Ayu"}, "schedule": [{"title": "Akad Nikah", "start": "2027-08-21T09:00:00+08:00", "end": "2027-08-21T10:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}, {"title": "Resepsi & Dansa", "start": "2027-08-21T19:00:00+08:00", "end": "2027-08-21T22:00:00+08:00", "place": "[Nama Gedung], Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#17120F", "fg": "#F3E9DA", "accent": "#E0A93B", "card": "#241C17", "font_display": "Gloock", "font_body": "Jost", "motif": "vinyl"}, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang"}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
-insert into public.guests(event_id, code, name) select id, 'k7x2', 'Mas Bayu & Partner' from public.events where slug = 'contoh-vinyl' on conflict (event_id, code) do update set name = excluded.name;
+insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Mas Bayu & Partner', null, null from public.events where slug = 'contoh-vinyl' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
 
 -- ===================== Hak akses API untuk pemilik yang login (baris tetap dijaga RLS)
 grant usage on schema public to anon, authenticated;

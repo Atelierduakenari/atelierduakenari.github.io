@@ -8,7 +8,8 @@ root = pathlib.Path(__file__).resolve().parent.parent
 
 def committed(p):
     # Read the committed version, so half-finished edits of other sessions never reach the bundle.
-    return subprocess.run(['git', 'show', f'HEAD:{p}'], cwd=root, capture_output=True, check=True).stdout.decode('utf-8-sig')
+    return subprocess.run(['git', 'show', f'HEAD:{p}'], cwd=root, capture_output=True, check=True).stdout.decode('utf-8-sig').replace('\r\n', '\n')
+
 PARTS = [  # order matters: core tables first, shared devices next, then products
     ('Undangan Digital: events, guests, rsvps, wishes', 'produk/undangan-digital/supabase/schema.sql'),
     ('Perangkat acara bersama (event_devices)', 'produk/bersama/supabase/perangkat.sql'),
@@ -42,14 +43,18 @@ for f in sorted(pathlib.PurePosixPath(x) for x in contoh if pathlib.PurePosixPat
     cfg = json.dumps(ev, ensure_ascii=False).replace("'", "''")
     out.append(f"insert into public.events(slug, style, config, status, owner) values ('{slug}', '{style}', '{cfg}'::jsonb, 'live', null) "
                "on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';")
-    for code, name in guests.items():
-        out.append(f"insert into public.guests(event_id, code, name) select id, '{code}', '{name.replace(chr(39), chr(39) * 2)}' "
-                   f"from public.events where slug = '{slug}' on conflict (event_id, code) do update set name = excluded.name;")
+    for code, g in guests.items():
+        g = g if isinstance(g, dict) else {'name': g}  # demo_guests: "nama" or {name, grp, max}
+        q = lambda v: 'null' if v is None else "'" + str(v).replace("'", "''") + "'"
+        out.append(f"insert into public.guests(event_id, code, name, grp, max_pax) select id, {q(code)}, {q(g['name'])}, {q(g.get('grp'))}, "
+                   f"{int(g['max']) if g.get('max') else 'null'} from public.events where slug = '{slug}' "
+                   "on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;")
+
 # New Supabase projects may skip auto-granting tables to the API; signed-in owners still need them (RLS decides rows). Anon gets nothing.
 out += ['', '-- ===================== Hak akses API untuk pemilik yang login (baris tetap dijaga RLS)',
         'grant usage on schema public to anon, authenticated;',
         'grant select, insert, update, delete on all tables in schema public to authenticated;',
         'grant usage, select on all sequences in schema public to authenticated;']
 target = root / 'supabase/JALANKAN-PERTAMA.sql'
-target.write_text('\n'.join(out) + '\n', encoding='utf-8')
+target.write_text('\n'.join(out) + '\n', encoding='utf-8', newline='\n')
 print('ok', target.stat().st_size, 'bytes,', len(PARTS), 'bagian')
