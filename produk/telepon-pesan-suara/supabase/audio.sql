@@ -53,7 +53,7 @@ set search_path = public, extensions as $$ select encode(digest(coalesce(p, ''),
 create or replace function public.audio__key_ok(p_slug text, p_key text) returns boolean
 language sql immutable as $$
   -- KONVENSI: events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext> (id dibuat r2-sign, bukan id pesan)
-  select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(webm|m4a|mp4|ogg|mp3)$')
+  select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(weba|webm|m4a|mp4|ogg|mp3)$')
 $$;
 
 -- ---------- Tablet telepon ----------

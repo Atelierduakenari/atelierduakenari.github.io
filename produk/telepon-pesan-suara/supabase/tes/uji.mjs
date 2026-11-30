@@ -10,7 +10,7 @@ const f = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
 const O = '00000000-0000-0000-0000-0000000000a1', X = '00000000-0000-0000-0000-0000000000b2'
 const M1 = '11111111-2222-4333-8444-555555555551', M2 = '11111111-2222-4333-8444-555555555552'
 const T1 = 'tokenDengarTamuSatu1234', T2 = 'tokenDengarTamuDua12345'
-const key = (slug, n) => `events/${slug}/telepon-pesan-suara/2027-09-11/aaaaaaaa-bbbb-4ccc-8ddd-00000000000${n}.webm`
+const key = (slug, n) => `events/${slug}/telepon-pesan-suara/2027-09-11/aaaaaaaa-bbbb-4ccc-8ddd-00000000000${n}.weba`
 const K1 = key('acara-a', 1), K2 = key('acara-a', 2)
 let db, code, listen
 
