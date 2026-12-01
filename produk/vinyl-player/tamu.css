@@ -1,0 +1,71 @@
+/* Guest page = the record sleeve. Everything takes the event's own theme (events.config.theme via DK_TEMA). */
+:root { --tema-bg: #17120F; --tema-fg: #F3E9DA; --tema-aksen: #E0A93B; --tema-kartu: #241C17; --tema-huruf-judul: Georgia, serif; --tema-huruf-teks: system-ui, sans-serif;
+  --garis: color-mix(in srgb, var(--tema-fg) 18%, transparent); --redup: color-mix(in srgb, var(--tema-fg) 68%, transparent); }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100dvh; background: var(--tema-bg); color: var(--tema-fg); font: 16px/1.6 var(--tema-huruf-teks);
+  background-image: var(--pola, none); background-size: 96px 112px; -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--tema-aksen); outline-offset: 3px; }
+.mono { font-variant-numeric: tabular-nums; }
+.skeleton { display: inline-block; color: transparent; background: var(--garis); border-radius: 4px; }
+
+.sampul { max-width: 560px; margin: 0 auto; padding: 40px max(20px, env(safe-area-inset-right, 0px)) 32px max(20px, env(safe-area-inset-left, 0px)); display: grid; gap: 28px; }
+.kepala { text-align: center; display: grid; gap: 10px; }
+.fase { margin: 0; font: 600 11px/1.4 var(--tema-huruf-teks); letter-spacing: .24em; text-transform: uppercase; color: var(--tema-aksen); }
+h1 { margin: 0; font: 400 clamp(34px, 9vw, 54px)/1.05 var(--tema-huruf-judul); text-wrap: balance; }
+h1 .dan { display: block; font-size: .5em; line-height: 1.6; color: var(--tema-aksen); }
+.pesan { margin: 0 auto; max-width: 34ch; color: var(--redup); text-wrap: pretty; }
+
+.dek { display: grid; gap: 16px; }
+#tt { width: 100%; filter: drop-shadow(0 24px 30px rgba(0,0,0,.28)); }
+.kendali { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: center; }
+.tombol-putar { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--tema-aksen); color: var(--tema-bg); display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(0,0,0,.35); transition: transform .1s; }
+.tombol-putar:active { transform: scale(.96); }
+.tombol-putar svg { width: 24px; height: 24px; fill: currentColor; }
+.tombol-putar .ik-pause, .tombol-putar.main .ik-play { display: none; }
+.tombol-putar.main .ik-pause { display: inline; }
+.tombol-putar[aria-busy="true"] { opacity: .7; }
+.sekarang { min-width: 0; }
+.judul { margin: 0; font: 400 21px/1.25 var(--tema-huruf-judul); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.waktu { margin: 2px 0 0; font-size: 13px; color: var(--redup); letter-spacing: .04em; }
+.petunjuk { margin: 0; text-align: center; font-size: 13px; letter-spacing: .02em; color: var(--redup); transition: opacity .4s; }
+.petunjuk.hilang { opacity: 0; }
+.venue { margin: 0; text-align: center; font-size: 14px; color: var(--redup); }
+.venue b { color: var(--tema-fg); font-weight: 600; }
+.venue::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--tema-aksen); vertical-align: 1px; animation: denyut 1.8s ease-in-out infinite; }
+@keyframes denyut { 50% { opacity: .3; } }
+
+/* back of the sleeve: tracklist as liner notes */
+.liner { border-top: 1px solid var(--garis); padding-top: 18px; }
+.liner h2 { margin: 0 0 10px; font: 600 11px/1.4 var(--tema-huruf-teks); letter-spacing: .24em; text-transform: uppercase; color: var(--redup); }
+.daftar { list-style: none; margin: 0; padding: 0; display: grid; }
+.daftar li { border-bottom: 1px solid var(--garis); }
+.daftar li.skeleton { height: 48px; margin: 6px 0; border: 0; }
+.daftar button { width: 100%; min-height: 52px; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.daftar .no { font-size: 12px; letter-spacing: .1em; color: var(--tema-aksen); font-variant-numeric: tabular-nums; }
+.daftar .t { min-width: 0; }
+.daftar .t strong { display: block; font: 400 17px/1.3 var(--tema-huruf-judul); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.daftar .t small { display: block; font-size: 12.5px; color: var(--redup); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.daftar .d { font-size: 13px; color: var(--redup); font-variant-numeric: tabular-nums; }
+.daftar li.aktif .t strong { color: var(--tema-aksen); }
+.daftar li.aktif .no::after { content: " ●"; }
+.daftar .momen { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--tema-aksen); vertical-align: 2px; }
+.liner .kosong { margin: 0; padding: 18px 0; color: var(--redup); text-align: center; }
+
+.kaki { display: flex; justify-content: center; align-items: center; gap: 12px; padding-top: 8px; }
+.kredit { font-size: 12px; letter-spacing: .04em; color: var(--redup); }
+.contoh { font-size: 10px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; padding: 3px 7px; border: 1px solid var(--tema-aksen); color: var(--tema-aksen); border-radius: 2px; }
+
+.gagal { min-height: 100dvh; display: grid; place-content: center; gap: 12px; text-align: center; padding: 24px; }
+.gagal h1 { font-size: 26px; }
+.gagal button { justify-self: center; min-height: 44px; padding: 0 18px; border-radius: 99px; border: 1px solid var(--tema-aksen); background: none; color: var(--tema-fg); font: inherit; cursor: pointer; }
+
+@media (min-width: 900px) {
+  .sampul { max-width: 1080px; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); column-gap: 64px; align-items: start; padding-top: 64px; }
+  .kepala { grid-column: 1 / -1; }
+  .liner { border-top: 0; padding-top: 8px; border-left: 1px solid var(--garis); padding-left: 32px; }
+  .kaki { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .venue::before { animation: none; } }

@@ -1,7 +1,7 @@
 // Logika r2-sign tanpa ketergantungan Deno, supaya bisa dites dengan Node (lihat ../../tes/).
 // PUT: perangkat acara (kode perangkat) minta URL unggah sementara. GET: pengantin (kode moderasi) minta URL lihat sementara.
 
-export const PRODUCTS = ['buku-tamu-digital', 'ipadbooth-acara', 'qr-digicam', 'telepon-pesan-suara'] as const;
+export const PRODUCTS = ['buku-tamu-digital', 'ipadbooth-acara', 'qr-digicam', 'telepon-pesan-suara', 'vinyl-player'] as const;
 export const TYPES: Record<string, { mime: string; max: number }> = {
   jpg: { mime: 'image/jpeg', max: 15e6 }, png: { mime: 'image/png', max: 15e6 }, webp: { mime: 'image/webp', max: 15e6 },
   webm: { mime: 'video/webm', max: 200e6 }, mp4: { mime: 'video/mp4', max: 200e6 }, mov: { mime: 'video/quicktime', max: 200e6 },
@@ -16,6 +16,7 @@ export const VIEWERS: Record<string, { fn: string; files?: boolean }> = {
   'telepon-pesan-suara': { fn: 'audio_boleh_lihat', files: true },
   'ipadbooth-acara': { fn: 'booth_boleh_lihat', files: true },
   'qr-digicam': { fn: 'digicam_boleh_lihat', files: true },
+  'vinyl-player': { fn: 'vinyl_boleh_lihat', files: true },  // kunci dengar tamu atau kode perangkat pemutar
 };
 export function viewerCall(r: GetReq): { fn: string; args: Record<string, unknown> } | null {
   const v = VIEWERS[r.product];

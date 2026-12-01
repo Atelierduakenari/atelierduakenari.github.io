@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Lagu Acara · Pemilik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="../bersama/studio.css">
+<link rel="stylesheet" href="kelola.css">
+<script src="../../undangan-digital/config.js"></script>
+<script type="module" src="kelola.js"></script>
+</head>
+<body>
+<section class="masuk" id="masuk" hidden>
+  <div class="masuk-kartu">
+    <h1 id="masuk-judul">Masuk dulu di dasbor pemilik</h1>
+    <p class="muted" id="masuk-ket">Halaman ini memakai login yang sama dengan dasbor pemilik Dua Kenari.</p>
+    <a class="btn utama" href="../../pemilik/">Buka dasbor pemilik</a>
+  </div>
+</section>
+
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <div class="identitas"><span class="logo" aria-hidden="true">dk</span><div><p class="small muted">Lagu Acara</p><h1 id="judul-acara">&nbsp;</h1></div></div>
+    <div class="aksi-atas"><span class="chip" id="status-pemutar">—</span><a class="btn kecil" href="../../pemilik/">Dasbor pemilik</a></div>
+  </header>
+  <nav class="tab" aria-label="Bagian"><a href="#ringkasan">Ringkasan</a><a href="#lagu">Lagu</a><a href="#atur">Pengaturan</a><a href="#perangkat">Perangkat</a></nav>
+
+  <main class="isi">
+    <section id="ringkasan" class="bagian">
+      <div class="dua">
+        <article class="panel kartu">
+          <div class="kepala-kartu"><h2>Di ruang acara</h2></div>
+          <div class="kini-isi">
+            <div class="piring-mini" id="piring-mini" aria-hidden="true"></div>
+            <div class="min0"><p class="kini-judul" id="kini-judul">Belum ada lagu</p><p class="muted small" id="kini-artis">&nbsp;</p></div>
+          </div>
+          <label class="cek"><input type="checkbox" id="kunci"> <span>Kunci kontrol remote (remote hanya bisa mengatur volume)</span></label>
+          <div class="baris-tombol"><a class="btn" id="ke-pemutar" target="_blank" rel="noopener">Buka pemutar</a><a class="btn" id="ke-layar" target="_blank" rel="noopener">Layar proyektor</a><a class="btn" id="ke-remote" target="_blank" rel="noopener">Buka remote</a></div>
+        </article>
+        <article class="panel kartu">
+          <div class="kepala-kartu"><h2>Link untuk tamu</h2></div>
+          <p class="small muted">Link berisi kunci dengar. Membuat link baru membatalkan link lama, jadi QR yang sudah dicetak ikut tidak berlaku.</p>
+          <p class="mono small tautan" id="tautan-tamu">Belum dibuat.</p>
+          <div class="baris-tombol"><button class="btn utama kecil" type="button" id="buat-link">Buat link tamu</button><button class="btn kecil" type="button" id="salin-link" disabled>Salin link</button></div>
+        </article>
+      </div>
+      <p class="panel kartu small" id="peringatan-paket" hidden></p>
+    </section>
+
+    <section id="lagu" class="bagian">
+      <div class="kepala-bagian"><h2>Lagu</h2><p class="mono small muted" id="kuota"></p></div>
+      <div class="unggah panel" id="unggah">
+        <div class="unggah-kiri">
+          <label class="field"><span>Status hak lagu yang akan diunggah</span>
+            <select id="hak-unggah">
+              <option value="private_event">Lagu umum, hanya untuk acara privat ini</option>
+              <option value="original_artist_owned">Karya sendiri (rekaman/ciptaan pasangan)</option>
+              <option value="royalty_free_certified">Bebas royalti (ada bukti beli)</option>
+              <option value="commercial_licensed">Berlisensi LMKN (ada sertifikat)</option>
+              <option value="personal_private">Hanya didengar pribadi</option>
+            </select></label>
+          <label class="cek"><input type="checkbox" id="setuju"> <span>Saya menyatakan berhak memutar lagu ini sesuai status di atas. Lagu komersial yang diputar di tempat acara tetap butuh lisensi LMKN dari venue atau penyelenggara.</span></label>
+        </div>
+        <label class="seret" id="seret">
+          <input type="file" id="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple class="vh">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></svg>
+          <strong>Seret file lagu ke sini</strong><span class="small muted">atau ketuk untuk memilih · MP3 / M4A · maks 30 MB</span>
+        </label>
+      </div>
+      <ul class="antrean" id="antrean" aria-live="polite"></ul>
+      <ol class="daftar-lagu" id="daftar-lagu"></ol>
+    </section>
+
+    <section id="atur" class="bagian">
+      <div class="kepala-bagian"><h2>Pengaturan</h2><p class="small muted" id="simpan-status"></p></div>
+      <form class="panel kartu form-acara" id="form-atur" novalidate>
+        <p class="small muted">Warna dan huruf mengikuti tema undangan acara ini, diatur di dasbor pemilik.</p>
+        <div class="grid-2">
+          <label class="field"><span>Pesan sambutan (selama acara)</span><textarea id="f-sambut" maxlength="400"></textarea></label>
+          <label class="field"><span>Pesan penutup (setelah acara)</span><textarea id="f-tutup" maxlength="400"></textarea></label>
+        </div>
+        <div class="grid-2">
+          <label class="field"><span>Acara selesai (remote berhenti, link tamu jadi kenangan)</span><input type="datetime-local" id="f-selesai"></label>
+          <label class="field"><span>Kenangan dibuka sampai</span><input type="datetime-local" id="f-kenangan"></label>
+        </div>
+        <fieldset class="pilihan"><legend>Gaya turntable</legend><div class="gaya" id="gaya"></div></fieldset>
+        <label class="field crossfade"><span>Peralihan antarlagu: <b class="mono" id="cf-angka">3 dtk</b></span><input type="range" id="f-cf" min="0" max="12" step="1"></label>
+        <div class="baris-tombol"><button class="btn utama" type="submit">Simpan pengaturan</button></div>
+      </form>
+    </section>
+
+    <section id="perangkat" class="bagian">
+      <div class="kepala-bagian"><h2>Perangkat</h2></div>
+      <article class="panel kartu">
+        <p class="small muted">Pemutar (iPad/laptop di pelaminan) dan remote (HP WO) masuk dengan kode perangkat acara, sama seperti layanan Dua Kenari lain. Kode tampil sekali; cabut di dasbor pemilik.</p>
+        <div class="grid-2 rapat">
+          <label class="field"><span>Nama perangkat</span><input type="text" id="label-perangkat" maxlength="40" placeholder="misalnya iPad pelaminan"></label>
+          <div class="baris-tombol bawah"><button class="btn" type="button" id="buat-kode">Buat kode perangkat</button></div>
+        </div>
+        <div class="kode-baru" id="kode-baru" hidden><p class="small muted">Kode perangkat</p><p class="kode mono" id="kode-isi"></p><p class="small muted">Ketik kode ini di halaman pemutar atau remote.</p></div>
+      </article>
+    </section>
+    <p class="credit kaki">lagu acara · dibuat oleh dua kenari</p>
+  </main>
+</div>
+</body>
+</html>

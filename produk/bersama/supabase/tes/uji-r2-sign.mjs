@@ -17,6 +17,8 @@ test('pemeriksa GET: telepon & booth ikut menerima daftar file, buku tamu tidak'
   assert.equal(viewerCall(g('ipadbooth-acara')).fn, 'booth_boleh_lihat')
   assert.equal(viewerCall(g('buku-tamu-digital')).args.p_files, undefined)
   assert.equal(viewerCall(g('qr-digicam')).fn, 'digicam_boleh_lihat')
+  assert.equal(viewerCall(g('vinyl-player')).fn, 'vinyl_boleh_lihat')
+  assert.equal(validate({ mode: 'put', slug: 'laras-bima', code: 'abcd1234', product: 'vinyl-player', ext: 'mp3', size: 9e6 }).ext, 'mp3')
   assert.equal(validate({ mode: 'put', slug: 'laras-bima', code: 'abcd1234', product: 'telepon-pesan-suara', ext: 'weba', size: 1e6 }).ext, 'weba')
 })
 

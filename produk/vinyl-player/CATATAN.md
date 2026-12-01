@@ -1,0 +1,55 @@
+# Lagu Acara (Virtual Vinyl Player) — catatan produk
+
+Fase 1: musik acara dari satu piringan. Cetak biru: https://claude.ai/artifact/VH2Pigr4Zi314SjcvVQZE8.
+Purwarupa lokal lengkap (Node + SQLite, dipakai untuk menguji alurnya): `C:\1.SEMUA YANG DIBUKA\VIRTUAL VINYL PLAYER\`.
+
+## Halaman
+
+| Halaman | Alamat | Siapa |
+|---|---|---|
+| Tamu | `produk/vinyl-player/?acara=<slug>&k=<kunci dengar>` | tamu (link/QR dari pemilik) |
+| Pemutar / kios | `pemutar/?acara=<slug>` (`&layar=1` tanpa suara untuk proyektor, `&kios=1` tanpa tombol) | iPad/laptop pelaminan, kode perangkat |
+| Remote | `remote/?acara=<slug>` | HP WO, kode perangkat |
+| Dasbor | `kelola/?acara=<slug>` | pemilik (login dasbor pemilik) |
+
+## Syarat aktif
+
+1. `events.status = 'live'` dan `events.config.paket` berisi `"vinyl-player"`.
+2. SQL `supabase/vinyl.sql` sudah masuk JALANKAN-PERTAMA (dirakit chat utama) dan dijalankan.
+3. `TEMPEL-r2-sign.ts` terbaru sudah ditempel ulang di Supabase (r2-sign mengenal produk `vinyl-player`).
+
+## Data
+
+- `vinyl_tracks`: lagu + kelas hak cipta. Pemilik hanya bisa mengubah judul, tampil di tamu, momen, status hak, urutan, dan sembunyikan.
+- `vinyl_room_state`: satu baris per acara; versi anti-bentrok, detak pemutar, hash kunci dengar tamu.
+- `vinyl_commands_seen`: anti ketuk ganda, baris > 10 menit dibersihkan otomatis.
+- Pengaturan di `events.config.vinyl`: `pesan_sambut`, `pesan_tutup`, `selesai`, `kenangan_sampai`, `crossfade_ms`, `gaya`, `lagu_tema`.
+- File: `events/<slug>/vinyl-player/<tanggal>/<id>.mp3|m4a|webp` di R2. Unggah lewat r2-sign PUT dengan kode perangkat (dasbor membuat kode khusus "Lagu Acara · dasbor"). Putar lewat r2-sign GET + `vinyl_boleh_lihat`.
+- Tabel `vinyl_devices` yang sempat diusulkan tidak dibuat: pemutar dan remote memakai kode perangkat bersama (`event_devices`), sama seperti produk lain.
+
+## Hak cipta
+
+Setiap lagu punya kelas hak yang terlihat di dasbor. `personal_private` tidak diputar di acara maupun link tamu.
+Kelas hanya pernyataan pengunggah: lagu komersial yang diputar di tempat acara tetap butuh lisensi LMKN dari venue atau penyelenggara.
+
+## Realtime (sekarang: polling, belum Broadcast)
+
+Pemutar dan remote membaca `vinyl_state` setiap 1 detik (5 detik saat tab tersembunyi). Perintah dikirim lewat `vinyl_command` dan langsung dibalas keadaan baru, jadi tombol remote terasa cepat; pemutar mengikuti paling lambat ~1 detik.
+
+Rencana pindah ke Broadcast di channel privat `vinyl:<slug>` (sudah disetujui chat utama). Ini belum dipakai karena channel privat butuh JWT, sedangkan perangkat acara tidak login:
+1. Pemilik menyalakan **Anonymous sign-ins** di Supabase (Authentication > Providers).
+2. Perangkat memanggil `auth/v1/signup` anonim → dapat JWT dengan `sub` sendiri.
+3. RPC baru `vinyl_pasang_jwt(slug, kode)` mencatat `auth.uid()` perangkat untuk acara itu (kolom baru di `vinyl_room_state` atau tabel kecil).
+4. Policy di `realtime.messages`: `topic = 'vinyl:' || slug` dan `auth.uid()` tercatat untuk acara itu (atau pemilik acara).
+5. Trigger `vinyl_room_state` → `realtime.send(...)` setiap versi berubah; polling tetap jadi cadangan 5 detik.
+
+## Belum di fase ini
+
+Widget di undangan (menunggu tema Vinyl undangan dari chat Undangan; pemutar musik undangan `config.musik` tetap milik Undangan), QR otomatis di dasbor, dedikasi lagu dari buku tamu, Piringan Kenangan sisi B (pesan suara Telepon).
+
+## Uji
+
+```
+node --test produk/vinyl-player/supabase/tes/uji.mjs
+cd produk/bersama/supabase/tes && node --test uji-r2-sign.mjs
+```

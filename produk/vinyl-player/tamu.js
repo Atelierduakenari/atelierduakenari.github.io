@@ -1,0 +1,103 @@
+// Halaman tamu: ?acara=<slug>&k=<kunci dengar>. Tema acara dari events.config.theme (DK_TEMA). Mode audio "saku":
+// tetap bunyi saat layar HP terkunci.
+import { rpc, urlFile, slug, qs, siap, $, esc, fmtWaktu } from './bersama/api.js';
+import { Turntable } from './bersama/vinyl.js';
+import { Pemutar, sesiMedia } from './bersama/audio.js';
+
+const kunci = qs.get('k') || '';
+const FASE = { live: 'Lagu untuk hari kami', keepsake: 'Piringan kenangan', ended: 'Arsip sudah ditutup' };
+const pemutar = new Pemutar('saku');
+let data, lagu = [], idx = 0, url = {}, tt, berputar = false, sibuk = false;
+
+async function render() {
+  const ev = data.event, th = DK_TEMA.terapkan(ev.theme);
+  document.body.style.setProperty('--pola', DK_TEMA.pola({ huruf: DK_TEMA.inisial(ev.names), bingkai: th.bingkai, warna: th.fg, alpha: 0.05 }));
+  const [a, b] = ev.names || [];
+  document.title = `${[a, b].filter(Boolean).join(' & ') || 'Lagu Acara'} · Lagu Acara`;
+  $('#fase').textContent = FASE[data.phase];
+  $('#nama').innerHTML = b ? `${esc(a)}<span class="dan">&amp;</span>${esc(b)}` : esc(a || 'Lagu Acara');
+  $('#pesan').textContent = (data.phase === 'live' ? ev.vinyl.pesan_sambut : ev.vinyl.pesan_tutup) || '';
+  $('#contoh').hidden = !ev.is_sample;
+  $("#kredit").hidden = ev.kredit === false;
+  lagu = data.tracks;
+  idx = Math.max(0, lagu.findIndex((t) => t.id === ev.vinyl.lagu_tema));
+  url = lagu.length ? await urlFile(kunci, lagu.map((t) => t.cover_key)) : {};
+  $('#judul-sisi').textContent = data.phase === 'keepsake' ? 'Sisi A · Kenangan' : 'Sisi A';
+  $('#daftar').innerHTML = lagu.length ? lagu.map((t, i) => `<li data-i="${i}"><button type="button"><span class="no">A${i + 1}</span>
+      <span class="t"><strong>${esc(t.title)}</strong><small>${t.moment ? `<span class="momen">${esc(t.moment)}</span> · ` : ''}${esc(t.artist)}</small></span>
+      <span class="d">${fmtWaktu(t.duration_ms)}</span></button></li>`).join('')
+    : `<li class="kosong">${data.phase === 'ended' ? 'Masa simpan piringan ini sudah berakhir.' : 'Lagu belum dipilih oleh pasangan.'}</li>`;
+  $('#putar').disabled = !lagu.length;
+  if (!lagu.length) $('#petunjuk').textContent = '';
+  tt.setStyle(ev.vinyl.gaya || 'acara');
+  tt.el.style.setProperty('--tt-font', getComputedStyle(document.documentElement).getPropertyValue('--tema-huruf-judul'));
+  tampilkan();
+  document.querySelector('.sampul').removeAttribute('aria-busy');
+}
+
+function tampilkan() {
+  const t = lagu[idx];
+  $('#judul').textContent = t ? t.title : '—';
+  const cover = t && url[t.cover_key];
+  tt.setLabel({ title: t ? t.title : '', sub: t ? `A${idx + 1}` : '', cover });
+  for (const li of document.querySelectorAll('#daftar li[data-i]')) li.classList.toggle('aktif', Number(li.dataset.i) === idx);
+  if (t) sesiMedia({ title: t.title, artist: t.artist, album: document.title, cover, onPlay: () => mulai(), onPause: () => jeda(), onNext: () => pilih(idx + 1), onPrev: () => pilih(idx - 1) });
+}
+function setMain(on) {
+  berputar = on; $('#putar').classList.toggle('main', on); $('#putar').setAttribute('aria-label', on ? 'Jeda' : 'Putar');
+  tt.setPlaying(on); if (on) $('#petunjuk').classList.add('hilang');
+}
+const urlLagu = async (t) => (await urlFile(kunci, [t.r2_key]))[t.r2_key];
+
+// Dipanggil langsung dari ketukan, supaya iOS menganggap play() dari tamu.
+async function mulai() {
+  if (sibuk || !lagu.length) return;
+  sibuk = true;
+  try {
+    const t = lagu[idx];
+    if (pemutar.kunci === t.id) { const p = pemutar.lanjut(); tt.turunkan(); await p; }
+    else { tt.turunkan(); await pemutar.putar({ kunci: t.id, url: await urlLagu(t) }); }
+    setMain(true);
+  } catch {
+    setMain(false); tt.angkat(); $('#petunjuk').classList.remove('hilang');
+    $('#petunjuk').textContent = 'Lagu belum bisa diputar. Periksa koneksi lalu ketuk lagi.';
+  } finally { sibuk = false; }
+}
+function jeda() { pemutar.jeda(); setMain(false); }
+const toggle = () => (berputar ? jeda() : mulai());
+async function pilih(i) { if (!lagu.length) return; idx = (i + lagu.length) % lagu.length; tampilkan(); pemutar.kunci = null; await mulai(); }
+
+function detak() {
+  const t = lagu[idx];
+  if (t) {
+    const pos = pemutar.kunci === t.id ? pemutar.posisiMs() : 0, dur = pemutar.durasiMs() || t.duration_ms;
+    tt.setProgress(dur ? pos / dur : 0, dur); $('#waktu').textContent = `${fmtWaktu(pos)} / ${fmtWaktu(dur)}`;
+  }
+  requestAnimationFrame(detak);
+}
+async function venue() {
+  if (data?.phase !== 'live') return;
+  try { const r = await rpc('vinyl_public', { p_slug: slug, p_key: kunci }); const np = r?.now_playing; $('#venue').hidden = !np; if (np) $('#venue').innerHTML = `Di ruang acara sekarang: <b>${esc(np.title)}</b>`; } catch {}
+}
+function gagal(pesan) { document.querySelector('.sampul').hidden = true; $('#gagal').hidden = false; $('#gagal-pesan').textContent = pesan; }
+
+async function muat() {
+  if (!siap) return gagal('Layanan belum tersambung.');
+  if (!slug || !kunci) return gagal('Link lagu tidak lengkap. Buka lagi dari undangan atau QR acara.');
+  try {
+    data = await rpc('vinyl_public', { p_slug: slug, p_key: kunci });
+    if (!data) return gagal('Link lagu sudah tidak berlaku. Minta link terbaru ke pasangan.');
+    $('#gagal').hidden = true; document.querySelector('.sampul').hidden = false;
+    await render();
+    if (lagu.length) urlLagu(lagu[idx]).then((u) => pemutar.putar({ kunci: lagu[idx].id, url: u, main: false })).catch(() => {});
+    venue(); setInterval(venue, 20e3);
+  } catch (e) { gagal(e.message); }
+}
+
+tt = new Turntable($('#tt'), { onToggle: toggle, onSeek: (ms) => { if (pemutar.kunci === lagu[idx]?.id) pemutar.geser(ms); } });
+$('#putar').addEventListener('click', toggle);
+$('#daftar').addEventListener('click', (e) => { const li = e.target.closest('li[data-i]'); if (li) pilih(Number(li.dataset.i)); });
+$('#ulang').addEventListener('click', muat);
+pemutar.onended = () => { if (idx < lagu.length - 1) pilih(idx + 1); else { setMain(false); tt.angkat(); } };
+requestAnimationFrame(detak);
+muat();

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Lagu Acara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="bersama/vinyl.css">
+<link rel="stylesheet" href="tamu.css">
+<script src="../undangan-digital/config.js"></script>
+<script src="../bersama/tema.js"></script>
+<script type="module" src="tamu.js"></script>
+</head>
+<body>
+<main class="sampul" aria-busy="true">
+  <header class="kepala">
+    <p class="fase" id="fase">&nbsp;</p>
+    <h1 id="nama"><span class="skeleton">Nama Pasangan</span></h1>
+    <p class="pesan" id="pesan"><span class="skeleton">Pesan untuk tamu</span></p>
+  </header>
+  <section class="dek" aria-label="Pemutar piringan">
+    <div id="tt"></div>
+    <div class="kendali">
+      <button class="tombol-putar" id="putar" type="button" aria-label="Putar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ik-play" d="M8 5.5v13l11-6.5z"/><g class="ik-pause"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg>
+      </button>
+      <div class="sekarang"><p class="judul" id="judul">&nbsp;</p><p class="waktu mono" id="waktu">0:00 / 0:00</p></div>
+    </div>
+    <p class="petunjuk" id="petunjuk">Ketuk piringan untuk memutar</p>
+    <p class="venue" id="venue" hidden></p>
+  </section>
+  <section class="liner" aria-labelledby="judul-sisi">
+    <h2 id="judul-sisi">Sisi A</h2>
+    <ol class="daftar" id="daftar"><li class="skeleton">Memuat lagu…</li></ol>
+  </section>
+  <footer class="kaki"><span id="contoh" class="contoh" hidden>Contoh</span><span class="kredit" id="kredit">dibuat oleh dua kenari</span></footer>
+</main>
+<div class="gagal" id="gagal" hidden><h1>Lagu belum bisa dibuka</h1><p id="gagal-pesan"></p><button type="button" id="ulang">Coba lagi</button></div>
+</body>
+</html>

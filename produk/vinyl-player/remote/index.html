@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Remote Acara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,600;112,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="../bersama/studio.css">
+<link rel="stylesheet" href="remote.css">
+<script src="../../undangan-digital/config.js"></script>
+<script type="module" src="remote.js"></script>
+</head>
+<body>
+<main class="remote" id="remote" aria-busy="true" hidden>
+  <header class="atas">
+    <div><h1 id="acara"><span class="skeleton">Nama acara</span></h1><p class="small muted" id="nama-hp"></p></div>
+    <span class="chip" id="pemutar">Memeriksa</span>
+  </header>
+  <section class="kini" aria-live="polite">
+    <div class="sampul-kecil" id="sampul" aria-hidden="true"></div>
+    <div class="kini-teks"><p class="eyebrow" id="status-kini">Sedang diputar</p><p class="judul" id="judul">&nbsp;</p><p class="muted small" id="artis">&nbsp;</p></div>
+  </section>
+  <div class="progres">
+    <input type="range" id="geser" min="0" max="1000" value="0" aria-label="Posisi lagu">
+    <p class="mono small muted waktu"><span id="pos">0:00</span><span id="sinkron" class="sinkron"></span><span id="dur">0:00</span></p>
+  </div>
+  <div class="transport">
+    <button class="btn bulat" type="button" data-cmd="PREV" aria-label="Lagu sebelumnya"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+    <button class="btn bulat utama besar" type="button" data-cmd="TOGGLE" id="tg" aria-label="Putar"><svg viewBox="0 0 24 24" fill="currentColor"><path class="ik-play" d="M8 5.5v13l11-6.5z"/><g class="ik-pause"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
+    <button class="btn bulat" type="button" data-cmd="NEXT" aria-label="Lagu berikutnya"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM14.5 12 6 18V6z"/></svg></button>
+  </div>
+  <label class="volume"><span class="eyebrow">Volume</span><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"><span class="mono small" id="vol-angka">80</span></label>
+  <section aria-labelledby="h-momen" id="blok-momen" hidden><h2 class="eyebrow" id="h-momen">Momen</h2><div class="momen" id="momen"></div></section>
+  <section aria-labelledby="h-antre"><h2 class="eyebrow" id="h-antre">Daftar putar</h2><ol class="antre" id="antre"></ol></section>
+  <button class="btn kecil" type="button" id="lepas">Lepas ponsel ini</button>
+</main>
+
+<form class="tirai" id="pasang" hidden novalidate>
+  <h1>Pasang remote</h1>
+  <p class="muted">Masukkan kode perangkat dari pemilik untuk acara <b id="pasang-acara"></b>, dan nama ponsel ini.</p>
+  <label class="field"><span>Kode perangkat</span><input type="text" id="kode" class="mono" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+  <label class="field"><span>Nama ponsel (tampil saat mengganti lagu)</span><input type="text" id="label" maxlength="40" placeholder="misalnya HP Rina WO"></label>
+  <p class="galat" id="pasang-galat" role="alert"></p>
+  <button class="btn utama" type="submit">Pasang</button>
+</form>
+</body>
+</html>

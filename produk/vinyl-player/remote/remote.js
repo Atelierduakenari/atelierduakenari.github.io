@@ -1,0 +1,81 @@
+// Remote WO: membaca keadaan ruang tiap detik, mengirim perintah dengan versi (anti bentrok) dan cmd_id (anti ketuk ganda).
+import { rpc, urlFile, keadaan, posisiRuang, slug, siap, bacaKode, simpanKode, uuid, $, esc, fmtWaktu, kabar } from '../bersama/api.js';
+
+let kode = bacaKode('remote'), label = (() => { try { return localStorage.getItem(`vinyl-label-${slug}`) || 'Remote'; } catch { return 'Remote'; } })();
+let paket, ackMaks = 0, menggeser = false, daftarSidik = '';
+
+async function perintah(cmd, payload = {}) {
+  try { terapkan(await rpc('vinyl_command', { p_slug: slug, p_code: kode, p_cmd: cmd, p_payload: payload, p_expected: paket?.state.version ?? null, p_cmd_id: uuid(), p_label: label })); }
+  catch (e) { kabar(e.message, /Barusan/.test(e.message) ? 'info' : 'galat'); navigator.vibrate?.(40); tarikSekali(); }
+}
+
+async function terapkan(p) {
+  if (paket && p.state.version < paket.state.version) return;
+  paket = p; ackMaks = Math.max(ackMaks, p.state.acked_version);
+  const st = p.state, tr = p.track;
+  $('#acara').textContent = p.event.title || slug;
+  $('#judul').textContent = tr ? tr.title : 'Belum ada lagu';
+  $('#artis').textContent = tr ? tr.artist : 'Pilih lagu dari daftar di bawah';
+  $('#status-kini').textContent = { playing: 'Sedang diputar', paused: 'Dijeda', stopped: 'Berhenti' }[st.status];
+  $('#tg').classList.toggle('main', st.status === 'playing'); $('#tg').setAttribute('aria-label', st.status === 'playing' ? 'Jeda' : 'Putar');
+  $('#sampul').classList.toggle('main', st.status === 'playing');
+  const cover = tr?.cover_key ? (await urlFile(kode, [tr.cover_key]).catch(() => ({})))[tr.cover_key] : null;
+  $('#sampul').style.setProperty('--label', cover ? `url("${cover}")` : 'var(--accent)');
+  if (document.activeElement !== $('#volume')) { $('#volume').value = st.volume; $('#vol-angka').textContent = st.volume; }
+  $('#remote').classList.toggle('terkunci', st.locked);
+  const c = $('#pemutar'); c.className = `chip ${p.host_online ? 'ok' : 'warn'}`; c.textContent = st.locked ? 'Dikunci pemilik' : p.host_online ? 'Pemutar aktif' : 'Pemutar offline';
+  $('#remote').classList.toggle('offline', !p.host_online);
+  const s = $('#sinkron'); const ok = ackMaks >= st.version;
+  s.dataset.s = p.host_online && ok ? 'ok' : 'tunggu'; s.textContent = !p.host_online ? 'pemutar offline' : ok ? 'tersinkron' : 'mengirim…';
+  const sidik = p.playlist.map((t) => t.id + t.title + (t.moment || '')).join();
+  if (sidik !== daftarSidik) { daftarSidik = sidik; renderDaftar(); }
+  for (const li of document.querySelectorAll('#antre li')) li.classList.toggle('aktif', li.dataset.id === tr?.id);
+}
+function renderDaftar() {
+  const l = paket.playlist;
+  $('#antre').innerHTML = l.length ? l.map((t, i) => `<li data-id="${t.id}"><button type="button" data-play="${t.id}"><span class="no">A${i + 1}</span>
+    <span><strong>${esc(t.title)}</strong><small>${esc(t.artist)}</small></span><span class="d">${fmtWaktu(t.duration_ms)}</span></button></li>`).join('')
+    : '<li class="kosong"><strong>Daftar putar kosong</strong>Pemilik belum mengunggah lagu yang boleh diputar di acara.</li>';
+  const m = l.filter((t) => t.moment);
+  $('#blok-momen').hidden = !m.length;
+  $('#momen').innerHTML = m.map((t) => `<button class="btn" type="button" data-play="${t.id}"><span>${esc(t.moment)}</span>${esc(t.title)}</button>`).join('');
+}
+function detak() {
+  if (paket?.track && !menggeser) {
+    const dur = paket.track.duration_ms, pos = Math.min(dur, posisiRuang(paket.state));
+    $('#geser').value = dur ? Math.round((pos / dur) * 1000) : 0; $('#pos').textContent = fmtWaktu(pos); $('#dur').textContent = fmtWaktu(dur);
+  }
+  requestAnimationFrame(detak);
+}
+async function tarikSekali() { try { await terapkan(await keadaan(kode)); } catch (e) { $('#pemutar').className = 'chip bad'; $('#pemutar').textContent = 'Remote terputus'; } }
+async function tarik() { await tarikSekali(); setTimeout(tarik, document.hidden ? 5000 : 1000); }
+
+async function awal() {
+  if (!siap || !slug) { kabar('Alamat remote tidak lengkap (?acara=...).', 'galat'); return; }
+  if (!kode) { $('#pasang-acara').textContent = slug; $('#pasang').hidden = false; return; }
+  try { await terapkan(await keadaan(kode)); $('#nama-hp').textContent = label; $('#remote').hidden = false; $('#remote').removeAttribute('aria-busy'); tarik(); }
+  catch (e) { simpanKode('remote', ''); kode = ''; $('#pasang-acara').textContent = slug; $('#pasang').hidden = false; $('#pasang-galat').textContent = e.message; }
+}
+
+$('#pasang').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const k = $('#kode').value.trim().toLowerCase();
+  try {
+    if (!(await rpc('vinyl_device_ok', { p_slug: slug, p_code: k }))) throw new Error('Kode salah, acara belum tayang, atau Lagu Acara belum aktif untuk acara ini.');
+    label = $('#label').value.trim() || 'Remote';
+    try { localStorage.setItem(`vinyl-label-${slug}`, label); } catch {}
+    simpanKode('remote', k); kode = k; $('#pasang').hidden = true; awal();
+  } catch (err) { $('#pasang-galat').textContent = err.message; }
+});
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-cmd]'); if (c) return perintah(c.dataset.cmd === 'TOGGLE' ? (paket?.state.status === 'playing' ? 'PAUSE' : 'PLAY') : c.dataset.cmd);
+  const p = e.target.closest('[data-play]'); if (p) return perintah('PLAY', { track_id: p.dataset.play });
+});
+const geser = $('#geser');
+geser.addEventListener('input', () => { menggeser = true; $('#pos').textContent = fmtWaktu((geser.value / 1000) * (paket?.track?.duration_ms || 0)); });
+geser.addEventListener('change', () => { menggeser = false; perintah('SEEK', { ms: Math.round((geser.value / 1000) * (paket?.track?.duration_ms || 0)) }); });
+$('#volume').addEventListener('input', (e) => { $('#vol-angka').textContent = e.target.value; });
+$('#volume').addEventListener('change', (e) => perintah('VOLUME', { volume: Number(e.target.value) }));
+$('#lepas').addEventListener('click', () => { simpanKode('remote', ''); location.reload(); });
+requestAnimationFrame(detak);
+awal();
