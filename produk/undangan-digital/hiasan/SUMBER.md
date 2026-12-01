@@ -14,3 +14,6 @@ Semua gambar di folder ini dibuat sendiri di ComfyUI lokal (DreamShaperXL Lightn
 | latar-dayak.webp | lamin berhias di tepi sungai, cat air | 1353907680 |
 | latar-sunda.webp | rumah bambu di sawah dan gunung, cat air | 793515546 |
 | ukir-sudut.webp | ukiran emas sudut, salinan dari themes/jawa/hiasan (milik Dua Kenari) | - |
+| taman-dinding.webp | dinding mawar dengan lengkung, cat air | 1175748268 |
+| taman-air.webp | taman air mancur dan merak, cat air | 1564742191 |
+| lambang-garis.webp | lingkaran mawar garis putih (dipotong bulat) | 558900644 |

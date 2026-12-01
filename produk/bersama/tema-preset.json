@@ -162,6 +162,17 @@
     "motif": "lukis",
     "bingkai": "M0 1V.34C0 .15.22 0 .5 0S1 .15 1 .34V1Z"
   },
+  "taman": {
+    "nama": "Taman Mawar",
+    "bg": "#EEF2EC",
+    "fg": "#2F3D30",
+    "accent": "#B4657A",
+    "card": "#FFFFFF",
+    "font_display": "Cormorant Garamond",
+    "font_body": "Jost",
+    "motif": "taman",
+    "bingkai": "M0 1V.34C0 .15.22 0 .5 0S1 .15 1 .34V1Z"
+  },
   "ruang-teduh": {
     "nama": "Ruang Teduh",
     "bg": "#F4F4F1",
