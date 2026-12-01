@@ -477,17 +477,51 @@
   }
 
   function music() {
-    // The owner's own song (ev.music: a file in /musik or a full URL) wins over a theme's built-in tune.
-    let m = theme.music;
-    if (ev.music) {
-      const a = new Audio(ev.music); a.loop = true; a.preload = 'none';
-      m = { start: () => a.play().catch(() => {}), stop: () => a.pause() };
+    // config.musik = { lagu: [{ src, judul, penyanyi, mulai }], pertama, volume, otomatis } (1-3 songs, set by the client).
+    // The older ev.music (one file or URL) still works as a single song; without either, a theme's own tune plays.
+    const cm = ev.musik && typeof ev.musik === 'object' ? ev.musik : {};
+    const lagu = (Array.isArray(cm.lagu) ? cm.lagu : ev.music ? [{ src: ev.music }] : [])
+      .map((l) => (typeof l === 'string' ? { src: l } : l)).filter((l) => l && safeUrl(l.src, true)).slice(0, 3);
+    const b = $('#music');
+    const tandai = (on) => { b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Jeda musik' : 'Putar musik'); };
+    if (!lagu.length) {
+      const m = theme.music; if (!m) return;
+      b.hidden = false; let on = true;
+      b.onclick = () => { on = !on; on ? m.start() : m.stop(); tandai(on); };
+      document.addEventListener('visibilitychange', () => { if (on) document.hidden ? m.stop() : m.start(); });
+      tandai(true); m.start(); return;
     }
-    if (!m) return;
-    const b = $('#music'); b.hidden = false;
-    let on = true;
-    b.onclick = () => { on = !on; on ? m.start() : m.stop(); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Matikan musik' : 'Nyalakan musik'); };
-    m.start();
+    const a = new Audio(); a.preload = 'none';
+    a.volume = Math.max(0.05, Math.min(1, Number(cm.volume) || 0.7));
+    let i = Math.max(0, Math.min(lagu.length - 1, parseInt(cm.pertama, 10) || 0)), on = cm.otomatis !== false;
+    const panel = $('#pemutar'), teks = $('#pemutar-teks'), maju = $('#pemutar-maju'), lanjut = $('#pemutar-lanjut'), lipat = $('#pemutar-lipat');
+    const pasang = (n) => {
+      i = (n + lagu.length) % lagu.length;
+      const l = lagu[i], mulai = Math.max(0, Number(l.mulai) || 0);
+      a.src = safeUrl(l.src, true);
+      a.addEventListener('loadedmetadata', () => { if (mulai && mulai < a.duration) a.currentTime = mulai; }, { once: true });
+      const judul = [l.judul, l.penyanyi].filter(Boolean).map(String).join(' · ');
+      teks.textContent = judul || `Lagu ${i + 1}`;
+      panel.classList.toggle('berjalan', !reduce && teks.scrollWidth > teks.parentElement.clientWidth);
+      maju.style.transform = 'scaleX(0)';
+    };
+    const putar = () => a.play().then(() => tandai(true)).catch(() => { on = false; tandai(false); });
+    b.onclick = () => { on = !on; on ? putar() : (a.pause(), tandai(false)); };
+    a.addEventListener('timeupdate', () => { if (a.duration) maju.style.transform = `scaleX(${a.currentTime / a.duration})`; });
+    a.addEventListener('ended', () => { pasang(i + 1); if (on) putar(); }); // one song loops from its start second
+    lanjut.hidden = lagu.length < 2;
+    lanjut.onclick = () => { pasang(i + 1); if (on) putar(); };
+    const atur = (buka) => {
+      lipat.setAttribute('aria-expanded', buka); lipat.setAttribute('aria-label', buka ? 'Lipat pemutar' : 'Buka pemutar');
+      panel.classList.toggle('terlipat', !buka);
+    };
+    // The title shows for a moment, then folds away so the page (and the theme's scroll hint) stays clear.
+    const lipatNanti = setTimeout(() => atur(false), 6000);
+    lipat.onclick = () => { clearTimeout(lipatNanti); atur(lipat.getAttribute('aria-expanded') !== 'true'); };
+    lanjut.addEventListener('click', () => clearTimeout(lipatNanti));
+    document.addEventListener('visibilitychange', () => { if (!on) return; document.hidden ? a.pause() : putar(); });
+    b.hidden = false; panel.hidden = false; pasang(i); tandai(on); // visible first, so the title width can be measured
+    if (on) putar();
   }
 
   // Optional explorable board (theme.hub): drawn objects on the theme's art jump to existing sections.

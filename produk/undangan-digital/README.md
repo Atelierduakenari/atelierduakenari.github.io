@@ -71,6 +71,7 @@ Contoh lengkap ada di `events/contoh-minimal.json`.
 | `schedule[].notes` | teks | Petunjuk parkir/arah di kartu jadwal |
 | `kredit` | `false` | Menyembunyikan "dibuat oleh dua kenari" (paket premium) |
 | `jenis` | `wedding` (bawaan), `birthday`, `religious_family`, `milestone`, `corporate_community` | Label sampul, judul bagian (Mempelai / Yang berulang tahun / Keluarga / Yang kami rayakan / Penyelenggara), kalimat penutup. `corporate_community` menyembunyikan amplop |
+| `musik` | `{ "lagu": [{ "src": "https://… atau ../musik/x.mp3", "judul", "penyanyi", "mulai": 30 }], "pertama": 0, "volume": 0.7, "otomatis": true }`, maks. 3 lagu | Pemutar kecil: tombol putar/jeda bulat, judul berjalan, garis waktu, tombol lagu berikutnya (kalau lebih dari satu). Judul tampil 6 detik lalu terlipat. Musik mulai setelah "Buka Undangan" (kalau `otomatis` bukan `false`), jeda saat tab disembunyikan, lagu berulang dari detik `mulai`. `music` lama tetap jalan sebagai satu lagu |
 | `amplop` | `true` / `false` | Paksa amplop & kado tampil atau sembunyi, mengalahkan bawaan `jenis` |
 | `rsvp_tanya` | `[{ "id": "menu", "label": "Pilihan menu", "tipe": "pilihan", "pilihan": ["Biasa", "Vegetarian"], "wajib": true }]`; `tipe` = `angka`, `pilihan`, atau `teks`; `id` huruf kecil/angka/garis bawah, maks. 12 pertanyaan | Pertanyaan tambahan di RSVP, hanya untuk tamu yang hadir. Jawaban tersimpan di `rsvps.answers` (jsonb) lewat `submit_rsvp_v2`: angka jadi bilangan 0..999, teks maks. 200 huruf |
 

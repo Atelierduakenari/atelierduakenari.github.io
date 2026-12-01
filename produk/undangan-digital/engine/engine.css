@@ -85,6 +85,25 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .music{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;width:48px;height:48px;border-radius:50%;
   border:0;background:var(--accent);color:var(--on-accent);font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .music[aria-pressed="false"]{opacity:.6;text-decoration:line-through}
+/* Song strip beside the round music button: title, timeline, next, fold. Only transform/opacity animate. */
+.pemutar{position:fixed;right:calc(max(16px,env(safe-area-inset-right)) + 54px);bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;height:44px;
+  display:flex;align-items:center;gap:2px;max-width:min(250px,calc(100vw - 104px));padding:0 2px 0 14px;border-radius:22px;
+  background:var(--card,#fff);color:var(--fg);box-shadow:0 4px 14px rgba(0,0,0,.16);font:500 13px/1.2 var(--font-body,system-ui),sans-serif}
+.pemutar-info{flex:1;min-width:0;display:grid;gap:5px}
+.pemutar-judul{overflow:hidden;white-space:nowrap}
+.pemutar-judul>span{display:inline-block}
+.pemutar.berjalan .pemutar-judul>span{padding-right:32px;animation:pemutar-jalan 11s linear 1.5s infinite}
+@keyframes pemutar-jalan{to{transform:translateX(-100%)}}
+.pemutar-garis{height:2px;background:color-mix(in srgb,var(--fg) 18%,transparent);border-radius:2px;overflow:hidden}
+.pemutar-garis i{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;transition:transform .25s linear}
+.pemutar-tombol{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--fg);cursor:pointer;border-radius:50%}
+.pemutar-tombol svg{width:18px;height:18px}
+#pemutar-lipat svg{transition:transform .3s ease}
+.pemutar.terlipat{padding:0;width:44px;background:transparent;box-shadow:none}
+.pemutar.terlipat .pemutar-info,.pemutar.terlipat #pemutar-lanjut{display:none}
+.pemutar.terlipat #pemutar-lipat{background:var(--card,#fff);box-shadow:0 4px 14px rgba(0,0,0,.16)}
+.pemutar.terlipat #pemutar-lipat svg{transform:rotate(180deg)}
+#main[hidden]~.pemutar{display:none}
 .contoh{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:40;font:600 11px/1 system-ui,sans-serif;letter-spacing:.12em;background:rgba(0,0,0,.55);color:#fff;border-radius:20px;padding:6px 10px;pointer-events:none}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
