@@ -9,3 +9,8 @@ Semua gambar di folder ini dibuat sendiri di ComfyUI lokal (DreamShaperXL Lightn
 | melati.webp | rangkaian melati putih | 262734625 |
 | latar-banjar.webp | rumah panggung di tepi sungai Kalimantan, cat air | 1751470538 |
 | latar-joglo.webp | pendapa di antara kelapa dan gunung, cat air (bagian bawah dipotong) | 1588005312 |
+| latar-minang.webp | rumah beratap lengkung di sawah dan gunung, cat air | 110507321 |
+| latar-bugis.webp | rumah panggung di tepi laut, cat air | 1550773862 |
+| latar-dayak.webp | lamin berhias di tepi sungai, cat air | 1353907680 |
+| latar-sunda.webp | rumah bambu di sawah dan gunung, cat air | 793515546 |
+| ukir-sudut.webp | ukiran emas sudut, salinan dari themes/jawa/hiasan (milik Dua Kenari) | - |

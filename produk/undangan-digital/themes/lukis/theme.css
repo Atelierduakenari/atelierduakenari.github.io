@@ -83,3 +83,11 @@ body.theme-lukis{background:var(--bg);font-size:16.5px}
 .theme-lukis .nav-bawah a{color:#F6EFE2}
 .theme-lukis .nav-bawah a:active,.theme-lukis .nav-bawah a:focus-visible{background:var(--emas,#D4AF6A);color:var(--pita,#1F3A2E)}
 .theme-lukis .cd b{color:var(--emas,#D4AF6A)}
+
+/* less cream: the whole page takes the event's soft tint (--lembut); only cards stay light */
+body.theme-lukis,.theme-lukis .cover{background:var(--lembut,var(--bg))}
+.theme-lukis .sec.couple,.theme-lukis .sec.story,.theme-lukis .sec.wishes{background:color-mix(in srgb,var(--lembut,var(--bg)) 70%,var(--pita,#1F3A2E) 12%)}
+.theme-lukis .lk-latar{-webkit-mask-image:linear-gradient(transparent,#000 22%);mask-image:linear-gradient(transparent,#000 22%)}
+/* gold carved corners (our Keraton Jawa carving) when ev.hiasan.pojok = 'ukir-emas' */
+.lk-ukir{position:absolute;width:min(34vw,150px);pointer-events:none;z-index:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.lk-ukir-1{left:0;top:0}.lk-ukir-2{right:0;top:0;transform:scaleX(-1)}.lk-ukir-3{left:0;bottom:0;transform:scaleY(-1)}.lk-ukir-4{right:0;bottom:0;transform:scale(-1)}

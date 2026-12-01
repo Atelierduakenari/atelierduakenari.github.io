@@ -31,7 +31,7 @@
     }
   ],
   "theme": {
-    "bg": "#FBF6EC",
+    "bg": "#F2DCD4",
     "fg": "#2A1A1C",
     "accent": "#5E1C26",
     "card": "#FFFDF8",
@@ -40,7 +40,7 @@
     "motif": "lukis",
     "pita": "#4A1620",
     "emas": "#D9B26A",
-    "lembut": "#F6E8E3"
+    "lembut": "#F2DCD4"
   },
   "demo_guests": {
     "k7x2": "Bapak Rudi & Keluarga"
