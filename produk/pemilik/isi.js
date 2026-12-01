@@ -59,7 +59,9 @@
     const wadah = el('div', { className: 'daftar-isi' });
     const gambar = () => {
       wadah.replaceChildren(...rows.map((row, i) => {
-        const isian = kolom.map(([k, label, tipe = 'text']) => {
+        const isian = kolom.map(([k, label, tipe = 'text', opsi]) => {
+          if (tipe === 'pilih') { const s = el('select', {}, ...opsi.map(([v, t]) => new Option(t, v))); s.value = row[k] || opsi[0][0]; row[k] = s.value; s.onchange = () => { row[k] = s.value; }; return el('label', {}, label, s); }
+          if (tipe === 'centang') return el('label', { className: 'centang' }, el('input', { type: 'checkbox', checked: !!row[k], onchange: (e) => { row[k] = e.target.checked; } }), ` ${label}`);
           const input = tipe === 'area' ? el('textarea', { value: row[k] ?? '', rows: 3 }) : el('input', { type: tipe, value: tipe === 'datetime-local' && row[k] ? row[k].slice(0, 16) : (row[k] ?? '') });
           input.oninput = () => { row[k] = tipe === 'datetime-local' && input.value ? `${input.value}:00+08:00` : input.value; };
           return el('label', {}, label, input);
@@ -79,6 +81,19 @@
   const bagian = (judul, ...isiBagian) => el('fieldset', { className: 'bagian-isi' }, el('legend', { textContent: judul }), ...isiBagian);
   const kolomTeks = (label, get, set, tipe = 'text', bantu = '') => { const i = tipe === 'area' ? el('textarea', { value: get() || '', rows: 3 }) : el('input', { type: tipe, value: get() || '' }); i.oninput = () => set(i.value); return el('label', {}, label, i, bantu ? el('span', { className: 'catatan', textContent: bantu }) : ''); };
 
+  // config.rsvp_tanya (bentuk dari chat Undangan): [{ id /^[a-z0-9_]{1,30}$/, label, tipe angka|pilihan|teks, pilihan?, wajib? }], maks 12.
+  // id lama dipertahankan supaya jawaban yang sudah masuk tetap cocok; id baru dibuat dari pertanyaannya.
+  function tanyaBersih(rows) {
+    const dipakai = new Set();
+    return rows.filter((q) => q.label?.trim()).slice(0, 12).map((q) => {
+      let id = /^[a-z0-9_]{1,30}$/.test(q.id || '') ? q.id : (q.label.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 26) || 'tanya');
+      for (let n = 2; dipakai.has(id); n++) id = `${id.slice(0, 26)}_${n}`;
+      dipakai.add(id);
+      const pilihan = q.tipe === 'pilihan' ? [...new Set(String(q.pilihan || '').split(',').map((p) => p.trim()).filter(Boolean))].slice(0, 20) : undefined;
+      return { id, label: q.label.trim().slice(0, 120), tipe: pilihan?.length ? 'pilihan' : q.tipe === 'pilihan' ? 'teks' : q.tipe, ...(pilihan?.length ? { pilihan } : {}), ...(q.wajib ? { wajib: true } : {}) };
+    });
+  }
+
   function muat(a) {
     slug = a.slug;
     const c = a.config || {};
@@ -89,6 +104,8 @@
       quote: { text: '', source: '', ...(c.quote || {}) },
       schedule: (c.schedule || []).map((s) => ({ ...s })),
       rundown: (c.rundown || []).map((r) => ({ ...r })),
+      rsvp_tanya: (c.rsvp_tanya || []).map((q) => ({ ...q, pilihan: (q.pilihan || []).join(', ') })),
+      amplop: c.amplop === true ? 'ya' : c.amplop === false ? 'tidak' : '',
       story: (c.story || []).map((s) => ({ ...s })),
       gallery: (c.gallery || []).map((g) => ({ ...g })),
       gift: (c.gift || []).map((g) => ({ ...g })),
@@ -167,9 +184,13 @@
       bagian('Jadwal acara', daftarIsi(isi.schedule, [['title', 'Nama acara (Akad, Resepsi…)'], ['start', 'Mulai (WITA)', 'datetime-local'], ['end', 'Selesai (WITA)', 'datetime-local'], ['place', 'Tempat'], ['maps_query', 'Alamat untuk Google Maps'], ['notes', 'Petunjuk parkir/arah (opsional)', 'area']], 'Belum ada jadwal.', '+ Tambah acara')),
       bagian('Susunan acara', el('p', { className: 'catatan', textContent: 'Urutan kegiatan di hari H, tampil sebagai garis waktu di bawah jadwal. Kosongkan kalau tidak perlu.' }),
         daftarIsi(isi.rundown, [['time', 'Jam (misalnya 09.00)'], ['title', 'Kegiatan (Akad nikah, Panggih…)'], ['note', 'Keterangan singkat (opsional)']], 'Belum ada susunan acara.', '+ Tambah kegiatan')),
+      bagian('Pertanyaan RSVP tambahan', el('p', { className: 'catatan', textContent: 'Ditanyakan hanya kepada tamu yang hadir, misalnya pilihan menu, alergi, atau ukuran kaos. Paling banyak 12 pertanyaan.' }),
+        daftarIsi(isi.rsvp_tanya, [['label', 'Pertanyaan'], ['tipe', 'Jenis jawaban', 'pilih', [['pilihan', 'Pilih salah satu'], ['angka', 'Angka'], ['teks', 'Isian bebas']]], ['pilihan', 'Pilihan jawaban, pisahkan dengan koma (untuk "Pilih salah satu")'], ['wajib', 'Wajib dijawab', 'centang']], 'Belum ada pertanyaan tambahan.', '+ Tambah pertanyaan')),
       bagian('Cerita cinta', isiTemplateCerita, ceritaWadah),
       bagian('Galeri', galeri, el('button', { type: 'button', className: 'tombol kecil', textContent: '+ Tambah foto', onclick: () => galeriPilih.click() }), galeriStatus, galeriPilih),
       bagian('Amplop digital & kado',
+        el('label', {}, 'Tampilkan amplop', (() => { const s = el('select', {}, new Option('Ikuti jenis acara', ''), new Option('Tampilkan', 'ya'), new Option('Sembunyikan', 'tidak')); s.value = isi.amplop; s.onchange = () => { isi.amplop = s.value; }; return s; })(),
+          el('span', { className: 'catatan', textContent: 'Bawaannya amplop tampil, kecuali acara perusahaan dan komunitas.' })),
         daftarIsi(isi.gift, [['bank', 'Bank / e-wallet'], ['holder', 'Atas nama'], ['number', 'Nomor rekening']], 'Belum ada rekening. Bagian amplop tidak tampil.', '+ Tambah rekening'),
         el('p', { className: 'label', textContent: 'Alamat kirim kado (opsional)' }),
         kolomTeks('Nama penerima', () => isi.gift_address.name, (v) => { isi.gift_address.name = v; }),
@@ -197,6 +218,8 @@
           quote: isi.quote.text ? bersih(isi.quote) : undefined,
           schedule: isi.schedule.filter((s) => s.title || s.start).map(bersih),
           rundown: isi.rundown.filter((r) => r.title).map(bersih),
+          rsvp_tanya: tanyaBersih(isi.rsvp_tanya),
+          amplop: isi.amplop === 'ya' ? true : isi.amplop === 'tidak' ? false : undefined,
           story: isi.story.filter((s) => s.title || s.text).map(bersih),
           gallery: isi.gallery,
           gift: isi.gift.filter((g) => g.number).map(bersih),

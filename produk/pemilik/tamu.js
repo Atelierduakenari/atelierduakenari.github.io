@@ -22,7 +22,7 @@
   async function muatData() {
     const q = `event_id=eq.${a.id}`;
     [tamu] = await Promise.all([D().api(`/rest/v1/guests?${q}&select=*&order=name.asc&limit=2000`)]);
-    const r = await D().api(`/rest/v1/rsvps?${q}&select=guest_id,attend,people&limit=3000`).catch(() => []);
+    const r = await D().api(`/rest/v1/rsvps?${q}&select=guest_id,attend,people,answers&limit=3000`).catch(() => D().api(`/rest/v1/rsvps?${q}&select=guest_id,attend,people&limit=3000`)).catch(() => []);
     rsvp = Object.fromEntries(r.filter((x) => x.guest_id).map((x) => [x.guest_id, x]));
     const k = await D().api(`/rest/v1/guestbook_checkins?${q}&select=guest_id,at&limit=3000`).catch(() => []);
     datang = Object.fromEntries(k.map((x) => [x.guest_id, x.at]));
@@ -92,9 +92,11 @@
     $('#tamu-kosong').hidden = rows.length > 0;
   }
   function eksporCsv() {
-    const kol = ['Nama', 'Grup', 'Maks orang', 'No WA', 'Kode', 'Link undangan', 'RSVP', 'Jumlah hadir', 'Dikirim', 'Datang (hari H)'];
-    const sel = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-    const isi = tamu.map((g) => { const r = rsvp[g.id]; return [g.name, g.grp, g.max_pax, g.phone ? `+${g.phone}` : '', g.code, linkTamu(g), r ? (r.attend ? 'hadir' : 'tidak hadir') : 'belum', r?.attend ? r.people : '', g.sent_at ? new Date(g.sent_at).toLocaleString('id-ID') : '', datang[g.id] ? new Date(datang[g.id]).toLocaleString('id-ID') : ''].map(sel).join(','); });
+    const tanya = a.config?.rsvp_tanya || [];
+    const kol = ['Nama', 'Grup', 'Maks orang', 'No WA', 'Kode', 'Link undangan', 'RSVP', 'Jumlah hadir', 'Dikirim', 'Datang (hari H)', ...tanya.map((t) => t.label)];
+    // Jawaban diisi tamu: awalan = + - @ diberi ' supaya Excel tidak menjalankannya sebagai rumus.
+    const sel = (v) => `"${String(v ?? '').replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`;
+    const isi = tamu.map((g) => { const r = rsvp[g.id]; return [g.name, g.grp, g.max_pax, g.phone ? `+${g.phone}` : '', g.code, linkTamu(g), r ? (r.attend ? 'hadir' : 'tidak hadir') : 'belum', r?.attend ? r.people : '', g.sent_at ? new Date(g.sent_at).toLocaleString('id-ID') : '', datang[g.id] ? new Date(datang[g.id]).toLocaleString('id-ID') : '', ...tanya.map((t) => r?.answers?.[t.id] ?? '')].map(sel).join(','); });
     const blob = new Blob(['﻿' + [kol.map(sel).join(','), ...isi].join('\n')], { type: 'text/csv;charset=utf-8' });
     const link = el('a', { href: URL.createObjectURL(blob), download: `tamu-${a.slug}.csv` }); document.body.append(link); link.click(); link.remove();
   }
