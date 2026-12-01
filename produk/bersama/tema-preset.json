@@ -140,6 +140,28 @@
     "font_body": "Figtree",
     "motif": "segel-lilin"
   },
+  "pusaka-senja": {
+    "nama": "Pusaka Senja",
+    "bg": "#F7F3EB",
+    "fg": "#1F1B18",
+    "accent": "#A67C52",
+    "card": "#FBF8F1",
+    "font_display": "Bodoni Moda",
+    "font_body": "Manrope",
+    "motif": "pusaka-senja",
+    "bingkai": "M0 1V.36C0 .16.22 0 .5 0S1 .16 1 .36V1Z"
+  },
+  "ruang-teduh": {
+    "nama": "Ruang Teduh",
+    "bg": "#F4F4F1",
+    "fg": "#141413",
+    "accent": "#5F6F58",
+    "card": "#FFFFFF",
+    "font_display": "Instrument Serif",
+    "font_body": "Inter Tight",
+    "motif": "ruang-teduh",
+    "bingkai": "M0 0H1V1H0Z"
+  },
   "komik": {
     "nama": "Komik Pahlawan",
     "bg": "#FFF4DC",

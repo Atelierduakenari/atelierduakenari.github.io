@@ -364,3 +364,44 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .rundown li::before{content:"";position:absolute;left:-23px;top:7px;width:9px;height:9px;transform:rotate(45deg);background:var(--accent)}
 .rundown li b{font-size:14px;color:var(--accent)}
 .rundown li small{font-size:13.5px;color:var(--muted)}
+
+/* ---------- copy toast ---------- */
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;margin:0;padding:10px 18px;border-radius:999px;background:var(--fg);color:var(--bg);
+  font-size:15px;font-weight:600;opacity:0;transform:translate(-50%,12px);transition:opacity .25s ease,transform .25s ease;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.toast.tampil{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- theme.pemutar = 'piringan': mini vinyl music button ---------- */
+.pemutar-piringan .music{background:transparent;border:0;box-shadow:none;padding:0;overflow:visible}
+.pemutar-piringan .vinil{position:absolute;inset:2px;border-radius:50%;
+  background:radial-gradient(circle,var(--accent) 0 21%,#1b1917 22% 26%,#2a2724 27% 30%,#1b1917 31% 38%,#2a2724 39% 42%,#1b1917 43% 52%,#2a2724 53% 56%,#1b1917 57% 100%);
+  box-shadow:0 4px 14px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.08)}
+.pemutar-piringan .vinil i{position:absolute;inset:44%;border-radius:50%;background:var(--bg)}
+.pemutar-piringan .vinil::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 30deg,transparent 0 40deg,rgba(255,255,255,.14) 60deg,transparent 80deg 220deg,rgba(255,255,255,.08) 240deg,transparent 260deg)}
+.pemutar-piringan .music[aria-pressed="true"] .vinil{animation:vinil-putar 3.2s linear infinite}
+.pemutar-piringan .vinil-lengan{position:absolute;right:-3px;top:-6px;width:4px;height:30px;border-radius:2px;background:linear-gradient(var(--bg),#cfc6b8);
+  transform-origin:50% 3px;transform:rotate(8deg);transition:transform .5s ease;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.pemutar-piringan .vinil-lengan::before{content:"";position:absolute;top:-3px;left:-3px;width:10px;height:10px;border-radius:50%;background:#cfc6b8}
+.pemutar-piringan .music[aria-pressed="true"] .vinil-lengan{transform:rotate(28deg)}
+@keyframes vinil-putar{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.pemutar-piringan .music[aria-pressed="true"] .vinil{animation:none}}
+
+/* ---------- theme.layar = 'belah': editorial split screen on wide screens ---------- */
+.belah-kiri{display:none}
+@media (min-width:1024px){
+  body.layar-belah{--kanan:min(560px,44vw)}
+  body.layar-belah:has(#main:not([hidden])) .belah-kiri{display:block}
+  .layar-belah .belah-kiri{position:fixed;inset:0 var(--kanan) 0 0;overflow:hidden;background:var(--fg);color:var(--bg)}
+  .layar-belah .belah-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.86}
+  .layar-belah .belah-kiri::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 40%,rgba(0,0,0,.62))}
+  .layar-belah .belah-isi{position:absolute;left:clamp(40px,5vw,80px);right:clamp(40px,5vw,80px);bottom:clamp(40px,7vh,80px);z-index:1;display:grid;gap:10px;justify-items:start}
+  .layar-belah .belah-mono{font:400 22px/1 var(--font-display);letter-spacing:.2em;border:1px solid currentColor;padding:12px 14px;margin-bottom:12px}
+  .layar-belah .belah-mono i{font-style:normal;margin:0 .25em;opacity:.7}
+  .layar-belah .belah-label{margin:0;font-size:13px;letter-spacing:.32em;text-transform:uppercase;opacity:.85}
+  .layar-belah .belah-nama{margin:0;font:400 clamp(56px,5.4vw,88px)/.98 var(--font-display)}
+  .layar-belah .belah-nama span{font-style:italic;margin:0 .18em;opacity:.8}
+  .layar-belah .belah-tgl{margin:6px 0 0;font-size:16px;letter-spacing:.06em;opacity:.9}
+  .layar-belah #main:not([hidden]),.layar-belah #main:not([hidden])~.credit{margin-left:auto;width:var(--kanan);max-width:var(--kanan)}
+  .layar-belah #main{box-shadow:-1px 0 0 var(--line,rgba(0,0,0,.08))}
+  .layar-belah .music{right:24px}
+  .layar-belah .toast{left:calc(100% - var(--kanan) / 2)}
+}

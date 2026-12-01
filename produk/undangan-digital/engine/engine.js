@@ -183,7 +183,7 @@
     $('#gift').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-copy]'); if (!b) return;
       const txt = $(`#acct-${b.dataset.copy}`).textContent;
-      try { await navigator.clipboard.writeText(txt); b.textContent = 'Tersalin ✓'; } catch { b.textContent = 'Salin manual: ' + txt; }
+      try { await navigator.clipboard.writeText(txt); b.textContent = 'Tersalin ✓'; toast(b.dataset.copy === 'alamat' ? 'Alamat tersalin' : 'Nomor rekening tersalin'); } catch { b.textContent = 'Salin manual: ' + txt; }
       setTimeout(() => { b.textContent = b.dataset.label; }, 2500);
     });
     // "Sudah kirim hadiah": demo = disimpan di HP; live hanya bila RPC submit_gift sudah dipasang (ev.konfirmasi_hadiah === true).
@@ -577,6 +577,30 @@
     music();
   }
 
+  // theme.layar = 'belah': on wide screens (>=1024px, CSS) a pinned left pane holds the couple photo, monogram, names, date;
+  // the invitation scrolls in the right column. Phones never see the pane.
+  function belah() {
+    const p = ev.tanpa_foto === true ? {} : (ev.photos || {}), f = p.cover || p.hero, src = f && safeUrl(f.src, true);
+    const tgl = fmtDate(ev.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    document.body.classList.add('layar-belah');
+    $('#main').insertAdjacentHTML('beforebegin', `<aside class="belah-kiri" aria-hidden="true">
+      ${src ? `<img class="belah-foto" src="${esc(src)}" alt="" style="object-position:${esc(f.pos || '50% 40%')}">` : ''}
+      <div class="belah-isi"><div class="belah-mono">${inisial().map(esc).join('<i>&amp;</i>')}</div>
+      <p class="belah-label">${esc(ev.label || jenis().label)}</p><p class="belah-nama">${ev.names.map(esc).join('<span>&amp;</span>')}</p>
+      <p class="belah-tgl">${esc(tgl)}${ev.city ? ` · ${esc(ev.city)}` : ''}</p></div></aside>`);
+  }
+  // theme.pemutar = 'piringan': the round music button becomes a small vinyl record with a tonearm; it spins while music plays.
+  function piringan() {
+    document.body.classList.add('pemutar-piringan');
+    $('#music').innerHTML = '<span class="vinil" aria-hidden="true"><i></i></span><span class="vinil-lengan" aria-hidden="true"></span>';
+  }
+  // Short status message at the bottom of the screen (copy rekening, etc.).
+  let toastT;
+  function toast(teks) {
+    let t = $('#toast'); if (!t) { t = Object.assign(document.createElement('p'), { id: 'toast', className: 'toast' }); t.setAttribute('role', 'status'); document.body.append(t); }
+    t.textContent = teks; t.classList.add('tampil'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('tampil'), 2200);
+  }
+
   async function boot() {
     try {
       if (!slug) throw new Error('no slug');
@@ -601,6 +625,8 @@
       bind(); photos(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub();
       if (theme.openLabel) $('#open').textContent = theme.openLabel;
       theme.cover?.($('#cover'), ev);
+      if (theme.layar === 'belah') belah();
+      if (theme.pemutar === 'piringan') piringan();
       $('#contoh').hidden = !ev.is_sample;
       $('#loading').hidden = true; $('#cover').hidden = false;
       $('#open').addEventListener('click', open);

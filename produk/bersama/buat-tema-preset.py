@@ -11,7 +11,7 @@ NAMA = {
     'pixel': 'Pixel Kenangan', 'jawa': 'Keraton Jawa', 'bugis': 'Bugis Makassar', 'banjar': 'Banjar Sasirangan',
     'kutai-dayak': 'Kutai & Dayak', 'peranakan': 'Peranakan', 'surat': 'Surat & Perangko', 'bioskop': 'Tiket Bioskop',
     'scrapbook': 'Scrapbook Polaroid', 'vinyl': 'Vinyl & Kaset', 'minimal': 'Modern Minimal', 'cat-air': 'Taman Cat Air',
-    'islami': 'Islami Elegan', 'segel-lilin': 'Segel Lilin', 'komik': 'Komik Pahlawan', 'ulang-tahun-anak': 'Ulang Tahun Anak', 'pesta': 'Pesta & Sweet Seventeen',
+    'islami': 'Islami Elegan', 'segel-lilin': 'Segel Lilin', 'pusaka-senja': 'Pusaka Senja', 'ruang-teduh': 'Ruang Teduh', 'komik': 'Komik Pahlawan', 'ulang-tahun-anak': 'Ulang Tahun Anak', 'pesta': 'Pesta & Sweet Seventeen',
 }
 
 def var(css, name):

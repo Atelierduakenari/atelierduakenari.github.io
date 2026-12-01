@@ -65,6 +65,12 @@ Brief ini dipetakan ke daftar di atas, bukan dibangun ulang dari nol. Arsitektur
 
 ### Pembagian kerja
 
+## Tema unggulan dari audit pesaing (2 Des 2026)
+
+- **Pusaka Senja** (`themes/pusaka-senja`): arsip hangat; pembuka segel lilin pada map bertali, tampilan belah dua di layar lebar, pemutar piringan, kartu ucapan gaya catatan arsip.
+- **Ruang Teduh** (`themes/ruang-teduh`): minimalis arsitektural; pintu batu bergeser, huruf nama naik, kartu acara kaca buram di atas foto tempat, galeri asimetris.
+- Halaman pratinjau berdampingan: `pratinjau/` (uji nama tamu lewat `?kepada=`).
+
 - **Chat Undangan:** tema, engine, `config.jenis` di engine, pemutar musik, dan tabel baru milik undangan (`song_requests`, daftar kado anti-kembar, `game_scores`, ucapan realtime).
 - **Chat utama:** dasbor (`produk/pemilik/`): pilihan jenis acara, pertanyaan RSVP, impor tamu dari CSV, link WhatsApp pribadi per tamu, ekspor laporan kehadiran.
 - **Buku Tamu:** check-in QR hari-H (sudah ada) dan papan peringkat skor gim.
