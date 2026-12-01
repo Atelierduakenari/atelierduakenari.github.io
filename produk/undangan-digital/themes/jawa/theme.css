@@ -230,3 +230,5 @@
 @keyframes jw-naik-pojok{from{translate:-40% 60%;opacity:0}}
 @media (prefers-reduced-motion:reduce){.jw-walet{display:none}.jw-ronce,.jw-kantil{animation:none}}
 @media print{.jw-hias{display:none}}
+/* joglo: warna diredam sedikit supaya menyatu dengan lukisan Semeru */
+.theme-jawa .ad-buka-rumah{filter:sepia(.22) saturate(.85) brightness(.97) drop-shadow(0 10px 12px rgba(30,18,8,.35))}

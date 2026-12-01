@@ -24,7 +24,7 @@
     // gunungan outline (0..1 box): frames every portrait and is drawn as a thin gold line
     bingkai: 'M.5 0C.6 .1.93 .22 1 .44V1H0V.44C.07 .22.4 .1.5 0Z',
     // Pembuka 'lapis' (adegan lukis hidup). Tambah nama file ke lapisan bila menambah gambar di adegan/.
-    adegan: { pembuka: 'lapis', tutup: 1500, gerak: true, lambang: '<i class="jw-gunungan"></i>', lapisan: ['latar', 'acara', 'penutup', 'tepi', 'bawah'] },
+    adegan: { pembuka: 'lapis', tutup: 1500, gerak: true, lambang: '<i class="jw-gunungan"></i>', lapisan: ['latar', 'acara', 'penutup', 'rumah', 'tepi', 'bawah'] },
     // Sampul mode adegan: ukiran emas di keempat pojok + mahkota, lalu jejer wayang di bawah nama.
     cover(cover) {
       if (!document.body.classList.contains('ad-aktif')) return;

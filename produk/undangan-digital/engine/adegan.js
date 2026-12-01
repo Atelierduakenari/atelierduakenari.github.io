@@ -138,6 +138,7 @@
     main.insertAdjacentHTML('afterbegin', `<section class="sec ad-pembuka" aria-labelledby="ad-buka-nama">
       <div class="ad-buka-scene" aria-hidden="true">${img('latar', 'ad-buka-latar')}
         ${punya.burung ? `<i class="ad-buka-burung" style="--burung:url(${base}burung.webp)"></i>` : ''}
+        ${punya.rumah ? img('rumah', 'ad-buka-rumah') : ''}
         ${punya.tepi ? img('tepi', 'ad-buka-tepi ad-buka-kiri') + img('tepi', 'ad-buka-tepi ad-buka-kanan') : ''}
         ${punya.bawah ? img('bawah', 'ad-buka-bawah') : ''}</div>
       <div class="ad-buka-judul">${cfg.lambang ? `<div class="ad-buka-lambang" aria-hidden="true">${cfg.lambang}</div>` : ''}
@@ -188,7 +189,7 @@
     const latar = await ada(base + 'latar.webp');
     // theme.adegan.lapisan = ['latar', 'acara', 'tepi', ...]: the files this style really has, so nothing else is fetched (no 404s).
     const daftar = Array.isArray(cfg.lapisan) ? cfg.lapisan : null;
-    const nama = ['tengah-kiri', 'tengah-kanan', 'depan', 'pintu', 'tepi', 'bawah', 'burung'];
+    const nama = ['tengah-kiri', 'tengah-kanan', 'depan', 'pintu', 'rumah', 'tepi', 'bawah', 'burung'];
     const punya = {};
     if (latar) (await Promise.all(nama.map((n) => (daftar ? daftar.includes(n) : ada(`${base}${n}.webp`))))).forEach((ok, i) => { punya[nama[i]] = ok; });
     const lapis = latar && cfg.pembuka === 'lapis';
