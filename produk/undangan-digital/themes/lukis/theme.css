@@ -63,3 +63,23 @@ body.theme-lukis{background:var(--bg);font-size:16.5px}
 .theme-lukis .sec.closing{padding-bottom:calc(64vw + 24px)}
 .lk-latar-tutup{height:64vw;max-height:420px;object-fit:cover;object-position:50% 100%}
 @media (min-width:1024px){.theme-lukis .sec.closing{padding-bottom:440px}}
+
+/* ---------- colour rhythm (learned from the best-selling competitor themes): rich dark bands alternate with a soft tint ----------
+   ev.theme.pita = deep band colour, ev.theme.emas = gold accent on bands, ev.theme.lembut = soft tinted sections. */
+.theme-lukis .sec.quote,.theme-lukis .sec.gift,.theme-lukis .sec.rsvp{background:var(--pita,#1F3A2E) !important;color:#F6EFE2}
+.theme-lukis .sec.quote h2,.theme-lukis .sec.gift h2,.theme-lukis .sec.rsvp h2{color:var(--emas,#D4AF6A)}
+.theme-lukis .sec.quote blockquote,.theme-lukis .sec.quote cite{color:#F6EFE2}
+.theme-lukis .sec.gift .muted,.theme-lukis .sec.rsvp label,.theme-lukis .sec.rsvp .muted,.theme-lukis .sec.rsvp p{color:#EADFCB}
+.theme-lukis .sec.gift .card,.theme-lukis .sec.rsvp .qr-checkin{background:#FFFBF3;color:var(--fg);border:0;box-shadow:0 18px 40px -24px rgba(0,0,0,.6)}
+.theme-lukis .sec.rsvp input,.theme-lukis .sec.rsvp select,.theme-lukis .sec.rsvp textarea{background:#FFFBF3;color:var(--fg);border-color:transparent}
+.theme-lukis .sec.rsvp .btn-primary,.theme-lukis .sec.gift .btn-primary{background:var(--emas,#D4AF6A);color:var(--pita,#1F3A2E)}
+.theme-lukis .sec.couple,.theme-lukis .sec.story,.theme-lukis .sec.wishes{background:var(--lembut,#EEF1E8)}
+.theme-lukis .sec.schedule .card{border-top:4px solid var(--pita,#1F3A2E)}
+.theme-lukis .sec.schedule .card h3{color:var(--pita,#1F3A2E)}
+.theme-lukis .hero-foto,.theme-lukis .couple .bingkai{--bingkai-warna:var(--emas,#D4AF6A)}
+.theme-lukis #open{background:linear-gradient(135deg,var(--pita,#1F3A2E),color-mix(in srgb,var(--pita,#1F3A2E) 70%,var(--emas,#D4AF6A)));color:#FFF7E8}
+.theme-lukis .cover-kicker{color:var(--pita,#1F3A2E)}
+.theme-lukis .nav-bawah{background:color-mix(in srgb,var(--pita,#1F3A2E) 92%,transparent);box-shadow:0 10px 28px -12px rgba(0,0,0,.5)}
+.theme-lukis .nav-bawah a{color:#F6EFE2}
+.theme-lukis .nav-bawah a:active,.theme-lukis .nav-bawah a:focus-visible{background:var(--emas,#D4AF6A);color:var(--pita,#1F3A2E)}
+.theme-lukis .cd b{color:var(--emas,#D4AF6A)}

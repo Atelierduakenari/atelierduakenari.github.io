@@ -37,7 +37,10 @@
     "card": "#FFFDF8",
     "font_display": "Cormorant Garamond",
     "font_body": "Jost",
-    "motif": "lukis"
+    "motif": "lukis",
+    "pita": "#4A1620",
+    "emas": "#D9B26A",
+    "lembut": "#F6E8E3"
   },
   "demo_guests": {
     "k7x2": "Bapak Rudi & Keluarga"
