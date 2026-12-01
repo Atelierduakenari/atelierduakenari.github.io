@@ -276,3 +276,15 @@
 @keyframes jw-mekar{from{scale:.96;filter:drop-shadow(0 0 0 rgba(212,168,79,0))}to{scale:1.04;filter:drop-shadow(0 0 6px rgba(212,168,79,.55))}}
 .theme-jawa .ad-buka-lambang .jw-gunungan{transform-origin:50% 100%;animation:jw-dalang 3.8s ease-in-out 3s infinite alternate}
 @keyframes jw-dalang{from{rotate:-3deg}to{rotate:3deg}}
+
+/* Unggulan (2 Des 2026): pojok kiri bawah memakai buket bunga (cermin buket kanan), bukan kantil berdaun hijau. */
+.jw-kantil{background-image:url(hiasan/buket.webp);aspect-ratio:1;width:clamp(96px,27vw,124px);left:-26px;bottom:-22px;scale:-1 1}
+/* walet hanya melintas di adegan pembuka; di halaman isi ia sering lewat di depan judul bagian */
+.theme-jawa .jw-walet{display:none}
+.theme-jawa.ad-di-adegan .jw-walet,.ad-di-adegan .jw-walet{display:block}
+/* dress code sudah ada di bagian "Untuk tamu"; tombol melayang menutupi teks dan pilihan RSVP */
+.theme-jawa .ad-dress{display:none}
+/* ranting cempaka/kenanga/melati berdaun di pojok panel dilepas: tiap panel sudah punya buket bunga di pojok atas */
+.theme-jawa .sec.couple::after,.theme-jawa .sec.rsvp::after,.theme-jawa .schedule .card:first-child::after,.theme-jawa .sec.closing:not(.ber-foto)::after{content:none}
+/* script swashes reach past the line box: give long headings side room so they wrap instead of touching the panel edge */
+.theme-jawa .sec h2{padding-inline:18px}
