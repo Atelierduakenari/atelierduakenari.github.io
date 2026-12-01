@@ -589,6 +589,23 @@
       <p class="belah-label">${esc(ev.label || jenis().label)}</p><p class="belah-nama">${ev.names.map(esc).join('<span>&amp;</span>')}</p>
       <p class="belah-tgl">${esc(tgl)}${ev.city ? ` · ${esc(ev.city)}` : ''}</p></div></aside>`);
   }
+  // theme.navBawah = true: a labelled bar at the bottom (Mempelai, Acara, RSVP, Ucapan, Kado) for long invitations.
+  // Only sections that are shown get a tab; the bar appears once the invitation is open (CSS: body:has(#main:not([hidden]))).
+  function navBawah() {
+    const T = [['#couple', 'Mempelai'], ['.sec.schedule', 'Acara'], ['.sec.rsvp', 'RSVP'], ['.sec.wishes', 'Ucapan'], ['#gift-sec', 'Kado']]
+      .map(([q, l]) => [$(q), l]).filter(([s]) => s && !s.hidden);
+    if (T.length < 3) return;
+    T.forEach(([s], i) => { if (!s.id) s.id = `bagian-${i}`; });
+    document.body.classList.add('ada-nav-bawah');
+    document.body.insertAdjacentHTML('beforeend', `<nav class="nav-bawah" aria-label="Bagian undangan">${T.map(([s, l]) => `<a href="#${s.id}">${esc(l)}</a>`).join('')}</nav>`);
+  }
+  // ev.siaran = { url, label }: a "watch the live stream" card at the end of the schedule (YouTube, Instagram, Zoom link).
+  function siaran() {
+    const s = ev.siaran, u = s && safeUrl(s.url);
+    if (!u) return;
+    $('#sched')?.insertAdjacentHTML('beforeend', `<article class="card siaran"><h3>Siaran langsung</h3><p>${esc(s.label || 'Untuk keluarga dan sahabat yang belum bisa hadir.')}</p>
+      <a class="btn btn-ghost" href="${esc(u)}" target="_blank" rel="noopener">Tonton siaran</a></article>`);
+  }
   // theme.pemutar = 'piringan': the round music button becomes a small vinyl record with a tonearm; it spins while music plays.
   function piringan() {
     document.body.classList.add('pemutar-piringan');
@@ -626,6 +643,8 @@
       if (theme.openLabel) $('#open').textContent = theme.openLabel;
       theme.cover?.($('#cover'), ev);
       if (theme.layar === 'belah') belah();
+      if (theme.navBawah) navBawah();
+      siaran();
       if (theme.pemutar === 'piringan') piringan();
       $('#contoh').hidden = !ev.is_sample;
       $('#loading').hidden = true; $('#cover').hidden = false;

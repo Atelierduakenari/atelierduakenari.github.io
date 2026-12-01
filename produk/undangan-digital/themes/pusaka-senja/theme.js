@@ -40,6 +40,7 @@
     openLabel: 'Buka undangan',
     layar: 'belah',
     pemutar: 'piringan',
+    navBawah: true,
     bingkai: 'M0 1V.36C0 .16.22 0 .5 0S1 .16 1 .36V1Z', // tall arch
     cover(cover, ev) {
       cover.querySelector('.cover-foto')?.remove();

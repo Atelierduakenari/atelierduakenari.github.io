@@ -30,6 +30,7 @@
     openLabel: 'Masuk',
     layar: 'belah',
     pemutar: 'piringan',
+    navBawah: true,
     bingkai: 'M0 0H1V1H0Z', // clean rectangle; the theme draws its own offset hairline
     cover(cover, ev) {
       cover.querySelector('.cover-foto')?.remove();

@@ -189,5 +189,9 @@
       "#E8E6E1",
       "#F4F4F1"
     ]
+  },
+  "siaran": {
+    "url": "https://www.youtube.com/",
+    "label": "Akad disiarkan langsung untuk keluarga dan sahabat yang belum bisa hadir."
   }
 }

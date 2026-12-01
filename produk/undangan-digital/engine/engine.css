@@ -405,3 +405,19 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
   .layar-belah .music{right:24px}
   .layar-belah .toast{left:calc(100% - var(--kanan) / 2)}
 }
+
+/* ---------- theme.navBawah: labelled bottom bar ---------- */
+.nav-bawah{display:none}
+body.ada-nav-bawah:has(#main:not([hidden])) .nav-bawah{display:flex}
+.nav-bawah{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:19;justify-content:space-between;gap:2px;padding:4px;
+  border-radius:999px;background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 8px 24px -12px rgba(0,0,0,.35),inset 0 0 0 1px var(--line,rgba(0,0,0,.1))}
+.nav-bawah a{flex:1;min-height:44px;display:grid;place-items:center;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--fg);text-decoration:none}
+.nav-bawah a:active,.nav-bawah a:focus-visible{background:var(--fg);color:var(--bg);outline:none}
+body.ada-nav-bawah .music{bottom:calc(72px + env(safe-area-inset-bottom))}
+body.ada-nav-bawah .ad-gerak{bottom:calc(128px + env(safe-area-inset-bottom))}
+body.ada-nav-bawah .pemutar{bottom:calc(74px + env(safe-area-inset-bottom))}
+body.ada-nav-bawah .credit{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body.ada-nav-bawah .toast{bottom:calc(132px + env(safe-area-inset-bottom))}
+@media (min-width:1024px){.layar-belah .nav-bawah{left:auto;right:16px;width:calc(min(560px,44vw) - 32px)}}
+.card.siaran p{margin:6px 0 14px}
