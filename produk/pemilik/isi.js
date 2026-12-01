@@ -94,6 +94,18 @@
     });
   }
 
+  // Lagu tanpa src dibuang; src harus https:// atau path di situs ini (aturan engine). Tanpa lagu = musik bawaan gaya.
+  function musikBersih(m) {
+    const asli = m.lagu.map((g, i) => ({ ...g, i, src: String(g.src || '').trim() })).filter((g) => /^(https:\/\/|\.\.\/|\/(?!\/))/.test(g.src)).slice(0, 3);
+    const pertama = Math.max(0, asli.findIndex((g) => g.i === m.pertama));
+    const lagu = asli.map((g) => {
+      const mulai = Math.max(0, Math.floor(+g.mulai || 0));
+      return { src: g.src, ...(g.judul?.trim() ? { judul: g.judul.trim().slice(0, 80) } : {}), ...(g.penyanyi?.trim() ? { penyanyi: g.penyanyi.trim().slice(0, 80) } : {}), ...(mulai ? { mulai } : {}) };
+    });
+    if (!lagu.length) return undefined;
+    return { lagu, pertama, volume: Math.min(1, Math.max(0.05, +m.volume || 0.7)), otomatis: m.otomatis !== false };
+  }
+
   function muat(a) {
     slug = a.slug;
     const c = a.config || {};
@@ -114,7 +126,7 @@
       dress_code: { text: '', colors: [], ...(c.dress_code || {}) },
       rules: (c.rules || []).map((t) => ({ t })),
       livestream: { url: '', label: '', note: '', ...(c.livestream || {}) },
-      music: c.music || '',
+      musik: { pertama: 0, volume: 0.7, otomatis: true, ...(c.musik || {}), lagu: (c.musik?.lagu || (c.music ? [{ src: c.music }] : [])).slice(0, 3).map((g) => ({ src: '', judul: '', penyanyi: '', mulai: '', ...g })) },
     };
     const nama = c.names || [];
     const tanpaFoto = el('input', { type: 'checkbox', checked: isi.tanpa_foto, onchange: (e) => { isi.tanpa_foto = e.target.checked; } });
@@ -155,14 +167,38 @@
     }));
     gambarWarna();
 
+    // config.musik (bentuk dari chat Undangan): { lagu: [{ src, judul?, penyanyi?, mulai? }] maks 3, pertama?, volume? 0.05..1, otomatis? }.
     const musikStatus = el('p', { className: 'catatan', role: 'status' });
-    const musikPutar = el('div');
-    const gambarMusik = () => musikPutar.replaceChildren(isi.music ? el('audio', { controls: true, preload: 'none', src: isi.music }) : el('span', { className: 'catatan', textContent: 'Belum ada lagu. Tanpa lagu, undangan memakai musik bawaan gaya (kalau ada).' }));
+    const musikDaftar = el('div', { className: 'daftar-isi' });
     const musikPilih = el('input', { type: 'file', accept: 'audio/mpeg,audio/mp4,.mp3,.m4a', className: 'sembunyi' });
+    const laguPertama = el('select', { onchange: (e) => { isi.musik.pertama = +e.target.value; } });
+    const volumeTeks = el('span', {});
+    const volume = el('input', { type: 'range', min: 5, max: 100, step: 5, value: Math.round(isi.musik.volume * 100), ariaLabel: 'Volume awal',
+      oninput: (e) => { isi.musik.volume = e.target.value / 100; volumeTeks.textContent = `${e.target.value}%`; } });
+    volumeTeks.textContent = `${volume.value}%`;
+    const otomatis = el('input', { type: 'checkbox', checked: isi.musik.otomatis, onchange: (e) => { isi.musik.otomatis = e.target.checked; } });
+    let slotUnggah = -1;
+    const gambarMusik = () => {
+      const L = isi.musik.lagu;
+      musikDaftar.replaceChildren(...L.map((g, i) => el('div', { className: 'baris-isi' },
+        g.src ? el('audio', { controls: true, preload: 'none', src: g.src }) : el('p', { className: 'catatan', textContent: 'Belum ada file lagu.' }),
+        el('div', { className: 'tombol-baris' },
+          el('button', { type: 'button', className: 'tombol kecil', textContent: g.src ? 'Ganti file' : 'Unggah mp3/m4a', onclick: () => { slotUnggah = i; musikPilih.click(); } })),
+        kolomTeks('Atau tempel link file lagu (https://…)', () => g.src, (v) => { g.src = v.trim(); }, 'text', 'Terisi sendiri setelah unggah. Link tempelan harus diawali https://'),
+        kolomTeks('Judul lagu', () => g.judul, (v) => { g.judul = v; }),
+        kolomTeks('Penyanyi', () => g.penyanyi, (v) => { g.penyanyi = v; }),
+        kolomTeks('Mulai dari detik ke-', () => g.mulai, (v) => { g.mulai = v; }, 'number', 'Kosongkan untuk mulai dari awal'),
+        el('div', { className: 'tombol-baris' }, el('button', { type: 'button', className: 'tombol kecil bahaya', textContent: 'Hapus lagu', onclick: () => { L.splice(i, 1); gambarMusik(); } })))));
+      if (!L.length) musikDaftar.append(el('p', { className: 'catatan', textContent: 'Belum ada lagu. Tanpa lagu, undangan memakai musik bawaan gaya (kalau ada).' }));
+      if (L.length < 3) musikDaftar.append(el('button', { type: 'button', className: 'tombol kecil', textContent: '+ Tambah lagu', onclick: () => { L.push({ src: '', judul: '', penyanyi: '', mulai: '' }); gambarMusik(); } }));
+      if (isi.musik.pertama >= L.length) isi.musik.pertama = 0;
+      laguPertama.replaceChildren(...L.map((g, i) => new Option(g.judul || `Lagu ${i + 1}`, i)));
+      laguPertama.value = isi.musik.pertama; laguPertama.disabled = L.length < 2;
+    };
     musikPilih.onchange = async () => {
-      const f = musikPilih.files[0]; if (!f) return;
+      const f = musikPilih.files[0]; const g = isi.musik.lagu[slotUnggah]; if (!f || !g) return;
       musikStatus.textContent = 'Mengunggah lagu…';
-      try { isi.music = (await unggah(f, 'musik')).src; musikStatus.textContent = 'Terunggah. Jangan lupa tekan Simpan.'; gambarMusik(); }
+      try { g.src = (await unggah(f, 'musik')).src; if (!g.judul) g.judul = f.name.replace(/\.[^.]+$/, '').slice(0, 60); musikStatus.textContent = 'Terunggah. Jangan lupa tekan Simpan.'; gambarMusik(); }
       catch (err) { musikStatus.textContent = err.message; } finally { musikPilih.value = ''; }
     };
     gambarMusik();
@@ -203,8 +239,11 @@
         kolomTeks('Link (YouTube atau Instagram Live)', () => isi.livestream.url, (v) => { isi.livestream.url = v; }, 'url'),
         kolomTeks('Tulisan tombol', () => isi.livestream.label, (v) => { isi.livestream.label = v; }, 'text', 'Misalnya: Tonton akad secara langsung'),
         kolomTeks('Catatan', () => isi.livestream.note, (v) => { isi.livestream.note = v; })),
-      bagian('Musik', musikPutar, el('button', { type: 'button', className: 'tombol kecil', textContent: 'Pilih lagu (mp3/m4a)', onclick: () => musikPilih.click() }),
-        el('button', { type: 'button', className: 'tombol kecil', textContent: 'Hapus lagu', onclick: () => { isi.music = ''; gambarMusik(); } }), musikStatus, musikPilih),
+      bagian('Musik', el('p', { className: 'catatan', textContent: 'Sampai 3 lagu. Lagu diputar bergantian, lalu kembali ke lagu pertama.' }), musikDaftar,
+        el('label', {}, 'Lagu pertama', laguPertama),
+        el('label', {}, 'Volume awal ', volumeTeks, volume),
+        el('label', { className: 'centang' }, otomatis, ' Putar otomatis setelah tamu membuka undangan'),
+        musikStatus, musikPilih),
       simpanTombol, pesan);
     form.onsubmit = async (e) => {
       e.preventDefault(); simpanTombol.disabled = true; pesan.textContent = 'Menyimpan…';
@@ -228,7 +267,8 @@
           dress_code: dress.text || dress.colors ? dress : undefined,
           rules: isi.rules.map((r) => r.t).filter(Boolean),
           livestream: live.url ? live : undefined,
-          music: isi.music || undefined,
+          musik: musikBersih(isi.musik),
+          music: undefined,
         });
         pesan.textContent = 'Tersimpan. Buka undangan untuk melihat hasilnya.';
       } catch (err) { pesan.textContent = `Gagal menyimpan: ${err.message}`; } finally { simpanTombol.disabled = false; }
