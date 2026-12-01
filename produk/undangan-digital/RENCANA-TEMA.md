@@ -39,3 +39,32 @@ Sekarang hanya ada satu tombol nyala/mati untuk satu lagu. Yang diminta pemilik:
 - **Tamu melihat pemutar kecil**: tombol putar/jeda, judul lagu berjalan, garis waktu, tombol lagu berikutnya kalau lagunya lebih dari satu. Bisa dilipat jadi satu tombol bulat. Musik baru mulai setelah tamu mengetuk "Buka Undangan" (aturan browser), dan berhenti saat tab disembunyikan.
 - **Bentuk mengikuti tema**: piringan berputar (Vinyl), gulungan kaset, gong kecil (Jawa), not pixel (Pixel), balon kata (Komik). Bawaan: pil sederhana dua warna tema.
 - Aksesibel: label tombol jelas, bisa dipakai papan ketik, menghormati "kurangi gerakan".
+
+## Brief pemilik "Master Build" (1 Des 2026): 11 tema dan multi-acara
+
+Brief ini dipetakan ke daftar di atas, bukan dibangun ulang dari nol. Arsitektur tetap (GitHub Pages + Supabase, lihat `.claude/skills/atelier-invitation-architect/SKILL.md`); Next.js tidak dipakai karena GitHub Pages tidak menjalankan server dan semua kebutuhannya sudah ada di Supabase.
+
+| Brief | Tema kita | Yang sudah ada | Yang ditambah |
+|---|---|---|---|
+| 01 Arcade & mini-game | 11 Pixel Kenangan | Gim 8-bit, tombol START | Skor tamu masuk papan peringkat di buku tamu (tabel `game_scores`) |
+| 02 Royal Nusantara | 1 Jawa, 3 Bugis, 2 Jawa Keraton | Jawa acuan; Bugis dan Keraton perlu lukisan | Sunda, Minangkabau, Bali dengan resep lima bahan; kartu tata cara prosesi |
+| 03 Komik pahlawan | 15 Komik Pahlawan | Belum ada | Panel halftone, kartu "Hero Stats" tuan acara, tiket QR bergaya kartu akses. Tanpa tokoh berlisensi |
+| 04 Vinyl & kissaten | 13 Vinyl & Kaset | Sampul khas ada | Jarum turun saat putar, sakelar Side A (jadwal, lokasi) / Side B (kisah, dress code), titip lagu (`song_requests`) |
+| 05 Linen & segel lilin | **baru: Segel Lilin** | Belum ada | Amplop kertas katun, segel lilin diketuk, kartu ditarik keluar, Cormorant Garamond, tanda tangan di RSVP |
+| 06 Film & Polaroid | 10 Scrapbook Polaroid | Sampul khas ada | Polaroid dibalik untuk membaca cerita, bingkai roll 35 mm, dinding foto tamu (pakai QR Digicam) |
+| 07 Rumah kaca botani | 8 Taman Cat Air | Perlu lukisan | Cahaya menembus daun, kelopak melayang saat digulir, kartu ucapan botani |
+| 08 Bioskop indie | 12 Tiket Bioskop | Sampul khas ada | Hitung mundur 5-4-3-2-1, RSVP dengan geser untuk menyobek tiket |
+| 09 Neon & hologram | 17 Pesta & Sweet Seventeen | Bola disko | Kartu kilau hologram mengikuti sentuhan dan gyroscope, hitung mundur digital |
+| 10 Paspor & boarding pass | **baru: Paspor** | Belum ada | Paspor dan boarding pass, cap kota, barcode per tamu, info sekitar lokasi |
+| 11 Gala malam | **baru: Gala Malam** | Belum ada | Arang obsidian, garis emas sampanye; untuk korporat, wisuda, resepsi malam |
+
+### Multi-acara (`config.jenis`)
+
+`wedding` (bawaan), `birthday`, `religious_family`, `milestone`, `corporate_community`. Jenis menentukan label tuan acara, bagian yang tampil (amplop bisa dimatikan untuk korporat), dan pertanyaan RSVP tambahan (`config.rsvp_tanya`: jumlah tamu, menu/alergi, ukuran kaos, pertanyaan bebas). Tema tidak menentukan jenis: semua tema harus jalan untuk semua jenis.
+
+### Pembagian kerja
+
+- **Chat Undangan:** tema, engine, `config.jenis` di engine, pemutar musik, dan tabel baru milik undangan (`song_requests`, daftar kado anti-kembar, `game_scores`, ucapan realtime).
+- **Chat utama:** dasbor (`produk/pemilik/`): pilihan jenis acara, pertanyaan RSVP, impor tamu dari CSV, link WhatsApp pribadi per tamu, ekspor laporan kehadiran.
+- **Buku Tamu:** check-in QR hari-H (sudah ada) dan papan peringkat skor gim.
+- **QR Digicam:** dinding foto tamu dengan moderasi.

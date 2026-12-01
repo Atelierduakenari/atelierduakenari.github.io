@@ -1,0 +1,78 @@
+---
+name: atelier-invitation-architect
+description: Wajib dibaca sebelum membuat, mengubah, atau menilai tema undangan digital Atelier Dua Kenari, jenis acara baru, atau fitur tamu (RSVP, ucapan, amplop, check-in, musik). Berisi arsitektur yang sudah berjalan, skema tema, aturan gerak 60fps, dan daftar periksa QA sebelum sebuah tema boleh disebut selesai.
+---
+
+# Atelier Invitation Architect
+
+Satu sumber standar untuk undangan digital Atelier Dua Kenari. Baca seluruhnya sebelum menyentuh `produk/undangan-digital/`, `produk/pemilik/`, atau tema bersama.
+
+Dokumen yang harus ikut dibaca (jangan disalin ke sini, baca aslinya):
+
+- `brand/STANDAR-DESAIN.md`: gerbang rilis lima syarat, bahasa visual, resep lima bahan untuk adat.
+- `produk/KONVENSI.md`: aturan Git, data inti, satu acara satu tema, keamanan, privasi.
+- `produk/undangan-digital/RENCANA-TEMA.md`: daftar tema, status, dan gagasan tiap tema.
+- `produk/undangan-digital/README.md`: kunci `config` yang dibaca engine.
+
+## 1. Arsitektur yang berjalan (jangan diganti tanpa keputusan pemilik)
+
+| Lapisan | Isi | Alasan |
+|---|---|---|
+| Hosting | GitHub Pages, repo publik `Atelierduakenari/atelierduakenari.github.io`, HTML/CSS/JS biasa tanpa build | Gratis, sudah tayang, rencana merek memakai stack hemat |
+| Data | Supabase `vbeueqssgurlxbtbdxtg`: Postgres + RLS + fungsi `SECURITY DEFINER`, Auth, Storage | Tamu tidak pernah membaca tabel langsung, hanya lewat RPC |
+| Berkas besar | Edge Function `r2-sign` (Cloudflare R2) | Foto/video acara |
+| Engine undangan | `produk/undangan-digital/engine/` (`engine.js`, `engine.css`, `adegan.js`) | Satu engine, banyak tema |
+| Tema | `produk/undangan-digital/themes/<gaya>/` berisi `theme.css`, `theme.js`, gambar | Tema = folder, bukan cabang kode |
+| Dasbor | `produk/pemilik/` (`app.js`, `isi.js`) | Pemilik dan klien mengisi `events.config` |
+| Tema bersama | `produk/bersama/tema.js` (`DK_TEMA`) + `tema-preset.json` | Semua layanan memakai warna dan huruf acara yang sama |
+
+Next.js atau server sendiri **tidak dipakai**: GitHub Pages tidak menjalankan server, dan semua yang dibutuhkan (auth, RLS, realtime, storage) sudah ada di Supabase. Kalau suatu saat perlu, itu keputusan pemilik, bukan keputusan chat.
+
+### Data
+
+- `events` dan `guests` hanya dibuat oleh `produk/undangan-digital/supabase/schema.sql`. **Kolom tabel inti tidak diubah tanpa izin pemilik.** Data baru masuk ke `events.config.<kunci>`.
+- Fitur baru yang butuh tabel: buat tabel sendiri di file SQL produknya, rujuk `events.id`/`guests.id`, RLS aktif, tamu menulis hanya lewat RPC dengan batas laju dan honeypot (pola `rsvp`/`wishes`).
+- Setelah SQL berubah: commit, `python supabase/gabung.py`, `node supabase/uji.mjs` harus OK, lalu pemilik menjalankan `supabase/PERBARUI.sql`.
+- Jenis acara: `events.config.jenis` = `wedding | birthday | religious_family | milestone | corporate_community`. Tanpa nilai = `wedding`. Label (Mempelai, Yang berulang tahun, Penyelenggara), bagian yang tampil, dan pertanyaan RSVP mengikuti jenis ini, bukan mengikuti tema.
+- Mengganti tema = mengganti `events.style` dan `config.theme`. Tamu, RSVP, ucapan, dan isi lain tidak boleh ikut hilang.
+
+## 2. Skema tema
+
+Setiap tema wajib punya:
+
+1. **Satu gagasan** yang bisa diucapkan dalam satu kalimat (contoh Jawa: gunungan adalah Mahameru).
+2. **Satu pembuka khas** yang tidak dipakai tema lain (contoh: gunungan terbelah, segel lilin diketuk, jarum piringan diturunkan, tiket disobek).
+3. **Susunan sampul sendiri.** Dua tema tidak boleh hanya beda warna.
+4. **Kunci `config.theme`**: `bg`, `fg`, `accent`, `card`, `font_display`, `font_body`, `motif`, `bingkai`. Tambahkan presetnya ke `tema-preset.json` lewat `buat-tema-preset.py`.
+5. **Bahan gambar sah**: karya antik domain publik/CC0 (dicatat di `SUMBER-*.md` di folder tema), foto klien, atau gambar yang dibuat sendiri (ComfyUI lokal, dicatat sumber dan seed-nya). Tanpa placeholder, tanpa gambar undangan orang lain, tanpa tokoh, logo, atau kostum berlisensi.
+6. **Bentuk pemutar musik** yang cocok dengan temanya (piringan, kaset, gong, not pixel, balon kata), jatuh ke pil sederhana kalau belum ada.
+
+## 3. Gerak dan suara
+
+- Animasikan hanya `transform` dan `opacity`. Jangan menganimasikan `width`, `height`, `top`, `left`, `filter` besar, atau `box-shadow` pada elemen besar.
+- `will-change` hanya selama animasi berjalan, lalu dilepas.
+- Gerak punya arti: pembuka menceritakan gagasan tema. Tidak ada fade-up seragam di semua bagian.
+- `prefers-reduced-motion: reduce` → gerak berhenti, isi langsung tampil. Sediakan juga tombol jeda gerak.
+- Masuk 300–600 ms, keluar lebih cepat dari masuk. Gerak berulang berhenti saat tab tersembunyi.
+- Musik baru mulai setelah tamu mengetuk "Buka Undangan" (aturan autoplay iOS/Chrome), berhenti saat tab disembunyikan, dan selalu ada tombol bisu yang terjangkau jempol.
+- Kanvas/WebGL hanya kalau gagasan tema membutuhkannya (gim Pixel). Selalu ada cadangan statis.
+
+## 4. Antarmuka tamu
+
+- Mulai dari HP: 360, 375/390, dan 412 px. Desktop menampilkan undangan di tengah seperti kartu, tidak melebar.
+- Teks isi minimal 17 px, kontras minimal 4,5:1, tombol minimal 44 px, jarak antartombol minimal 8 px.
+- Nama tuan acara adalah unsur terbesar di sampul dan pembuka.
+- Huruf dan garis hanya dua warna tema; lukisan dan foto boleh berwarna penuh. Warna merek atelier (marun, emas, krem) tidak diubah.
+- Tulisan dalam bahasa Indonesia yang wajar. Tanpa em dash, tanpa kata promosi kosong, tanpa statistik atau testimoni palsu.
+
+## 5. Daftar periksa sebelum tema disebut selesai
+
+Jalankan semuanya. Laporan tanpa bukti tidak diterima.
+
+1. `node produk/undangan-digital/uji-hp.mjs` lulus di tiga ukuran HP: tanpa error konsol, tanpa melebar, tanpa teks terpotong.
+2. Potret pembuka, sampul, acara, RSVP, dan penutup di HP 375 px. **Lihat sendiri gambarnya.** Taruh berdampingan dengan dua acuan terbaik di kelasnya; setara atau lebih baik baru lolos.
+3. Alur tamu dicoba: buka undangan → interaksi khas tema → kirim RSVP → tulis ucapan → salin rekening. Data muncul di dasbor.
+4. `prefers-reduced-motion` dicoba: tidak ada yang macet atau tersembunyi.
+5. Sumber gambar dan lisensinya tercatat di folder tema.
+6. Tema baru ditambahkan ke `RENCANA-TEMA.md`, `tema-preset.json`, halaman daftar contoh, dan contoh di `JALANKAN-PERTAMA.sql` (lewat `gabung.py`).
+7. Commit dengan pathspec, `git pull --no-rebase origin main`, lalu push. Jangan commit rahasia atau kunci `service_role`.
