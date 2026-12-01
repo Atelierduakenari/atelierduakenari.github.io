@@ -26,6 +26,7 @@ Tiap tema wajib punya **satu gagasan**, **satu pembuka yang hanya dimiliki tema 
 | 16 | Ulang Tahun Anak | acara lain | Pesta balon | Balon dipecahkan dengan ketukan | Ilustrasi buatan sendiri | ada |
 | 17 | Pesta & Sweet Seventeen | acara lain | Malam lampu disko | Bola disko menyala | Foto klien | ada |
 | 18 | Syukuran (aqiqah, khitanan, wisuda, peresmian) | acara lain | Undangan resmi serbaguna | Pita dipotong | Label kertas dan lencana | **baru** |
+| 19 | Segel Lilin | seni | Janji yang disegel dengan tangan | Segel lilin diketuk sampai retak, tutup amplop terbuka, tamu menarik kartu keluar dengan pita | Segel, kertas kapas, dan bunga pres buatan ComfyUI lokal (`themes/segel-lilin/SUMBER-LUKISAN.md`) | **ada, contoh `contoh-segel-lilin`** |
 
 Urutan kerja: selesaikan Jawa, lalu satu per satu ke bawah. Tema adat memakai resep lima bahan di `brand/STANDAR-DESAIN.md`; lukisannya disiapkan chat utama dengan `alat-lukisan/`.
 
