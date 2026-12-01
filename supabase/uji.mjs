@@ -33,6 +33,15 @@ assert.equal((await anon(`select public.get_event('contoh-pixel','k7x2') as e`))
 await anon(`select public.submit_rsvp('contoh-pixel','k7x2','x','yes',5)`);
 assert.equal((await db.query(`select people from rsvps where guest_id is not null`)).rows[0].people, 2);
 
+// Extra RSVP questions (config.rsvp_tanya): only known ids are kept, numbers clamped, text trimmed.
+await db.query(`update events set config = config || '{"rsvp_tanya":[{"id":"menu","label":"Menu","tipe":"pilihan","pilihan":["Biasa","Vegetarian"]},{"id":"anak","label":"Anak","tipe":"angka"}]}' where slug = 'contoh-pixel'`);
+await anon(`select public.submit_rsvp_v2('contoh-pixel','k7x2','x','yes',1,'{"menu":" Vegetarian ","anak":"5000","hack":"x"}')`);
+assert.deepEqual((await db.query(`select answers from rsvps where guest_id is not null`)).rows[0].answers, { menu: 'Vegetarian', anak: 999 });
+await anon(`select public.submit_rsvp_v2('contoh-pixel',null,'Andi','no',0,'{"anak":"dua"}')`); // bad number dropped
+assert.deepEqual((await db.query(`select answers from rsvps where name = 'Andi'`)).rows[0].answers, {});
+await anon(`select public.submit_rsvp_v2('contoh-pixel',null,'Andi','yes',1,'"bukan objek"')`); // not an object: RSVP still saved
+assert.equal((await db.query(`select attend from rsvps where name = 'Andi'`)).rows[0].attend, true);
+
 await anon(`select public.submit_wish('contoh-pixel','k7x2','x','Selamat ya!',false,'')`);
 await anon(`select public.submit_wish('contoh-pixel',null,'Rahasia','Bahagia selalu',true,'')`);
 await anon(`select public.submit_wish('contoh-pixel',null,'Bot','spam',false,'http://spam')`); // honeypot: ignored
