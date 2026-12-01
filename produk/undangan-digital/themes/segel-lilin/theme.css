@@ -75,16 +75,29 @@ body.theme-segel-lilin{background-image:var(--kertas);background-size:512px}
 .theme-segel-lilin .sec h2{font-weight:600}
 .theme-segel-lilin .sec h2::after{content:"";display:block;width:54px;height:4px;margin:14px auto 0;border-block:1px solid var(--accent);opacity:.7}
 .theme-segel-lilin .hero .names{font-style:italic;font-weight:500}
-.theme-segel-lilin .sec.hero{position:relative;overflow-x:clip}
+.theme-segel-lilin .sec.hero{position:relative;overflow:clip}
 .theme-segel-lilin .card{background:var(--card);border:1px solid var(--line);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 6px 16px rgba(60,40,30,.06)}
 .theme-segel-lilin .sec.quote{background:var(--accent);color:var(--on-accent)}
 .theme-segel-lilin .sec.quote blockquote{font-family:var(--font-display);font-style:italic;font-size:clamp(25px,7vw,31px);line-height:1.35}
 .sl-tekan{position:absolute;z-index:0;width:clamp(120px,38vw,190px);pointer-events:none;opacity:.95}
 .sl-tekan-ki{top:4px;left:-22px;rotate:-12deg}
-.sl-tekan-ka{bottom:6px;right:-26px;rotate:168deg}
+.sl-tekan-ka{bottom:-64px;right:-34px;rotate:168deg}
 .theme-segel-lilin .hero>:not(.sl-tekan){position:relative;z-index:1}
 .theme-segel-lilin .sec.closing{position:relative;overflow-x:clip}
 .sl-tekan-tutup{top:-10px;right:-30px;rotate:200deg;width:clamp(110px,32vw,160px)}
 .sl-segel-kecil{display:block;width:64px;margin:18px auto 0;filter:drop-shadow(0 2px 2px rgba(60,20,20,.3))}
+
+/* QC: names + date fit in the first screen after the card (photo shorter than the engine default) */
+.theme-segel-lilin .hero-foto{height:min(46svh,430px);width:min(100%,calc(46svh * .72))}
+.theme-segel-lilin .hero{padding-top:20px}
+/* QC: petals fall only in the edge lanes, never across the words */
+.theme-segel-lilin .ad-partikel .ad-p:nth-child(6n+1){left:2%!important}.theme-segel-lilin .ad-partikel .ad-p:nth-child(6n+2){left:91%!important}
+.theme-segel-lilin .ad-partikel .ad-p:nth-child(6n+3){left:6%!important}.theme-segel-lilin .ad-partikel .ad-p:nth-child(6n+4){left:95%!important}
+.theme-segel-lilin .ad-partikel .ad-p:nth-child(6n+5){left:0!important}.theme-segel-lilin .ad-partikel .ad-p:nth-child(6n){left:87%!important}
+/* QC: without client photos the couple gets a small wax monogram, not an empty photo-sized arch */
+.theme-segel-lilin .bingkai-inisial{width:96px;height:96px;aspect-ratio:1;margin:0 auto 10px;border-radius:50%;padding:0;
+  background:radial-gradient(circle at 38% 32%,#A33A44,#7E2430 45%,#5C1820);box-shadow:0 0 0 5px #7E2430,0 0 0 6px rgba(60,20,20,.25),0 4px 10px rgba(60,20,20,.35)}
+.theme-segel-lilin .bingkai-inisial>:not(span){display:none}
+.theme-segel-lilin .bingkai-inisial span{padding:0;font:italic 500 48px/1 var(--font-display);color:#F6E7DA;text-shadow:0 -1px 0 rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.18)}
 
 @media (prefers-reduced-motion:reduce){.sl-tutup,.sl-kartu{transition:none}.sl-belah{animation:none!important;opacity:0}}

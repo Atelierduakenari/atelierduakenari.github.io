@@ -16,6 +16,7 @@ a{color:inherit}
 .skip{position:absolute;left:-999px;top:8px;background:var(--fg);color:var(--bg);padding:10px 14px;z-index:50;border-radius:8px}
 .skip:focus{left:12px}
 .state{min-height:100svh;display:grid;place-items:center;align-content:center;gap:16px;text-align:center;padding:24px;color:var(--muted)}
+.state>*{max-width:min(100%,34ch);min-width:0;margin:0}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:999px;
   font:600 16px/1.2 var(--font-body);border:1.5px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;text-decoration:none;

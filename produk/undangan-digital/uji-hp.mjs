@@ -34,7 +34,7 @@ const shot = async (name) => { const r = await send('Page.captureScreenshot', { 
 await shot('00-sampul');
 const sampul = await ev(`({foto: !!document.querySelector('#cover.ber-foto, #cover.sampul-lengkung'), lencana: document.querySelectorAll('#cover .lencana').length})`);
 await ev(`document.getElementById('open').click()`); await sleep(5000);
-await ev(`document.querySelectorAll('.dlg-next,button').forEach(b=>{if(/Lanjut|Lewati|Tarik/.test(b.textContent))b.click()})`); await sleep(1500);
+await ev(`document.querySelectorAll('.dlg-next,button').forEach(b=>{if(/Lanjut|Lewati|Tarik/.test(b.textContent))b.click()})`); await sleep(2800);
 await shot('01-pembuka');
 const secs = await ev(`[...document.querySelectorAll('main .sec')].filter(s=>!s.hidden&&s.offsetHeight).map(s=>s.className.split(' ').slice(1,2)[0])`);
 let i = 2;
