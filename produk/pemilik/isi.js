@@ -88,6 +88,7 @@
       couple: [0, 1].map((i) => ({ full_name: '', parents: '', instagram: '', ...(c.couple?.[i] || {}) })),
       quote: { text: '', source: '', ...(c.quote || {}) },
       schedule: (c.schedule || []).map((s) => ({ ...s })),
+      rundown: (c.rundown || []).map((r) => ({ ...r })),
       story: (c.story || []).map((s) => ({ ...s })),
       gallery: (c.gallery || []).map((g) => ({ ...g })),
       gift: (c.gift || []).map((g) => ({ ...g })),
@@ -128,10 +129,10 @@
     gambarGaleri();
 
     const warnaDress = el('div', { className: 'warna' });
-    const gambarWarna = () => warnaDress.replaceChildren(...[0, 1, 2, 3].map((i) => {
+    const gambarWarna = () => warnaDress.replaceChildren(...[0, 1, 2, 3, 4].map((i) => {
       const w = el('input', { type: 'color', value: isi.dress_code.colors[i] || '#d9cbb3', ariaLabel: `Warna dress code ${i + 1}` });
       const pakai = el('input', { type: 'checkbox', checked: !!isi.dress_code.colors[i], ariaLabel: `Pakai warna ${i + 1}` });
-      const set = () => { const arr = [0, 1, 2, 3].map((j) => (j === i ? (pakai.checked ? w.value : null) : isi.dress_code.colors[j] || null)); isi.dress_code.colors = arr.filter(Boolean); };
+      const set = () => { const arr = [0, 1, 2, 3, 4].map((j) => (j === i ? (pakai.checked ? w.value : null) : isi.dress_code.colors[j] || null)); isi.dress_code.colors = arr.filter(Boolean); };
       w.oninput = () => { pakai.checked = true; set(); }; pakai.onchange = set;
       return el('label', { className: 'centang' }, pakai, w);
     }));
@@ -164,6 +165,8 @@
         slotFoto('Foto', () => m.photo, (v) => { m.photo = v || undefined; }, m.full_name || `Mempelai ${i + 1}`)))),
       bagian('Kutipan atau ayat', kutipanPilih, el('label', {}, 'Teks', kutipanTeks), el('label', {}, 'Sumber', kutipanSumber)),
       bagian('Jadwal acara', daftarIsi(isi.schedule, [['title', 'Nama acara (Akad, Resepsi…)'], ['start', 'Mulai (WITA)', 'datetime-local'], ['end', 'Selesai (WITA)', 'datetime-local'], ['place', 'Tempat'], ['maps_query', 'Alamat untuk Google Maps'], ['notes', 'Petunjuk parkir/arah (opsional)', 'area']], 'Belum ada jadwal.', '+ Tambah acara')),
+      bagian('Susunan acara', el('p', { className: 'catatan', textContent: 'Urutan kegiatan di hari H, tampil sebagai garis waktu di bawah jadwal. Kosongkan kalau tidak perlu.' }),
+        daftarIsi(isi.rundown, [['time', 'Jam (misalnya 09.00)'], ['title', 'Kegiatan (Akad nikah, Panggih…)'], ['note', 'Keterangan singkat (opsional)']], 'Belum ada susunan acara.', '+ Tambah kegiatan')),
       bagian('Cerita cinta', isiTemplateCerita, ceritaWadah),
       bagian('Galeri', galeri, el('button', { type: 'button', className: 'tombol kecil', textContent: '+ Tambah foto', onclick: () => galeriPilih.click() }), galeriStatus, galeriPilih),
       bagian('Amplop digital & kado',
@@ -193,6 +196,7 @@
           couple: isi.couple.map((m) => bersih(m)).filter((m) => m.full_name),
           quote: isi.quote.text ? bersih(isi.quote) : undefined,
           schedule: isi.schedule.filter((s) => s.title || s.start).map(bersih),
+          rundown: isi.rundown.filter((r) => r.title).map(bersih),
           story: isi.story.filter((s) => s.title || s.text).map(bersih),
           gallery: isi.gallery,
           gift: isi.gift.filter((g) => g.number).map(bersih),
