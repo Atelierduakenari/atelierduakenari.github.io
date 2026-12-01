@@ -7,14 +7,16 @@
   const UKIR = '<div class="jw-ukir" aria-hidden="true">'
     + '<i class="jw-sudut jw-ka"><b></b></i><i class="jw-sudut jw-ki"><b></b></i><i class="jw-mahkota"></i>'
     + '<i class="jw-sudut jw-kab"><b></b></i><i class="jw-sudut jw-kib"><b></b></i></div>';
-  // Walet: digambar menghadap kanan, sayap mengepak (CSS). Arah terbang menentukan hadap (--arah: 1 kanan, -1 kiri).
-  const WALET = '<svg viewBox="0 0 60 40"><path class="jw-sayap jw-s2" d="M33 19C31 11 26 5 16 2C23 8 26 13 27 20Z"/>'
-    + '<path d="M21 20L1 12L13 20.5L1 29L21 22.5ZM20 19.5C28 16 41 15 50 17.5C54 18.6 55 20.6 51 21.8C41 24.5 28 24 20 22.6Z"/>'
-    + '<path class="jw-perut" d="M30 22C38 23.4 45 22.6 50 21.6C45 23.8 37 24.4 30 22Z"/>'
-    + '<path class="jw-sayap" d="M36 19C33 9 25 2 11 0C21 6 27 12 29 20Z"/></svg>';
+  // Walet dilihat dari bawah (sayap terbentang, ekor bercabang), kepala ke kanan; sayap mengepak (CSS). --arah: 1 ke kanan, -1 ke kiri.
+  const WALET = '<svg viewBox="0 0 100 70"><path class="jw-sayap" d="M68 33C66 18 50 6 24 1C36 11 42 21 46 34Z"/><path class="jw-sayap" d="M68 37C66 52 50 64 24 69C36 59 42 49 46 36Z"/>'
+    + '<path d="M79 35C79 31 75 29 71 29L48 31L20 21L35 35L20 49L48 39L71 41C75 41 79 39 79 35Z"/><path class="jw-perut" d="M74 35C70 37.5 62 38 54 37C62 36 70 35.5 74 35Z"/></svg>';
+  // Kupu-kupu dilihat dari atas, dua pasang sayap mengepak.
+  const SAYAP_KUPU = '<path d="M20 15C14 2 2 0 3 9C4 15 12 16 20 16Z"/><path d="M20 17C12 17 6 22 9 28C12 32 18 24 20 18Z"/>';
+  const KUPU = `<svg viewBox="0 0 40 32"><g class="jw-kepak-ki">${SAYAP_KUPU}</g><g class="jw-kepak-ka"><g transform="matrix(-1 0 0 1 40 0)">${SAYAP_KUPU}</g></g><rect x="19" y="10" width="2" height="14" rx="1" class="jw-badan"/></svg>`;
   // Jalur terbang di pita atas layar (3-24% tinggi), tidak pernah melintasi nama dan tanggal. [x0,y0,x1,y1,detik,jeda,besar]
   const JALUR = [[-12, 17, 112, 6, 15, 0.6, 1], [112, 9, -12, 15, 18, 5, 0.85], [112, 21, -12, 4, 21, 10, 0.7], [-12, 4, 112, 13, 17, 14, 0.9], [-12, 12, 112, 20, 24, 19, 0.6]];
   const HIAS = '<div class="jw-hias" aria-hidden="true"><i class="jw-ronce jw-ronce-ki"></i><i class="jw-ronce jw-ronce-ka"></i><i class="jw-kantil"></i>'
+    + ['a', 'b', 'c'].map((k) => `<i class="jw-kupu jw-kupu-${k}">${KUPU}</i>`).join('')
     + JALUR.map(([x0, y0, x1, y1, t, w, b]) => `<i class="jw-walet" style="--x0:${x0}vw;--y0:${y0}vh;--x1:${x1}vw;--y1:${y1}vh;--t:${t}s;--w:${w}s;--b:${b};--arah:${x1 > x0 ? 1 : -1}">${WALET}</i>`).join('')
     + '</div>';
   window.UNDANGAN_THEME = {
