@@ -42,7 +42,7 @@ for (const c of secs.slice(1)) {
   await ev(`(()=>{const s=document.querySelector('main .sec.${c}');s.classList.add('ad-in');s.scrollIntoView({block:'start'})})()`); await sleep(2200);
   await shot(String(i++).padStart(2, '0') + '-' + c);
 }
-const over = await ev(`[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>376||r.left<-1)&&!e.closest('.ad-partikel,.ad-buka-scene,.jw-hias,.jw-buket,.sl-tekan,.lightbox,.cover,.skip,.hp')}).slice(0,8).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))`);
+const over = await ev(`[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>376||r.left<-1)&&!e.closest('.ad-partikel,.ad-buka-scene,.jw-hias,.jw-buket,.sl-tekan,.lk-bunga,.lightbox,.cover,.skip,.hp')}).slice(0,8).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))`);
 const sw = await ev(`document.documentElement.scrollWidth`);
 const galat = errs.filter((e) => !/favicon|adegan\/latar\.webp/.test(e));
 const gagal = [...galat.map((e) => `error: ${e}`), ...over.map((o) => `melebar: ${o}`), ...(sw > 375 ? [`scrollWidth ${sw}`] : []),

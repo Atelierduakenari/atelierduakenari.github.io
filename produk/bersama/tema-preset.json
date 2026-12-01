@@ -151,6 +151,17 @@
     "motif": "pusaka-senja",
     "bingkai": "M0 1V.36C0 .16.22 0 .5 0S1 .16 1 .36V1Z"
   },
+  "lukis": {
+    "nama": "Lukis Nusantara",
+    "bg": "#F8F3E8",
+    "fg": "#24302A",
+    "accent": "#7A5A2E",
+    "card": "#FFFDF8",
+    "font_display": "Cormorant Garamond",
+    "font_body": "Jost",
+    "motif": "lukis",
+    "bingkai": "M0 1V.34C0 .15.22 0 .5 0S1 .15 1 .34V1Z"
+  },
   "ruang-teduh": {
     "nama": "Ruang Teduh",
     "bg": "#F4F4F1",

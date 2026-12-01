@@ -1,0 +1,65 @@
+/* Lukis Nusantara: painted adat scene + watercolour bouquets. Colours come from the event (ev.theme / racik); defaults are ivory & deep green. */
+.theme-lukis{
+  --bg:#F8F3E8; --fg:#24302A; --muted:#5E665F; --accent:#7A5A2E; --on-accent:#FFFFFF; --card:#FFFDF8; --line:rgba(36,48,42,.14);
+  --radius:14px; --font-display:'Cormorant Garamond',Georgia,serif; --font-body:'Jost',system-ui,sans-serif; --font-script:'Pinyon Script',cursive;
+  --display-size:clamp(52px,15vw,74px);
+}
+body.theme-lukis{background:var(--bg);font-size:16.5px}
+.theme-lukis .btn{border-radius:999px;min-height:48px;font-weight:500;letter-spacing:.03em}
+.theme-lukis .btn-primary{background:var(--accent);color:var(--on-accent)}
+.theme-lukis .btn-ghost{border:1px solid var(--accent);color:var(--fg);background:transparent}
+
+/* ---------- cover ---------- */
+.theme-lukis .cover{background:var(--bg);padding:0;overflow:hidden;align-items:start}
+.lk-latar{position:absolute;inset:auto 0 0 0;width:100%;height:78%;object-fit:cover;object-position:50% 100%;
+  -webkit-mask-image:linear-gradient(transparent,#000 26%);mask-image:linear-gradient(transparent,#000 26%);transform:scale(1.06);transition:transform 2.6s cubic-bezier(.2,.7,.2,1),opacity 1s ease}
+.lk-hidup .lk-latar{transform:none}
+.lk-bunga{position:absolute;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(40,30,20,.18));transition:transform 1.2s cubic-bezier(.2,.7,.2,1),opacity .9s ease}
+.lk-ki-atas{left:-58px;top:-48px;width:min(58vw,250px);transform:rotate(160deg) scaleX(-1) translateY(30px);opacity:0}
+.lk-ka-bawah{right:-64px;bottom:-50px;width:min(62vw,270px);transform:rotate(-12deg) translateY(30px);opacity:0}
+.lk-hidup .lk-ki-atas{transform:rotate(160deg) scaleX(-1);opacity:1}
+.lk-hidup .lk-ka-bawah{transform:rotate(-12deg);opacity:1}
+.theme-lukis .cover-inner{position:relative;z-index:2;min-height:100svh;max-width:420px;margin:0 auto;padding:12vh 24px calc(36px + env(safe-area-inset-bottom));align-content:start;gap:10px}
+.theme-lukis .cover-mono{display:none!important}
+.theme-lukis .cover-kicker{margin:0;font:500 12px/1 var(--font-body);letter-spacing:.32em;text-transform:uppercase;color:var(--accent)}
+.theme-lukis .cover-names{margin:8px 0 0;font:400 clamp(54px,16vw,76px)/1.05 var(--font-script);color:var(--fg);text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.lk-tgl{margin:2px 0 0;font:500 15px/1.4 var(--font-display);letter-spacing:.08em;color:var(--fg)}
+.theme-lukis .cover-to{margin:auto 0 0;width:100%;max-width:300px;padding:14px 18px;border-radius:18px;background:color-mix(in srgb,var(--card) 74%,transparent);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--fg) 10%,transparent);font-size:13px;color:var(--muted)}
+.theme-lukis .cover-to b{display:block;margin-top:4px;font:600 21px/1.25 var(--font-display);color:var(--fg)}
+.theme-lukis #open{margin-top:14px;min-height:50px;padding:0 30px;border-radius:999px;background:var(--accent);color:var(--on-accent);font:500 15px var(--font-body);letter-spacing:.04em;box-shadow:0 12px 24px -14px rgba(0,0,0,.55)}
+.theme-lukis #open:focus-visible{outline:2px solid var(--fg);outline-offset:4px}
+/* opening: bouquets drift away, the scene lifts */
+.lk-buka .lk-ki-atas{transform:rotate(160deg) scaleX(-1) translate(-40%,40%);opacity:0}
+.lk-buka .lk-ka-bawah{transform:rotate(-12deg) translate(40%,40%);opacity:0}
+.lk-buka .lk-latar{transform:translateY(-6%) scale(1.04);opacity:0}
+.lk-buka .cover-inner{transform:translateY(-24px);opacity:0;transition:transform .9s ease,opacity .7s ease}
+.lk-tirai{position:absolute;inset:0;background:transparent}
+
+/* ---------- inside ---------- */
+.theme-lukis .sec{position:relative;padding:80px 26px;overflow-x:clip}
+.theme-lukis .sec h2{font:400 clamp(42px,12vw,56px)/1.1 var(--font-script);color:var(--fg);margin-bottom:22px}
+.theme-lukis .hero .names{font:400 var(--display-size)/1.05 var(--font-script)}
+.theme-lukis .hero .names .amp{font-family:var(--font-display);font-style:italic;color:var(--accent);font-size:.5em}
+.theme-lukis .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 34px -28px rgba(40,30,20,.5)}
+.theme-lukis .card h3{font:600 26px/1.2 var(--font-display)}
+.theme-lukis .cd div{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.theme-lukis .cd b{font:600 38px/1 var(--font-display);color:var(--accent)}
+.theme-lukis .sec.quote blockquote{font:500 italic clamp(19px,5.4vw,23px)/1.55 var(--font-display)}
+.theme-lukis .wish-list li{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.theme-lukis .wish-list b{font:600 19px/1.3 var(--font-display);color:var(--fg)}
+.lk-sec-ki,.lk-sec-ka{z-index:0;top:-36px;width:min(40vw,170px);opacity:.95}
+.lk-sec-ki{left:-54px;transform:rotate(150deg) scaleX(-1)}
+.lk-sec-ka{right:-54px;transform:rotate(200deg)}
+.lk-kecil{width:min(30vw,128px);top:-30px}
+.theme-lukis .sec>*:not(.lk-bunga):not(.lk-latar-tutup){position:relative;z-index:1}
+.theme-lukis .sec.closing{padding-bottom:58vw}
+.lk-latar-tutup{position:absolute;left:0;right:0;bottom:0;width:100%;height:auto;z-index:0;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%);opacity:.95}
+.theme-lukis .ad-dress{display:none}
+@media (prefers-reduced-motion:reduce){.lk-latar,.lk-bunga,.lk-buka .cover-inner{transition:none}}
+/* review fixes: the top bouquet stays clear of the kicker; the closing painting sits under the buttons, not behind them */
+.lk-ki-atas{width:min(50vw,210px);left:-62px;top:-66px}
+.theme-lukis .cover-inner{padding-top:16vh}
+.theme-lukis .sec.closing{padding-bottom:calc(64vw + 24px)}
+.lk-latar-tutup{height:64vw;max-height:420px;object-fit:cover;object-position:50% 100%}
+@media (min-width:1024px){.theme-lukis .sec.closing{padding-bottom:440px}}
