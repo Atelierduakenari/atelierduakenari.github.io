@@ -16,8 +16,8 @@
   // Jalur terbang di pita atas layar (3-24% tinggi), tidak pernah melintasi nama dan tanggal. [x0,y0,x1,y1,detik,jeda,besar]
   const JALUR = [[-12, 17, 112, 6, 15, 0.6, 1], [112, 9, -12, 15, 18, 5, 0.85], [112, 21, -12, 4, 21, 10, 0.7], [-12, 4, 112, 13, 17, 14, 0.9], [-12, 12, 112, 20, 24, 19, 0.6]];
   const HIAS = '<div class="jw-hias" aria-hidden="true"><i class="jw-ronce jw-ronce-ki"></i><i class="jw-ronce jw-ronce-ka"></i><i class="jw-kantil"></i><i class="jw-sirih"></i>'
-    // daun sirih, telang, mawar gugur di lajur tepi kiri/kanan (tidak melintasi teks): [kiri vw, durasi s, jeda s, ukuran px, gambar a/b]
-    + [[3, 13, 0, 24, 'a'], [91, 16, 4, 22, 'b'], [8, 19, 9, 18, 'tb'], [86, 15, 12, 22, 'b'], [5, 22, 6, 16, 'mk'], [1, 14, 2, 22, 'ta'], [89, 17, 7, 20, 'ma'], [10, 15, 11, 18, 'a'], [93, 18, 3, 20, 'mk'], [84, 14, 9, 18, 'ta'], [0, 20, 14, 20, 'ma']].map(([x, t, w, u, g]) => `<i class="jw-daun jw-daun-${g}" style="--x:${x}vw;--t:${t}s;--w:${w}s;--u:${u}px"></i>`).join('')
+    // bunga biru dan mawar gugur di lajur tepi kiri/kanan (tidak melintasi teks): [kiri vw, durasi s, jeda s, ukuran px, gambar a/b]
+    + [[3, 13, 0, 22, 'ma'], [91, 16, 4, 20, 'tb'], [8, 19, 9, 18, 'tb'], [86, 15, 12, 20, 'mk'], [5, 22, 6, 16, 'mk'], [1, 14, 2, 22, 'ta'], [89, 17, 7, 20, 'ma'], [10, 15, 11, 18, 'ta'], [93, 18, 3, 20, 'mk'], [84, 14, 9, 18, 'ta'], [0, 20, 14, 20, 'ma']].map(([x, t, w, u, g]) => `<i class="jw-daun jw-daun-${g}" style="--x:${x}vw;--t:${t}s;--w:${w}s;--u:${u}px"></i>`).join('')
     // kunang-kunang emas: [kiri vw, atas vh, durasi s, jeda s]
     + [[8, 30, 7, 0], [92, 22, 9, 2], [14, 62, 8, 4], [86, 70, 10, 1], [4, 84, 7, 5], [95, 48, 8, 3], [20, 12, 9, 6], [78, 90, 7, 2.5]].map(([x, y, t, w]) => `<i class="jw-kunang" style="left:${x}vw;top:${y}vh;--t:${t}s;--w:${w}s"></i>`).join('')
     + ['a', 'b', 'c'].map((k) => `<i class="jw-kupu jw-kupu-${k}">${KUPU}</i>`).join('')
