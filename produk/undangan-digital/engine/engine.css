@@ -72,6 +72,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .err{margin:0;color:#B3261E;font-weight:600}
 .ok{margin:0;color:var(--accent);font-weight:600}
+#story-ok{margin-top:14px}
 .form .btn{justify-self:start}
 .wish-list{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:12px;text-align:left}
 .wish-list li{background:var(--card);border-radius:var(--radius);padding:14px 16px}

@@ -70,15 +70,15 @@
   // config.jenis decides the words and which sections show; the theme never does. No value = wedding.
   const JENIS = {
     wedding: { label: 'Undangan Pernikahan', acara: 'pernikahan', tuan: 'Mempelai', hitung: 'Menuju hari bahagia', cerita: 'Cerita kami', ucapan: 'Ucapan & doa', amplop: true,
-      penutup: 'Kehadiran dan doa restu Anda adalah hadiah terbaik bagi kami.', story: 'Sampai jumpa di hari bahagia kami' },
+      penutup: 'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.', story: 'Pernikahan' },
     birthday: { label: 'Undangan Ulang Tahun', acara: 'ulang tahun', tuan: 'Yang berulang tahun', hitung: 'Menuju hari istimewa', cerita: 'Perjalanan', ucapan: 'Ucapan & doa', amplop: true,
-      penutup: 'Kehadiran Anda membuat hari ini makin istimewa.', story: 'Sampai jumpa di pestanya' },
+      penutup: 'Kami tunggu kedatangannya, ya. Sampai ketemu di pesta!', story: 'Ulang tahun' },
     religious_family: { label: 'Undangan Syukuran', acara: 'syukuran', tuan: 'Keluarga', hitung: 'Menuju hari baik', cerita: 'Kisah keluarga', ucapan: 'Doa & ucapan', amplop: true,
-      penutup: 'Kehadiran dan doa Anda sangat berarti bagi keluarga kami.', story: 'Sampai jumpa di acara kami' },
+      penutup: 'Atas kehadiran dan doa Bapak/Ibu/Saudara/i, kami sekeluarga mengucapkan terima kasih.', story: 'Syukuran' },
     milestone: { label: 'Undangan Perayaan', acara: 'perayaan', tuan: 'Yang kami rayakan', hitung: 'Menuju hari perayaan', cerita: 'Perjalanan', ucapan: 'Ucapan', amplop: true,
-      penutup: 'Terima kasih sudah menjadi bagian dari perjalanan ini.', story: 'Sampai jumpa di perayaannya' },
+      penutup: 'Terima kasih sudah datang dan merayakan bersama kami.', story: 'Perayaan' },
     corporate_community: { label: 'Undangan Acara', acara: 'acara', tuan: 'Penyelenggara', hitung: 'Menuju hari acara', cerita: 'Tentang acara', ucapan: 'Pesan untuk penyelenggara', amplop: false,
-      penutup: 'Terima kasih atas kehadiran Anda.', story: 'Sampai jumpa di acara' },
+      penutup: 'Terima kasih atas kehadiran Anda.', story: 'Undangan' },
   };
   const jenis = () => JENIS[ev.jenis] || JENIS.wedding;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -434,7 +434,8 @@
     });
   }
 
-  // Gambar Story IG 1080x1920 dibuat di HP tamu (canvas): foto dalam bingkai (bila boleh), nama, tanggal.
+  // Gambar Story IG 1080x1920 dibuat di HP tamu (canvas): kertas bertepi garis ganda, foto dalam bingkai gaya (bila boleh),
+  // nama, tanggal, kota. Tema boleh menambah lukisannya lewat theme.storyHias(x, { W, H, muat, fase: 'latar' | 'depan', foto }).
   async function storyIG() {
     const ok = $('#story-ok'), b = $('#story-ig');
     b.disabled = true; b.textContent = 'Membuat gambar…'; ok.hidden = true;
@@ -442,28 +443,45 @@
       const W = 1080, H = 1920, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d');
       const cs = getComputedStyle(document.body), v = (n) => cs.getPropertyValue(n).trim();
       const disp = getComputedStyle($('#h-names')).fontFamily, body = cs.fontFamily;
+      const muat = (src) => new Promise((r) => {
+        const u = safeUrl(src, true) || (/^\.\.\/themes\/[\w/.-]+$/.test(src) ? src : null); if (!u) return r(null);
+        const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = u;
+      });
+      const spasi = (px) => { if ('letterSpacing' in x) x.letterSpacing = `${px}px`; };
+      await Promise.all([`400 120px ${disp}`, `italic 400 120px ${disp}`, `500 34px ${body}`, `600 46px ${body}`].map((f) => document.fonts?.load(f).catch(() => {})));
+      const aksen = v('--accent') || '#7a5a2a', tinta = v('--fg') || '#222', garisW = v('--bingkai-warna') || aksen;
       x.fillStyle = v('--bg') || '#fff'; x.fillRect(0, 0, W, H);
-      const path = new Path2D(theme.bingkai || BINGKAI), fw = 760, fh = 1000, fx = (W - fw) / 2, fy = 220;
       const p = ev.tanpa_foto === true ? {} : (ev.photos || {}), f = p.hero || p.cover;
-      let foto = null;
-      if (f && safeUrl(f.src, true)) foto = await new Promise((r) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = safeUrl(f.src, true); });
+      const foto = f ? await muat(f.src) : null;
+      if (theme.storyHias) await theme.storyHias(x, { W, H, muat, fase: 'latar', foto: !!foto });
+      // tepi kertas: garis ganda tipis
+      x.strokeStyle = garisW; x.globalAlpha = 0.55; x.lineWidth = 3; x.strokeRect(44, 44, W - 88, H - 88);
+      x.lineWidth = 1.5; x.strokeRect(60, 60, W - 120, H - 120); x.globalAlpha = 1;
+      const path = new Path2D(theme.bingkai || BINGKAI), fw = 700, fh = 900, fx = (W - fw) / 2, fy = 210;
       if (foto) {
         x.save(); x.translate(fx, fy); x.scale(fw, fh); x.clip(path); x.setTransform(1, 0, 0, 1, 0, 0);
         const s = Math.max(fw / foto.width, fh / foto.height);
         x.drawImage(foto, fx + (fw - foto.width * s) / 2, fy + (fh - foto.height * s) / 2, foto.width * s, foto.height * s); x.restore();
       }
-      x.save(); x.translate(fx - 18, fy - 18); x.scale(fw + 36, fh + 36); x.lineWidth = 3 / fw; x.strokeStyle = v('--bingkai-warna') || v('--accent'); x.stroke(path); x.restore();
-      x.textAlign = 'center'; x.fillStyle = v('--accent') || '#333';
-      if (!foto) { x.font = `400 260px ${disp}`; x.fillText(inisial().join('&'), W / 2, fy + fh / 2 + 100, fw - 80); }
-      x.fillStyle = v('--fg') || '#222'; x.font = `400 42px ${body}`; x.fillText(ev.label || jenis().label, W / 2, 1350);
-      x.fillStyle = v('--accent') || '#333'; x.font = `italic 400 120px ${disp}`; x.fillText(ev.names.join(' & '), W / 2, 1500, W - 120);
-      x.fillStyle = v('--fg') || '#222'; x.font = `600 46px ${body}`; x.fillText(fmtDate(ev.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 1600);
-      x.font = `400 36px ${body}`; x.fillText(jenis().story, W / 2, 1700);
-      if (ev.is_sample) { x.font = '600 32px system-ui'; x.fillText('CONTOH', W / 2, 1830); }
+      x.save(); x.translate(fx - 16, fy - 16); x.scale(fw + 32, fh + 32); x.lineWidth = 3 / fw; x.strokeStyle = garisW; x.stroke(path); x.restore();
+      x.textAlign = 'center';
+      if (!foto) { x.fillStyle = aksen; x.font = `400 240px ${disp}`; x.fillText(inisial().join('&'), W / 2, fy + fh / 2 + 90, fw - 80); }
+      const kota = ev.city || String((ev.schedule || [])[0]?.place || '').split(',').pop().trim();
+      x.fillStyle = tinta; x.font = `500 34px ${body}`; spasi(8); x.fillText(jenis().story.toLocaleUpperCase('id'), W / 2, 1240); spasi(0);
+      const miring = document.body.classList.contains('huruf-script') ? '' : 'italic ';
+      x.fillStyle = aksen; x.font = `${miring}400 124px ${disp}`; x.fillText(ev.names.join(' & '), W / 2, 1400, W - 180);
+      // pemisah: dua garis dan belah ketupat kecil
+      x.strokeStyle = aksen; x.globalAlpha = 0.6; x.lineWidth = 2; x.beginPath();
+      x.moveTo(W / 2 - 150, 1468); x.lineTo(W / 2 - 22, 1468); x.moveTo(W / 2 + 22, 1468); x.lineTo(W / 2 + 150, 1468); x.stroke();
+      x.fillStyle = aksen; x.beginPath(); x.moveTo(W / 2, 1457); x.lineTo(W / 2 + 11, 1468); x.lineTo(W / 2, 1479); x.lineTo(W / 2 - 11, 1468); x.fill(); x.globalAlpha = 1;
+      x.fillStyle = tinta; x.font = `600 46px ${body}`; x.fillText(fmtDate(ev.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 1560);
+      if (kota) { x.font = `400 38px ${body}`; x.fillText(kota, W / 2, 1625); }
+      if (theme.storyHias) await theme.storyHias(x, { W, H, muat, fase: 'depan', foto: !!foto });
+      if (ev.is_sample) { x.fillStyle = tinta; x.globalAlpha = 0.7; x.font = `600 28px ${body}`; spasi(6); x.fillText('CONTOH', W / 2, 1800); spasi(0); x.globalAlpha = 1; }
       const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
       const file = new File([blob], `story-${slug}.png`, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: ev.names.join(' & ') }).catch(() => {}); ok.textContent = 'Pilih Instagram lalu Story untuk membagikan.'; }
-      else { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ok.textContent = 'Gambar tersimpan. Unggah ke Story Instagram dari galeri HP.'; }
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: ev.names.join(' & ') }).catch(() => {}); ok.textContent = 'Di menu bagikan, pilih Instagram lalu Story.'; }
+      else { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ok.textContent = 'Gambar tersimpan di galeri. Unggah dari sana ke Story Instagram.'; }
       ok.hidden = false;
     } catch (e) { console.warn(e); ok.textContent = 'Gambar belum bisa dibuat di HP ini. Coba lagi nanti.'; ok.hidden = false; }
     b.disabled = false; b.textContent = 'Buat gambar Story IG';
@@ -473,7 +491,9 @@
     $('#story-ig').onclick = storyIG;
     // Share via the style's preview page (u/s/<style>.html) so WhatsApp shows that style's cover image.
     const url = new URL(`s/${ev.style}.html?e=${slug}`, location.href).href;
-    $('#wa-share').href = `https://wa.me/?text=${encodeURIComponent(`Undangan ${ev.names.join(' & ')}: ${url}`)}`;
+    const kota = ev.city ? ` · ${ev.city}` : '';
+    const pesan = `${ev.label || jenis().label} ${ev.names.join(' & ')}\n${fmtDate(ev.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${kota}\n\nUndangan lengkapnya bisa dibuka di sini:\n${url}`;
+    $('#wa-share').href = `https://wa.me/?text=${encodeURIComponent(pesan)}`;
   }
 
   function music() {

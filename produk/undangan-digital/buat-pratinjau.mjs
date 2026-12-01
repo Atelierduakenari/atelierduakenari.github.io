@@ -1,6 +1,6 @@
 // Membuat gambar pratinjau link (og-<gaya>.jpg, 1200x630) dan halaman pembagi u/s/<gaya>.html untuk setiap gaya.
 // GitHub Pages tidak bisa membuat meta per acara, dan WhatsApp tidak menjalankan JavaScript, jadi pratinjau dibuat per gaya:
-// tampilan sampul gaya itu dengan tulisan umum "Anda diundang" (tanpa nama, tanggal, atau label CONTOH).
+// tampilan sampul gaya itu dengan judul umum menurut jenis acara contohnya (tanpa nama, tanggal, foto, atau label CONTOH).
 // Pakai (server lokal harus jalan, mis. preview "dua-kenari-produk" di port 8790):
 //   node produk/undangan-digital/buat-pratinjau.mjs [http://127.0.0.1:8790/undangan-digital]
 // Butuh Google Chrome atau Edge. Tanpa paket tambahan (Node 22+).
@@ -19,16 +19,20 @@ const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Progra
 if (!exe) { console.error('Chrome/Edge tidak ditemukan.'); process.exit(1); }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Words per event type: the share page cannot know the client's names, so it says what kind of invitation it is.
+const KATA = { wedding: ['Undangan Pernikahan', 'Kami menikah'], birthday: ['Undangan Ulang Tahun', 'Ada pesta ulang tahun'],
+  religious_family: ['Undangan Syukuran', 'Undangan syukuran'], milestone: ['Undangan Perayaan', 'Undangan perayaan'], corporate_community: ['Undangan Acara', 'Undangan acara'] };
+const kata = (style) => KATA[JSON.parse(readFileSync(join(here, 'events', `contoh-${style}.json`), 'utf8')).jenis] || KATA.wedding;
 const sharePage = (style, nama) => `<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Anda diundang · Undangan Digital</title>
+<title>${kata(style)[0]}</title>
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Anda diundang">
-<meta property="og:description" content="Ketuk untuk membuka undangan digital.">
+<meta property="og:title" content="${kata(style)[0]}">
+<meta property="og:description" content="Buka untuk melihat waktu, tempat, dan konfirmasi kehadiran.">
 <meta property="og:image" content="${SITE}/og/og-${style}.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -85,9 +89,14 @@ try {
     // Generic cover: no sample names, date, guest line, button or CONTOH badge.
     await send('Runtime.evaluate', { expression: `(() => {
       const q = (s) => document.querySelectorAll(s);
-      q('#contoh, .cover-to, #open, .st-postmark').forEach((e) => { e.style.display = 'none'; });
-      q('.cover-kicker').forEach((e) => { e.textContent = 'Undangan'; });
-      q('.cover-names').forEach((e) => { e.textContent = 'Anda diundang'; });
+      q('#contoh, .cover-to, #open:not(.sl-amplop #open), .st-postmark, .cover-foto, .cover-mono, .lencana, .sl-ketuk, .km-nomor').forEach((e) => { e.style.display = 'none'; });
+      // no sample couple: any picture in the cover that is not the style's own art
+      q('#cover img').forEach((e) => { if (!e.src.includes('/themes/')) (e.closest('figure') || e).style.display = 'none'; });
+      // the sample's date (any short line in the cover holding a year) goes too
+      const tahun = (t) => /20[0-9][0-9]/.test(t);
+      [...document.querySelectorAll('#cover *')].filter((e) => tahun(e.textContent) && e.textContent.length < 60 && ![...e.children].some((k) => tahun(k.textContent))).forEach((e) => { e.style.visibility = 'hidden'; });
+      q('.cover-kicker').forEach((e) => { e.hidden = false; e.textContent = ${JSON.stringify(kata(style)[0])}; });
+      q('.cover-names').forEach((e) => { e.textContent = ${JSON.stringify(kata(style)[1])}; });
     })()` });
     await sleep(400);
     const { data } = await send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });

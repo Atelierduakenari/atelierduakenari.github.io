@@ -29,6 +29,19 @@
     script: { family: 'Imperial Script', url: 'https://fonts.googleapis.com/css2?family=Imperial+Script&display=swap' }, // ev.huruf = 'script'
     // gunungan outline (0..1 box): frames every portrait and is drawn as a thin gold line
     bingkai: 'M.5 0C.6 .1.93 .22 1 .44V1H0V.44C.07 .22.4 .1.5 0Z',
+    // Gambar Story IG: lukisan desa samar di belakang, ronce melati menjuntai di atas, buket bunga di pojok bawah.
+    async storyHias(x, { W, H, muat, fase }) {
+      const A = '../themes/jawa/', taruh = (i, dx, dy, w) => i && x.drawImage(i, dx, dy, w, w * i.height / i.width);
+      if (fase === 'latar') {
+        const latar = await muat(`${A}adegan/latar.webp`);
+        if (latar) { x.globalAlpha = 0.16; x.drawImage(latar, 0, 0, W, H); x.globalAlpha = 1; }
+        return;
+      }
+      const [ki, ka, buket] = await Promise.all(['hiasan/ronce-kiri', 'hiasan/ronce-kanan', 'hiasan/buket'].map((n) => muat(`${A}${n}.webp`)));
+      taruh(ki, 78, 40, 120); taruh(ka, W - 198, 40, 120);
+      taruh(buket, W - 360, H - 380, 300);
+      if (buket) { x.save(); x.translate(330, 0); x.scale(-1, 1); taruh(buket, 0, H - 320, 240); x.restore(); } // smaller mirrored bouquet, flowers only
+    },
     // Pembuka 'lapis' (adegan lukis hidup). Tambah nama file ke lapisan bila menambah gambar di adegan/.
     adegan: { pembuka: 'lapis', tutup: 1500, gerak: true, lambang: '<i class="jw-gunungan"></i>', lapisan: ['latar', 'acara', 'penutup', 'rumah', 'tepi', 'bawah'] },
     // Sampul mode adegan: ukiran emas di keempat pojok + mahkota, lalu jejer wayang di bawah nama.
