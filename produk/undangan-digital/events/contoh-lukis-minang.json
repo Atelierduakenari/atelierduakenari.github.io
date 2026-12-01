@@ -199,6 +199,17 @@
   },
   "hiasan": {
     "latar": "minang",
-    "pojok": "ukir-emas"
+    "pojok": "ukir-emas",
+    "gaya": "minang"
+  },
+  "racik": {
+    "huruf": {
+      "judul": "Cinzel",
+      "isi": "Lora"
+    },
+    "bingkai": "kubah",
+    "kartu": "kertas",
+    "hitung": "kotak",
+    "tombol": "kotak"
   }
 }

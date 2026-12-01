@@ -199,6 +199,17 @@
   },
   "hiasan": {
     "latar": "dayak",
-    "pojok": "melati"
+    "pojok": "melati",
+    "gaya": "dayak"
+  },
+  "racik": {
+    "huruf": {
+      "judul": "Cinzel Decorative",
+      "isi": "Josefin Sans"
+    },
+    "bingkai": "persegi",
+    "kartu": "bayang",
+    "hitung": "besar",
+    "tombol": "kotak"
   }
 }

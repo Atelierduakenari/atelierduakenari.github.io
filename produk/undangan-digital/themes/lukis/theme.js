@@ -25,6 +25,7 @@
       cover.insertAdjacentHTML('afterbegin', `<img class="lk-latar" src="${H}latar-${h.latar}.webp" alt="" aria-hidden="true">` + pojok);
       const kicker = cover.querySelector('.cover-kicker'); if (kicker) kicker.hidden = false;
       cover.querySelector('.cover-names')?.insertAdjacentHTML('afterend', `<p class="lk-tgl">${esc(tgl(ev))}</p>`);
+      const gaya = String((ev.hiasan || {}).gaya || '').replace(/[^a-z]/g, ''); if (gaya) document.body.classList.add(`lk-gaya-${gaya}`);
       requestAnimationFrame(() => cover.classList.add('lk-hidup'));
     },
     open(stage, ev) {

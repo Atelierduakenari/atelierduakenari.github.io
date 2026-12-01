@@ -199,6 +199,17 @@
   },
   "hiasan": {
     "latar": "joglo",
-    "pojok": "buket-peony"
+    "pojok": "buket-peony",
+    "gaya": "joglo"
+  },
+  "racik": {
+    "huruf": {
+      "judul": "Pinyon Script",
+      "isi": "EB Garamond"
+    },
+    "bingkai": "kubah",
+    "kartu": "kertas",
+    "hitung": "besar",
+    "tombol": "pil"
   }
 }

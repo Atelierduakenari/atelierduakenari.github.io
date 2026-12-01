@@ -199,6 +199,17 @@
   },
   "hiasan": {
     "latar": "sunda",
-    "pojok": "melati"
+    "pojok": "melati",
+    "gaya": "sunda"
+  },
+  "racik": {
+    "huruf": {
+      "judul": "Cormorant Garamond",
+      "isi": "Nunito Sans"
+    },
+    "bingkai": "lengkung",
+    "kartu": "bayang",
+    "hitung": "pil",
+    "tombol": "pil"
   }
 }

@@ -199,6 +199,17 @@
   },
   "hiasan": {
     "latar": "bugis",
-    "pojok": "buket-peony"
+    "pojok": "buket-peony",
+    "gaya": "bugis"
+  },
+  "racik": {
+    "huruf": {
+      "judul": "Playfair Display",
+      "isi": "Poppins"
+    },
+    "bingkai": "oval",
+    "kartu": "garis",
+    "hitung": "pil",
+    "tombol": "pil"
   }
 }
