@@ -140,6 +140,16 @@
     "font_body": "Figtree",
     "motif": "segel-lilin"
   },
+  "komik": {
+    "nama": "Komik Pahlawan",
+    "bg": "#FFF4DC",
+    "fg": "#17181C",
+    "accent": "#0B6F6A",
+    "card": "#FFFFFF",
+    "font_display": "Bangers",
+    "font_body": "Nunito",
+    "motif": "komik"
+  },
   "ulang-tahun-anak": {
     "nama": "Ulang Tahun Anak",
     "bg": "#FFF7DE",

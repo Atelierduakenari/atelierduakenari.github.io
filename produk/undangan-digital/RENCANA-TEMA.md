@@ -22,7 +22,7 @@ Tiap tema wajib punya **satu gagasan**, **satu pembuka yang hanya dimiliki tema 
 | 12 | Tiket Bioskop | interaktif | Kisah kita tayang perdana | Tiket disobek, hitung mundur film | Foto klien sebagai poster film | sampul khas ada |
 | 13 | Vinyl & Kaset | interaktif | Lagu kita | Jarum piringan diturunkan, musik mulai | Sampul album dari foto klien | sampul khas ada |
 | 14 | Modern Minimal | modern | Hanya huruf dan foto | Garis tipis menggambar nama | Foto klien | ada |
-| 15 | Komik Pahlawan | pahlawan super | Si kecil jadi pahlawan hari ini | Panel komik meledak "BOOM!" | Gambar komik buatan sendiri, **tanpa tokoh berlisensi** | **baru** |
+| 15 | Komik Pahlawan | pahlawan super | Si kecil jadi pahlawan hari ini | Halaman komik: tiga panel muncul satu per satu, balon kata menyapa tamu, lalu BOOM! memenuhi layar | Sampul dan panel atap buatan ComfyUI lokal (`themes/komik/SUMBER-LUKISAN.md`), **tanpa tokoh berlisensi**; kartu Hero Stats (`hero_stats`) dan kartu akses QR | **ada, contoh `contoh-komik`** |
 | 16 | Ulang Tahun Anak | acara lain | Pesta balon | Balon dipecahkan dengan ketukan | Ilustrasi buatan sendiri | ada |
 | 17 | Pesta & Sweet Seventeen | acara lain | Malam lampu disko | Bola disko menyala | Foto klien | ada |
 | 18 | Syukuran (aqiqah, khitanan, wisuda, peresmian) | acara lain | Undangan resmi serbaguna | Pita dipotong | Label kertas dan lencana | **baru** |
