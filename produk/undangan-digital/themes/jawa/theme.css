@@ -201,7 +201,32 @@
 .theme-jawa .ad-pudar .ad-latar{animation:none;scale:1.22;transition:filter 1.1s ease .1s,scale 1.4s cubic-bezier(.4,0,.2,1)}
 .theme-jawa .sec.ad-pembuka{animation:none}
 /* walet terbang di langit kanan bawah judul, di atas gunung; tidak pernah melintas di atas teks */
-.theme-jawa .ad-buka-burung{top:42%;left:auto;right:-10%;width:46%;animation:jw-walet 14s linear 1s infinite both}
-@keyframes jw-walet{from{translate:110% 20px}to{translate:-130% -40px}}
 .theme-jawa .ad-cover .ad-scene::after{transition:opacity 1.1s ease .1s}
 .theme-jawa .ad-pudar .ad-scene::after{opacity:0}
+
+/* Hiasan tetap di seluruh undangan: ronce melati menjuntai dari pojok atas, setangkai kantil di pojok kiri bawah,
+   walet terbang satu-satu dari kiri dan kanan di pita atas layar (tidak melintasi nama dan tanggal). */
+.jw-hias{position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.jw-ronce{position:absolute;top:-14px;width:clamp(58px,17vw,84px);aspect-ratio:160/415;background:center/contain no-repeat;transform-origin:50% 0;
+  animation:jw-ronce-ayun 5.5s ease-in-out infinite alternate,jw-turun 1.8s cubic-bezier(.2,.7,.2,1) .6s both}
+.jw-ronce-ki{left:-6px;background-image:url(hiasan/ronce-kiri.webp)}
+.jw-ronce-ka{right:-6px;background-image:url(hiasan/ronce-kanan.webp);animation-delay:-2.7s,.8s}
+.jw-kantil{position:absolute;left:-18px;bottom:-16px;width:clamp(104px,30vw,140px);aspect-ratio:300/307;background:url(hiasan/kantil.webp) center/contain no-repeat;
+  transform-origin:0 100%;rotate:18deg;animation:jw-kantil-ayun 6s ease-in-out infinite alternate,jw-naik-pojok 1.8s cubic-bezier(.2,.7,.2,1) 1s both}
+.jw-walet{position:absolute;left:0;top:0;width:calc(46px * var(--b));aspect-ratio:3/2;color:#2B1B10;translate:var(--x0) var(--y0);opacity:0;
+  animation:jw-terbang var(--t) linear var(--w) infinite}
+.ad-di-adegan .jw-walet{top:47vh}  /* di adegan pembuka: terbang di depan gunung, di bawah tanggal */
+.jw-walet svg{display:block;width:100%;height:100%;fill:currentColor;scale:var(--arah) 1;animation:jw-melayang 1.9s ease-in-out infinite alternate}
+.jw-walet .jw-perut{fill:#E9DCC2}
+.jw-walet .jw-sayap{transform-box:view-box;transform-origin:32px 19px;animation:jw-kepak .34s ease-in-out infinite alternate}
+.jw-walet .jw-s2{fill:#4A3020;animation-delay:-.17s}
+/* tiap walet: terbang ~65% dari putaran lalu menghilang di luar layar sampai putaran berikutnya (sesekali, tidak ramai) */
+@keyframes jw-terbang{0%{translate:var(--x0) var(--y0);opacity:1}65%{translate:var(--x1) var(--y1);opacity:1}65.1%,100%{translate:var(--x1) var(--y1);opacity:0}}
+@keyframes jw-kepak{from{transform:scaleY(1)}to{transform:scaleY(-.55)}}
+@keyframes jw-melayang{from{translate:0 -3px;rotate:-3deg}to{translate:0 3px;rotate:3deg}}
+@keyframes jw-ronce-ayun{from{rotate:-3deg}to{rotate:3deg}}
+@keyframes jw-kantil-ayun{from{rotate:14deg}to{rotate:22deg}}
+@keyframes jw-turun{from{translate:0 -110%}}
+@keyframes jw-naik-pojok{from{translate:-40% 60%;opacity:0}}
+@media (prefers-reduced-motion:reduce){.jw-walet{display:none}.jw-ronce,.jw-kantil{animation:none}}
+@media print{.jw-hias{display:none}}
