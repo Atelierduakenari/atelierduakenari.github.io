@@ -233,7 +233,6 @@
   transform-origin:50% 50%;rotate:-90deg;animation:jw-sirih-ayun 6.5s ease-in-out infinite alternate,jw-naik-kanan 1.8s cubic-bezier(.2,.7,.2,1) 1.2s both}
 .jw-daun{position:absolute;top:-40px;left:var(--x);width:var(--u);aspect-ratio:1;background:center/contain no-repeat;opacity:0;
   animation:jw-gugur var(--t) linear var(--w) infinite}
-.jw-daun-a{background-image:url(hiasan/daun-a.webp)}.jw-daun-b{background-image:url(hiasan/daun-b.webp)}
 .jw-daun-ta{background-image:url(hiasan/telang-a.webp)}.jw-daun-tb{background-image:url(hiasan/telang-b.webp)}
 .jw-daun-ma{background-image:url(hiasan/mawar-a.webp)}.jw-daun-mk{background-image:url(hiasan/mawar-kuncup.webp)}
 /* buket mawar, melati, dan telang di pojok atas tiap panel, bergantian kiri-kanan, mekar saat terlihat */
