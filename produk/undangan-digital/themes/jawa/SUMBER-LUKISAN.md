@@ -28,3 +28,9 @@ Kembang telon dan cempaka dari *Flora de Filipinas* karya Francisco Manuel Blanc
 - Hiasan bunga hanya di atas **kertas krem** (panel, label, kartu), satu per panel, di pojok. Jangan ditempel di atas lukisan latar.
 - Kamboja tidak dipakai untuk gaya Jawa: di Jawa bunga itu lekat dengan pemakaman.
 - Menambah gambar baru: hanya dari museum atau buku yang lisensinya domain publik atau CC0, dan dicatat di tabel ini.
+
+## Hiasan AI
+
+| File | Asal | Catatan |
+|---|---|---|
+| `hiasan/pembatas.webp`, `hiasan/pembatas-terang.webp` | AI (DreamShaper XL Lightning, ComfyUI lokal di laptop pemilik), 1 Des 2026. Prompt: gravir sepia antik, bingkai ukiran kayu Jawa memanjang, lotus di tengah dengan sulur simetris, di atas kertas putih (seed 608021561). Kertas dijadikan transparan, satu tinta. | Pembatas di bawah judul bagian. Tidak memakai gambar undangan lain sebagai bahan. Diperiksa: tanpa naga, pagoda, kamboja, atau teks palsu. |
