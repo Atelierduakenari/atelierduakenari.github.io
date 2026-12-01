@@ -63,7 +63,7 @@
         function dialog() {
           if (shown) return; shown = true;
           const box = stage.querySelector('.px-dialog'), txt = box.querySelector('p'), btn = box.querySelector('button');
-          const msg = `Halo, ${guest}!\nKamu diundang ke pernikahan kami.`;
+          const msg = `Halo, ${guest}!\nKamu diundang ke ${ev.acara || 'pernikahan'} kami.`;
           box.hidden = false; let i = 0;
           const type = setInterval(() => { txt.textContent = msg.slice(0, ++i); if (i >= msg.length) clearInterval(type); }, 28);
           btn.focus();

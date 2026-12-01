@@ -26,7 +26,14 @@
   }
   const api = live ? {
     async event() { const d = await rpc('get_event', { p_slug: slug, p_code: code || null }); if (!d) throw new Error('not found'); return d; },
-    rsvp: (b) => rpc('submit_rsvp', { p_slug: slug, p_code: code || null, p_name: b.name, p_attend: b.attend, p_count: b.count }),
+    async rsvp(b) {
+      const a = { p_slug: slug, p_code: code || null, p_name: b.name, p_attend: b.attend, p_count: b.count };
+      // Extra answers need submit_rsvp_v2; an older database without it still keeps the RSVP itself.
+      if (b.answers && Object.keys(b.answers).length) {
+        try { return await rpc('submit_rsvp_v2', { ...a, p_answers: b.answers }); } catch (e) { if (!/submit_rsvp_v2/.test(e.message)) throw e; }
+      }
+      return rpc('submit_rsvp', a);
+    },
     wish: (b) => rpc('submit_wish', { p_slug: slug, p_code: code || null, p_name: b.name, p_text: b.text, p_anon: b.anon, p_trap: b.trap }),
     wishes: () => rpc('get_wishes', { p_slug: slug }),
     like: (id) => rpc('like_wish', { p_slug: slug, p_wish: id }),
@@ -60,6 +67,20 @@
 
   // ---------- helpers ----------
   let ev, guest, theme;
+  // config.jenis decides the words and which sections show; the theme never does. No value = wedding.
+  const JENIS = {
+    wedding: { label: 'Undangan Pernikahan', acara: 'pernikahan', tuan: 'Mempelai', hitung: 'Menuju hari bahagia', cerita: 'Cerita kami', ucapan: 'Ucapan & doa', amplop: true,
+      penutup: 'Kehadiran dan doa restu Anda adalah hadiah terbaik bagi kami.', story: 'Sampai jumpa di hari bahagia kami' },
+    birthday: { label: 'Undangan Ulang Tahun', acara: 'ulang tahun', tuan: 'Yang berulang tahun', hitung: 'Menuju hari istimewa', cerita: 'Perjalanan', ucapan: 'Ucapan & doa', amplop: true,
+      penutup: 'Kehadiran Anda membuat hari ini makin istimewa.', story: 'Sampai jumpa di pestanya' },
+    religious_family: { label: 'Undangan Syukuran', acara: 'syukuran', tuan: 'Keluarga', hitung: 'Menuju hari baik', cerita: 'Kisah keluarga', ucapan: 'Doa & ucapan', amplop: true,
+      penutup: 'Kehadiran dan doa Anda sangat berarti bagi keluarga kami.', story: 'Sampai jumpa di acara kami' },
+    milestone: { label: 'Undangan Perayaan', acara: 'perayaan', tuan: 'Yang kami rayakan', hitung: 'Menuju hari perayaan', cerita: 'Perjalanan', ucapan: 'Ucapan', amplop: true,
+      penutup: 'Terima kasih sudah menjadi bagian dari perjalanan ini.', story: 'Sampai jumpa di perayaannya' },
+    corporate_community: { label: 'Undangan Acara', acara: 'acara', tuan: 'Penyelenggara', hitung: 'Menuju hari acara', cerita: 'Tentang acara', ucapan: 'Pesan untuk penyelenggara', amplop: false,
+      penutup: 'Terima kasih atas kehadiran Anda.', story: 'Sampai jumpa di acara' },
+  };
+  const jenis = () => JENIS[ev.jenis] || JENIS.wedding;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const get = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
   const fmtDate = (iso, opt) => new Intl.DateTimeFormat('id-ID', { timeZone: ev.timezone || 'Asia/Makassar', ...opt }).format(new Date(iso));
@@ -76,18 +97,21 @@
   function bind() {
     const names = ev.names.map(esc);
     const vals = {
-      label: ev.label || 'Undangan Pernikahan',
+      label: ev.label || jenis().label,
       names: names.join(' &amp; '),
       'names-break': `${names[0]}${names[1] ? `<span class="amp">&amp;</span>${names[1]}` : ''}`,
       guest: esc(guest),
       parents: esc(ev.parents || ''),
       'date-long': fmtDate(ev.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-      closing: esc(ev.closing || 'Kehadiran dan doa restu Anda adalah hadiah terbaik bagi kami.'),
+      closing: esc(ev.closing || jenis().penutup),
     };
     document.querySelectorAll('[data-bind]').forEach((el) => {
       const k = el.dataset.bind;
       el.innerHTML = k in vals ? (k === 'label' ? esc(vals[k]) : vals[k]) : esc(get(ev, k));
     });
+    const j = jenis();
+    [['#h-couple', j.tuan], ['#h-count', j.hitung], ['#h-story', j.cerita], ['#h-wish', j.ucapan]].forEach(([s, t]) => { $(s).textContent = t; });
+    ev.acara = j.acara; // themes may say "Kamu diundang ke <acara> kami"
     document.querySelectorAll('[data-if]').forEach((el) => { el.hidden = !get(ev, el.dataset.if); });
     if (!ev.parents) $('.parents').hidden = true;
     if (ev.kredit === false) $('.credit').hidden = true; // premium packages may hide "dibuat oleh dua kenari"
@@ -145,6 +169,7 @@
     // ev.gift = rekening, ev.gift_address = { name, phone, address } (alamat kirim kado), ev.qris = { src, alt } (gambar dari pengantin)
     const acc = ev.gift || [], addr = ev.gift_address, qris = ev.qris && safeUrl(ev.qris.src, true);
     if (!acc.length && !(addr && addr.address) && !qris) return;
+    if (ev.amplop === false || (ev.amplop !== true && !jenis().amplop)) return; // config.amplop overrides the event type
     $('#gift-sec').hidden = false;
     const cards = acc.map((g, i) => `
       <article class="card rek"><h3>${esc(g.bank)}</h3><p>${esc(g.holder)}</p><p class="acct" id="acct-${i}">${esc(g.number)}</p>
@@ -187,18 +212,34 @@
     const max = Math.max(1, Math.min(20, parseInt(ev.guest_max, 10) || (code && ev.guest_name ? 10 : 5)));
     f.count.innerHTML = Array.from({ length: max }, (_, i) => `<option${i + 1 === Math.min(2, max) ? ' selected' : ''}>${i + 1}</option>`).join('');
     $('#count-max').textContent = `maksimal ${max} orang`;
+    // config.rsvp_tanya = [{ id, label, tipe: 'angka'|'pilihan'|'teks', pilihan?: [], wajib?: true }], asked only of guests who attend.
+    const tanya = (Array.isArray(ev.rsvp_tanya) ? ev.rsvp_tanya : []).filter((q) => q && /^[a-z0-9_]{1,30}$/.test(q.id) && q.label).slice(0, 12);
+    $('#rsvp-tanya').innerHTML = tanya.map((q) => {
+      const id = `tanya-${q.id}`, lab = `<label for="${id}">${esc(q.label)}${q.wajib ? '' : ' <small class="hint">boleh dikosongkan</small>'}</label>`;
+      if (q.tipe === 'pilihan' && Array.isArray(q.pilihan) && q.pilihan.length) return `<div class="field">${lab}<select id="${id}" data-tanya="${q.id}"><option value="">Pilih</option>${q.pilihan.slice(0, 20).map((o) => `<option>${esc(o)}</option>`).join('')}</select></div>`;
+      if (q.tipe === 'angka') return `<div class="field">${lab}<input id="${id}" data-tanya="${q.id}" type="number" inputmode="numeric" min="0" max="999"></div>`;
+      return `<div class="field">${lab}<input id="${id}" data-tanya="${q.id}" maxlength="200"></div>`;
+    }).join('');
+    const isian = () => [...document.querySelectorAll('[data-tanya]')];
     const prev = live ? null : store.get(`rsvp:${slug}`, null);
-    const sync = () => { $('#count-wrap').hidden = f.attend.value === 'no'; };
-    if (prev) { f.attend.value = prev.attend; f.count.value = String(Math.min(prev.count || 1, max)); ok.textContent = 'Jawaban Anda sudah tersimpan. Anda bisa mengubahnya kapan saja.'; ok.hidden = false; btn.textContent = 'Ubah konfirmasi'; }
+    const sync = () => { $('#count-wrap').hidden = $('#rsvp-tanya').hidden = f.attend.value === 'no'; };
+    if (prev) { f.attend.value = prev.attend; f.count.value = String(Math.min(prev.count || 1, max));
+      isian().forEach((el) => { if (prev.answers && prev.answers[el.dataset.tanya] != null) el.value = prev.answers[el.dataset.tanya]; }); ok.textContent = 'Jawaban Anda sudah tersimpan. Anda bisa mengubahnya kapan saja.'; ok.hidden = false; btn.textContent = 'Ubah konfirmasi'; }
     f.addEventListener('change', sync); sync();
     f.addEventListener('submit', async (e) => {
       e.preventDefault(); err.hidden = true; ok.hidden = true;
       const name = (ev.guest_name || $('#rsvp-name').value).trim();
       if (!name) { err.textContent = 'Tulis nama Anda dulu.'; err.hidden = false; $('#rsvp-name').focus(); return; }
       if (!f.attend.value) { err.textContent = 'Pilih apakah Anda bisa hadir.'; err.hidden = false; return; }
+      const answers = {};
+      if (f.attend.value === 'yes') for (const el of isian()) {
+        const q = tanya.find((t) => t.id === el.dataset.tanya), v = el.value.trim();
+        if (!v && q.wajib) { err.textContent = `Isi dulu: ${q.label}.`; err.hidden = false; el.focus(); return; }
+        if (v) answers[q.id] = q.tipe === 'angka' ? Math.max(0, Math.min(999, parseInt(v, 10) || 0)) : v;
+      }
       btn.disabled = true; btn.textContent = 'Mengirim…';
       try {
-        await api.rsvp({ name, attend: f.attend.value, count: f.attend.value === 'yes' ? +f.count.value : 0 });
+        await api.rsvp({ name, attend: f.attend.value, count: f.attend.value === 'yes' ? +f.count.value : 0, answers });
         ok.textContent = f.attend.value === 'yes' ? 'Terima kasih! Kami tunggu kehadiran Anda.' : 'Terima kasih sudah memberi kabar.';
         ok.hidden = false; btn.textContent = 'Ubah konfirmasi';
       } catch { err.textContent = 'Gagal terkirim. Periksa sinyal lalu coba lagi.'; err.hidden = false; btn.textContent = 'Kirim konfirmasi'; }
@@ -414,10 +455,10 @@
       x.save(); x.translate(fx - 18, fy - 18); x.scale(fw + 36, fh + 36); x.lineWidth = 3 / fw; x.strokeStyle = v('--bingkai-warna') || v('--accent'); x.stroke(path); x.restore();
       x.textAlign = 'center'; x.fillStyle = v('--accent') || '#333';
       if (!foto) { x.font = `400 260px ${disp}`; x.fillText(inisial().join('&'), W / 2, fy + fh / 2 + 100, fw - 80); }
-      x.fillStyle = v('--fg') || '#222'; x.font = `400 42px ${body}`; x.fillText(ev.label || 'Undangan Pernikahan', W / 2, 1350);
+      x.fillStyle = v('--fg') || '#222'; x.font = `400 42px ${body}`; x.fillText(ev.label || jenis().label, W / 2, 1350);
       x.fillStyle = v('--accent') || '#333'; x.font = `italic 400 120px ${disp}`; x.fillText(ev.names.join(' & '), W / 2, 1500, W - 120);
       x.fillStyle = v('--fg') || '#222'; x.font = `600 46px ${body}`; x.fillText(fmtDate(ev.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), W / 2, 1600);
-      x.font = `400 36px ${body}`; x.fillText('Sampai jumpa di hari bahagia kami', W / 2, 1700);
+      x.font = `400 36px ${body}`; x.fillText(jenis().story, W / 2, 1700);
       if (ev.is_sample) { x.font = '600 32px system-ui'; x.fillText('CONTOH', W / 2, 1830); }
       const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
       const file = new File([blob], `story-${slug}.png`, { type: 'image/png' });

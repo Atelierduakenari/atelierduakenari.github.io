@@ -70,6 +70,9 @@ Contoh lengkap ada di `events/contoh-minimal.json`.
 | `livestream` | `{ "url": "https://...", "label", "note" }` | Tombol siaran langsung |
 | `schedule[].notes` | teks | Petunjuk parkir/arah di kartu jadwal |
 | `kredit` | `false` | Menyembunyikan "dibuat oleh dua kenari" (paket premium) |
+| `jenis` | `wedding` (bawaan), `birthday`, `religious_family`, `milestone`, `corporate_community` | Label sampul, judul bagian (Mempelai / Yang berulang tahun / Keluarga / Yang kami rayakan / Penyelenggara), kalimat penutup. `corporate_community` menyembunyikan amplop |
+| `amplop` | `true` / `false` | Paksa amplop & kado tampil atau sembunyi, mengalahkan bawaan `jenis` |
+| `rsvp_tanya` | `[{ "id": "menu", "label": "Pilihan menu", "tipe": "pilihan", "pilihan": ["Biasa", "Vegetarian"], "wajib": true }]`; `tipe` = `angka`, `pilihan`, atau `teks`; `id` huruf kecil/angka/garis bawah, maks. 12 pertanyaan | Pertanyaan tambahan di RSVP, hanya untuk tamu yang hadir. Jawaban tersimpan di `rsvps.answers` (jsonb) lewat `submit_rsvp_v2`: angka jadi bilangan 0..999, teks maks. 200 huruf |
 
 Menu lompat (Acara · Info tamu · RSVP · Ucapan · Galeri) otomatis berisi bagian yang ada. Gaya dengan meja jelajah tidak menampilkannya karena mejanya sudah jadi navigasi. Link selain `https://` dan file lokal ditolak, jadi data acara tidak bisa memuat skrip atau gambar dari situs lain.
 

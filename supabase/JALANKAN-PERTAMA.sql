@@ -49,6 +49,8 @@ create table if not exists public.rsvps (
   people int not null default 0 check (people between 0 and 10),
   updated_at timestamptz not null default now()
 );
+-- Jawaban pertanyaan RSVP tambahan (config.rsvp_tanya), mis. {"menu":"Vegetarian","kaos":"L"}. Diisi hanya lewat submit_rsvp_v2.
+alter table public.rsvps add column if not exists answers jsonb not null default '{}'::jsonb;
 create unique index if not exists rsvps_one_per_guest on public.rsvps(event_id, guest_id) where guest_id is not null;
 create unique index if not exists rsvps_one_per_name on public.rsvps(event_id, lower(name)) where guest_id is null;
 
@@ -167,6 +169,29 @@ begin
   end if;
 end $$;
 
+-- RSVP + jawaban pertanyaan tambahan. Hanya id yang ada di events.config.rsvp_tanya (maks. 12) yang disimpan;
+-- tipe 'angka' jadi bilangan 0..999, lainnya teks maks. 200 huruf. Tanpa pertanyaan = sama dengan submit_rsvp.
+create or replace function public.submit_rsvp_v2(p_slug text, p_code text, p_name text, p_attend text, p_count int, p_answers jsonb default '{}'::jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_event uuid; v_cfg jsonb; v_guest uuid; v_gname text; v_ans jsonb;
+begin
+  perform public.submit_rsvp(p_slug, p_code, p_name, p_attend, p_count);
+  select id, config into v_event, v_cfg from events where slug = p_slug and status = 'live';
+  if p_code is not null then select id, name into v_guest, v_gname from guests where event_id = v_event and code = lower(p_code); end if;
+  if jsonb_typeof(p_answers) is distinct from 'object' or jsonb_typeof(v_cfg->'rsvp_tanya') is distinct from 'array' then return; end if;
+  select coalesce(jsonb_object_agg(q->>'id', case
+           when q->>'tipe' = 'angka' then to_jsonb(least(999, (substring(p_answers->>(q->>'id') from '^\d{1,6}'))::int))
+           else to_jsonb(left(btrim(p_answers->>(q->>'id')), 200)) end), '{}'::jsonb)
+    into v_ans
+    from jsonb_array_elements(v_cfg->'rsvp_tanya') with ordinality as t(q, n)
+   where n <= 12 and jsonb_typeof(q) = 'object' and coalesce(q->>'id', '') ~ '^[a-z0-9_]{1,30}$'
+     and p_answers ? (q->>'id') and coalesce(btrim(p_answers->>(q->>'id')), '') <> ''
+     and (q->>'tipe' is distinct from 'angka' or p_answers->>(q->>'id') ~ '^\d{1,6}');
+  update rsvps set answers = v_ans
+   where event_id = v_event and ((v_guest is not null and guest_id = v_guest)
+      or (v_guest is null and guest_id is null and lower(name) = lower(btrim(coalesce(p_name, '')))));
+end $$;
+
 -- Ucapan: honeypot terisi = diam-diam diabaikan; maksimal 3 ucapan per 10 menit per tamu/nama.
 create or replace function public.submit_wish(p_slug text, p_code text, p_name text, p_text text, p_anon boolean, p_trap text)
 returns void language plpgsql security definer set search_path = public as $$
@@ -265,10 +290,10 @@ begin
   insert into gift_confirms(event_id, guest_id, name, via, note) values (v_event, v_guest, v_name, p_via, nullif(left(btrim(coalesce(p_note, '')), 120), ''));
 end $$;
 
-revoke all on function public.get_event(text,text), public.submit_rsvp(text,text,text,text,int),
+revoke all on function public.get_event(text,text), public.submit_rsvp(text,text,text,text,int), public.submit_rsvp_v2(text,text,text,text,int,jsonb),
   public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text), public.like_wish(text,uuid),
   public.submit_gift(text,text,text,text,text,text), public.reply_wish(uuid,text) from public;
-grant execute on function public.get_event(text,text), public.submit_rsvp(text,text,text,text,int),
+grant execute on function public.get_event(text,text), public.submit_rsvp(text,text,text,text,int), public.submit_rsvp_v2(text,text,text,text,int,jsonb),
   public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text), public.like_wish(text,uuid),
   public.submit_gift(text,text,text,text,text,text) to anon, authenticated;
 revoke all on function public.reply_wish(uuid,text) from anon;  -- Supabase grants new functions to anon directly, not only via public

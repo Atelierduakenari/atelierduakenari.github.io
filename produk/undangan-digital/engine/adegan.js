@@ -142,7 +142,7 @@
         ${punya.tepi ? img('tepi', 'ad-buka-tepi ad-buka-kiri') + img('tepi', 'ad-buka-tepi ad-buka-kanan') : ''}
         ${punya.bawah ? img('bawah', 'ad-buka-bawah') : ''}</div>
       <div class="ad-buka-judul">${cfg.lambang ? `<div class="ad-buka-lambang" aria-hidden="true">${cfg.lambang}</div>` : ''}
-        <p class="ad-buka-label">${esc(ev.label || 'Undangan Pernikahan')}</p>
+        <p class="ad-buka-label">${esc(ev.label || ({ birthday: 'Undangan Ulang Tahun', religious_family: 'Undangan Syukuran', milestone: 'Undangan Perayaan', corporate_community: 'Undangan Acara' })[ev.jenis] || 'Undangan Pernikahan')}</p>
         <h2 class="ad-buka-nama" id="ad-buka-nama" aria-label="${esc(ev.names.join(' dan '))}">${namaBertumpuk(ev.names)}</h2>
         ${barisTanggal(ev)}</div>
       <p class="ad-buka-ajak" aria-hidden="true"><span>Geser ke atas</span></p></section>`);
