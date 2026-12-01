@@ -100,7 +100,7 @@
 .theme-jawa .sec.couple,.theme-jawa .sec.rsvp,.theme-jawa .schedule .card,.theme-jawa .sec.closing{position:relative}
 .theme-jawa .sec.couple::after,.theme-jawa .sec.rsvp::after,.theme-jawa .schedule .card:first-child::after,.theme-jawa .sec.closing:not(.ber-foto)::after{
   content:"";position:absolute;pointer-events:none;background:center/contain no-repeat;filter:drop-shadow(0 3px 6px rgba(30,18,9,.22));z-index:2}
-.theme-jawa .sec.couple::after{right:-20px;top:-22px;width:118px;aspect-ratio:359/540;background-image:url(hiasan/kenanga.webp)}
-.theme-jawa .schedule .card:first-child::after{left:-34px;bottom:-30px;width:122px;aspect-ratio:500/491;background-image:url(hiasan/cempaka.webp)}
-.theme-jawa .sec.rsvp::after{right:-18px;top:-26px;width:112px;aspect-ratio:321/400;background-image:url(hiasan/melati-2.webp);transform:scaleX(-1) rotate(-12deg)}
+.theme-jawa .sec.couple::after{right:-34px;top:-52px;width:104px;aspect-ratio:359/540;background-image:url(hiasan/kenanga.webp)}
+.theme-jawa .schedule .card:first-child::after{left:-46px;bottom:-44px;width:104px;aspect-ratio:500/491;background-image:url(hiasan/cempaka.webp)}
+.theme-jawa .sec.rsvp::after{right:-30px;top:-48px;width:96px;aspect-ratio:321/400;background-image:url(hiasan/melati-2.webp);transform:scaleX(-1) rotate(-12deg)}
 .theme-jawa .sec.closing:not(.ber-foto)::after{left:-16px;top:-24px;width:110px;aspect-ratio:321/400;background-image:url(hiasan/melati-1.webp);transform:rotate(-14deg)}
