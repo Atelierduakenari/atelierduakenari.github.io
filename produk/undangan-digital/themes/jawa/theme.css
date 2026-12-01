@@ -195,3 +195,13 @@
 @media (prefers-reduced-motion:reduce){
   .theme-jawa .sec::after,.theme-jawa .schedule .card::after,.theme-jawa .ad-cover *,.theme-jawa .ad-cover .ad-latar{animation:none!important}
 }
+/* transisi tanpa layar kosong: sampul tetap utuh sampai adegan menggantikannya. Saat gunungan diangkat, cetakan Semeru di sampul
+   mulai berwarna dan mendekat ke ukuran awal adegan (scale 1.22), jadi pergantian ke adegan tidak terasa melompat. */
+.theme-jawa .cover.ad-pudar{transition:none;opacity:1}
+.theme-jawa .ad-pudar .ad-latar{animation:none;scale:1.22;transition:filter 1.1s ease .1s,scale 1.4s cubic-bezier(.4,0,.2,1)}
+.theme-jawa .sec.ad-pembuka{animation:none}
+/* walet terbang di langit kanan bawah judul, di atas gunung; tidak pernah melintas di atas teks */
+.theme-jawa .ad-buka-burung{top:42%;left:auto;right:-10%;width:46%;animation:jw-walet 14s linear 1s infinite both}
+@keyframes jw-walet{from{translate:110% 20px}to{translate:-130% -40px}}
+.theme-jawa .ad-cover .ad-scene::after{transition:opacity 1.1s ease .1s}
+.theme-jawa .ad-pudar .ad-scene::after{opacity:0}
