@@ -92,7 +92,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .pemutar-info{flex:1;min-width:0;display:grid;gap:5px}
 .pemutar-judul{overflow:hidden;white-space:nowrap}
 .pemutar-judul>span{display:inline-block}
-.pemutar.berjalan .pemutar-judul>span{padding-right:32px;animation:pemutar-jalan 11s linear 1.5s infinite}
+.pemutar.berjalan .pemutar-judul>span{padding-right:32px;animation:pemutar-jalan 7s ease-in-out 1.5s 2 alternate}
 @keyframes pemutar-jalan{to{transform:translateX(-100%)}}
 .pemutar-garis{height:2px;background:color-mix(in srgb,var(--fg) 18%,transparent);border-radius:2px;overflow:hidden}
 .pemutar-garis i{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;transition:transform .25s linear}
