@@ -92,4 +92,19 @@ body.theme-komik{background:var(--bg) var(--titik)}
 .theme-komik .qr-checkin{padding-bottom:26px}
 .theme-komik .sec.rsvp{padding-bottom:104px}
 
+/* client pictures in the BOOM panel sit behind the burst */
+.km-p3-gambar{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;opacity:.9}
+.km-p3 .km-ledak,.km-p3-nama{position:relative;z-index:1}
+.km-p3:has(.km-p3-gambar) .km-p3-nama{background:#FFE08A;border:3px solid #17181C;padding:4px 12px 2px}
+
+/* ev.palet = 'hijau': green and purple comic book */
+.theme-komik.km-hijau{--accent:#2E7D32;--oranye:#8E5BC9;--kuning:#C8F55A}
+.km-hijau .cover{background:#163D19}
+.km-hijau .cover::after{background:linear-gradient(rgba(14,40,16,.55),transparent 34%,transparent 58%,rgba(14,30,16,.72))}
+.km-hijau .km-p2{background-color:#2E7D32}
+.km-hijau .km-p3{background:#8E5BC9}
+.km-hijau .km-ledak b{color:#2E7D32}
+.km-hijau #open{color:#fff}
+.km-hijau #open:hover{background:#A274DB}
+
 @media (prefers-reduced-motion:reduce){.km-panel{animation:none!important;opacity:1}.km-ledak{transition:none}}
