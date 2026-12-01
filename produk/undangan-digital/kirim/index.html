@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kirim undangan ke tamu</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+  /* Alat untuk yang punya acara: tulis nama tamu, lalu kirim pesan + link pribadi lewat WhatsApp satu per satu.
+     Link berisi ?kepada=<nama>, jadi sampul undangan langsung menyapa tamu itu. Tidak ada data yang dikirim ke server. */
+  :root{--marun:#5E1C26;--emas:#D2A955;--krem:#F4F0E2;--kertas:#FBF6EC;--tinta:#2A1A1D;--redup:#6B5A5D;--garis:#E2D6BF}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--krem);color:var(--tinta);font:400 16px/1.5 Jost,system-ui,sans-serif}
+  main{max-width:640px;margin:0 auto;padding:24px 16px 64px}
+  h1{margin:0 0 4px;font:600 26px/1.2 Jost,sans-serif;color:var(--marun)}
+  .sub{margin:0 0 24px;color:var(--redup)}
+  .kotak{background:var(--kertas);border:1px solid var(--garis);border-radius:14px;padding:16px;margin-bottom:16px}
+  label{display:block;font-weight:600;margin-bottom:6px}
+  .bantu{margin:6px 0 0;font-size:14px;color:var(--redup)}
+  textarea,input,select{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--garis);border-radius:10px;padding:10px 12px}
+  textarea:focus,input:focus,select:focus{outline:2px solid var(--emas);outline-offset:1px}
+  #nama{min-height:150px}
+  #pesan{min-height:300px;font-size:15px}
+  .pilih{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .pilih button{flex:1;min-height:44px;border:1px solid var(--marun);background:#fff;color:var(--marun);border-radius:999px;font:500 15px Jost,sans-serif;cursor:pointer}
+  .pilih button[aria-pressed="true"]{background:var(--marun);color:#fff}
+  ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  li{background:#fff;border:1px solid var(--garis);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center}
+  li b{font-weight:600;overflow-wrap:anywhere}
+  li.terkirim{opacity:.6}
+  li.terkirim b::after{content:" · terkirim";font-weight:400;color:var(--redup)}
+  .aksi{display:flex;gap:8px}
+  .btn{min-height:44px;padding:0 16px;border-radius:999px;border:0;font:600 15px Jost,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+  .wa{background:var(--marun);color:#fff}
+  .salin{background:transparent;color:var(--marun);border:1px solid var(--marun)}
+  .lihat{grid-column:1/-1;font-size:14px;color:var(--redup);overflow-wrap:anywhere}
+  .lihat a{color:var(--marun)}
+  .kosong{color:var(--redup);margin:0}
+  .gagal{background:#fff;border:1px solid var(--marun);border-radius:12px;padding:16px;color:var(--marun)}
+  @media (max-width:420px){li{grid-template-columns:1fr}.aksi .btn{flex:1}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Kirim undangan ke tamu</h1>
+  <p class="sub">Tulis nama tamu, lalu kirim satu per satu lewat WhatsApp. Nama tamu langsung muncul di sampul undangannya.</p>
+
+  <div class="gagal" id="gagal" hidden>Link alat ini belum lengkap. Minta link yang benar ke Atelier Dua Kenari.</div>
+
+  <div id="isi" hidden>
+    <section class="kotak">
+      <label for="nama">Nama tamu (satu nama per baris)</label>
+      <textarea id="nama" placeholder="David & Istri&#10;Bapak Rudi sekeluarga&#10;Tante Lia"></textarea>
+      <p class="bantu">Tulis seperti di amplop undangan, misalnya "David & Istri".</p>
+    </section>
+
+    <section class="kotak">
+      <label id="pesan-label">Isi pesan</label>
+      <div class="pilih" role="group" aria-labelledby="pesan-label">
+        <button type="button" data-t="islami">Salam Islami</button>
+        <button type="button" data-t="umum">Umum</button>
+      </div>
+      <textarea id="pesan" aria-labelledby="pesan-label"></textarea>
+      <p class="bantu">Boleh diubah. {nama} diganti nama tamu, {link} diganti link undangannya.</p>
+    </section>
+
+    <section class="kotak">
+      <label>Siap dikirim</label>
+      <p class="kosong" id="kosong">Daftar muncul di sini setelah nama tamu diisi.</p>
+      <ol id="daftar"></ol>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const qs = new URLSearchParams(location.search);
+  const slug = (qs.get('e') || '').replace(/[^a-z0-9-]/gi, '');
+  const gaya = (qs.get('g') || '').replace(/[^a-z0-9-]/gi, '');
+  if (!slug) { $('#gagal').hidden = false; return; }
+  $('#isi').hidden = false;
+
+  const TEMPLAT = {
+    islami: `_Assalamu'alaikum Warahmatullahi Wabarakatuh_
+
+Tanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i *{nama}* untuk menghadiri acara kami.
+
+Info lengkap acara ada di link undangan berikut:
+{link}
+
+Merupakan suatu kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.
+
+Mohon maaf, undangan ini hanya kami bagikan melalui pesan.
+
+Terima kasih atas perhatiannya.
+
+_Wassalamu'alaikum Warahmatullahi Wabarakatuh_`,
+    umum: `Kepada Yth.
+Bapak/Ibu/Saudara/i *{nama}*
+
+Dengan hormat, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri acara kami.
+
+Info lengkap acara ada di link undangan berikut:
+{link}
+
+Merupakan suatu kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.
+
+Mohon maaf, undangan ini hanya kami bagikan melalui pesan.
+
+Terima kasih.`,
+  };
+
+  // Draft disimpan di HP ini saja (per acara), supaya daftar tidak hilang saat halaman ditutup.
+  const kunci = `kirim-${slug}`;
+  const simpan = (d) => { try { localStorage.setItem(kunci, JSON.stringify(d)); } catch {} };
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem(kunci) || '{}') || {}; } catch {}
+  d.terkirim = d.terkirim || {};
+
+  // The share page (u/s/<gaya>.html) gives WhatsApp the style's preview picture, then forwards to the invitation.
+  const dasar = new URL(gaya ? `../u/s/${gaya}.html` : '../u/', location.href).href;
+  const linkUntuk = (nama) => `${dasar}?e=${encodeURIComponent(slug)}&kepada=${encodeURIComponent(nama)}`;
+
+  const nama = $('#nama'), pesan = $('#pesan');
+  nama.value = d.nama || '';
+  const pakai = (t) => { document.querySelectorAll('.pilih button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === t)); };
+  if (d.pesan) { pesan.value = d.pesan; pakai(d.templat || ''); } else { pesan.value = TEMPLAT.islami; pakai('islami'); }
+  document.querySelectorAll('.pilih button').forEach((b) => b.onclick = () => { pesan.value = TEMPLAT[b.dataset.t]; pakai(b.dataset.t); d.templat = b.dataset.t; d.pesan = pesan.value; simpan(d); });
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const isi = (n) => pesan.value.split('{nama}').join(n).split('{link}').join(linkUntuk(n));
+  function gambar() {
+    const daftar = [...new Set(nama.value.split('\n').map((s) => s.replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean))];
+    $('#kosong').hidden = daftar.length > 0;
+    $('#daftar').innerHTML = daftar.map((n, i) => `<li class="${d.terkirim[n] ? 'terkirim' : ''}" data-i="${i}">
+      <b>${esc(n)}</b>
+      <span class="aksi"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(isi(n))}">Kirim WA</a>
+      <button type="button" class="btn salin">Salin</button></span>
+      <span class="lihat"><a href="${esc(linkUntuk(n))}" target="_blank" rel="noopener">Lihat undangannya</a></span></li>`).join('');
+    $('#daftar').querySelectorAll('li').forEach((li) => {
+      const n = daftar[+li.dataset.i];
+      const tandai = () => { d.terkirim[n] = true; simpan(d); li.classList.add('terkirim'); };
+      li.querySelector('.wa').addEventListener('click', tandai);
+      li.querySelector('.salin').onclick = async (e) => {
+        try { await navigator.clipboard.writeText(isi(n)); e.target.textContent = 'Tersalin'; tandai(); } catch { e.target.textContent = 'Gagal'; }
+        setTimeout(() => { e.target.textContent = 'Salin'; }, 1800);
+      };
+    });
+  }
+  nama.addEventListener('input', () => { d.nama = nama.value; simpan(d); gambar(); });
+  pesan.addEventListener('input', () => { d.pesan = pesan.value; d.templat = ''; pakai(''); simpan(d); gambar(); });
+  gambar();
+})();
+</script>
+</body>
+</html>

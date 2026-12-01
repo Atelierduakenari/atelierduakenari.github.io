@@ -173,3 +173,7 @@ Tombol "Buat gambar Story IG" membuat gambar 1080×1920 di HP tamu (foto dalam b
 Inisial pasangan di dalam bingkai gaya (Jawa: gunungan), diulang selang-seling. Dipakai di pita gelap (kutipan, hitung mundur dan penutup versi tanpa foto), sampul lengkung, dan tepi kredit.
 Layanan lain bisa membuat pola yang sama: `window.DK_POLA({ huruf: ['S','W'], bingkai: '<path 0..1>', warna: '#C99A45', alpha: .2 })` mengembalikan nilai CSS `url("data:image/svg+xml,…")`.
 Simbol pernikahan umum (cincin, merpati, mawar) tidak dipakai di contoh. Burung di sampul sekarang hanya bila gaya memintanya lewat `theme.adegan.partikel`.
+
+## Kirim ke tamu tanpa daftar tamu
+
+Link `u/?e=<slug>&kepada=<Nama>` menampilkan nama itu di sampul ("Kepada Yth.") dan mengisi kolom nama RSVP/ucapan. Untuk yang punya acara, berikan link alat `kirim/?e=<slug>&g=<gaya>`: mereka tulis nama tamu satu per baris, pilih pesan (salam Islami atau umum, boleh diubah), lalu tekan Kirim WA per tamu. Tamu dengan kode (`&u=`) tetap memakai nama dari daftar tamu.

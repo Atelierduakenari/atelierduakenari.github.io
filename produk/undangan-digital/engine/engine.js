@@ -6,6 +6,8 @@
   const qs = new URLSearchParams(location.search);
   const slug = (qs.get('e') || '').replace(/[^a-z0-9-]/gi, '');
   const code = (qs.get('u') || '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
+  // ?kepada=Nama: the host types the guest's name into a shared link (no guest list needed). Shown as text only.
+  const kepada = (qs.get('kepada') || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
   const cfg = window.UNDANGAN_CONFIG || {};
   const live = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -579,7 +581,8 @@
     try {
       if (!slug) throw new Error('no slug');
       ev = await api.event();
-      guest = ev.guest_name || 'Tamu Undangan';
+      guest = ev.guest_name || kepada || 'Tamu Undangan';
+      if (kepada && !ev.guest_name) ['#rsvp-name', '#wish-name', '#gift-name'].forEach((q) => { const i = $(q); if (i && !i.value) i.value = kepada; });
       applyTheme();
       await load('link', { rel: 'stylesheet', href: `../themes/${ev.style}/theme.css` });
       await load('script', { src: `../themes/${ev.style}/theme.js` });
