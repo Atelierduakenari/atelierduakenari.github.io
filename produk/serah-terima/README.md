@@ -60,10 +60,10 @@ Huruf film: kalau tema klien memakai huruf Google (misalnya Cormorant Garamond),
 ### 4. Login Google Drive (sekali)
 1. Buka console.cloud.google.com dan buat project "Dua Kenari".
 2. **APIs & Services > Library**: aktifkan **Google Drive API**.
-3. **Google Auth Platform > Get started**: pilih External dan isi nama aplikasi. Biarkan statusnya **Testing** (tombol Publish app mewajibkan website, halaman kebijakan privasi, dan domain terverifikasi). Lalu di **Audience > Test users** tambahkan email Google Dua Kenari. Dalam mode Testing, login Drive kedaluwarsa tiap 7 hari: skrip akan membuka browser lagi sendiri, cukup klik Izinkan.
+3. **Google Auth Platform > Get started**: pilih External dan isi nama aplikasi (`Dua Kenari Arsip`). Lalu di **Branding > App domain** isi beranda `https://atelierduakenari.github.io/`, kebijakan privasi `.../produk/serah-terima/privasi.html`, syarat layanan `.../produk/serah-terima/syarat.html`, dan tambahkan `atelierduakenari.github.io` di Authorized domains. Simpan, lalu **Audience > Publish app**. Tanpa publish, aplikasi berstatus Testing dan login Drive kedaluwarsa tiap 7 hari (skrip akan membuka browser lagi sendiri). Sudah dilakukan untuk akun Dua Kenari pada 1 Des 2026: status **In production**, tidak perlu verifikasi karena hanya memakai izin `drive.file`.
 4. **Clients > Create client**: pilih jenis **Desktop app**, lalu unduh JSON-nya.
 5. Simpan file itu sebagai `C:\Users\<nama>\.dua-kenari\google-client.json`.
-6. Saat pertama kali menjalankan `siapkan`, browser terbuka. Pilih akun Google Dua Kenari, klik **Lanjutkan** pada peringatan "Google belum memverifikasi aplikasi ini" (aplikasinya memang milik Dua Kenari sendiri), lalu klik Izinkan. Skrip hanya bisa melihat file yang ia buat sendiri (izin `drive.file`), bukan seluruh isi Drive Anda.
+6. Saat pertama kali menjalankan `siapkan`, browser terbuka. Pilih akun Google Dua Kenari, lalu klik Lanjutkan/Izinkan. (Kalau aplikasinya masih Testing, muncul dulu peringatan "Google belum memverifikasi aplikasi ini": klik Lanjutkan, aplikasinya memang milik Dua Kenari sendiri.) Skrip hanya bisa melihat file yang ia buat sendiri (izin `drive.file`), bukan seluruh isi Drive Anda.
 
 ### 5. Database
 Pemilik cukup menjalankan file gabungan `supabase/JALANKAN-PERTAMA.sql` di Supabase SQL Editor. Isi `supabase/delivery.sql` sudah ikut di dalamnya. Setiap kali Serah Terima mengubah `delivery.sql`, chat utama merakit ulang file gabungan itu, dan pemilik menjalankannya lagi (aman diulang).
@@ -86,6 +86,7 @@ Uji ini memakai 50 klip campuran: tegak/miring, iPhone (HEVC, 60 fps, metadata p
 - File yang **disembunyikan pemilik atau diminta hapus oleh tamu** (di Booth, Wawancara Tamu, Digicam, Telepon, dan Buku Tamu) **tidak ikut diarsipkan**, dan ikut terhapus dari R2. Foto penelepon (Telepon) ikut pesannya: diarsip di folder Pesan Suara, dan ikut terhapus kalau pesannya dihapus.
 - Folder Drive acara dibagikan "siapa pun yang punya link". Link-nya hanya muncul setelah PIN dimasukkan, kecuali link folder Album Foto yang memang untuk tamu (lewat kartu terima kasih).
 - Service key Supabase, kunci R2, dan token Google hanya ada di laptop pemilik.
+- `privasi.html` dan `syarat.html` adalah kebijakan privasi dan syarat layanan untuk aplikasi Google "Dua Kenari Arsip" (skrip arsip ini). Google mewajibkannya sebelum aplikasi bisa dipublikasikan. Kalau cara kerja arsip berubah (masa simpan, siapa yang bisa melihat), perbarui juga dua halaman itu.
 
 ## Satu ekosistem
 
