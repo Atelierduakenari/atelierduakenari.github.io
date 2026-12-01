@@ -23,6 +23,8 @@
   const u = (p) => new URL(`../${p}`, location.href).href;
   const nama = (a) => (a.config?.names || []).filter(Boolean).join(' & ') || a.slug;
   const WITA = 'Asia/Makassar';
+  // config.jenis: jenis acara (lihat .claude/skills/atelier-invitation-architect/SKILL.md). Judul bawaan ikut berganti selama belum diubah klien.
+  const JUDUL_JENIS = { wedding: 'Undangan Pernikahan', birthday: 'Undangan Ulang Tahun', religious_family: 'Undangan Syukuran', milestone: 'Undangan Perayaan', corporate_community: 'Undangan Acara' };
   const jam = (t) => new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: WITA });
   const tglWita = (d) => new Date(d).toLocaleDateString('sv-SE', { timeZone: WITA }); // YYYY-MM-DD in WITA
   const hariLagi = (iso) => Math.round((new Date(tglWita(iso)) - new Date(tglWita(Date.now()))) / 86400000);
@@ -482,6 +484,8 @@ select email || ' sekarang pemilik' as hasil from auth.users where id = '${id}';
       $('#judul-ubah').textContent = a ? nama(a) : dari ? `Salinan dari ${nama(dari)}` : 'Acara baru';
       f().nama1.value = a ? c.names?.[0] || '' : ''; f().nama2.value = a ? c.names?.[1] || '' : '';
       if (a || dari) { f().label.value = c.label || 'Undangan Pernikahan'; f().kota.value = c.city || 'Samarinda'; }
+      f().jenis.value = (a || dari) && JUDUL_JENIS[c.jenis] ? c.jenis : 'wedding';
+      f().jenis.onchange = () => { if (Object.values(JUDUL_JENIS).includes(f().label.value)) f().label.value = JUDUL_JENIS[f().jenis.value]; };
       f().tanggal.value = a && c.date ? new Date(new Date(c.date).getTime() + 8 * 3600e3).toISOString().slice(0, 16) : '';
       f().slug.value = a?.slug || ''; f().slug.readOnly = !!a;
       f().gaya.value = (a || dari)?.style || 'jawa';
@@ -528,7 +532,7 @@ select email || ' sekarang pemilik' as hasil from auth.users where id = '${id}';
       // Merge into the existing config so fields edited elsewhere (schedule, gallery, gift, ...) are kept.
       const config = {
         ...lama,
-        label: f().label.value.trim(), names: [f().nama1.value.trim(), f().nama2.value.trim()].filter(Boolean),
+        jenis: f().jenis.value, label: f().label.value.trim(), names: [f().nama1.value.trim(), f().nama2.value.trim()].filter(Boolean),
         date: `${f().tanggal.value}:00+08:00`, timezone: WITA, tz_label: 'WITA', city: f().kota.value.trim() || 'Samarinda',
         theme: { ...(lama.theme || {}), bg: f().bg.value, fg: f().fg.value, accent: f().accent.value, card: f().card.value, font_display: t.font_display, font_body: t.font_body, motif: f().gaya.value },
         paket: pk, kredit: f().kredit.checked,

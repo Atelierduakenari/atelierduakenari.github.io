@@ -9,7 +9,7 @@
   const kodeBaru = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => HURUF[b % HURUF.length]).join('');
   const nomorWa = (v) => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('0')) d = `62${d.slice(1)}`; return /^[0-9]{8,15}$/.test(d) ? d : null; };
   const PESAN = 'Kepada Yth. {nama},\n\nDengan penuh rasa syukur, kami mengundang Anda ke acara {acara} {pengantin} pada {tanggal}.\n\nUndangan pribadi Anda:\n{link}\n\nMohon konfirmasi kehadiran melalui link tersebut. Terima kasih.';
-  let a = null, tamu = [], rsvp = {}, cari = '';
+  let a = null, tamu = [], rsvp = {}, datang = {}, cari = '';
 
   const linkTamu = (g) => new URL(`../undangan-digital/u/s/${encodeURIComponent(a.style)}.html?e=${encodeURIComponent(a.slug)}&u=${g.code}`, location.href).href;
   function pesanUntuk(g) {
@@ -24,6 +24,8 @@
     [tamu] = await Promise.all([D().api(`/rest/v1/guests?${q}&select=*&order=name.asc&limit=2000`)]);
     const r = await D().api(`/rest/v1/rsvps?${q}&select=guest_id,attend,people&limit=3000`).catch(() => []);
     rsvp = Object.fromEntries(r.filter((x) => x.guest_id).map((x) => [x.guest_id, x]));
+    const k = await D().api(`/rest/v1/guestbook_checkins?${q}&select=guest_id,at&limit=3000`).catch(() => []);
+    datang = Object.fromEntries(k.map((x) => [x.guest_id, x.at]));
   }
 
   async function simpanBaru(baris) {
@@ -90,9 +92,9 @@
     $('#tamu-kosong').hidden = rows.length > 0;
   }
   function eksporCsv() {
-    const kol = ['Nama', 'Grup', 'Maks orang', 'No WA', 'Kode', 'Link undangan', 'RSVP', 'Jumlah hadir', 'Dikirim'];
+    const kol = ['Nama', 'Grup', 'Maks orang', 'No WA', 'Kode', 'Link undangan', 'RSVP', 'Jumlah hadir', 'Dikirim', 'Datang (hari H)'];
     const sel = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-    const isi = tamu.map((g) => { const r = rsvp[g.id]; return [g.name, g.grp, g.max_pax, g.phone ? `+${g.phone}` : '', g.code, linkTamu(g), r ? (r.attend ? 'hadir' : 'tidak hadir') : 'belum', r?.attend ? r.people : '', g.sent_at ? new Date(g.sent_at).toLocaleString('id-ID') : ''].map(sel).join(','); });
+    const isi = tamu.map((g) => { const r = rsvp[g.id]; return [g.name, g.grp, g.max_pax, g.phone ? `+${g.phone}` : '', g.code, linkTamu(g), r ? (r.attend ? 'hadir' : 'tidak hadir') : 'belum', r?.attend ? r.people : '', g.sent_at ? new Date(g.sent_at).toLocaleString('id-ID') : '', datang[g.id] ? new Date(datang[g.id]).toLocaleString('id-ID') : ''].map(sel).join(','); });
     const blob = new Blob(['﻿' + [kol.map(sel).join(','), ...isi].join('\n')], { type: 'text/csv;charset=utf-8' });
     const link = el('a', { href: URL.createObjectURL(blob), download: `tamu-${a.slug}.csv` }); document.body.append(link); link.click(); link.remove();
   }

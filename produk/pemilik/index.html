@@ -185,7 +185,16 @@
           <label>Nama 1 <input name="nama1" required maxlength="40"></label>
           <label>Nama 2 <input name="nama2" maxlength="40"></label>
         </div>
-        <label>Jenis acara <input name="label" value="Undangan Pernikahan" maxlength="60"></label>
+        <div class="dua">
+          <label>Jenis acara <select name="jenis" id="jenis">
+            <option value="wedding">Pernikahan</option>
+            <option value="birthday">Ulang tahun</option>
+            <option value="religious_family">Khitanan, aqiqah, syukuran</option>
+            <option value="milestone">Wisuda, lamaran, shower</option>
+            <option value="corporate_community">Perusahaan &amp; komunitas</option>
+          </select></label>
+          <label>Judul undangan <input name="label" value="Undangan Pernikahan" maxlength="60"></label>
+        </div>
         <div class="dua">
           <label>Tanggal &amp; jam (WITA) <input name="tanggal" type="datetime-local" required></label>
           <label>Kota <input name="kota" value="Samarinda" maxlength="40"></label>
@@ -268,8 +277,8 @@
 
 <script src="../undangan-digital/config.js"></script>
 <script src="../undangan-digital/engine/qr.js"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 <script src="isi.js?v=2"></script>
-<script src="tamu.js?v=2"></script>
+<script src="tamu.js?v=3"></script>
 </body>
 </html>
