@@ -37,6 +37,19 @@ body:has(.ad-partikel) main{position:relative;z-index:1}
 .ad-dress:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .ad-aktif .credit,body:has(.ad-dress) .credit{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 
+/* pause control for the decorations that keep moving (petals, birds, swaying flowers); sits above the music button */
+.ad-gerak{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;width:48px;height:48px;border-radius:50%;
+  border:1.5px solid var(--accent);background:var(--bg);color:var(--accent);cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.2);
+  transition:transform .15s ease,background-color .15s ease}
+body:has(#music:not([hidden])) .ad-gerak{bottom:calc(74px + env(safe-area-inset-bottom))}
+.ad-gerak:hover{background:color-mix(in srgb,var(--accent) 12%,var(--bg))}
+.ad-gerak:active{transform:scale(.94)}
+.ad-gerak:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.ad-gerak span{display:block;width:14px;height:16px;border-left:5px solid currentColor;border-right:5px solid currentColor}
+.ad-gerak[aria-pressed="true"] span{width:16px;height:18px;border:0;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);margin-left:3px}
+.ad-diam *,.ad-diam *::before,.ad-diam *::after{animation-play-state:paused!important}
+.ad-diam .ad-partikel{display:none}
+
 /* ---------- adegan penuh (ada latar.webp) ---------- */
 .ad-scene{position:absolute;inset:0;overflow:hidden;--px:0;--py:0}
 .ad-cover .ad-scene{--px:inherit;--py:inherit}
@@ -80,11 +93,72 @@ body:has(.ad-partikel) main{position:relative;z-index:1}
   -webkit-mask:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
 .hero.ad-ber-adegan::before{opacity:.5}
 
-@media (prefers-reduced-motion:reduce){.ad-partikel,.ad-langit{display:none}.ad-latar{animation:none}.ad-muncul{opacity:1;transform:none}}
-
-/* cover names = opening title: same stacked layout, size and font, so the names do not jump when the doors open */
-.ad-cover .cover-names,.ad-judul{font-size:min(clamp(40px,14.5vw,62px),6.4svh,calc((100vw - 48px) / (var(--ad-len,6) * .43)));line-height:1.05}
-.ad-cover .cover-names .ad-n,.ad-judul .ad-n{display:block;font-weight:inherit;white-space:nowrap}
-.ad-cover .cover-names .ad-dan{display:block;font-size:.5em;margin:.1em 0}
+/* one title everywhere: cover names, door-opening title and scene title share the stacked layout, size and font */
+.ad-cover .cover-names,.ad-judul,.sec.ad-pembuka .ad-buka-nama{font-size:min(clamp(40px,14.5vw,62px),6.4svh,calc((100vw - 48px) / (var(--ad-len,6) * .43)));line-height:1.05}
+.ad-cover .cover-names .ad-n,.ad-judul .ad-n,.ad-buka-nama .ad-n{display:block;font-weight:inherit;white-space:nowrap}
+.ad-cover .cover-names .ad-dan,.ad-buka-nama .ad-dan{display:block;font-size:.5em;margin:.1em 0}
 .huruf-script .ad-judul{font-family:var(--font-script);font-style:normal;font-weight:400}
 .ad-tanggal{margin:10px 0 0;font:400 13.5px/1.4 var(--font-body);letter-spacing:.2em;text-transform:uppercase}
+
+/* ---------- pembuka 'lapis': sampul menutup diri, lalu adegan lukis hidup sebagai bagian pertama ---------- */
+.cover.ad-pudar{transition:opacity .75s ease,transform .75s ease;opacity:0;transform:scale(1.04)}
+.sec.ad-pembuka{position:relative;max-width:none;margin:0;padding:0;height:100svh;min-height:520px;overflow:hidden;background:var(--bg);box-shadow:none;border-radius:0;animation:ad-hadir .55s ease both}
+/* between the closing cover and the scene the page shows the style's dark ground, never a blank light flash */
+body.ad-lapis{background:var(--gelap,#2B1809)}
+.ad-buka-scene{position:absolute;inset:0;overflow:hidden}
+.ad-buka-scene>*{position:absolute;display:block;pointer-events:none;user-select:none}
+.ad-buka-latar{inset:0;width:100%;height:100%;object-fit:cover;animation:ad-buka-mundur 7s cubic-bezier(.2,.6,.2,1) both}
+/* side plants start crossed over the middle and part like a curtain, then sway */
+.ad-buka-tepi{bottom:-3%;width:min(54%,280px);height:auto;transform-origin:50% 100%}
+.ad-buka-kiri{left:-15%;animation:ad-buka-sibak-kiri 2.6s cubic-bezier(.3,.7,.2,1) .15s both,ad-goyang 6s ease-in-out 2.9s infinite alternate}
+.ad-buka-kanan{right:-15%;scale:-1 1;animation:ad-buka-sibak-kanan 2.6s cubic-bezier(.3,.7,.2,1) .15s both,ad-goyang 6.6s ease-in-out 3s infinite alternate-reverse}
+.ad-buka-bawah{left:-5%;bottom:-2.5%;width:110%;height:auto;animation:ad-buka-dari-bawah 2s cubic-bezier(.2,.7,.2,1) .8s both}
+.ad-buka-burung{top:31%;left:0;width:54%;aspect-ratio:720/390;background:var(--fg);opacity:.78;-webkit-mask:var(--burung) center/contain no-repeat;mask:var(--burung) center/contain no-repeat;
+  animation:ad-buka-terbang 15s linear 1.2s infinite both}
+/* title in the sky: emblem, label, names, date arrive one after another once the scene has formed */
+.ad-buka-judul{position:absolute;left:0;right:0;top:clamp(34px,7.6svh,72px);z-index:2;display:grid;justify-items:center;gap:6px;padding:0 24px;text-align:center;color:var(--fg);
+  text-shadow:0 0 14px color-mix(in srgb,var(--bg) 88%,transparent),0 0 4px color-mix(in srgb,var(--bg) 75%,transparent)}
+.ad-buka-judul{isolation:isolate}
+.ad-buka-judul::before{content:"";position:absolute;inset:-34px -6px -30px;z-index:-1;pointer-events:none;animation:ad-hadir 1.6s ease 1.4s both;
+  background:radial-gradient(ellipse 62% 56% at 50% 50%,color-mix(in srgb,var(--bg) 78%,transparent),transparent 100%)}
+.ad-buka-lambang{width:clamp(40px,12vw,58px);margin-bottom:2px;animation:ad-turun 1.1s cubic-bezier(.2,.7,.2,1) 1.5s both}
+.ad-buka-lambang>*{display:block;width:100%}
+.ad-buka-label{margin:0;font:600 12.5px/21px var(--font-body);letter-spacing:.2em;text-transform:uppercase;animation:ad-naik 1s ease 1.8s both}
+.sec.ad-pembuka .ad-buka-nama{margin:0;font-family:var(--font-script,var(--font-display));font-weight:400;font-style:normal;color:inherit;animation:ad-naik 1.3s cubic-bezier(.2,.7,.2,1) 2.1s both}
+.sec.ad-pembuka .ad-buka-nama::after{content:none}
+.ad-buka-judul .ad-tanggal{animation:ad-naik 1s ease 2.6s both}
+.ad-buka-ajak{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));margin:0;text-align:center;z-index:2;animation:ad-naik 1.2s ease 3.4s both}
+.ad-buka-ajak span{display:inline-block;padding:8px 16px;border-radius:999px;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--fg);font:600 12.5px/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase}
+.ad-buka-ajak span::after{content:"";display:block;width:8px;height:8px;margin:6px auto -2px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;rotate:45deg;animation:ad-ajak 1.6s ease-in-out 3}
+/* while the opening scene fills the screen the floating dress-code pill steps aside (it would cover the scroll hint) */
+.ad-dress{transition:opacity .3s ease}
+.ad-di-adegan .ad-dress{opacity:0;pointer-events:none}
+/* the scene title replaces the names in the first panel, so the panel shows the photo and the verse only */
+.ad-lapis .hero .names,.ad-lapis .hero .date-line{display:none}
+@keyframes ad-hadir{from{opacity:0}to{opacity:1}}
+@keyframes ad-buka-mundur{from{transform:scale(1.22)}to{transform:scale(1)}}
+@keyframes ad-buka-sibak-kiri{from{translate:46% 3%}to{translate:0 0}}
+@keyframes ad-buka-sibak-kanan{from{translate:-46% 3%}to{translate:0 0}}
+@keyframes ad-buka-dari-bawah{from{opacity:0;translate:0 60%}to{opacity:1;translate:0 0}}
+@keyframes ad-buka-terbang{from{translate:-110% 40px}to{translate:205% -70px}}
+@keyframes ad-goyang{from{rotate:-1.6deg}to{rotate:1.8deg}}
+@keyframes ad-ajak{50%{translate:0 4px}}
+
+/* ---------- gerak masuk per elemen (theme.adegan.gerak) ---------- */
+.ad-g{opacity:0}
+.ad-g.ad-in{animation:1.3s cubic-bezier(.2,.7,.2,1) both}
+.ad-g-naik.ad-in{animation-name:ad-naik}
+.ad-g-turun.ad-in{animation-name:ad-turun}
+.ad-g-zoom.ad-in{animation-name:ad-zoom;animation-duration:1.6s}
+.ad-g-kiri.ad-in{animation-name:ad-kiri}
+.ad-g-kanan.ad-in{animation-name:ad-kanan}
+@keyframes ad-naik{from{opacity:0;transform:translate3d(0,42px,0)}to{opacity:1;transform:none}}
+@keyframes ad-turun{from{opacity:0;transform:translate3d(0,-36px,0)}to{opacity:1;transform:none}}
+@keyframes ad-zoom{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
+@keyframes ad-kiri{from{opacity:0;transform:translate3d(-64px,0,0)}to{opacity:1;transform:none}}
+@keyframes ad-kanan{from{opacity:0;transform:translate3d(64px,0,0)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion:reduce){
+  .ad-partikel,.ad-langit{display:none}.ad-latar{animation:none}.ad-muncul{opacity:1;transform:none}.ad-g{opacity:1}
+  .sec.ad-pembuka,.ad-buka-scene>*,.ad-buka-judul>*,.sec.ad-pembuka .ad-buka-nama,.ad-buka-ajak,.ad-buka-ajak span::after{animation:none!important}
+}

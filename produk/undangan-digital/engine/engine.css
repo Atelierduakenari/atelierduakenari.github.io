@@ -331,3 +331,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .cover.sampul-lengkung{color:var(--bg)}
 .cover.sampul-lengkung .cover-names,.cover.sampul-lengkung .cover-to b{color:var(--bg)!important}
 .cover.sampul-lengkung .cover-to{color:color-mix(in srgb,var(--bg) 80%,transparent)!important}
+
+/* tanggal besar "simpan tanggal" di bagian hitung mundur: mati secara bawaan, gaya yang memakainya menyalakannya (display:grid) */
+.tgl-besar{display:none;margin:0}
+.tgl-besar b,.tgl-besar span,.tgl-besar i{display:block}
+/* susunan acara (ev.rundown): garis waktu di bawah kartu acara */
+.rundown{margin:6px 0 26px}
+.rundown h3{margin:0 0 16px;font:400 24px/1.2 var(--font-display)}
+.rundown ol{list-style:none;margin:0 auto;padding:0 0 0 18px;max-width:320px;border-left:1px solid var(--accent);display:grid;gap:14px;text-align:left}
+.rundown li{position:relative;display:grid;gap:1px}
+.rundown li::before{content:"";position:absolute;left:-23px;top:7px;width:9px;height:9px;transform:rotate(45deg);background:var(--accent)}
+.rundown li b{font-size:14px;color:var(--accent)}
+.rundown li small{font-size:13.5px;color:var(--muted)}

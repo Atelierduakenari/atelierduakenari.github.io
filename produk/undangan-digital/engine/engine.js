@@ -107,6 +107,12 @@
         ${s.notes ? `<p class="muted note">${esc(s.notes)}</p>` : ''}
         <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.maps_query || s.place)}">Buka di Google Maps</a>
       </article>`).join('');
+    // ev.rundown = [{ time: '09.00', title: 'Akad nikah', note? }]: susunan acara bergaris waktu, di bawah kartu acara.
+    const rd = (ev.rundown || []).filter((r) => r && r.title);
+    if (rd.length) {
+      $('#rundown-list').innerHTML = rd.map((r) => `<li>${r.time ? `<b>${esc(r.time)}</b>` : ''}<span>${esc(r.title)}</span>${r.note ? `<small>${esc(r.note)}</small>` : ''}</li>`).join('');
+      $('#rundown').hidden = false;
+    }
     $('#ics').onclick = () => {
       const z = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
       const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//dua kenari//undangan//ID'];
@@ -119,6 +125,13 @@
 
   function countdown() {
     const t = new Date(ev.date).getTime();
+    // Tanggal besar "simpan tanggal" (angka hari, bulan, tahun). Gaya yang memakainya menampilkannya lewat CSS (.tgl-besar).
+    if (!isNaN(t)) {
+      const el = $('#tgl-besar');
+      el.innerHTML = `<b>${fmtDate(ev.date, { day: 'numeric' })}</b><span>${esc(fmtDate(ev.date, { month: 'long' }))}</span><i>${fmtDate(ev.date, { year: 'numeric' })}</i>`;
+      el.setAttribute('aria-label', fmtDate(ev.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+      el.hidden = false;
+    }
     const tick = () => {
       let d = Math.max(0, t - Date.now());
       if (!d) { $('#cd').hidden = true; $('#cd-done').hidden = false; return; }
@@ -134,7 +147,7 @@
     if (!acc.length && !(addr && addr.address) && !qris) return;
     $('#gift-sec').hidden = false;
     const cards = acc.map((g, i) => `
-      <article class="card"><h3>${esc(g.bank)}</h3><p>${esc(g.holder)}</p><p class="acct" id="acct-${i}">${esc(g.number)}</p>
+      <article class="card rek"><h3>${esc(g.bank)}</h3><p>${esc(g.holder)}</p><p class="acct" id="acct-${i}">${esc(g.number)}</p>
       <button type="button" class="btn btn-ghost copy" data-copy="${i}" data-label="Salin nomor">Salin nomor</button></article>`);
     if (qris) cards.push(`<article class="card"><h3>QRIS</h3><img class="qris" src="${esc(qris)}" alt="${esc(ev.qris.alt || 'Kode QRIS untuk tanda kasih')}" width="600" height="600" loading="lazy"><p class="muted">Pindai dengan aplikasi bank atau dompet digital.</p></article>`);
     if (addr && addr.address) cards.push(`<article class="card"><h3>Kirim kado</h3>${addr.name ? `<p>${esc(addr.name)}${addr.phone ? ` · ${esc(addr.phone)}` : ''}</p>` : ''}

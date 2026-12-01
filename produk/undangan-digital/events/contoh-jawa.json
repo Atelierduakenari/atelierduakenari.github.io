@@ -35,8 +35,8 @@
     "fg": "#3A2412",
     "accent": "#845E1C",
     "card": "#EBDDBE",
-    "font_display": "Cormorant Garamond",
-    "font_body": "Lora",
+    "font_display": "Vidaloka",
+    "font_body": "Poppins",
     "motif": "jawa"
   },
   "demo_guests": {
@@ -197,5 +197,36 @@
   },
   "city": "Samarinda",
   "huruf": "script",
-  "sampul": "lengkung"
+  "rundown": [
+    {
+      "time": "08.30",
+      "title": "Tamu akad tiba"
+    },
+    {
+      "time": "09.00",
+      "title": "Akad nikah"
+    },
+    {
+      "time": "11.00",
+      "title": "Upacara panggih"
+    },
+    {
+      "time": "11.30",
+      "title": "Resepsi dan ramah tamah"
+    },
+    {
+      "time": "13.30",
+      "title": "Foto bersama keluarga"
+    }
+  ],
+  "dress_code": {
+    "text": "Batik atau kebaya, nuansa cokelat sogan dan krem.",
+    "colors": [
+      "#4A2C17",
+      "#845E1C",
+      "#C99A45",
+      "#EBDDBE",
+      "#F4EBD6"
+    ]
+  }
 }

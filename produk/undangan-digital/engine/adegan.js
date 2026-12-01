@@ -1,12 +1,20 @@
 // Mesin adegan: lapisan gambar + kamera + partikel untuk semua gaya.
 // - Semua gaya: partikel ringan sesuai gaya, bagian isi muncul saat digulir, ledakan kecil saat layar diketuk,
-//   tombol "Dress code" mengambang. Tampilan lama tidak diubah.
+//   tombol "Dress code" mengambang, tombol untuk menghentikan gerak hiasan. Tampilan lama tidak diubah.
 // - Gaya yang punya themes/<gaya>/adegan/latar.webp mendapat adegan penuh: sampul berlapis dengan parallax
-//   (sentuhan + kemiringan HP), pembuka (pintu / tirai / gerbang terbelah) lalu kamera mundur pelan, judul memudar,
-//   dan adegan per bagian. Nama lapisan standar (produk/PROMPT-AI-ADEGAN.md): latar, tengah-kiri, tengah-kanan, depan,
-//   pintu, acara (latar bagian jadwal), penutup (latar bagian akhir). Semua selain latar opsional.
-// - Gaya bisa mengatur lewat theme.adegan = { pembuka: 'pintu'|'tirai'|'terbelah'|false, partikel: 'kelopak+burung'|... }.
-//   pembuka: false = pakai pembuka bawaan gaya (misalnya Pixel).
+//   (sentuhan + kemiringan HP), pembuka, dan adegan per bagian. Nama lapisan standar (produk/PROMPT-AI-ADEGAN.md):
+//   latar, tengah-kiri, tengah-kanan, depan, pintu, acara (latar bagian jadwal), penutup (latar bagian akhir),
+//   tepi (tanaman di sisi; dicerminkan ke kanan), bawah (bunga di tepi bawah), burung (kawanan burung, topeng alpha).
+//   Semua selain latar opsional.
+// - Gaya mengatur lewat theme.adegan = {
+//     pembuka: 'lapis' | 'pintu' | 'tirai' | 'terbelah' | false,   false = pakai pembuka bawaan gaya (misalnya Pixel)
+//     tutup: 1500,            lama (ms) sampul menutup diri pada pembuka 'lapis' (gaya menganimasikan .cover.ad-pudar)
+//     lambang: '<i …></i>',   lambang kecil di atas judul adegan pembuka (HTML milik gaya, bukan data acara)
+//     gerak: true,            tiap elemen bagian isi masuk sendiri (judul turun, foto membesar, kartu dari sisi, teks naik)
+//     partikel: 'kelopak+burung' | …,   lapisan: ['latar', 'acara', …] (file yang benar-benar ada, supaya tidak ada 404) }
+//   'lapis' (pola undangan terbaik di pasar): sampul menutup diri, lalu bagian pertama undangan adalah adegan lukis penuh
+//   layar yang hidup: latar mundur pelan, tanaman tepi tersibak ke kiri-kanan, bunga bawah naik, burung melintas,
+//   lalu judul muncul berurutan (lambang, label, nama, tanggal).
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,6 +26,14 @@
   };
   const ada = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = src; });
   const css = (href) => { if (!document.querySelector(`link[href="${href}"]`)) document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'stylesheet', href })); };
+  const namaBertumpuk = (names) => names.map((n) => `<span class="ad-n" aria-hidden="true">${esc(n)}</span>`).join('<span class="ad-dan" aria-hidden="true">&amp;</span>');
+  // "Minggu · 6 Juni 2027" (kapital lewat CSS); kosong bila tanggal tidak sah
+  const barisTanggal = (e) => {
+    const t = new Date(e.date);
+    if (!e.date || isNaN(t)) return '';
+    const f = (o) => new Intl.DateTimeFormat('id-ID', { timeZone: e.timezone || 'Asia/Makassar', ...o }).format(t);
+    return `<p class="ad-tanggal">${esc(f({ weekday: 'long' }))} · ${esc(f({ day: 'numeric', month: 'long', year: 'numeric' }))}</p>`;
+  };
 
   // ---------- semua gaya ----------
   function partikel(jenis) {
@@ -36,17 +52,36 @@
     cover.insertAdjacentHTML('beforeend', `<div class="ad-langit" aria-hidden="true">${[0, 1, 2].map((i) => `<b class="ad-burung" style="top:${8 + i * 7}%;animation-delay:${i * 4}s;animation-duration:${20 + i * 4}s;scale:${1 - i * .2}"></b>`).join('')}</div>`);
   }
 
-  function muncul(main) {
+  function muncul(main, gerak, lapis) {
     if (reduce || !('IntersectionObserver' in window)) return;
-    const io = new IntersectionObserver((list) => list.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('ad-in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -12% 0px' });
-    main.querySelectorAll('.sec:not(.hero)').forEach((s) => { s.classList.add('ad-muncul'); io.observe(s); });
+    const io = new IntersectionObserver((list) => list.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('ad-in'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    if (!gerak) { main.querySelectorAll('.sec:not(.hero)').forEach((s) => { s.classList.add('ad-muncul'); io.observe(s); }); return; }
+    // Each element enters on its own when it scrolls into view (pattern of the best invitations on the market, slow and calm).
+    // With the 'lapis' opening the hero is no longer the first screen, so its parts animate too.
+    const JENIS = [
+      ['h2', 'turun'], ['.bingkai,.sched-foto,.gal figure,.qr-box,.vid figure,.monogram,.lencana,.qris,.tgl-besar', 'zoom'],
+      ['.card,.mempelai,.story-list li,.wish-list li,.rundown li', 'sisi'],
+      ['blockquote,h3,p,.cd,.form,.btn,.share-row,.jump a', 'naik'],
+    ];
+    main.querySelectorAll(lapis ? '.sec:not(.ad-pembuka)' : '.sec:not(.hero):not(.ad-pembuka)').forEach((sec) => {
+      const sudah = []; let sisi = 0;
+      for (const [sel, jenis] of JENIS) {
+        sec.querySelectorAll(sel).forEach((el) => {
+          if (sudah.some((x) => x.contains(el) || el.contains(x)) || el.closest('[hidden],.hp,.lightbox')) return;
+          sudah.push(el);
+          const j = jenis === 'sisi' ? (sisi++ % 2 ? 'kanan' : 'kiri') : jenis;
+          el.classList.add('ad-g', `ad-g-${j}`);
+          io.observe(el);
+        });
+      }
+    });
   }
 
   function ketuk(main, jenis) {
     if (reduce) return;
     const j = (jenis || 'kelopak').split('+')[0] === 'burung' ? 'kelopak' : (jenis || 'kelopak').split('+')[0];
     main.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('a,button,input,textarea,select,label,.hub-board')) return;
+      if (document.body.classList.contains('ad-diam') || e.target.closest('a,button,input,textarea,select,label,.hub-board')) return;
       const box = document.createElement('div'); box.className = 'ad-ledak'; box.setAttribute('aria-hidden', 'true');
       box.style.left = `${e.clientX}px`; box.style.top = `${e.clientY}px`;
       box.innerHTML = Array.from({ length: 8 }, (_, i) => `<i class="ad-${j === 'not' ? 'kelopak' : j}" style="--a:${i * 45}deg"></i>`).join('');
@@ -59,6 +94,21 @@
     if (!ev.dress_code || !guide || guide.hidden || document.querySelector('.ad-dress')) return;
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ad-dress', textContent: 'Dress code' });
     b.onclick = () => guide.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    document.body.appendChild(b);
+  }
+
+  // Hiasan yang bergerak terus (kelopak, burung, bunga bergoyang) harus bisa dihentikan tamu.
+  function tombolGerak() {
+    if (reduce || document.querySelector('.ad-gerak')) return;
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ad-gerak', innerHTML: '<span aria-hidden="true"></span>' });
+    const atur = (diam) => {
+      document.body.classList.toggle('ad-diam', diam);
+      b.setAttribute('aria-pressed', String(diam));
+      b.setAttribute('aria-label', diam ? 'Jalankan lagi gerak hiasan' : 'Hentikan gerak hiasan');
+      b.title = diam ? 'Jalankan lagi gerak hiasan' : 'Hentikan gerak hiasan';
+    };
+    atur(false);
+    b.onclick = () => atur(!document.body.classList.contains('ad-diam'));
     document.body.appendChild(b);
   }
 
@@ -76,7 +126,32 @@
     addEventListener('deviceorientation', (e) => { if (e.gamma != null) set(Math.max(-1, Math.min(1, e.gamma / 30)) / 2, Math.max(-1, Math.min(1, (e.beta - 45) / 30)) / 2); }, { passive: true });
   }
 
-  function pembuka(cara, base, punya, ev) {
+  // 'lapis': the cover closes itself (the style animates .cover.ad-pudar); the first section of the invitation is the
+  // living painted scene (adeganPembuka), which fades in once the engine shows the content.
+  const pembukaLapis = (cfg) => (stage) => new Promise((done) => {
+    document.getElementById('cover').classList.add('ad-pudar'); stage.style.pointerEvents = 'none';
+    setTimeout(done, cfg.tutup || 750);
+  });
+  function adeganPembuka(main, base, punya, ev, cfg) {
+    if (main.querySelector('.ad-pembuka')) return;
+    const img = (n, cls) => `<img class="${cls}" src="${base}${n}.webp" alt="" decoding="async">`;
+    main.insertAdjacentHTML('afterbegin', `<section class="sec ad-pembuka" aria-labelledby="ad-buka-nama">
+      <div class="ad-buka-scene" aria-hidden="true">${img('latar', 'ad-buka-latar')}
+        ${punya.burung ? `<i class="ad-buka-burung" style="--burung:url(${base}burung.webp)"></i>` : ''}
+        ${punya.tepi ? img('tepi', 'ad-buka-tepi ad-buka-kiri') + img('tepi', 'ad-buka-tepi ad-buka-kanan') : ''}
+        ${punya.bawah ? img('bawah', 'ad-buka-bawah') : ''}</div>
+      <div class="ad-buka-judul">${cfg.lambang ? `<div class="ad-buka-lambang" aria-hidden="true">${cfg.lambang}</div>` : ''}
+        <p class="ad-buka-label">${esc(ev.label || 'Undangan Pernikahan')}</p>
+        <h2 class="ad-buka-nama" id="ad-buka-nama" aria-label="${esc(ev.names.join(' dan '))}">${namaBertumpuk(ev.names)}</h2>
+        ${barisTanggal(ev)}</div>
+      <p class="ad-buka-ajak" aria-hidden="true"><span>Geser ke atas</span></p></section>`);
+    // While the scene fills the screen, floating pills step aside (CSS: .ad-di-adegan).
+    document.body.classList.add('ad-di-adegan');
+    if ('IntersectionObserver' in window) new IntersectionObserver(([en]) => document.body.classList.toggle('ad-di-adegan', en.intersectionRatio > 0.45), { threshold: [0, 0.45, 1] }).observe(main.querySelector('.ad-pembuka'));
+  }
+
+  function pembuka(cara, base, punya, ev, cfg) {
+    if (cara === 'lapis') return pembukaLapis(cfg);
     return (stage) => new Promise((done) => {
       const tutup = cara === 'pintu' ? `<div class="ad-pintu ad-kiri"><img src="${base}pintu.webp" alt=""></div><div class="ad-pintu ad-kanan"><img src="${base}pintu.webp" alt=""></div>`
         : cara === 'tirai' ? '<div class="ad-tirai ad-kiri"></div><div class="ad-tirai ad-kanan"></div>'
@@ -111,17 +186,22 @@
     const jenis = 'partikel' in cfg ? cfg.partikel : Object.hasOwn(PARTIKEL, ev.style) ? PARTIKEL[ev.style] : 'kelopak';
     const base = `../themes/${ev.style}/adegan/`;
     const latar = await ada(base + 'latar.webp');
-    // theme.adegan.lapisan = ['latar', 'pintu', 'depan', ...]: the files this style really has, so nothing else is fetched (no 404s).
+    // theme.adegan.lapisan = ['latar', 'acara', 'tepi', ...]: the files this style really has, so nothing else is fetched (no 404s).
     const daftar = Array.isArray(cfg.lapisan) ? cfg.lapisan : null;
-    const nama = ['tengah-kiri', 'tengah-kanan', 'depan', 'pintu'];
+    const nama = ['tengah-kiri', 'tengah-kanan', 'depan', 'pintu', 'tepi', 'bawah', 'burung'];
     const punya = {};
     if (latar) (await Promise.all(nama.map((n) => (daftar ? daftar.includes(n) : ada(`${base}${n}.webp`))))).forEach((ok, i) => { punya[nama[i]] = ok; });
+    const lapis = latar && cfg.pembuka === 'lapis';
+    if (lapis) document.body.classList.add('ad-lapis');
 
     const lamaDecorate = theme.decorate;
     theme.decorate = (main, e) => {
       lamaDecorate?.(main, e);
-      muncul(main); partikel(jenis); ketuk(main, jenis); tombolDress(main, e);
-      if (latar) adeganBagian(main, base, daftar);
+      // The scene carries the title, so it is content: it is shown (still) under reduced motion too.
+      if (lapis) adeganPembuka(main, base, punya, e, cfg);
+      muncul(main, cfg.gerak === true, lapis); partikel(jenis); ketuk(main, jenis); tombolDress(main, e); tombolGerak();
+      // In 'lapis' mode the painting already fills the opening scene, so the hero panel does not repeat it.
+      if (latar) adeganBagian(main, base, lapis ? (daftar || ['acara', 'penutup']).filter((n) => n !== 'latar') : daftar);
     };
     const coverAsal = theme.cover;
     theme.cover = (cover, e) => { coverAsal?.(cover, e); burungSampul(cover, jenis); };
@@ -129,25 +209,21 @@
 
     document.body.classList.add('ad-aktif');
     const lamaCover = theme.cover;
-    // Longest name sets --ad-len, so long names shrink instead of wrapping (same rule on the cover and the opening title).
+    // Longest name sets --ad-len, so long names shrink instead of wrapping (same rule on the cover and the scene title).
     document.documentElement.style.setProperty('--ad-len', Math.max(5, ...ev.names.map((n) => [...String(n)].length)));
     theme.cover = (cover, e) => {
       lamaCover?.(cover, e); cover.insertAdjacentHTML('afterbegin', lapisan(base, punya)); cover.classList.add('ad-cover'); parallax(cover);
-      // The cover names use the same stacked layout as the opening title, so they stay in place when the doors open.
+      // The cover names use the same stacked layout as the scene title, so they read as one title.
       const nm = cover.querySelector('.cover-names');
       if (nm) {
         nm.setAttribute('aria-label', e.names.join(' dan '));
-        nm.innerHTML = e.names.map((n) => `<span class="ad-n" aria-hidden="true">${esc(n)}</span>`).join('<span class="ad-dan" aria-hidden="true">&amp;</span>');
-        const t = new Date(e.date);
-        if (e.date && !isNaN(t)) {
-          const f = (o) => new Intl.DateTimeFormat('id-ID', { timeZone: e.timezone || 'Asia/Makassar', ...o }).format(t);
-          nm.insertAdjacentHTML('afterend', `<p class="ad-tanggal">${esc(f({ weekday: 'long' }))} · ${esc(f({ day: 'numeric', month: 'long', year: 'numeric' }))}</p>`);
-        }
+        nm.innerHTML = namaBertumpuk(e.names);
+        nm.insertAdjacentHTML('afterend', barisTanggal(e));
       }
     };
     if (cfg.pembuka !== false) {
       const cara = cfg.pembuka || (punya.pintu ? 'pintu' : 'terbelah');
-      theme.open = pembuka(cara === 'pintu' && !punya.pintu ? 'tirai' : cara, base, punya, ev);
+      theme.open = pembuka(cara === 'pintu' && !punya.pintu ? 'tirai' : cara, base, punya, ev, cfg);
     }
     return true;
   }

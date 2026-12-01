@@ -34,3 +34,12 @@ Kembang telon dan cempaka dari *Flora de Filipinas* karya Francisco Manuel Blanc
 | File | Asal | Catatan |
 |---|---|---|
 | `hiasan/pembatas.webp`, `hiasan/pembatas-terang.webp` | AI (DreamShaper XL Lightning, ComfyUI lokal di laptop pemilik), 1 Des 2026. Prompt: gravir sepia antik, bingkai ukiran kayu Jawa memanjang, lotus di tengah dengan sulur simetris, di atas kertas putih (seed 608021561). Kertas dijadikan transparan, satu tinta. | Pembatas di bawah judul bagian. Tidak memakai gambar undangan lain sebagai bahan. Diperiksa: tanpa naga, pagoda, kamboja, atau teks palsu. |
+
+## Tambahan 1 Des 2026 (pembuka baru "pagelaran dimulai")
+
+| File | Asal | Lisensi / catatan |
+|---|---|---|
+| `hiasan/wayang-rama.webp`, `hiasan/wayang-sinta.webp` | Gambar garis Rama dan Sinta dari J. Kats, *Het Javaansche Tooneel I: Wajang Poerwa*, 1923 ([Rama](https://commons.wikimedia.org/wiki/File:Het_Javaansche_Tooneel_-_Wajang_Poerwa_(page_336a_crop).jpg), [Sinta](https://commons.wikimedia.org/wiki/File:Het_Javaansche_Tooneel_-_Wajang_Poerwa_(page_316b_crop).jpg)) | Domain publik. Dijadikan topeng satu tinta (warna emas lewat CSS), keterangan halaman dibuang, Rama dicerminkan. |
+| `hiasan/gunungan.webp` | Gunungan Jawa dari buku yang sama ([halaman 51](https://commons.wikimedia.org/wiki/File:Het_Javaansche_Tooneel_-_Wajang_Poerwa_(page_51_crop).jpg)) | Domain publik. Hanya gunungan Jawa (kiri) yang dipakai. |
+| `hiasan/ukir-sudut.webp`, `hiasan/ukir-mahkota.webp` | AI (DreamShaper XL Lightning, ComfyUI lokal), ukiran kayu gaya Jepara | Dijadikan prada emas transparan. Diperiksa: tanpa naga, pagoda, atau kamboja. |
+| `adegan/tepi.webp` (pohon kelapa), `adegan/bawah.webp` (melati), `adegan/burung.webp` (walet) | AI (DreamShaper XL Lightning, ComfyUI lokal), gaya litografi botani antik | Kertas dijadikan transparan, teks palsu dibuang. Tidak memakai gambar undangan lain sebagai bahan. |
