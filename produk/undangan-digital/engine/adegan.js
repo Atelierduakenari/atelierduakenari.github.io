@@ -82,7 +82,7 @@
         : cara === 'tirai' ? '<div class="ad-tirai ad-kiri"></div><div class="ad-tirai ad-kanan"></div>'
         : `<div class="ad-belah ad-kiri"><img src="${base}latar.webp" alt=""></div><div class="ad-belah ad-kanan"><img src="${base}latar.webp" alt=""></div>`;
       stage.innerHTML = `<div class="ad-stage ad-buka-${cara}">${lapisan(base, punya)}
-        <p class="ad-judul"><small>${esc(ev.label || 'The Wedding of')}</small>${ev.names.map(esc).join('<span>&amp;</span>')}</p>${tutup}</div>`;
+        <p class="ad-judul"><small>${esc(ev.label || 'The Wedding of')}</small>${ev.names.map((n) => `<b class="ad-n">${esc(n)}</b>`).join('<span>&amp;</span>')}</p>${tutup}</div>`;
       const s = stage.firstElementChild;
       const imgs = [...s.querySelectorAll('img')].map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))).filter(Boolean);
       Promise.race([Promise.all(imgs), new Promise((r) => setTimeout(r, 1200))]).then(() => {
@@ -129,7 +129,22 @@
 
     document.body.classList.add('ad-aktif');
     const lamaCover = theme.cover;
-    theme.cover = (cover, e) => { lamaCover?.(cover, e); cover.insertAdjacentHTML('afterbegin', lapisan(base, punya)); cover.classList.add('ad-cover'); parallax(cover); };
+    // Longest name sets --ad-len, so long names shrink instead of wrapping (same rule on the cover and the opening title).
+    document.documentElement.style.setProperty('--ad-len', Math.max(5, ...ev.names.map((n) => [...String(n)].length)));
+    theme.cover = (cover, e) => {
+      lamaCover?.(cover, e); cover.insertAdjacentHTML('afterbegin', lapisan(base, punya)); cover.classList.add('ad-cover'); parallax(cover);
+      // The cover names use the same stacked layout as the opening title, so they stay in place when the doors open.
+      const nm = cover.querySelector('.cover-names');
+      if (nm) {
+        nm.setAttribute('aria-label', e.names.join(' dan '));
+        nm.innerHTML = e.names.map((n) => `<span class="ad-n" aria-hidden="true">${esc(n)}</span>`).join('<span class="ad-dan" aria-hidden="true">&amp;</span>');
+        const t = new Date(e.date);
+        if (e.date && !isNaN(t)) {
+          const f = (o) => new Intl.DateTimeFormat('id-ID', { timeZone: e.timezone || 'Asia/Makassar', ...o }).format(t);
+          nm.insertAdjacentHTML('afterend', `<p class="ad-tanggal">${esc(f({ weekday: 'long' }))} · ${esc(f({ day: 'numeric', month: 'long', year: 'numeric' }))}</p>`);
+        }
+      }
+    };
     if (cfg.pembuka !== false) {
       const cara = cfg.pembuka || (punya.pintu ? 'pintu' : 'terbelah');
       theme.open = pembuka(cara === 'pintu' && !punya.pintu ? 'tirai' : cara, base, punya, ev);

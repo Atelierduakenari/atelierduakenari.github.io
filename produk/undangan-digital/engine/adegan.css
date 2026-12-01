@@ -81,3 +81,10 @@ body:has(.ad-partikel) main{position:relative;z-index:1}
 .hero.ad-ber-adegan::before{opacity:.5}
 
 @media (prefers-reduced-motion:reduce){.ad-partikel,.ad-langit{display:none}.ad-latar{animation:none}.ad-muncul{opacity:1;transform:none}}
+
+/* cover names = opening title: same stacked layout, size and font, so the names do not jump when the doors open */
+.ad-cover .cover-names,.ad-judul{font-size:min(clamp(40px,14.5vw,62px),6.4svh,calc((100vw - 48px) / (var(--ad-len,6) * .43)));line-height:1.05}
+.ad-cover .cover-names .ad-n,.ad-judul .ad-n{display:block;font-weight:inherit;white-space:nowrap}
+.ad-cover .cover-names .ad-dan{display:block;font-size:.5em;margin:.1em 0}
+.huruf-script .ad-judul{font-family:var(--font-script);font-style:normal;font-weight:400}
+.ad-tanggal{margin:10px 0 0;font:400 13.5px/1.4 var(--font-body);letter-spacing:.2em;text-transform:uppercase}
