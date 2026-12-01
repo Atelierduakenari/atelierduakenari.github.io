@@ -8,6 +8,7 @@
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;800&display=swap',
     openLabel: 'Buka komiknya!',
+    bingkai: 'M.05 0H1L.95 1H0Z', // a slanted comic panel (portraits here and in the booth/guest book), never an arch
     cover(cover, ev) {
       cover.querySelector('.cover-foto')?.remove();
       cover.classList.remove('ber-foto', 'sampul-setengah', 'sampul-atas');

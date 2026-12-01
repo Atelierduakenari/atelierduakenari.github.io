@@ -86,5 +86,10 @@ body.theme-komik{background:var(--bg) var(--titik)}
 .km-stat i{height:16px;border:2px solid var(--line);background:#fff;overflow:hidden}
 .km-stat b{display:block;height:100%;background:var(--oranye);transform-origin:0 50%;transform:scaleX(var(--n))}
 .theme-komik .sec.closing h2{background:var(--oranye)}
+/* dark bands: halftone dots instead of the engine's repeated frame pattern */
+.theme-komik .sec.pita-gelap,.theme-komik .sec.quote.pita-gelap{background-image:radial-gradient(rgba(255,244,220,.09) 1.3px,transparent 1.7px);background-size:11px 11px}
+/* room under the QR card so its last line can scroll clear of the round buttons */
+.theme-komik .qr-checkin{padding-bottom:26px}
+.theme-komik .sec.rsvp{padding-bottom:104px}
 
 @media (prefers-reduced-motion:reduce){.km-panel{animation:none!important;opacity:1}.km-ledak{transition:none}}
