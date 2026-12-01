@@ -421,3 +421,20 @@ body.ada-nav-bawah .credit{padding-bottom:calc(150px + env(safe-area-inset-botto
 body.ada-nav-bawah .toast{bottom:calc(132px + env(safe-area-inset-bottom))}
 @media (min-width:1024px){.layar-belah .nav-bawah{left:auto;right:16px;width:calc(min(560px,44vw) - 32px)}}
 .card.siaran p{margin:6px 0 14px}
+
+/* ---------- racik (mix and match): element styles that sit on top of any theme ---------- */
+body[class*="racik-tombol-"] .btn,body[class*="racik-tombol-"] #open{min-height:48px}
+body.racik-tombol-pil .btn,body.racik-tombol-pil #open{border-radius:999px}
+body.racik-tombol-kotak .btn,body.racik-tombol-kotak #open{border-radius:2px;text-transform:uppercase;letter-spacing:.12em;font-size:13px}
+body.racik-tombol-garis .btn,body.racik-tombol-garis #open{border-radius:999px;background:transparent;color:var(--fg);border:1.5px solid var(--accent);box-shadow:none}
+body.racik-tombol-garis .btn-primary{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}
+body.racik-kartu-kertas .card,body.racik-kartu-kertas .wish-list li{background:var(--card);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 0 var(--line)}
+body.racik-kartu-kaca .card,body.racik-kartu-kaca .wish-list li{background:color-mix(in srgb,var(--card) 62%,transparent);border:1px solid color-mix(in srgb,var(--fg) 12%,transparent);border-radius:18px;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+body.racik-kartu-garis .card,body.racik-kartu-garis .wish-list li{background:transparent;border:0;border-top:1px solid var(--fg);border-radius:0;box-shadow:none;padding-left:0;padding-right:0}
+body.racik-kartu-bayang .card,body.racik-kartu-bayang .wish-list li{background:var(--card);border:0;border-radius:14px;box-shadow:0 18px 40px -22px rgba(0,0,0,.45)}
+body.racik-hitung-kotak .cd div{border:1px solid var(--line);border-radius:6px;background:var(--card)}
+body.racik-hitung-pil .cd div{border:1.5px solid currentColor;border-radius:999px;background:transparent;padding:14px 6px}
+body.racik-hitung-besar .cd{gap:18px}
+body.racik-hitung-besar .cd div{border:0;background:transparent;box-shadow:none;padding:0}
+body.racik-hitung-besar .cd b{font-size:clamp(44px,13vw,60px);font-family:var(--font-display);font-weight:400}

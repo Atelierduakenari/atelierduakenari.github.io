@@ -177,3 +177,8 @@ Simbol pernikahan umum (cincin, merpati, mawar) tidak dipakai di contoh. Burung 
 ## Kirim ke tamu tanpa daftar tamu
 
 Link `u/?e=<slug>&kepada=<Nama>` menampilkan nama itu di sampul ("Kepada Yth.") dan mengisi kolom nama RSVP/ucapan. Untuk yang punya acara, berikan link alat `kirim/?e=<slug>&g=<gaya>`: mereka tulis nama tamu satu per baris, pilih pesan (salam Islami atau umum, boleh diubah), lalu tekan Kirim WA per tamu. Tamu dengan kode (`&u=`) tetap memakai nama dari daftar tamu.
+
+## Racik (mix and match)
+
+`racik/` adalah halaman katalog: pilih tema dasar, palet warna (24 palet hasil audit pesaing), pasangan huruf, model sampul, bingkai foto, tombol, kartu, hitung mundur, dan menu bawah. Pratinjaunya memakai undangan contoh dengan `?racik=<base64 JSON>`.
+Untuk acara sungguhan, simpan hasilnya di data acara sebagai `"racik": { "palet": {"bg","fg","accent","card"}, "huruf": {"judul","isi"}, "sampul", "bingkai", "tombol", "kartu", "hitung", "menu" }`. Nilai yang tidak dikenal diabaikan.

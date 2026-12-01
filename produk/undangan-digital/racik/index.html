@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Racik undangan</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+  /* Mix and match: pick a base theme, a colour palette, a font pair and element styles; the phone preview updates live
+     (sample invitation + ?racik=). The summary can be copied or sent on WhatsApp as an order note. */
+  :root{--marun:#5E1C26;--emas:#D2A955;--krem:#F4F0E2;--kertas:#FBF6EC;--tinta:#2A1A1D;--redup:#6B5A5D;--garis:#E2D6BF}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--krem);color:var(--tinta);font:400 15px/1.5 Jost,system-ui,sans-serif}
+  .wadah{max-width:1180px;margin:0 auto;padding:24px 16px 56px;display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:28px;align-items:start}
+  @media (max-width:900px){.wadah{grid-template-columns:minmax(0,1fr)}.pratinjau{order:-1}}
+  h1{margin:0 0 4px;font:600 26px/1.2 Jost,sans-serif;color:var(--marun)}
+  .sub{margin:0 0 18px;color:var(--redup)}
+  fieldset{border:1px solid var(--garis);border-radius:14px;background:var(--kertas);padding:14px 14px 16px;margin:0 0 14px;min-width:0}
+  legend{font-weight:600;padding:0 6px}
+  .pil{display:flex;flex-wrap:wrap;gap:8px}
+  .pil button{min-height:44px;padding:0 14px;border:1px solid var(--garis);border-radius:999px;background:#fff;color:var(--tinta);font:500 14px Jost,sans-serif;cursor:pointer}
+  .pil button[aria-pressed="true"]{border-color:var(--marun);background:var(--marun);color:#fff}
+  .palet{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+  .palet button{display:grid;gap:6px;padding:8px;border:1px solid var(--garis);border-radius:12px;background:#fff;cursor:pointer;text-align:left;font:500 13px Jost,sans-serif;color:var(--tinta);min-height:44px}
+  .palet button[aria-pressed="true"]{outline:2px solid var(--marun);outline-offset:1px}
+  .sw{display:flex;height:22px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  .sw i{flex:1}
+  select{font:inherit;min-height:44px;padding:0 10px;border:1px solid var(--garis);border-radius:10px;background:#fff;max-width:100%}
+  .pratinjau{position:sticky;top:16px;display:grid;gap:12px;justify-items:center}
+  .hp{width:min(100%,390px);aspect-ratio:390/844;border-radius:44px;padding:12px;background:#151312;box-shadow:0 30px 60px -30px rgba(40,20,20,.5)}
+  iframe{width:100%;height:100%;border:0;border-radius:32px;background:#fff}
+  .aksi{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .aksi a,.aksi button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--marun);background:transparent;color:var(--marun);font:600 14px Jost,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+  .aksi .utama{background:var(--marun);color:#fff}
+  pre{white-space:pre-wrap;background:#fff;border:1px solid var(--garis);border-radius:10px;padding:10px 12px;font-size:13px;margin:0;max-width:390px;width:100%}
+</style>
+</head>
+<body>
+<div class="wadah">
+  <main>
+    <h1>Racik undangan</h1>
+    <p class="sub">Pilih tema dasar, lalu ganti warna, huruf, dan bentuk elemennya. Pratinjau di samping berubah langsung.</p>
+    <fieldset><legend>Tema dasar</legend><select id="tema" aria-label="Tema dasar"></select></fieldset>
+    <fieldset><legend>Warna</legend><div class="palet" id="palet"></div></fieldset>
+    <fieldset><legend>Huruf (judul + isi)</legend><div class="pil" id="huruf"></div></fieldset>
+    <fieldset><legend>Model sampul</legend><div class="pil" data-k="sampul"></div></fieldset>
+    <fieldset><legend>Bingkai foto</legend><div class="pil" data-k="bingkai"></div></fieldset>
+    <fieldset><legend>Tombol</legend><div class="pil" data-k="tombol"></div></fieldset>
+    <fieldset><legend>Kartu acara dan ucapan</legend><div class="pil" data-k="kartu"></div></fieldset>
+    <fieldset><legend>Hitung mundur</legend><div class="pil" data-k="hitung"></div></fieldset>
+    <fieldset><legend>Menu di bawah layar</legend><div class="pil" data-k="menu"></div></fieldset>
+  </main>
+  <aside class="pratinjau">
+    <div class="hp"><iframe id="hp" title="Pratinjau undangan racikan"></iframe></div>
+    <div class="aksi"><a id="buka" class="utama" target="_blank" rel="noopener">Buka layar penuh</a><button type="button" id="salin">Salin pesanan</button><a id="wa" target="_blank" rel="noopener">Kirim lewat WhatsApp</a></div>
+    <pre id="ringkas" aria-live="polite"></pre>
+  </aside>
+</div>
+<script>
+(() => {
+  // Base themes with a sample invitation.
+  const TEMA = [['pusaka-senja', 'Pusaka Senja'], ['ruang-teduh', 'Ruang Teduh'], ['jawa', 'Keraton Jawa'], ['segel-lilin', 'Segel Lilin'], ['surat', 'Surat Kenangan'],
+    ['minimal', 'Minimalis'], ['islami', 'Islami Elegan'], ['cat-air', 'Taman Cat Air'], ['peranakan', 'Peranakan'], ['bugis', 'Bugis Makassar'], ['banjar', 'Banjar Sasirangan'],
+    ['kutai-dayak', 'Kutai Dayak'], ['scrapbook', 'Scrapbook'], ['vinyl', 'Piringan Hitam'], ['bioskop', 'Tiket Bioskop'], ['pesta', 'Pesta'], ['pixel', 'Pixel'], ['komik', 'Komik Pahlawan']];
+  // Palettes distilled from the competitor audit (most-used colour families), named and tuned by Dua Kenari: [name, bg, fg, accent, card].
+  const PALET = [['Bawaan tema'], ['Gading emas', '#F7F3EB', '#1F1B18', '#A67C52', '#FBF8F1'], ['Krem marun', '#FBF6EC', '#2A1A1C', '#5E1C26', '#F4F0E2'],
+    ['Marun keraton', '#F8F1E4', '#3A1212', '#8B1414', '#FFF9F0'], ['Cokelat sogan', '#F4EBDD', '#2B1B10', '#8A5A2B', '#FBF6EE'], ['Kopi susu', '#F3EDE4', '#3B3229', '#A17036', '#FBF7F0'],
+    ['Zamrud melayu', '#F8F3E6', '#0F2E25', '#0B6B50', '#FFFBF2'], ['Hijau sage', '#F4F4F1', '#141413', '#5F6F58', '#FFFFFF'], ['Hijau daun', '#F7F9F1', '#2F3A1F', '#6B7F3A', '#FFFFFF'],
+    ['Toska teduh', '#F4F7F6', '#0B3B35', '#1D7A6E', '#FFFFFF'], ['Biru malam', '#F2F6FA', '#0E2136', '#1B3F66', '#FFFFFF'], ['Samudra', '#F6F1E6', '#0C3D5C', '#2E6F8E', '#FFFBF2'],
+    ['Biru pastel', '#F3F7FB', '#1F2E3D', '#5B8DB8', '#FFFFFF'], ['Navy emas', '#F4F1EA', '#1B2A41', '#B08D3C', '#FFFFFF'], ['Mawar debu', '#FFF3F0', '#4A2A2E', '#B0656A', '#FFFFFF'],
+    ['Peach', '#FFF6F0', '#4A2C24', '#E07A5F', '#FFFFFF'], ['Merah peony', '#F5EEE8', '#3B0F10', '#7E1718', '#FFFAF6'], ['Lavender', '#F6F3FA', '#2A2340', '#7B6AA8', '#FFFFFF'],
+    ['Terakota boho', '#FAF3E9', '#243A34', '#A66335', '#FFFDF8'], ['Kuning mentari', '#FFFDF5', '#2F2A1C', '#B88F00', '#FFFFFF'], ['Abu batu', '#EDEBE7', '#1C1C1C', '#6B6760', '#F7F6F3'],
+    ['Pualam hitam', '#FFFFFF', '#0A0A0A', '#8A8178', '#F6F5F3'], ['Malam emas', '#141210', '#F4EFE6', '#C9A24B', '#1F1C18'], ['Zamrud gelap', '#0B3B2E', '#F8F3E6', '#D4AF77', '#0F4A3A'],
+    ['Ungu malam', '#1B1830', '#F1EEF8', '#B9A6E8', '#25213F']];
+  // Font pairs that recur most in the audit (display + body), all Google Fonts.
+  const HURUF = [['Bawaan tema'], ['Cormorant Garamond', 'Jost'], ['Playfair Display', 'Poppins'], ['EB Garamond', 'Montserrat'], ['Cinzel', 'Poppins'], ['Gilda Display', 'Josefin Sans'],
+    ['Great Vibes', 'Cormorant Garamond'], ['Pinyon Script', 'EB Garamond'], ['Bodoni Moda', 'Manrope'], ['Instrument Serif', 'Inter Tight'], ['Forum', 'DM Sans'], ['Libre Baskerville', 'Plus Jakarta Sans'], ['Norican', 'Lora']];
+  const PIL = {
+    sampul: [['', 'Bawaan'], ['penuh', 'Foto penuh'], ['setengah', 'Foto setengah'], ['atas', 'Nama di atas foto'], ['lengkung', 'Foto dalam lengkung']],
+    bingkai: [['', 'Bawaan'], ['lengkung', 'Lengkung'], ['kubah', 'Kubah'], ['oval', 'Oval'], ['persegi-bulat', 'Sudut bulat'], ['persegi', 'Persegi']],
+    tombol: [['', 'Bawaan'], ['pil', 'Kapsul'], ['kotak', 'Kotak'], ['garis', 'Garis tepi']],
+    kartu: [['', 'Bawaan'], ['kertas', 'Kertas'], ['kaca', 'Kaca buram'], ['garis', 'Garis saja'], ['bayang', 'Melayang']],
+    hitung: [['', 'Bawaan'], ['kotak', 'Kotak'], ['pil', 'Kapsul'], ['besar', 'Angka besar']],
+    menu: [['', 'Bawaan'], ['ya', 'Tampilkan'], ['tidak', 'Sembunyikan']],
+  };
+  const st = { tema: 'pusaka-senja', palet: 0, huruf: 0, sampul: '', bingkai: '', tombol: '', kartu: '', hitung: '', menu: '' };
+  try { Object.assign(st, JSON.parse(localStorage.getItem('racik') || '{}')); } catch {}
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  const sel = document.getElementById('tema');
+  sel.innerHTML = TEMA.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join(''); sel.value = st.tema;
+  sel.onchange = () => { st.tema = sel.value; ubah(); };
+  document.getElementById('palet').innerHTML = PALET.map((p, i) => `<button type="button" data-i="${i}">${p[1] ? `<span class="sw">${p.slice(1).map((c) => `<i style="background:${c}"></i>`).join('')}</span>` : '<span class="sw"><i style="background:repeating-linear-gradient(45deg,#eee 0 6px,#fff 6px 12px)"></i></span>'}${esc(p[0])}</button>`).join('');
+  document.getElementById('huruf').innerHTML = HURUF.map((h, i) => `<button type="button" data-i="${i}">${esc(h[1] ? `${h[0]} + ${h[1]}` : h[0])}</button>`).join('');
+  document.querySelectorAll('[data-k]').forEach((box) => { box.innerHTML = PIL[box.dataset.k].map(([v, n]) => `<button type="button" data-v="${v}">${esc(n)}</button>`).join(''); });
+  document.getElementById('palet').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.palet = +b.dataset.i; ubah(); } };
+  document.getElementById('huruf').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.huruf = +b.dataset.i; ubah(); } };
+  document.querySelectorAll('[data-k]').forEach((box) => { box.onclick = (e) => { const b = e.target.closest('button'); if (b) { st[box.dataset.k] = b.dataset.v; ubah(); } }; });
+
+  const racikan = () => {
+    const r = {}; const p = PALET[st.palet];
+    if (p && p[1]) r.palet = { bg: p[1], fg: p[2], accent: p[3], card: p[4] };
+    const h = HURUF[st.huruf]; if (h && h[1]) r.huruf = { judul: h[0], isi: h[1] };
+    ['sampul', 'bingkai', 'tombol', 'kartu', 'hitung', 'menu'].forEach((k) => { if (st[k]) r[k] = st[k]; });
+    return r;
+  };
+  const b64 = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  let t;
+  function ubah() {
+    try { localStorage.setItem('racik', JSON.stringify(st)); } catch {}
+    document.getElementById('palet').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.i === st.palet));
+    document.getElementById('huruf').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.i === st.huruf));
+    document.querySelectorAll('[data-k]').forEach((box) => box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === st[box.dataset.k])));
+    const r = racikan();
+    const url = `../u/?e=contoh-${st.tema}&u=k7x2${Object.keys(r).length ? `&racik=${b64(r)}` : ''}`;
+    clearTimeout(t); t = setTimeout(() => { document.getElementById('hp').src = url; }, 250);
+    document.getElementById('buka').href = url;
+    const nama = (k, v) => (PIL[k].find((x) => x[0] === v) || [, 'Bawaan'])[1];
+    const teks = [`Tema dasar: ${TEMA.find((x) => x[0] === st.tema)[1]}`, `Warna: ${PALET[st.palet][0]}`, `Huruf: ${HURUF[st.huruf][1] ? HURUF[st.huruf].join(' + ') : 'Bawaan tema'}`,
+      ...['sampul', 'bingkai', 'tombol', 'kartu', 'hitung', 'menu'].map((k) => `${{ sampul: 'Sampul', bingkai: 'Bingkai foto', tombol: 'Tombol', kartu: 'Kartu', hitung: 'Hitung mundur', menu: 'Menu bawah' }[k]}: ${nama(k, st[k])}`),
+      '', `Kode racikan: ${JSON.stringify({ style: st.tema, racik: r })}`].join('\n');
+    document.getElementById('ringkas').textContent = teks;
+    document.getElementById('wa').href = `https://wa.me/?text=${encodeURIComponent(`Halo Atelier Dua Kenari, saya mau undangan dengan racikan ini:\n\n${teks}`)}`;
+  }
+  document.getElementById('salin').onclick = async (e) => { try { await navigator.clipboard.writeText(document.getElementById('ringkas').textContent); e.target.textContent = 'Tersalin'; } catch { e.target.textContent = 'Salin manual'; } setTimeout(() => { e.target.textContent = 'Salin pesanan'; }, 1800); };
+  ubah();
+})();
+</script>
+</body>
+</html>

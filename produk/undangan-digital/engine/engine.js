@@ -589,6 +589,38 @@
       <p class="belah-label">${esc(ev.label || jenis().label)}</p><p class="belah-nama">${ev.names.map(esc).join('<span>&amp;</span>')}</p>
       <p class="belah-tgl">${esc(tgl)}${ev.city ? ` · ${esc(ev.city)}` : ''}</p></div></aside>`);
   }
+  // Mix and match (racik): ev.racik = { palet: {bg,fg,accent,card}, huruf: {judul,isi}, bingkai, sampul, tombol, kartu, hitung, menu }
+  // changes colours, fonts and element styles on top of any theme. Sample invitations also accept ?racik=<base64 JSON>
+  // so the catalog page (racik/) can preview combinations. Every value is checked against a fixed list or a hex pattern.
+  const RACIK = {
+    bingkai: { lengkung: 'M0 1V.34C0 .15.22 0 .5 0S1 .15 1 .34V1Z', kubah: 'M.5 0C.6 .1.93 .22 1 .44V1H0V.44C.07 .22.4 .1.5 0Z',
+      oval: 'M.5 0C.78 0 1 .22 1 .5S.78 1 .5 1 0 .78 0 .5.22 0 .5 0Z', persegi: 'M0 0H1V1H0Z',
+      'persegi-bulat': 'M.08 0H.92Q1 0 1 .08V.92Q1 1 .92 1H.08Q0 1 0 .92V.08Q0 0 .08 0Z' },
+    sampul: ['penuh', 'setengah', 'atas', 'lengkung'], tombol: ['pil', 'kotak', 'garis'], kartu: ['kertas', 'kaca', 'garis', 'bayang'], hitung: ['kotak', 'pil', 'besar'],
+  };
+  async function racik() {
+    let r = ev.racik && typeof ev.racik === 'object' ? ev.racik : {};
+    const q = qs.get('racik');
+    if (q && (ev.is_sample || !live)) { try { r = { ...r, ...JSON.parse(decodeURIComponent(escape(atob(q.replace(/-/g, '+').replace(/_/g, '/'))))) }; } catch {} }
+    if (!Object.keys(r).length) return;
+    const HEX = /^#[0-9a-f]{6}$/i, b = document.body;
+    const p = r.palet || {};
+    ['bg', 'fg', 'accent', 'card'].forEach((k) => { if (HEX.test(p[k] || '')) b.style.setProperty(`--${k}`, p[k]); });
+    if (HEX.test(p.fg || '')) { b.style.setProperty('--muted', `color-mix(in srgb,${p.fg} 68%,${HEX.test(p.bg || '') ? p.bg : '#fff'})`); b.style.setProperty('--line', `color-mix(in srgb,${p.fg} 14%,transparent)`); }
+    if (HEX.test(p.bg || '')) { const m = $('meta[name="theme-color"]'); if (m) m.content = p.bg; }
+    const FONT = /^[A-Za-z0-9 ]{2,40}$/, h = r.huruf || {};
+    const fam = [h.judul, h.isi].filter((f) => FONT.test(f || ''));
+    if (fam.length) {
+      await load('link', { rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?${[...new Set(fam)].map((f) => `family=${f.replace(/ /g, '+')}:wght@400;500;600`).join('&')}&display=swap` }).catch(() => {});
+      if (FONT.test(h.judul || '')) b.style.setProperty('--font-display', `'${h.judul}',Georgia,serif`);
+      if (FONT.test(h.isi || '')) b.style.setProperty('--font-body', `'${h.isi}',system-ui,sans-serif`);
+    }
+    if (RACIK.bingkai[r.bingkai]) theme.bingkai = RACIK.bingkai[r.bingkai];
+    if (RACIK.sampul.includes(r.sampul)) ev.sampul = r.sampul;
+    ['tombol', 'kartu', 'hitung'].forEach((k) => { if (RACIK[k].includes(r[k])) b.classList.add(`racik-${k}-${r[k]}`); });
+    if (r.menu === true || r.menu === 'ya') theme.navBawah = true;
+    if (r.menu === false || r.menu === 'tidak') theme.navBawah = false;
+  }
   // theme.navBawah = true: a labelled bar at the bottom (Mempelai, Acara, RSVP, Ucapan, Kado) for long invitations.
   // Only sections that are shown get a tab; the bar appears once the invitation is open (CSS: body:has(#main:not([hidden]))).
   function navBawah() {
@@ -628,6 +660,7 @@
       await load('link', { rel: 'stylesheet', href: `../themes/${ev.style}/theme.css` });
       await load('script', { src: `../themes/${ev.style}/theme.js` });
       theme = window.UNDANGAN_THEME || {};
+      await racik();
       // Layered scenes, particles, scroll reveal (engine/adegan.js); styles without pictures keep their look.
       if (window.DK_ADEGAN) await window.DK_ADEGAN.pasang(ev, theme).catch((e) => console.warn(e));
       if (theme.fonts) await load('link', { rel: 'stylesheet', href: theme.fonts }).catch(() => {});
