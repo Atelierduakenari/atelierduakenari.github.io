@@ -38,6 +38,8 @@
     music,
     fonts: 'https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Manrope:wght@400;500;600&display=swap',
     openLabel: 'Buka undangan',
+    // Keraton Jawa standard: panel kit (and a painted scene where the theme has no opener of its own)
+    hias: { kertas: false, buket: '../hiasan/melati.webp', siluet: ['../themes/jawa/hiasan/gunungan.webp'] },
     layar: 'belah',
     pemutar: 'piringan',
     navBawah: true,

@@ -5,6 +5,9 @@
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap',
     openLabel: 'Buka undangan',
+    // Keraton Jawa standard: panel kit (and a painted scene where the theme has no opener of its own)
+    adegan: { pembuka: 'lapis', tutup: 1500, gerak: true, lapisan: ['latar'] },
+    hias: { buket: '../hiasan/buket-peony.webp', siluet: [] },
     open(stage, ev) {
       return new Promise((done) => {
         const date = new Intl.DateTimeFormat('id-ID', { timeZone: ev.timezone || 'Asia/Makassar', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ev.date));

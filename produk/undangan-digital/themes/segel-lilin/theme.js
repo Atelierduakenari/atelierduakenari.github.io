@@ -13,6 +13,8 @@
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Figtree:wght@400;500;600&display=swap',
     openLabel: 'Ketuk segel untuk membuka undangan',
+    // Keraton Jawa standard: panel kit (and a painted scene where the theme has no opener of its own)
+    hias: { buket: '../hiasan/buket-peony.webp', siluet: [] },
     cover(cover) {
       // The seal leads this cover: a client cover photo or the monogram badge would compete with it.
       cover.querySelector('.cover-foto')?.remove();

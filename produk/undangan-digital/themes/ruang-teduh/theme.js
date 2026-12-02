@@ -28,6 +28,8 @@
     music,
     fonts: 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap',
     openLabel: 'Masuk',
+    // Keraton Jawa standard: panel kit (and a painted scene where the theme has no opener of its own)
+    hias: { kertas: false, buket: '../hiasan/melati.webp', siluet: [] },
     layar: 'belah',
     pemutar: 'piringan',
     navBawah: true,

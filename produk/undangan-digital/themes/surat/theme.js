@@ -8,6 +8,9 @@
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Courier+Prime:wght@400;700&family=Jost:wght@400;500;600&display=swap',
     openLabel: 'Buka amplop',
+    // Keraton Jawa standard: panel kit (and a painted scene where the theme has no opener of its own)
+    adegan: { pembuka: 'lapis', tutup: 1500, gerak: true, lapisan: ['latar'] },
+    hias: { buket: '../hiasan/buket-mawar.webp', siluet: [] },
     open(stage, ev) {
       return new Promise((done) => {
         stage.innerHTML = `<div class="st-stage"><div class="st-env">

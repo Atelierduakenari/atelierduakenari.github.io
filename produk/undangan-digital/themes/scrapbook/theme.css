@@ -34,3 +34,8 @@
 .sb-pol-1{--r:7deg;animation-delay:.55s}
 .sb-pol-2{--r:-2deg;animation-delay:1s}
 @keyframes sb-drop{from{opacity:0;transform:translateY(-60vh) rotate(calc(var(--r) * 3))}to{opacity:1;transform:rotate(var(--r))}}
+
+/* adegan cover: the card over the painting stays light so the names read */
+.theme-scrapbook .ad-cover .cover-inner{background:rgba(251,246,236,.9);color:#3A2A2A}
+.theme-scrapbook .ad-cover .cover-inner *{color:inherit}
+.theme-scrapbook .ad-cover #open{color:#fff}
