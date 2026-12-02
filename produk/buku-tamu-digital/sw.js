@@ -1,8 +1,8 @@
 // Buku Tamu · service worker: halaman tablet/HP/TV tetap terbuka walau sinyal gedung hilang (KONVENSI: offline dulu).
 // Jaringan dulu, cadangan dari cache. RPC Supabase, r2-sign, dan R2 tidak pernah di-cache (ditangani antrean IndexedDB).
 // start_url sengaja tidak diisi di manifest: tablet yang dipasang ke layar utama membuka alamat persis saat dipasang (?e=&d=).
-const CACHE = 'dk-bukutamu-v3';
-const INTI = ['bersama/data.js', 'bersama/dasar.css', 'bersama/avatar.js', 'bersama/contoh.js', 'tulis/index.html', 'tulis/tulis.js',
+const CACHE = 'dk-bukutamu-v4';
+const INTI = ['bersama/data.js', 'bersama/rasa.js', 'bersama/dasar.css', 'bersama/avatar.js', 'bersama/contoh.js', 'tulis/index.html', 'tulis/tulis.js',
   'tv/index.html', 'tv/tv.js', 'tv/tv.css', 'tv/util.js', 'tv/sambut.js', 'tv/mode-kenari.js', 'tv/mode-lampion.js', 'tv/mode-pohon.js',
   'polaroid/index.html', 'polaroid/polaroid.js', 'polaroid/polaroid.css', 'checkin/index.html', 'checkin/checkin.js', 'gambar/index.html', 'gambar/gambar.js',
   'meja/index.html', 'meja/meja.js', 'meja/meja.css', 'rekap/index.html', 'rekap/rekap.js',

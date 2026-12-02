@@ -12,6 +12,10 @@
 .done .btn{margin-top:12px}
 .queue{margin:0;padding:12px 14px;border-radius:12px;background:var(--card);font-size:14px}
 .credit{padding-top:32px}
+/* Tema undangan (mis. Jawa) mewarnai kredit untuk latar gelap undangan; di halaman Buku Tamu yang terang pakai warna teks redup. */
+body.bt-page .credit{color:var(--muted)}
+/* Tombol kedua: teks warna isi (kontras >= 4,5:1), emas tetap di garis tepi. */
+body.bt-page .btn:not(.btn-primary){color:var(--fg)}
 
 /* moderasi */
 .mod{max-width:720px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:16px}
@@ -25,7 +29,7 @@
 .mod-item{background:var(--card);border-radius:var(--radius);padding:14px 16px;display:grid;gap:8px}
 .mod-item.is-hidden{opacity:.6}
 .mod-item header{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
-.mod-item b{color:var(--accent)}
+.mod-item b{color:var(--fg)}
 .mod-item p{margin:0;overflow-wrap:anywhere}
 .mod-item .acts{display:flex;flex-wrap:wrap;gap:8px}
 .mod-item .acts .btn{min-height:44px;padding:8px 16px;font-size:15px}
@@ -65,3 +69,36 @@ html[data-motif] body{--bg:var(--tema-bg);--fg:var(--tema-fg);--accent:var(--tem
 .lang-pick button{min-height:44px;min-width:44px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--fg);font:600 14px var(--font-body);cursor:pointer;padding:6px 12px}
 .lang-pick button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .kiosk-exit{position:fixed;left:0;top:0;width:64px;height:64px;z-index:70;touch-action:none}
+
+/* ===== Rasa sentuh (bersama/rasa.js): tekan, riak tinta, pemintal, goyang, cap stempel, kartu terbang =====
+   Hanya transform & opacity. Gerak khas Buku Tamu: tanda sukses dicap seperti stempel di buku tamu kertas,
+   dan kartu ucapan berlabel bergaris ganda terbang dari tombol ke "layar". */
+:is(button,.btn,[role="button"],[role="radio"],a.card,a.b,label.mj-foto,.switch){transition:transform .14s cubic-bezier(.2,.8,.3,1),opacity .14s;-webkit-tap-highlight-color:transparent}
+:is(button,.btn,[role="button"],[role="radio"],a.card,a.b,label.mj-foto,.switch):active:not(:disabled){transform:scale(.96)}
+.rasa-wadah{position:relative;overflow:hidden;isolation:isolate}
+.rasa-riak{position:absolute;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);pointer-events:none;z-index:-1;
+  animation:rasa-riak .55s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes rasa-riak{to{transform:scale(1);opacity:0}}
+.rasa-sibuk{opacity:.8;cursor:progress}
+.rasa-sibuk::before{content:"";display:inline-block;width:1em;height:1em;margin-right:.55em;vertical-align:-.15em;border-radius:50%;
+  border:2.5px solid currentColor;border-right-color:transparent;animation:rasa-putar .7s linear infinite}
+@keyframes rasa-putar{to{transform:rotate(1turn)}}
+.rasa-goyang{animation:rasa-goyang .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes rasa-goyang{15%,85%{transform:translateX(-2px)}30%,70%{transform:translateX(5px)}45%,60%{transform:translateX(-6px)}}
+.done-mark{animation:rasa-cap .62s cubic-bezier(.2,.9,.25,1.15) both;position:relative}
+.done-mark::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:rasa-tinta .9s .18s ease-out}
+@keyframes rasa-cap{0%{transform:scale(1.9) rotate(-14deg);opacity:0}55%{transform:scale(.9) rotate(3deg);opacity:1}100%{transform:none;opacity:1}}
+@keyframes rasa-tinta{0%{transform:scale(.9);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+:is(.done,.mj-ok,.welcome) :is(h2,p:not(.done-mark),.btn){animation:rasa-naik .5s .16s cubic-bezier(.2,.8,.3,1) both}
+@keyframes rasa-naik{from{transform:translateY(10px);opacity:0}}
+.rasa-kartu{position:fixed;z-index:90;width:44px;height:30px;border-radius:3px;background:var(--card,#FBF8F2);pointer-events:none;
+  box-shadow:inset 0 0 0 2px var(--card,#FBF8F2),inset 0 0 0 3px var(--accent),inset 0 0 0 5px var(--card,#FBF8F2),inset 0 0 0 6px var(--accent),0 6px 16px rgba(0,0,0,.18);
+  animation:rasa-terbang 1.1s cubic-bezier(.3,.1,.3,1) forwards}
+@keyframes rasa-terbang{0%{transform:translateY(0) rotate(0) scale(1);opacity:0}12%{opacity:1}
+  60%{transform:translate(28px,-38vh) rotate(-10deg) scale(.8);opacity:1}100%{transform:translate(10px,-70vh) rotate(6deg) scale(.45);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  :is(button,.btn,[role="button"],[role="radio"],a.card,a.b,label.mj-foto,.switch):active:not(:disabled){transform:none}
+  .rasa-riak,.rasa-kartu{display:none}
+  .rasa-goyang,.done-mark,.done-mark::after,:is(.done,.mj-ok,.welcome) :is(h2,p,.btn){animation:none}
+  .rasa-sibuk::before{animation:none;border-right-color:currentColor;opacity:.5}
+}
