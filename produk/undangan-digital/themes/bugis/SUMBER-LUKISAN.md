@@ -17,4 +17,4 @@
 
 | File | Asal | Lisensi / yang diubah |
 |---|---|---|
-| `adegan/rumah.webp` | Foto "Museum Balla Lompoa Terbaru 01.jpg" (Wikimedia Commons), rumah adat Gowa di Sungguminasa | CC0. Dipotong ke rumah dan pohon lontar, diubah jadi gambar tinta sepia dengan kode (garis + sapuan 5 nada), langit dan tanah dibuat transparan. Tidak memakai AI. |
+| Rumah panggung (pembuka dan penutup) | Digambar sendiri dengan kode (SVG) di `theme.js`: tiang alliri, dinding papan, timpa laja bersusun, anjong bersilang, tangga dengan pagar walasuji, umbul-umbul, rumbai bendera. Diapit merak Redouté-era (`antik-merak-*`, domain publik) dan kepala mawar Redouté | Buatan sendiri. Versi tinta dari foto CC0 Balla Lompoa sebelumnya ada di riwayat Git. |

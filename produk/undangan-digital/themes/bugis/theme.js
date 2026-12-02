@@ -6,7 +6,7 @@
 //   (the four-sided diamond: fire red, water white, wind yellow, earth black);
 // - a row of Lontara letters runs under the date (the alphabet only, purely decorative, so no spelling can be wrong);
 // - the page itself is lipa' sabbe silk, with paper panels laid on it.
-// After the doors part, the Bugis-Makassar stilt house (ink drawing made from a CC0 photo of Balla Lompoa) rises behind the greeting;
+// After the doors part, a Bugis stilt house (drawn in code, dressed for a wedding) rises behind the greeting between two peacocks;
 // it returns on the shore of the closing panel, the voyage home.
 // Opening: the old chart, with a pinisi and two peacocks drawn on it, parts from the centre behind a walasuji gate while the compass spins and settles, and the
 // guest is greeted with "Tabe'".
@@ -69,6 +69,41 @@
   const MERAK = '<div class="bu-merak" aria-hidden="true"><img src="../hiasan/antik-merak.webp" alt="" width="640" height="296" loading="lazy" decoding="async"><img src="../hiasan/antik-merak.webp" alt="" width="640" height="296" loading="lazy" decoding="async"></div>';
   // A peacock's fan drawn from the same feather: eleven feathers open one after another when the panel arrives.
   const KIPAS = `<div class="bu-ekor" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => `<i style="--r:${-75 + i * 15}deg;--w:${Math.abs(i - 5) * 0.09}s">${BULU}</i>`).join('')}</div>`;
+  // Rumah panggung Bugis (saoraja) digambar sendiri dengan kode: tiang alliri, dinding papan, timpa laja bersusun tiga,
+  // anjong bersilang di puncak, tangga samping dengan pagar walasuji, umbul-umbul dan rumbai bendera pesta pernikahan.
+  const ALLIRI = [62, 100, 138, 176, 214, 252, 290, 328];
+  const UMBUL = (x, f) => `<g class="bu-umbul" style="transform-origin:${x}px 306px"><path d="M${x} 306C${x - f * 3} 230 ${x + f * 4} 170 ${x + f * 10} 112" fill="none" stroke="#8A6326" stroke-width="3" stroke-linecap="round"/>`
+    + `<path d="M${x + f * 10} 114C${x + f * 30} 130 ${x + f * 26} 170 ${x + f * 44} 214C${x + f * 22} 196 ${x + f * 12} 160 ${x + f * 7} 140Z" fill="${f > 0 ? '#A8262F' : '#1F6B52'}" stroke="#3B2414" stroke-width=".8"/>`
+    + `<path d="M${x + f * 9} 126C${x + f * 22} 140 ${x + f * 20} 160 ${x + f * 30} 186" fill="none" stroke="#D9A43E" stroke-width="3"/></g>`;
+  const RUMAH = `<svg viewBox="0 -24 400 340" aria-hidden="true"><defs>
+      <linearGradient id="bu-sirap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B5442"/><stop offset="1" stop-color="#3F3126"/></linearGradient>
+      <linearGradient id="bu-papan" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6E4122"/><stop offset=".5" stop-color="#8E5A2E"/><stop offset="1" stop-color="#6E4122"/></linearGradient>
+      <clipPath id="bu-atap"><polygon points="200,6 22,134 378,134"/></clipPath><clipPath id="bu-pagar"><rect x="300" y="262" width="74" height="42"/></clipPath></defs>
+    <ellipse cx="200" cy="308" rx="190" ry="8" fill="#3B2414" opacity=".25"/>
+    ${UMBUL(26, 1)}${UMBUL(374, -1)}
+    <g stroke="#2E1A0C" stroke-width="1">${ALLIRI.map((x) => `<rect x="${x - 4}" y="196" width="8" height="108" fill="#5E3A1E"/><rect x="${x - 7}" y="300" width="14" height="6" fill="#9C8B6E"/>`).join('')}
+      <path d="M62 250H328" stroke="#5E3A1E" stroke-width="4"/></g>
+    <rect x="44" y="188" width="312" height="12" fill="#4A2A14" stroke="#2E1A0C"/>
+    <rect x="58" y="122" width="284" height="68" fill="url(#bu-papan)" stroke="#2E1A0C"/>
+    <g stroke="#4A2A14" stroke-width=".7" opacity=".6">${Array.from({ length: 27 }, (_, i) => `<path d="M${68 + i * 10.5} 124V188"/>`).join('')}</g>
+    <g fill="#2E1A0C" stroke="#C9973F" stroke-width="1.4">${[86, 162].map((x) => `<rect x="${x}" y="136" width="40" height="38"/><path d="M${x} 155H${x + 40}M${x + 20} 136V174M${x} 136L${x + 40} 174M${x + 40} 136L${x} 174" stroke-width=".8"/>`).join('')}
+      <rect x="250" y="134" width="40" height="56" fill="#3B2414"/><path d="M270 134V190" stroke-width=".8"/></g>
+    <polygon points="200,6 22,134 378,134" fill="url(#bu-sirap)" stroke="#2E1A0C" stroke-width="1.4"/>
+    <g clip-path="url(#bu-atap)" stroke="#2A2018" stroke-width=".7" opacity=".5">${Array.from({ length: 26 }, (_, i) => `<path d="M0 ${10 + i * 5}H400"/>`).join('')}</g>
+    <polygon points="200,30 86,122 314,122" fill="#8E5A2E" stroke="#2E1A0C" stroke-width="1.2"/>
+    <path d="M150 70H250M120 94H280M100 110H300" stroke="#C9973F" stroke-width="2.2"/>
+    <g fill="#B07A44" stroke="#2E1A0C" stroke-width=".6"><path d="M163 70L200 40L237 70Z"/><path d="M133 94H267L250 70H150Z" fill="#7A4A26"/></g>
+    <path d="M200 8L176 -18M200 8L224 -18" stroke="#2E1A0C" stroke-width="5" stroke-linecap="round"/><path d="M176 -18c-6 -2 -8 4 -3 6M224 -18c6 -2 8 4 3 6" fill="none" stroke="#2E1A0C" stroke-width="3"/>
+    <g fill="none" stroke="#2E1A0C" stroke-width="1.6"><path d="M270 196L326 304M290 196L346 304"/>${Array.from({ length: 8 }, (_, i) => `<path d="M${272 + i * 7} ${204 + i * 13}H${292 + i * 7}"/>`).join('')}</g>
+    <g><rect x="300" y="262" width="74" height="42" fill="none" stroke="#D9A43E" stroke-width="2.4"/>
+      <g clip-path="url(#bu-pagar)">${Array.from({ length: 8 }, (_, i) => `<path d="M${300 + i * 12} 262l-16 42M${288 + i * 12} 262l16 42" stroke="#E8CB8A" stroke-width="2"/>`).join('')}</g></g>
+    <path d="M52 206Q200 226 348 206" fill="none" stroke="#3B2414" stroke-width=".8"/>
+    <g class="bu-rumbai">${Array.from({ length: 15 }, (_, i) => { const x = 60 + i * 20, y = 206 + Math.sin(i / 14 * Math.PI) * 18; return `<path d="M${x - 6} ${y.toFixed(1)}L${x} ${(y + 12).toFixed(1)}L${x + 6} ${y.toFixed(1)}Z" fill="${['#A8262F', '#D9A43E', '#1F6B52', '#C2416B'][i % 4]}" stroke="#3B2414" stroke-width=".5"/>`; }).join('')}</g>
+  </svg>`;
+  // the house stands between a peacock on each side, with rose heads blooming at its feet
+  const DESA = `<div class="bu-rumah" aria-hidden="true"><img class="bu-rm-merak bu-rm-ki" src="${H}antik-merak-dahan.webp" alt="" width="670" height="900">`
+    + `<img class="bu-rm-merak bu-rm-ka" src="${H}antik-merak-hijau.webp" alt="" width="567" height="900">${RUMAH}`
+    + `<div class="bu-rm-taman">${['merah', 'putih', 'jambon', 'ungu', 'merah', 'jambon', 'putih'].map((k, i) => `<img src="${H}kepala-${k}.webp" alt="" style="--i:${i}">`).join('')}</div></div>`;
   const GARIS = `<div class="bu-garis" aria-hidden="true"><i></i>${SULAPA}<i></i></div>`;
   // Walasuji band: two layers of bamboo laths crossing at 45°, with a gold binding at every crossing.
   const WALASUJI = '<div class="bu-walasuji" aria-hidden="true"></div>';
@@ -137,7 +172,7 @@
         const serpih = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${90 + (i % 5) * 34}px;--w:${(i % 4) * 0.08}s"></i>`).join('')
           + ['merah', 'putih', 'ungu', 'jambon', 'merah', 'putih', 'ungu', 'jambon'].map((k, i) => `<img class="bu-mekar" src="${H}kepala-${k}.webp" alt="" style="--a:${i * 45 + 20}deg;--d:${150 + (i % 3) * 40}px;--w:${0.1 + (i % 4) * 0.07}s">`).join('');
         stage.innerHTML = `<div class="bu-stage"><div class="bu-serpih" aria-hidden="true">${serpih}</div>${GERBANG()}<img class="bu-bb bu-bb-ki" src="${H}antik-rangkai.webp" alt="" aria-hidden="true"><img class="bu-bb bu-bb-ka" src="${H}antik-buket.webp" alt="" aria-hidden="true">
-          <i class="bu-kipas" aria-hidden="true"></i><img class="bu-rumah" src="../themes/bugis/adegan/rumah.webp" alt="" aria-hidden="true" width="1100" height="637"><div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
+          <i class="bu-kipas" aria-hidden="true"></i>${DESA}<div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
         const s = stage.firstElementChild;
         const c = document.querySelector('#cover'); if (c) c.style.visibility = 'hidden';
         let usai = false; const t = [];
@@ -157,7 +192,7 @@
       if (tutup && !tutup.querySelector('.bu-kompas')) tutup.insertAdjacentHTML('afterbegin', KOMPAS);
       main.querySelector('.closing-names')?.insertAdjacentHTML('afterend', LONTARA);
       // the voyage home: waves and the pinisi cross the foot of the closing panel
-      if (tutup && !tutup.querySelector('.bu-laut')) tutup.insertAdjacentHTML('beforeend', '<img class="bu-rumah-tutup" src="../themes/bugis/adegan/rumah.webp" alt="" aria-hidden="true" width="1100" height="637" loading="lazy" decoding="async">' + PINISI);
+      if (tutup && !tutup.querySelector('.bu-laut')) tutup.insertAdjacentHTML('beforeend', `<div class="bu-rumah-tutup" aria-hidden="true">${RUMAH}</div>` + PINISI);
       // an old Lontara manuscript lies faintly behind the wishes
       main.querySelector('.sec.wishes')?.classList.add('bu-naskah');
       // gulls cross the top of the screen and a silk sheen passes over the page while the guest reads
