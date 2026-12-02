@@ -133,3 +133,67 @@ body.theme-peranakan #main .sec>.pk-sl-lampion{width:min(18%,80px);aspect-ratio:
 .pk-pg-bebek{z-index:4;width:min(34%,165px);bottom:calc(env(safe-area-inset-bottom) + 112px)}
 .pk-pg-nama i{font-size:.7em}
 .pk-panggung .pk-doa{background:rgba(251,243,230,.7);padding:2px 12px;border-radius:999px}
+
+/* ===== tidy pass, to the Jawa/Bugis standard ===== */
+/* cover: gold cloud corners, lanterns, clean pheasants at the foot */
+.pk-awan i{position:absolute;width:min(26vw,110px);opacity:0;scale:.7;transition:opacity .8s .3s,scale 1s cubic-bezier(.3,1.3,.5,1) .3s}
+.pk-awan svg{display:block;width:100%;height:auto}
+.pk-awan-ka{top:10px;left:10px}.pk-awan-ki{top:10px;right:10px;rotate:90deg}.pk-awan-kab{bottom:10px;right:10px;rotate:180deg}.pk-awan-kib{bottom:10px;left:10px;rotate:270deg}
+.pk-hidup .pk-awan i{opacity:.9;scale:1}
+.theme-peranakan.ad-aktif .cover .cover-inner{max-width:310px;padding:18px 22px}
+.theme-peranakan .cover .ad-scene{display:none}
+.theme-peranakan .cover{background:radial-gradient(ellipse at 50% 40%,#9E1C20,#5E0C10 75%)}
+.theme-peranakan .cover::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg fill='none' stroke='%23E3B95B' stroke-opacity='.22' stroke-width='1.4'%3E%3Cpath d='M0 24H48M24 0V48'/%3E%3Crect x='12' y='12' width='24' height='24'/%3E%3Ccircle cx='24' cy='24' r='5'/%3E%3C/g%3E%3C/svg%3E")}
+.pk-kuau{bottom:1%;width:min(82%,350px);z-index:1}
+.pk-lampion-baris .pk-lampion{width:30px}.pk-lampion-baris .pk-lampion:nth-child(odd){width:24px}
+/* garlands of lanterns from the top corners */
+.pk-ronce{display:none}
+body.hk-aktif:has(#main:not([hidden])) .pk-ronce{display:block}
+.pk-ronce{position:fixed;inset:0 0 auto 0;height:0;z-index:6;pointer-events:none}
+.pk-ronce i{position:absolute;top:-8px;width:clamp(30px,8vw,40px);transform-origin:50% 0;animation:pk-ayun 5s ease-in-out infinite alternate}
+.pk-ronce svg{display:block;width:100%;height:auto}
+.pk-ronce-ki{left:6px}.pk-ronce-ka{right:6px;animation-delay:-2.5s}
+/* falling blooms (edge lanes) and butterflies */
+.pk-hujan{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.pk-hujan i{position:absolute;top:-60px;left:var(--x);width:var(--u);animation:pk-jatuh var(--t) linear var(--w) infinite}
+.pk-hujan img{display:block;width:100%;height:auto;animation:pk-goyang calc(var(--t) / 4) ease-in-out infinite alternate}
+@keyframes pk-jatuh{0%{transform:translateY(0) rotate(0);opacity:0}6%,88%{opacity:.95}100%{transform:translateY(calc(100vh + 90px)) rotate(280deg);opacity:0}}
+@keyframes pk-goyang{from{translate:calc(var(--g) * -1) 0}to{translate:var(--g) 0}}
+.pk-kupu-lapis{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.pk-kupu{position:absolute;left:0;top:0;width:26px}
+.pk-kupu svg{display:block;width:100%;overflow:visible}
+.pk-kupu-a svg{fill:#C0272D}.pk-kupu-b svg{fill:#E3B95B}.pk-kupu-c svg{fill:#2D7F78}.pk-kupu-d svg{fill:#F2A6A0}
+.pk-kepak-ki,.pk-kepak-ka{transform-box:view-box;transform-origin:50% 50%;animation:pk-kepak .22s ease-in-out infinite alternate}
+@keyframes pk-kepak{from{transform:scaleX(1)}to{transform:scaleX(.25)}}
+.pk-kupu-a{animation:pk-kupu-a 22s ease-in-out infinite}.pk-kupu-b{animation:pk-kupu-b 27s ease-in-out -8s infinite;width:22px}
+.pk-kupu-c{animation:pk-kupu-a 31s ease-in-out -15s infinite;width:20px}.pk-kupu-d{animation:pk-kupu-b 25s ease-in-out -4s infinite;width:22px}
+@keyframes pk-kupu-a{0%{transform:translate(-40px,30vh) rotate(20deg)}25%{transform:translate(12vw,14vh) rotate(10deg)}50%{transform:translate(90vw,24vh) rotate(25deg)}75%{transform:translate(80vw,64vh) rotate(-10deg)}100%{transform:translate(-40px,30vh) rotate(20deg)}}
+@keyframes pk-kupu-b{0%{transform:translate(105vw,70vh) rotate(-20deg)}30%{transform:translate(88vw,84vh)}60%{transform:translate(6vw,48vh) rotate(-30deg)}100%{transform:translate(105vw,70vh) rotate(-20deg)}}
+/* corner flowers that open as the panel arrives, then sway */
+body.theme-peranakan #main .sec>img.pk-sudut{position:absolute;z-index:0}
+.pk-sudut{width:min(22%,88px);height:auto;pointer-events:none;scale:.3;opacity:0;transition:scale .9s cubic-bezier(.3,1.3,.5,1),opacity .6s;filter:drop-shadow(0 4px 6px rgba(40,20,8,.25))}
+.pk-sudut-ka{top:-22px;right:-18px;transform-origin:85% 10%;rotate:10deg}
+.pk-sudut-ki{bottom:-22px;left:-18px;transform-origin:15% 90%;rotate:-170deg}
+.pk-sudut-kia{width:min(13%,52px);top:-12px;left:-10px;rotate:-18deg}
+.pk-sudut-kab{width:min(13%,52px);bottom:-12px;right:-10px;rotate:160deg}
+.pk-sudut.pk-tampak{scale:1;opacity:1;animation:pk-sudut 6s ease-in-out .9s infinite alternate}
+@keyframes pk-sudut{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+/* headings never sit under a flower */
+.theme-peranakan .sec:not(.pk-panggung) h2{padding-inline:18%}
+/* hero (no photo): a paper panel with the monogram, names in red and gold */
+.theme-peranakan .sec.hero{background:var(--card) url(adegan/kipas.webp) center 20%/170% auto no-repeat;color:var(--fg);position:relative;padding-top:120px;margin:14px 12px;border-radius:22px;box-shadow:0 10px 30px rgba(40,6,6,.25)}
+.theme-peranakan .sec.hero::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(243,228,207,.86);z-index:0}
+.theme-peranakan .sec.hero :is(.names,.date,.kicker){color:var(--accent)}
+.theme-peranakan .sec.hero .names .amp{color:var(--emas)}
+.theme-peranakan #jump{display:none}
+.theme-peranakan .sec>.pk-lampion-baris{z-index:0}
+.theme-peranakan .sec.quote,.theme-peranakan .sec.closing{padding-top:140px}
+/* tea ceremony bigger, house screen roomier */
+.pk-teh{width:190px}
+.pk-pg-rumah{width:min(96%,460px);bottom:calc(env(safe-area-inset-bottom) + 140px)}
+.pk-pg-bebek{z-index:2;width:min(32%,160px);bottom:calc(env(safe-area-inset-bottom) + 150px)}
+.ad-diam :is(.pk-ronce i,.pk-hujan i,.pk-hujan img,.pk-kupu,.pk-kepak-ki,.pk-kepak-ka,.pk-sudut){animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.pk-hujan,.pk-kupu-lapis{display:none!important}.pk-ronce i,.pk-sudut{animation:none!important}.pk-sudut,.pk-awan i{opacity:1;scale:1;transition:none}}
+.pk-ronce i{width:clamp(22px,6vw,28px)}.pk-ronce-ki{left:2px}.pk-ronce-ka{right:2px}
+.theme-peranakan .sec:not(.pk-panggung) h2{padding-inline:13%}
+.theme-peranakan .sec.quote{padding-inline:34px}

@@ -79,6 +79,31 @@
     return `<div class="kebun" aria-hidden="true">${TEPI.map((k, i) => img(k, i, 'ki')).join('')}${TEPI.map(([n, x, y, w, r], i) => img([n, 100 - x - w, y, w, -r], i, 'ka')).join('')}${DEPAN.map((k, i) => img(k, i)).join('')}</div>`;
   };
 
+  // Corner flowers on every paper panel (as in Bugis): a peony plate top right, another bottom left, small heads in the
+  // other two corners, different on each panel.
+  const ATAS = ['peony1', 'peony3', 'teratai', 'peony2'], BAWAH = ['peony2', 'teratai', 'peony1', 'peony3'], KEP = ['a', 'b', 'c', 'd'];
+  const sudut = (i) => `<img class="pk-sudut pk-sudut-ka" src="${H}${ATAS[i % 4]}.webp" alt="" aria-hidden="true" loading="lazy">`
+    + `<img class="pk-sudut pk-sudut-ki" src="${H}${BAWAH[i % 4]}.webp" alt="" aria-hidden="true" loading="lazy">`
+    + `<img class="pk-sudut pk-sudut-kia" src="${H}kepala-${KEP[i % 4]}.webp" alt="" aria-hidden="true" loading="lazy">`
+    + `<img class="pk-sudut pk-sudut-kab" src="${H}kepala-${KEP[(i + 2) % 4]}.webp" alt="" aria-hidden="true" loading="lazy">`;
+  // Garlands hanging from the top corners while the guest reads: a red cord with three lanterns and a Chinese knot.
+  const SIMPUL = '<path d="M20 0V10" stroke="#8E1A1F" stroke-width="1.4"/><path d="M20 10L28 18L20 26L12 18Z" fill="none" stroke="#C0272D" stroke-width="2.4"/><path d="M20 14L24 18L20 22L16 18Z" fill="#C9973F"/><path d="M20 26V34" stroke="#C0272D" stroke-width="1.4"/><path d="M15 34H25L23 48H17Z" fill="#E3B95B"/>';
+  const UNTAI = `<svg viewBox="0 0 40 300" aria-hidden="true"><path d="M20 0V250" stroke="#8E1A1F" stroke-width="1.2"/>
+      ${[[40, 1], [130, .8], [210, .65]].map(([y, k]) => `<g transform="translate(${20 - 20 * k} ${y}) scale(${k})">${LAMPION.replace(/<svg[^>]*>|<\/svg>/g, '')}</g>`).join('')}
+      <g transform="translate(0 250)">${SIMPUL}</g></svg>`;
+  const RONCE = `<div class="pk-ronce" aria-hidden="true"><i class="pk-ronce-ki">${UNTAI}</i><i class="pk-ronce-ka">${UNTAI}</i></div>`;
+  // Falling peony and lotus heads in the edge lanes only (never across the text), and four butterflies.
+  const HUJAN = [[1, 34, 15, 0, 'a', 16], [92, 30, 17, 3, 'b', -18], [4, 26, 19, 7, 'c', 14], [89, 36, 16, 10, 'd', -20], [0, 24, 21, 13, 'b', 18], [94, 26, 18, 5, 'a', -14], [6, 22, 23, 16, 'd', 12], [86, 24, 20, 1, 'c', -16]];
+  const SAYAP = '<path d="M20 15C14 2 2 0 3 9C4 15 12 16 20 16Z"/><path d="M20 17C12 17 6 22 9 28C12 32 18 24 20 18Z"/>';
+  const KUPU = `<svg viewBox="0 0 40 32"><g class="pk-kepak-ki">${SAYAP}</g><g class="pk-kepak-ka"><g transform="matrix(-1 0 0 1 40 0)">${SAYAP}</g></g><rect x="19" y="10" width="2" height="14" rx="1" fill="#3B1210"/></svg>`;
+  const UDARA = () => `<div class="pk-hujan" aria-hidden="true">${HUJAN.map(([x, u, t, w, k, g]) => `<i style="--x:${x}vw;--u:${u}px;--t:${t}s;--w:${w}s;--g:${g}px"><img src="${H}kepala-${k}.webp" alt=""></i>`).join('')}</div>`
+    + `<div class="pk-kupu-lapis" aria-hidden="true">${['a', 'b', 'c', 'd'].map((k) => `<i class="pk-kupu pk-kupu-${k}">${KUPU}</i>`).join('')}</div>`;
+  // Gold ruyi-cloud corners for the cover (drawn in code).
+  const AWAN = `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#E3B95B" stroke-width="3" stroke-linecap="round">
+      <path d="M6 114V30C6 16 16 6 30 6H114"/><path d="M16 114V36C16 24 24 16 36 16H114" stroke-width="1.5"/>
+      <path d="M30 6C30 22 44 30 56 24C66 18 62 4 52 6C44 8 46 18 52 18"/><path d="M6 30C22 30 30 44 24 56C18 66 4 62 6 52C8 44 18 46 18 52"/></g>
+      <circle cx="30" cy="30" r="7" fill="#C0272D" stroke="#E3B95B" stroke-width="2"/></svg>`;
+  const SUDUT_SAMPUL = `<div class="pk-awan" aria-hidden="true">${['ka', 'ki', 'kab', 'kib'].map((k) => `<i class="pk-awan-${k}">${AWAN}</i>`).join('')}</div>`;
   // Guzheng-like loop: plucked tones on the Chinese pentatonic scale (gong mode), WebAudio, no file.
   const guzheng = (notes, beat, vol) => { let ctx, loop; const tone = (f, t) => { [[1, vol, 'triangle'], [2, vol * 0.3, 'sine'], [3, vol * 0.1, 'sine']].forEach(([m, v, type]) => {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f * m;
@@ -101,8 +126,8 @@
     navBawah: true,
     // the portrait frame is a moon gate
     bingkai: 'M.5 0A.5 .5 0 1 1 .5 1A.5 .5 0 1 1 .5 0Z',
-    adegan: { pembuka: false, gerak: true, partikel: 'kelopak', lapisan: ['latar'] },
-    hias: { kertas: true, buket: `${H}peony2.webp`, siluet: [] },
+    adegan: { pembuka: false, gerak: true, partikel: 'kelopak', lapisan: [] },
+    hias: { kertas: true, siluet: [] },
     // a tap scatters peony and lotus petals
     tabur: ['kepala-a', 'kepala-b', 'kepala-c', 'kepala-d'].map((k) => `${H}${k}.webp`),
     cover(cover) {
@@ -113,7 +138,8 @@
       const inner = cover.querySelector('.cover-inner');
       inner?.insertAdjacentHTML('afterbegin', XI);
       requestAnimationFrame(() => { if (!cover.querySelector('.pk-doa')) (cover.querySelector('.ad-tanggal') || cover.querySelector('.cover-names'))?.insertAdjacentHTML('afterend', DOA); });
-      if (!cover.querySelector('.pk-sampul')) cover.insertAdjacentHTML('beforeend', `<div class="pk-sampul" aria-hidden="true">${lampion(5)}`
+      if (!document.querySelector('.pk-hujan')) document.body.insertAdjacentHTML('beforeend', UDARA());
+      if (!cover.querySelector('.pk-sampul')) cover.insertAdjacentHTML('beforeend', `<div class="pk-sampul" aria-hidden="true">${SUDUT_SAMPUL}${lampion(5)}`
         + `<img class="pk-kuau" src="${H}kuau.webp" alt="" width="900" height="587">${kebun()}</div>`);
       requestAnimationFrame(() => cover.classList.add('pk-hidup'));
     },
@@ -139,6 +165,13 @@
       main.querySelectorAll('.sec h2').forEach((h) => { if (!h.nextElementSibling?.classList.contains('pk-garis')) h.insertAdjacentHTML('afterend', '<p class="pk-garis" aria-hidden="true"><i></i><b>囍</b><i></i></p>'); });
       main.querySelector('.closing-names')?.insertAdjacentHTML('afterend', DOA);
       const io = 'IntersectionObserver' in window && new IntersectionObserver((l) => l.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('pk-tampak'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px' });
+      if (!document.querySelector('.pk-ronce')) document.body.insertAdjacentHTML('beforeend', RONCE);
+      // corner flowers on every paper panel, different on each
+      [...main.querySelectorAll('.sec')].filter((x) => !x.hidden && !x.matches('.hero,.quote,.countdown,.closing,.share,.pk-panggung')).forEach((x, i) => {
+        if (!x.querySelector('.pk-sudut')) x.insertAdjacentHTML('afterbegin', sudut(i));
+      });
+      const hero = main.querySelector('.sec.hero');
+      if (hero && !hero.querySelector('.pk-lampion-baris')) { hero.classList.add('pk-hero'); hero.insertAdjacentHTML('afterbegin', lampion(2)); }
       // the countdown becomes the tea ceremony
       const cd = main.querySelector('.sec.countdown');
       if (cd && !cd.querySelector('.pk-teh')) { cd.classList.add('pk-upacara'); cd.querySelector('h2')?.insertAdjacentHTML('beforebegin', TEH); }
@@ -167,7 +200,7 @@
           <img class="pk-pg-bebek pk-pg-ka" src="${H}bebek.webp" alt="" aria-hidden="true" width="489" height="520">
           ${kebun()}<p class="pk-pg-ajak" aria-hidden="true">Geser ke atas</p></section>`);
       }
-      main.querySelectorAll('.pk-teh,.pk-garis').forEach((g) => (io ? io.observe(g) : g.classList.add('pk-tampak')));
+      main.querySelectorAll('.pk-teh,.pk-garis,.pk-sudut').forEach((g) => (io ? io.observe(g) : g.classList.add('pk-tampak')));
     },
     async storyHias(x, { W, H: tinggi, muat, fase }) {
       if (fase !== 'latar') return;
