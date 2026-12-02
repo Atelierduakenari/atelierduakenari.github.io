@@ -22,6 +22,18 @@ a.card:hover{border-color:#5E1C26}
 .hero{background:#5E1C26;border-color:#5E1C26;color:#F4F0E2;padding:20px 22px}
 .hero b{color:#D2A955;font-size:21px}
 a.hero:hover{border-color:#D2A955}
+/* iPad mendatar / laptop / monitor: dua kolom, kiri penjelasan & link, kanan layar TV contoh yang hidup (tetap terlihat saat digulir). */
+.tv-contoh{display:none}
+@media (min-width:960px){
+  body{padding:48px 32px 64px}
+  main{max-width:1240px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:48px;align-items:start}
+  main>*{grid-column:1}
+  h1{font-size:44px}
+  .tv-contoh{display:grid;gap:10px;grid-column:2;grid-row:1/span 30;position:sticky;top:32px}
+  .tv-bingkai{aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#1C1416;border:10px solid #2A1A1C;box-shadow:0 18px 40px rgba(42,26,28,.25)}
+  .tv-bingkai iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+  .tv-contoh .row{margin-top:0}
+}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;600&display=swap">
 </head>
@@ -32,6 +44,18 @@ a.hero:hover{border-color:#D2A955}
   <p class="muted">Tamu menulis ucapan dari HP (pindai QR) atau tablet di meja tamu. Ucapannya langsung hidup di layar TV acara. Setelah acara, semuanya menjadi buku tamu digital dan PDF siap cetak.</p>
   <a class="card hero" href="coba/index.html"><b>▶ Coba simulasi acara</b>Layar TV dan HP tamu berdampingan. Tulis ucapan di HP, lihat ucapan itu terbang ke TV. Mulai dari sini.</a>
   <p class="muted">Ini <b>mockup untuk uji coba</b>, belum website sungguhan. Semua isi adalah CONTOH dan hanya tersimpan di browser ini.</p>
+
+  <aside class="tv-contoh" aria-label="Contoh layar TV acara">
+    <div class="tv-bingkai" id="tv-bingkai"></div>
+    <p class="muted">Layar TV sungguhan, mode Kenari Beterbangan. Ucapan CONTOH datang sendiri setiap beberapa detik.</p>
+    <div class="row"><a href="tv/index.html?e=contoh-pixel&amp;demo=1&amp;mode=kenari">Buka TV layar penuh</a><a href="coba/index.html">Coba simulasi acara</a></div>
+  </aside>
+  <script>
+    // TV contoh hanya dimuat di layar lebar (HP tidak ikut memuat kanvas animasi).
+    const lebar = matchMedia('(min-width: 960px)');
+    const pasang = () => { if (lebar.matches && !document.querySelector('#tv-bingkai iframe')) document.querySelector('#tv-bingkai').innerHTML = '<iframe src="tv/index.html?e=contoh-pixel&demo=1&mode=kenari&auto=1" title="Contoh layar TV Kenari Beterbangan" tabindex="-1" loading="lazy"></iframe>'; };
+    pasang(); lebar.addEventListener('change', pasang);
+  </script>
 
   <h2>Mode layar TV</h2>
   <div class="card"><b>Kenari Beterbangan · khas Dua Kenari</b>Setiap ucapan menjadi kenari pixel yang terbang membawa surat lalu hinggap di pohon.
