@@ -182,8 +182,7 @@ p{margin:0}
   .card.wide{grid-column:1/-1;grid-template-columns:1.2fr 1fr;align-items:center}
   .card.wide figure{height:100%;min-height:280px}
   .inv{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);overflow:visible;margin:0 0 34px;padding:0}
-  .moods,.pk{grid-template-columns:repeat(3,1fr)}
-  .pk{align-items:start}.pc.hi{transform:translateY(-10px)}
+  .moods{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (min-width:860px){
   :root{--hh:76px}
@@ -196,6 +195,8 @@ p{margin:0}
   .steps li::before{top:20px}
   .svc{grid-template-columns:repeat(3,1fr)}
   .card.wide{grid-column:span 2}
+  /* paket 3 kolom baru di layar lebar; di iPad tegak 3 kolom terlalu sempit dan melebar ke samping */
+  .pk{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}.pc.hi{transform:translateY(-10px)}
 }
 
 @media (prefers-reduced-motion:reduce){
