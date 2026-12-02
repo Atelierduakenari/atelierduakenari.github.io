@@ -12,8 +12,9 @@
   repeating-linear-gradient(0deg,transparent 0 22px,rgba(212,164,76,.8) 22px 25px,transparent 25px 30px,rgba(31,107,82,.75) 30px 34px,transparent 34px 56px),
   repeating-linear-gradient(90deg,transparent 0 22px,rgba(212,164,76,.8) 22px 25px,transparent 25px 30px,rgba(31,107,82,.75) 30px 34px,transparent 34px 56px)}
 /* walasuji: bamboo laths crossing on a maroon ground, a gold binding at each crossing */
-.bu-walasuji{width:100%;height:20px;flex:none;background:#5A1220 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg stroke='%238A6326' stroke-width='4.6'%3E%3Cpath d='M-2 -2L22 22M22 -2L-2 22'/%3E%3C/g%3E%3Cg stroke='%23E8CB8A' stroke-width='3'%3E%3Cpath d='M-2 -2L22 22M22 -2L-2 22'/%3E%3C/g%3E%3Crect x='7.2' y='7.2' width='5.6' height='5.6' transform='rotate(45 10 10)' fill='%23C9973F' stroke='%235A3A10' stroke-width='.8'/%3E%3C/svg%3E") 0 0/20px 20px;
+.bu-walasuji{width:100%;height:20px;flex:none;position:relative;overflow:hidden;background:#5A1220;
   border-block:2px solid var(--emas)}
+.bu-walasuji::before{content:"";position:absolute;inset:0 -40px 0 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg stroke='%238A6326' stroke-width='4.6'%3E%3Cpath d='M-2 -2L22 22M22 -2L-2 22'/%3E%3C/g%3E%3Cg stroke='%23E8CB8A' stroke-width='3'%3E%3Cpath d='M-2 -2L22 22M22 -2L-2 22'/%3E%3C/g%3E%3Crect x='7.2' y='7.2' width='5.6' height='5.6' transform='rotate(45 10 10)' fill='%23C9973F' stroke='%235A3A10' stroke-width='.8'/%3E%3C/svg%3E") 0 0/20px 20px;animation:bu-anyam 6s linear infinite}
 
 /* ---------- cover: the chart, the compass, a paper label framed in walasuji ---------- */
 .theme-bugis .cover{color:var(--fg)}
@@ -70,8 +71,7 @@ body.theme-bugis:has(#main:not([hidden])) .bu-udara{display:block}
 .theme-bugis .cover.bu-hidup .bu-lontara{opacity:.75}
 .theme-bugis .cover #open{animation:bu-denyut 2.4s ease-in-out 2.4s infinite}
 @keyframes bu-denyut{0%,100%{box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--emas)}50%{box-shadow:0 0 0 3px var(--card),0 0 0 10px rgba(201,151,63,.25)}}
-.bu-walasuji{background-repeat:repeat-x;animation:bu-anyam 14s linear infinite}
-@keyframes bu-anyam{to{background-position:200px 0}}
+@keyframes bu-anyam{to{transform:translateX(-40px)}}
 
 /* ---------- opening: a walasuji gate lifts, two silk sarongs part, "Tabe'" ---------- */
 .bu-stage{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:#F3E7CF url(adegan/latar.webp) center/cover}
@@ -100,7 +100,7 @@ body.theme-bugis:has(#main:not([hidden])) .bu-udara{display:block}
 .theme-bugis .sec.hero>.bu-walasuji{position:absolute;left:0;right:0;bottom:0}
 .theme-bugis .sec.quote,.theme-bugis .sec.countdown{color:#FFF4E2;background:rgba(58,10,18,.72);margin:14px 0}
 .theme-bugis .sec.quote :is(h2,p,blockquote,cite),.theme-bugis .sec.countdown :is(h2,p,span,b){color:inherit}
-.theme-bugis .sec.countdown .kicker,.theme-bugis .sec.quote .kicker{color:var(--emas)}
+.theme-bugis .sec.countdown .kicker,.theme-bugis .sec.quote .kicker{color:#E8C46E}
 .theme-bugis .sec h2{font-family:'IM Fell English',Georgia,serif;font-weight:400}
 .theme-bugis .sec h2::after{display:none}
 .bu-garis{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px auto 18px;max-width:240px}
@@ -135,9 +135,10 @@ body.theme-bugis:has(#main:not([hidden])) .bu-kilap-w{display:block}
 @keyframes bu-hanyut{to{transform:translate(4%,-3%) scale(1.06)}}
 .theme-bugis .sec.closing{padding-bottom:130px}
 /* the engine's motion button stops everything that loops */
-.ad-diam :is(.bu-ombak,.bu-pinisi,.bu-camar,.bu-sayap,.bu-kilau i,.bu-kompas,.bu-walasuji,.bu-kilap,.bu-garis .bu-sulapa,#open){animation-play-state:paused}
+.ad-diam :is(.bu-ombak,.bu-pinisi,.bu-camar,.bu-sayap,.bu-kilau i,.bu-kompas,.bu-kilap,.bu-garis .bu-sulapa,#open){animation-play-state:paused}
+.ad-diam .bu-walasuji::before{animation-play-state:paused}
 .ad-diam .sec.bu-naskah::before{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){
-  .bu-kompas,.bu-pinisi,.bu-ombak,.bu-camar,.bu-kilau,.bu-kilap,.bu-walasuji,.bu-serpih,.theme-bugis .sec.bu-naskah::before{animation:none!important}
+  .bu-kompas,.bu-pinisi,.bu-ombak,.bu-camar,.bu-kilau,.bu-kilap,.bu-walasuji::before,.bu-serpih,.theme-bugis .sec.bu-naskah::before{animation:none!important}
   .bu-camar,.bu-kilau,.bu-kilap-w,.bu-udara{display:none!important}.bu-pinisi{translate:20px 0}
   .theme-bugis .cover .cover-inner,.theme-bugis .cover :is(.cover-names .ad-n,.cover-names .ad-dan,.ad-tanggal,.bu-lontara,.cover-to,#open),.bu-garis .bu-sulapa,.bu-garis i{opacity:1;transform:none;transition:none}}
