@@ -6,3 +6,6 @@
 - Pinisi: `hiasan/siluet-pinisi.webp` (lukisan ComfyUI kita, lihat hiasan/SUMBER.md).
 - Mawar merah di sambungan panel: `hiasan/antik-mawar-merah.webp` (Redouté, domain publik).
 - Huruf Lontara: font Noto Sans Buginese (SIL Open Font License), hanya deretan abjad sebagai hiasan.
+- `adegan/pinisi.webp`: *Pinisi-02.png*, domain publik, latar langit dihapus. https://commons.wikimedia.org/wiki/File:Pinisi-02.png
+- `adegan/naskah.webp`: *Lontara manuscript, LOC 0050*, domain publik (Library of Congress). https://commons.wikimedia.org/wiki/File:Lontara_manuscript,_LOC_0050.jpg
+- Camar, ombak, kilau emas, serpih emas: digambar dengan kode (SVG/CSS). Ronce melati: `themes/jawa/hiasan/ronce-kiri.webp`.

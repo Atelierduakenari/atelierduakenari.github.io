@@ -25,7 +25,16 @@
   const WALASUJI = '<div class="bu-walasuji" aria-hidden="true"></div>';
   // Lontara letters ka ga nga ngka pa ba ma mpa ta da na nra ca ja nya nca (U+1A00..U+1A0F), decoration only.
   const LONTARA = `<p class="bu-lontara" aria-hidden="true">${[...'ᨀᨁᨂᨃᨄᨅᨆᨇᨈᨉᨊᨋᨌᨍᨎᨏ'].join(' ')}</p>`;
-  const PINISI = '<div class="bu-laut" aria-hidden="true"><i class="bu-pinisi"></i><i class="bu-ombak"></i></div>';
+  // The sea: three rows of waves moving at different speeds and a painted pinisi (public-domain drawing) riding them.
+  const PINISI = '<div class="bu-laut" aria-hidden="true"><i class="bu-ombak bu-ombak-3"></i><img class="bu-pinisi" src="../themes/bugis/adegan/pinisi.webp" alt=""><i class="bu-ombak bu-ombak-2"></i><i class="bu-ombak bu-ombak-1"></i></div>';
+  // Seagull seen from below: two wings that flap (CSS), body in the middle. --arah 1 flies right, -1 left.
+  const CAMAR = '<svg viewBox="0 0 60 24"><path class="bu-sayap bu-sayap-ki" d="M30 12C24 4 14 2 2 6C12 7 20 10 28 15Z"/><path class="bu-sayap bu-sayap-ka" d="M30 12C36 4 46 2 58 6C48 7 40 10 32 15Z"/><ellipse cx="30" cy="13" rx="3.2" ry="2.2"/></svg>';
+  // flight lanes stay in the top band of the screen, never over the names: [x0 vw, y0 vh, x1, y1, seconds, delay, size]
+  const LINTAS = [[-10, 8, 110, 4, 16, 0, 1], [110, 14, -10, 6, 19, 4, .8], [-10, 3, 110, 12, 22, 9, .65], [110, 6, -10, 16, 18, 13, .9], [-10, 18, 110, 9, 25, 7, .55]];
+  const camar = (lanes) => lanes.map(([x0, y0, x1, y1, t, w, b]) => `<i class="bu-camar" style="--x0:${x0}vw;--y0:${y0}vh;--x1:${x1}vw;--y1:${y1}vh;--t:${t}s;--w:${w}s;--b:${b};--arah:${x1 > x0 ? 1 : -1}">${CAMAR}</i>`).join('');
+  // gold dust rising like light on water: [left %, bottom %, seconds, delay, px]
+  const KILAU = [[8, 6, 7, 0, 4], [18, 20, 9, 2, 3], [30, 4, 8, 4, 5], [44, 14, 10, 1, 3], [58, 8, 7, 3, 4], [70, 22, 9, 5, 3], [82, 6, 8, 2.5, 5], [92, 16, 10, 6, 3], [12, 40, 9, 7, 3], [88, 44, 8, 1.5, 4], [50, 30, 11, 8, 3], [24, 60, 9, 3.5, 3]];
+  const kilau = () => `<div class="bu-kilau" aria-hidden="true">${KILAU.map(([x, y, t, w, u]) => `<i style="left:${x}%;bottom:${y}%;--t:${t}s;--w:${w}s;--u:${u}px"></i>`).join('')}</div>`;
   const GERBANG = '<div class="bu-gerbang" aria-hidden="true"><i class="bu-sarung bu-ki lipa"></i><i class="bu-sarung bu-ka lipa"></i><i class="bu-kisi bu-ki"></i><i class="bu-kisi bu-ka"></i></div>';
 
   // Kacaping-like loop (the two-string Bugis boat lute): plucked triangle tones on a pentatonic scale, WebAudio, no file.
@@ -52,8 +61,8 @@
     // a sail: the portrait frame is the pinisi's mainsail (straight luff, curved leech)
     bingkai: 'M.08 1V.08Q.5 0 .92 .08Q.78 .5 .92 1Z',
     // The chart is the scene: cover (parallax), the schedule panel and the closing panel. The opening is the theme's own.
-    adegan: { pembuka: false, gerak: true, partikel: null, lapisan: ['latar', 'acara', 'penutup'] },
-    hias: { kertas: true, buket: '../hiasan/antik-mawar-merah.webp', siluet: ['../hiasan/siluet-pinisi.webp', '../hiasan/siluet-panggung.webp'] },
+    adegan: { pembuka: false, gerak: true, partikel: 'kelopak', lapisan: ['latar', 'acara', 'penutup'] },
+    hias: { kertas: true, ronce: '../themes/jawa/hiasan/ronce-kiri.webp', buket: '../hiasan/antik-mawar-merah.webp', siluet: ['../hiasan/siluet-pinisi.webp', '../hiasan/siluet-panggung.webp'] },
     cover(cover) {
       cover.querySelector('.cover-foto')?.remove();
       cover.classList.remove('ber-foto', 'sampul-setengah', 'sampul-atas');
@@ -63,11 +72,14 @@
       const kicker = cover.querySelector('.cover-kicker'); if (kicker) kicker.hidden = false;
       // engine/adegan.js adds the date line after the names; the Lontara row goes under it once it exists
       requestAnimationFrame(() => (cover.querySelector('.ad-tanggal') || cover.querySelector('.cover-names'))?.insertAdjacentHTML('afterend', LONTARA));
-      cover.insertAdjacentHTML('beforeend', PINISI);
+      cover.insertAdjacentHTML('beforeend', PINISI + kilau() + `<div class="bu-langit" aria-hidden="true">${camar(LINTAS.slice(0, 3))}</div>`);
+      requestAnimationFrame(() => cover.classList.add('bu-hidup'));
     },
     open(stage, ev, guest) {
       return new Promise((done) => {
-        stage.innerHTML = `<div class="bu-stage">${GERBANG}
+        // gold flakes burst from the seam as the sarongs part
+        const serpih = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${90 + (i % 5) * 34}px;--w:${(i % 4) * 0.08}s"></i>`).join('');
+        stage.innerHTML = `<div class="bu-stage"><div class="bu-serpih" aria-hidden="true">${serpih}</div>${GERBANG}
           <div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
         const s = stage.firstElementChild;
         const c = document.querySelector('#cover'); if (c) c.style.visibility = 'hidden';
@@ -87,6 +99,15 @@
       const tutup = main.querySelector('.sec.closing');
       if (tutup && !tutup.querySelector('.bu-kompas')) tutup.insertAdjacentHTML('afterbegin', KOMPAS);
       main.querySelector('.closing-names')?.insertAdjacentHTML('afterend', LONTARA);
+      // the voyage home: waves and the pinisi cross the foot of the closing panel
+      if (tutup && !tutup.querySelector('.bu-laut')) tutup.insertAdjacentHTML('beforeend', PINISI);
+      // an old Lontara manuscript lies faintly behind the wishes
+      main.querySelector('.sec.wishes')?.classList.add('bu-naskah');
+      // gulls cross the top of the screen and a silk sheen passes over the page while the guest reads
+      if (!document.querySelector('.bu-udara')) document.body.insertAdjacentHTML('beforeend', `<div class="bu-udara" aria-hidden="true">${camar(LINTAS)}</div><div class="bu-kilap-w" aria-hidden="true"><i class="bu-kilap"></i></div>`);
+      // dividers turn in as they come into view
+      const io = 'IntersectionObserver' in window && new IntersectionObserver((l) => l.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('bu-tampak'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px' });
+      main.querySelectorAll('.bu-garis').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
     },
     async storyHias(x, { W, H, muat, fase }) {
       if (fase !== 'latar') return;
