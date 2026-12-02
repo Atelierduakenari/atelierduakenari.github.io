@@ -161,14 +161,62 @@ body.theme-bugis #main .sec>:is(img.bu-sudut,.bu-merak,.bu-laut){position:absolu
 .bu-merak.bu-tampak img:last-child{animation-delay:2.4s}
 @keyframes bu-merak{from{transform:rotate(0)}to{transform:rotate(-2.5deg) translateY(-3px)}}
 .theme-bugis .sec.closing>.bu-kompas{position:relative;z-index:1}
+/* ---------- more flowers, more life ---------- */
+/* cover garden: four arrangements bloom in from the screen corners, then sway */
+.bu-taman{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.bu-taman img{position:absolute;width:min(46%,220px);height:auto;opacity:0;scale:.4;transition:scale 1.2s cubic-bezier(.3,1.3,.5,1),opacity .8s}
+.bu-t1{top:-12%;left:-16%;transform-origin:50% 50%;rotate:170deg}
+.bu-t2{top:-12%;right:-16%;transform-origin:50% 50%;rotate:-170deg}
+.bu-t3{bottom:4%;left:-14%;transform-origin:10% 90%;rotate:20deg}
+.bu-t4{bottom:2%;right:-14%;transform-origin:90% 90%;rotate:-18deg}
+.cover.bu-hidup .bu-taman img{opacity:1;scale:1;animation:bu-ayun-t 7s ease-in-out infinite alternate}
+.cover.bu-hidup .bu-t1{transition-delay:.15s}.cover.bu-hidup .bu-t2{transition-delay:.35s;animation-delay:-2s}
+.cover.bu-hidup .bu-t3{transition-delay:.55s;animation-delay:-4s}.cover.bu-hidup .bu-t4{transition-delay:.75s;animation-delay:-1s}
+@keyframes bu-ayun-t{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+/* blooms falling over everything, swaying and turning as they drop */
+.bu-hujan{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.bu-hujan-blk{z-index:-1}
+.bu-hujan i{position:absolute;top:-80px;left:var(--x);width:var(--u);animation:bu-jatuh var(--t) linear var(--w) infinite}
+.bu-hujan img{display:block;width:100%;height:auto;animation:bu-goyang-b calc(var(--t) / 4) ease-in-out infinite alternate}
+@keyframes bu-jatuh{0%{transform:translateY(0) rotate(0);opacity:0}6%{opacity:.95}88%{opacity:.95}100%{transform:translateY(calc(100vh + 120px)) rotate(300deg);opacity:0}}
+@keyframes bu-goyang-b{from{translate:calc(var(--g) * -1) 0}to{translate:var(--g) 0}}
+/* butterflies */
+.bu-kupu-lapis{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.bu-kupu{position:absolute;left:0;top:0;width:30px}
+.bu-kupu svg{display:block;width:100%;overflow:visible}
+.bu-kupu-a svg{fill:#D9A43E}.bu-kupu-b svg{fill:#C2416B}.bu-kupu-c svg{fill:#3F7FA8}
+.bu-kepak-ki,.bu-kepak-ka{transform-box:view-box;transform-origin:50% 50%;animation:bu-kepak-k .22s ease-in-out infinite alternate}
+@keyframes bu-kepak-k{from{transform:scaleX(1)}to{transform:scaleX(.25)}}
+.bu-kupu-a{animation:bu-kupu-a 22s ease-in-out infinite}
+.bu-kupu-b{animation:bu-kupu-b 27s ease-in-out -8s infinite;width:24px}
+.bu-kupu-c{animation:bu-kupu-c 31s ease-in-out -15s infinite;width:26px}
+@keyframes bu-kupu-a{0%{transform:translate(-40px,30vh) rotate(20deg)}25%{transform:translate(30vw,12vh) rotate(10deg)}50%{transform:translate(85vw,26vh) rotate(25deg)}75%{transform:translate(50vw,62vh) rotate(-10deg)}100%{transform:translate(-40px,30vh) rotate(20deg)}}
+@keyframes bu-kupu-b{0%{transform:translate(105vw,70vh) rotate(-20deg)}30%{transform:translate(60vw,82vh)}60%{transform:translate(10vw,48vh) rotate(-30deg)}100%{transform:translate(105vw,70vh) rotate(-20deg)}}
+@keyframes bu-kupu-c{0%{transform:translate(20vw,105vh)}35%{transform:translate(8vw,40vh) rotate(15deg)}70%{transform:translate(90vw,14vh) rotate(-10deg)}100%{transform:translate(20vw,105vh)}}
+/* panels: two more corners (a rose head top-left, a peony bottom-right) */
+.bu-sudut-kia{width:min(16%,62px);top:-14px;left:-12px;rotate:-20deg;transform-origin:20% 20%}
+.bu-sudut-kab{width:min(18%,70px);bottom:-14px;right:-12px;rotate:15deg;transform-origin:80% 80%}
+.bu-sudut-kia.bu-tampak{animation-name:bu-ayun-kia}.bu-sudut-kab.bu-tampak{animation-name:bu-ayun-kab}
+@keyframes bu-ayun-kia{from{rotate:-20deg}to{rotate:-8deg}}
+@keyframes bu-ayun-kab{from{rotate:15deg}to{rotate:4deg}}
+/* opening: blooms burst from the seam, two bouquets spring in from the sides */
+.bu-serpih .bu-mekar{position:absolute;left:-22px;top:-22px;width:44px;height:auto;opacity:0;rotate:0deg}
+.bu-2 .bu-serpih .bu-mekar{animation:bu-pecah-b 1.6s cubic-bezier(.15,.7,.3,1) var(--w) forwards}
+@keyframes bu-pecah-b{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(.3)}60%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(1.1) rotate(160deg)}}
+.bu-bb{position:absolute;bottom:-2%;width:min(62%,300px);height:auto;z-index:1;opacity:0;transition:transform 1.3s cubic-bezier(.3,1.25,.5,1),opacity .6s}
+.bu-bb-ki{left:-10%;transform:translate(-60%,30%) rotate(-30deg)}
+.bu-bb-ka{right:-10%;transform:translate(60%,30%) rotate(30deg) scaleX(-1)}
+.bu-2 .bu-bb{opacity:1}.bu-2 .bu-bb-ki{transform:rotate(8deg)}.bu-2 .bu-bb-ka{transform:rotate(-8deg) scaleX(-1)}
 /* focus ring stays visible on the dark panels and the silk */
 .theme-bugis :is(.sec.closing,.sec.share,.sec.quote,.sec.countdown,.cover) :focus-visible{outline-color:#E8C46E}
 /* the engine's motion button stops everything that loops */
-.ad-diam :is(.bu-sudut,.bu-bosara,.bu-merak img,.bu-ombak,.bu-pinisi,.bu-camar,.bu-sayap,.bu-kilau i,.bu-kompas,.bu-kilap,.bu-garis .bu-sulapa,#open){animation-play-state:paused}
+.ad-diam :is(.bu-taman img,.bu-hujan i,.bu-hujan img,.bu-kupu,.bu-kepak-ki,.bu-kepak-ka,.bu-sudut,.bu-bosara,.bu-merak img,.bu-ombak,.bu-pinisi,.bu-camar,.bu-sayap,.bu-kilau i,.bu-kompas,.bu-kilap,.bu-garis .bu-sulapa,#open){animation-play-state:paused}
 .ad-diam .bu-walasuji::before{animation-play-state:paused}
 .ad-diam .sec.bu-naskah::before,.ad-diam .sec.bu-desa::before{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){
-  .bu-kompas,.bu-pinisi,.bu-ombak,.bu-camar,.bu-kilau,.bu-kilap,.bu-walasuji::before,.bu-serpih,.theme-bugis .sec.bu-naskah::before,.theme-bugis .sec.bu-desa::before,.bu-sudut,.bu-bosara,.bu-merak img{animation:none!important}
+  .bu-kompas,.bu-pinisi,.bu-ombak,.bu-camar,.bu-kilau,.bu-kilap,.bu-walasuji::before,.bu-serpih,.theme-bugis .sec.bu-naskah::before,.theme-bugis .sec.bu-desa::before,.bu-sudut,.bu-bosara,.bu-merak img,.bu-taman img{animation:none!important}
+  .bu-hujan,.bu-kupu-lapis,.bu-bb,.bu-serpih{display:none!important}
+  .bu-taman img{opacity:1;scale:1;transition:none}
   .bu-sudut,.bu-bosara,.bu-merak img{opacity:1;scale:1;translate:0 0;transition:none}
   .bu-merak img:last-child{scale:-1 1}
   .bu-camar,.bu-kilau,.bu-kilap-w,.bu-udara{display:none!important}.bu-pinisi{translate:20px 0}

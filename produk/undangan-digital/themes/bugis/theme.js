@@ -29,7 +29,24 @@
       <path d="M30 54H50L54 66H26Z" fill="#B8862E"/><path d="M20 66H60V70H20Z" fill="#7A2A22"/></g>
       ${[20, 30, 40, 50, 60].map((x) => `<circle cx="${x}" cy="43.5" r="1.6" fill="#F2CF7A"/>`).join('')}</svg>`;
   // flowers in two corners of every paper panel (Redouté, public domain), they open as the panel arrives and sway after
-  const SUDUT = '<img class="bu-sudut bu-sudut-ka" src="../hiasan/antik-buket.webp" alt="" width="625" height="900" loading="lazy" decoding="async"><img class="bu-sudut bu-sudut-ki" src="../hiasan/antik-mawar-jambon.webp" alt="" width="599" height="900" loading="lazy" decoding="async">';
+  const SUDUT = '<img class="bu-sudut bu-sudut-ka" src="../hiasan/antik-buket.webp" alt="" width="625" height="900" loading="lazy" decoding="async"><img class="bu-sudut bu-sudut-ki" src="../hiasan/antik-mawar-jambon.webp" alt="" width="599" height="900" loading="lazy" decoding="async">'
+    + '<img class="bu-sudut bu-sudut-kia" src="../hiasan/kepala-merah.webp" alt="" width="180" height="153" loading="lazy" decoding="async"><img class="bu-sudut bu-sudut-kab" src="../hiasan/kepala-ungu.webp" alt="" width="180" height="178" loading="lazy" decoding="async">';
+  // Falling blooms: rose and peony heads cut from the Redouté plates; lanes keep mostly to the edges so text stays readable.
+  // [left vw, size px, seconds, delay s, head, sway px]
+  const H = '../hiasan/';
+  const HUJAN = [[3, 46, 13, 0, 'merah', 26], [90, 40, 15, 3, 'putih', -22], [12, 30, 17, 6, 'ungu', 18], [80, 52, 14, 9, 'jambon', -30], [6, 36, 19, 11, 'jambon', 22],
+    [94, 30, 16, 1.5, 'merah', -18], [46, 26, 21, 7.5, 'putih', 30], [70, 34, 18, 13, 'ungu', -24], [24, 28, 20, 4.5, 'merah', 20], [60, 24, 22, 15, 'jambon', -20]];
+  // edge lanes fall in front of everything; centre lanes fall behind the panels, so they never cover text
+  const bunga = (l) => l.map(([x, u, t, w, k, g]) => `<i style="--x:${x}vw;--u:${u}px;--t:${t}s;--w:${w}s;--g:${g}px"><img src="${H}kepala-${k}.webp" alt="" width="180" height="160" decoding="async"></i>`).join('');
+  const tepi = (x) => x < 16 || x > 84;
+  const hujan = () => `<div class="bu-hujan" aria-hidden="true">${bunga(HUJAN.filter(([x]) => tepi(x)))}</div><div class="bu-hujan bu-hujan-blk" aria-hidden="true">${bunga(HUJAN.filter(([x]) => !tepi(x)))}</div>`;
+  // Butterflies: gold-and-madder wings that flap; each follows its own looping path.
+  const SAYAP = '<path d="M20 15C14 2 2 0 3 9C4 15 12 16 20 16Z"/><path d="M20 17C12 17 6 22 9 28C12 32 18 24 20 18Z"/>';
+  const KUPU = `<svg viewBox="0 0 40 32"><g class="bu-kepak-ki">${SAYAP}</g><g class="bu-kepak-ka"><g transform="matrix(-1 0 0 1 40 0)">${SAYAP}</g></g><rect x="19" y="10" width="2" height="14" rx="1" fill="#2B1A14"/></svg>`;
+  const kupu = () => `<div class="bu-kupu-lapis" aria-hidden="true">${['a', 'b', 'c'].map((k) => `<i class="bu-kupu bu-kupu-${k}">${KUPU}</i>`).join('')}</div>`;
+  // The cover garden: four Redouté arrangements in the corners of the screen.
+  const TAMAN = `<div class="bu-taman" aria-hidden="true"><img class="bu-t1" src="${H}antik-rangkai.webp" alt="" width="553" height="900"><img class="bu-t2" src="${H}antik-buket.webp" alt="" width="625" height="900">`
+    + `<img class="bu-t3" src="${H}antik-peony-ungu.webp" alt="" width="699" height="900"><img class="bu-t4" src="${H}antik-mawar-merah.webp" alt="" width="667" height="900"></div>`;
   const MERAK = '<div class="bu-merak" aria-hidden="true"><img src="../hiasan/antik-merak.webp" alt="" width="640" height="296" loading="lazy" decoding="async"><img src="../hiasan/antik-merak.webp" alt="" width="640" height="296" loading="lazy" decoding="async"></div>';
   const GARIS = `<div class="bu-garis" aria-hidden="true"><i></i>${SULAPA}<i></i></div>`;
   // Walasuji band: two layers of bamboo laths crossing at 45°, with a gold binding at every crossing.
@@ -83,14 +100,16 @@
       const kicker = cover.querySelector('.cover-kicker'); if (kicker) kicker.hidden = false;
       // engine/adegan.js adds the date line after the names; the Lontara row goes under it once it exists
       requestAnimationFrame(() => (cover.querySelector('.ad-tanggal') || cover.querySelector('.cover-names'))?.insertAdjacentHTML('afterend', LONTARA));
-      cover.insertAdjacentHTML('beforeend', PINISI + kilau() + `<div class="bu-langit" aria-hidden="true">${camar(LINTAS.slice(0, 3))}</div>`);
+      cover.insertAdjacentHTML('beforeend', TAMAN + PINISI + kilau() + `<div class="bu-langit" aria-hidden="true">${camar(LINTAS.slice(0, 3))}</div>`);
+      if (!document.querySelector('.bu-hujan')) document.body.insertAdjacentHTML('beforeend', hujan() + kupu());
       requestAnimationFrame(() => cover.classList.add('bu-hidup'));
     },
     open(stage, ev, guest) {
       return new Promise((done) => {
         // gold flakes burst from the seam as the sarongs part
-        const serpih = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${90 + (i % 5) * 34}px;--w:${(i % 4) * 0.08}s"></i>`).join('');
-        stage.innerHTML = `<div class="bu-stage"><div class="bu-serpih" aria-hidden="true">${serpih}</div>${GERBANG}
+        const serpih = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${90 + (i % 5) * 34}px;--w:${(i % 4) * 0.08}s"></i>`).join('')
+          + ['merah', 'putih', 'ungu', 'jambon', 'merah', 'putih', 'ungu', 'jambon'].map((k, i) => `<img class="bu-mekar" src="${H}kepala-${k}.webp" alt="" style="--a:${i * 45 + 20}deg;--d:${150 + (i % 3) * 40}px;--w:${0.1 + (i % 4) * 0.07}s">`).join('');
+        stage.innerHTML = `<div class="bu-stage"><div class="bu-serpih" aria-hidden="true">${serpih}</div>${GERBANG}<img class="bu-bb bu-bb-ki" src="${H}antik-rangkai.webp" alt="" aria-hidden="true"><img class="bu-bb bu-bb-ka" src="${H}antik-buket.webp" alt="" aria-hidden="true">
           <div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
         const s = stage.firstElementChild;
         const c = document.querySelector('#cover'); if (c) c.style.visibility = 'hidden';

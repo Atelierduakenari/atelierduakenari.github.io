@@ -36,3 +36,4 @@ Dipotong dari kertasnya dengan skrip (tanpa mengubah lukisan). Bebas dipakai kom
 - `antik-rangkai.webp`: File:Arrangement of a peony with other flowers LCCN2016648701.jpg, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Arrangement_of_a_peony_with_other_flowers_LCCN2016648701.jpg
 - `antik-mawar-tegak.webp`: File:Rosa centifolia Burgundiaca.jpg, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Rosa_centifolia_Burgundiaca.jpg
 - `antik-merak.webp`: File:Blauwe pauw white background.jpeg, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Blauwe_pauw_white_background.jpeg
+- `kepala-jambon/merah/putih/ungu.webp`: kepala bunga dipotong dari `antik-mawar-jambon`, `antik-mawar-merah`, `antik-mawar-putih`, `antik-peony-ungu` (domain publik, lihat di atas).
