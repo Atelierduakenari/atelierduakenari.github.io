@@ -183,7 +183,7 @@
         s.addEventListener('click', selesai);
       });
     },
-    decorate(main) {
+    decorate(main, ev) {
       // a sulapa' eppa' divider under every heading
       main.querySelectorAll('.sec h2').forEach((h) => { if (!h.nextElementSibling?.classList.contains('bu-garis')) h.insertAdjacentHTML('afterend', GARIS); });
       // walasuji bands frame the hero and the closing; the compass returns at the end of the voyage
@@ -207,16 +207,28 @@
         sec.insertAdjacentHTML('beforeend', `<img class="bu-sela bu-sela-${(i / 2) % 2 ? 'ka' : 'ki'}" src="${H}${k}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">`);
       });
       // a peacock fans its tail above the quote and above the hero's names
-      main.querySelectorAll('.sec.quote').forEach((sec) => { if (!sec.querySelector('.bu-ekor')) sec.insertAdjacentHTML('afterbegin', KIPAS); });
-      // the stilt house, its peacocks and roses stand above the couple's photo, the first thing after the greeting
-      const hero = main.querySelector('.sec.hero');
-      if (hero && !hero.querySelector('.bu-rumah')) { hero.insertAdjacentHTML('afterbegin', DESA.replace('class="bu-rumah"', 'class="bu-rumah bu-rumah-hero"')); if (io) io.observe(hero.querySelector('.bu-rumah')); else hero.querySelector('.bu-rumah').classList.add('bu-tampak'); }
+      main.querySelectorAll('.sec.quote,.sec.hero').forEach((sec) => { if (!sec.querySelector('.bu-ekor')) sec.insertAdjacentHTML('afterbegin', KIPAS); });
       // the countdown becomes "save the date": a painted Bugis village behind it and a bosara carried in
       const hitung = main.querySelector('.sec.countdown');
       if (hitung && !hitung.querySelector('.bu-bosara')) { hitung.classList.add('bu-desa'); hitung.querySelector('h2')?.insertAdjacentHTML('beforebegin', `<div class="bu-bosara-w"><i class="bu-bulu bu-bulu-ki">${BULU}</i><i class="bu-bulu bu-bulu-ka">${BULU}</i>${BOSARA}</div>`); }
       // a pair of peacocks faces the monogram at the end
       if (tutup && !tutup.querySelector('.bu-merak')) tutup.insertAdjacentHTML('afterbegin', MERAK);
       main.querySelectorAll('.bu-sudut,.bu-bosara,.bu-bosara-w,.bu-merak,.bu-sela,.bu-ekor').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
+      // One full screen before the couple's photo, like the Jawa joglo scene: an old Makassar kampong (litho, hand-tinted in code)
+      // behind, the stilt house in the middle, the peacocks standing in front of it, roses at its feet, the names above.
+      if (!main.querySelector('.bu-panggung')) {
+        const nama = (ev?.names || []).map(esc);
+        main.insertAdjacentHTML('afterbegin', `<section class="sec ad-pembuka bu-panggung" aria-label="${nama.join(' dan ')}">
+          <div class="bu-pg-latar" aria-hidden="true"></div>
+          <div class="bu-pg-judul">${KOMPAS}<p class="bu-pg-label">${esc(ev?.label || 'Undangan Pernikahan')}</p>
+            <h2 class="bu-pg-nama">${nama.map((n) => `<span>${n}</span>`).join('<i>&amp;</i>')}</h2>${LONTARA}</div>
+          <div class="bu-pg-rumah" aria-hidden="true">${RUMAH}</div>
+          <img class="bu-pg-merak bu-pg-ki" src="${H}antik-merak-dahan.webp" alt="" aria-hidden="true" width="670" height="900">
+          <img class="bu-pg-merak bu-pg-ka" src="${H}antik-merak-hijau.webp" alt="" aria-hidden="true" width="567" height="900">
+          <div class="bu-pg-taman" aria-hidden="true">${['merah', 'putih', 'jambon', 'ungu', 'merah', 'jambon', 'putih'].map((k, i) => `<img src="${H}kepala-${k}.webp" alt="" style="--i:${i}">`).join('')}</div>
+          <img class="bu-pg-bb bu-pg-bki" src="${H}antik-rangkai.webp" alt="" aria-hidden="true"><img class="bu-pg-bb bu-pg-bka" src="${H}antik-buket.webp" alt="" aria-hidden="true">
+          <p class="bu-pg-ajak" aria-hidden="true">Geser ke atas</p></section>`);
+      }
       // dividers turn in as they come into view
       main.querySelectorAll('.bu-garis').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
     },
