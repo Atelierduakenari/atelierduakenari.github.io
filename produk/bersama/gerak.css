@@ -37,7 +37,7 @@
 .dg-detak{animation:dg-detak .9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes dg-detak{0%{opacity:0;scale:1.6}18%{opacity:1;scale:1}80%{opacity:1}100%{opacity:.2;scale:.92}}
 .dg-cincin{position:absolute;left:50%;top:50%;width:min(56vw,300px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;
-  border:3px solid var(--dg-aksen);box-shadow:0 0 30px color-mix(in srgb,var(--dg-aksen) 50%,transparent);animation:dg-cincin .9s ease-out forwards}
+  border:3px solid var(--dg-aksen);animation:dg-cincin .9s ease-out forwards}
 @keyframes dg-cincin{from{scale:1.25;opacity:0}20%{opacity:.95}to{scale:.55;opacity:0}}
 
 /* segel lilin: momen sukses penting (foto tersimpan). Inisial pengantin di tengah, warna aksen tema. */
