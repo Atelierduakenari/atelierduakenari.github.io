@@ -104,6 +104,20 @@
   const DESA = `<div class="bu-rumah" aria-hidden="true"><img class="bu-rm-merak bu-rm-ki" src="${H}antik-merak-dahan.webp" alt="" width="670" height="900">`
     + `<img class="bu-rm-merak bu-rm-ka" src="${H}antik-merak-hijau.webp" alt="" width="567" height="900">${RUMAH}`
     + `<div class="bu-rm-taman">${['merah', 'putih', 'jambon', 'ungu', 'merah', 'jambon', 'putih'].map((k, i) => `<img src="${H}kepala-${k}.webp" alt="" style="--i:${i}">`).join('')}</div></div>`;
+  // Kebun bunga lukisan antik (Redouté dan Blanco, domain publik): hamparan rapat di depan rumah sampai menutup kakinya,
+  // dan rumpun di kedua tepi layar sampai kira-kira setengah tinggi layar. [nama, kiri %, bawah %, lebar %, putar deg]
+  const KEBUN_DEPAN = [['antik-r04', -6, -4, 26, -8], ['kepala-merah', 12, 6, 15, 0], ['antik-mawar-jambon', 18, -6, 24, 6], ['antik-r09', 34, -3, 22, -4],
+    ['kepala-putih', 46, 7, 14, 0], ['antik-peony-ungu', 52, -6, 25, 5], ['antik-r02', 66, -2, 22, -6], ['kepala-jambon', 80, 6, 15, 0], ['antik-r07', 82, -5, 26, 8],
+    ['kepala-ungu', 2, 9, 13, 0], ['antik-r05', 26, 4, 18, 10], ['antik-r01', 58, 5, 18, -10], ['kepala-merah', 90, 10, 12, 0]];
+  const KEBUN_TEPI = [['antik-r06', -12, 26, 24, 12], ['kepala-jambon', -4, 34, 14, 0], ['antik-r03', -10, 38, 21, 18], ['kepala-putih', -3, 46, 12, 0], ['antik-r08', -9, 49, 19, 24],
+    ['antik-mawar-putih', -14, 50, 18, 30]];
+  const kebun = (H, ekstra = []) => {
+    const img = ([n, x, y, w, r], i, sisi) => `<img src="${H}${n}.webp" alt="" style="left:${x}%;bottom:${y}%;width:${w}%;--r:${r}deg;--d:${(i * 0.07 + (sisi ? 0.3 : 0)).toFixed(2)}s${sisi === 'ka' ? ';--s:-1' : ''}">`;
+    const depan = KEBUN_DEPAN.map((k, i) => img(ekstra.length && i % 4 === 3 ? [ekstra[i % ekstra.length], k[1], k[2] + 4, 14, 0] : k, i));
+    const ki = KEBUN_TEPI.map((k, i) => img(k, i, 'ki'));
+    const ka = KEBUN_TEPI.map(([n, x, y, w, r], i) => img([n, 100 - x - w, y, w, -r], i, 'ka'));
+    return `<div class="kebun" aria-hidden="true">${ki.join('')}${ka.join('')}${depan.join('')}</div>`;
+  };
   const GARIS = `<div class="bu-garis" aria-hidden="true"><i></i>${SULAPA}<i></i></div>`;
   // Walasuji band: two layers of bamboo laths crossing at 45°, with a gold binding at every crossing.
   const WALASUJI = '<div class="bu-walasuji" aria-hidden="true"></div>';
@@ -227,7 +241,7 @@
           <img class="bu-pg-merak bu-pg-ka" src="${H}antik-merak-hijau.webp" alt="" aria-hidden="true" width="567" height="900">
           <div class="bu-pg-taman" aria-hidden="true">${['merah', 'putih', 'jambon', 'ungu', 'merah', 'jambon', 'putih'].map((k, i) => `<img src="${H}kepala-${k}.webp" alt="" style="--i:${i}">`).join('')}</div>
           <img class="bu-pg-bb bu-pg-bki" src="${H}antik-rangkai.webp" alt="" aria-hidden="true"><img class="bu-pg-bb bu-pg-bka" src="${H}antik-buket.webp" alt="" aria-hidden="true">
-          <p class="bu-pg-ajak" aria-hidden="true">Geser ke atas</p></section>`);
+          ${kebun(H)}<p class="bu-pg-ajak" aria-hidden="true">Geser ke atas</p></section>`);
       }
       // dividers turn in as they come into view
       main.querySelectorAll('.bu-garis').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));

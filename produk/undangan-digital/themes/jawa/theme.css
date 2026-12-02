@@ -388,3 +388,15 @@ body.theme-jawa #main .sec>img.jw-pojok{position:absolute;z-index:0}
 .jw-g1 .jw-km{opacity:1;translate:0 0}
 @media (prefers-reduced-motion:reduce){.jw-gerbang{display:none}}
 .jw-kitab-gunungan{background:var(--emas);-webkit-mask:url(hiasan/gunungan.webp) center/contain no-repeat;mask:url(hiasan/gunungan.webp) center/contain no-repeat;aspect-ratio:265/470;width:min(46%,200px);top:16%;filter:drop-shadow(0 0 1.5px #2E1A0C) drop-shadow(0 0 1.5px #2E1A0C) drop-shadow(0 10px 16px rgba(0,0,0,.5))}
+/* kebun bunga di layar rumah adat: hamparan rapat di depan rumah dan rumpun di tepi layar */
+.kebun{position:absolute;inset:0;pointer-events:none;z-index:3}
+.kebun img{position:absolute;height:auto;transform-origin:50% 100%;rotate:var(--r,0deg);scale:0;filter:drop-shadow(0 4px 6px rgba(40,20,8,.3));
+  animation:kebun-mekar .9s cubic-bezier(.3,1.35,.5,1) calc(1.2s + var(--d)) forwards,kebun-ayun 5s ease-in-out calc(2.4s + var(--d)) infinite alternate}
+@keyframes kebun-mekar{to{scale:var(--s,1) 1}}
+@keyframes kebun-ayun{from{transform:rotate(-2deg)}to{transform:rotate(2.5deg)}}
+.ad-diam .kebun img{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.kebun img{animation:none!important;scale:var(--s,1) 1}}
+.theme-jawa .ad-buka-ajak{z-index:6}
+.jw-joglo{filter:none}
+.jw-joglo>svg{filter:drop-shadow(0 8px 10px rgba(30,18,8,.35))}
+.ad-pembuka .jw-joglo .jw-jg-merak{z-index:5;width:27%}

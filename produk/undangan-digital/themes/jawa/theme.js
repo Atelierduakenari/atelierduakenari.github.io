@@ -98,6 +98,20 @@
     t.push(setTimeout(selesai, 2900));
     g.addEventListener('click', selesai);
   });
+  // Kebun bunga lukisan antik (Redouté dan Blanco, domain publik): hamparan rapat di depan rumah sampai menutup kakinya,
+  // dan rumpun di kedua tepi layar sampai kira-kira setengah tinggi layar. [nama, kiri %, bawah %, lebar %, putar deg]
+  const KEBUN_DEPAN = [['antik-r04', -6, -4, 26, -8], ['kepala-merah', 12, 6, 15, 0], ['antik-mawar-jambon', 18, -6, 24, 6], ['antik-r09', 34, -3, 22, -4],
+    ['kepala-putih', 46, 7, 14, 0], ['antik-peony-ungu', 52, -6, 25, 5], ['antik-r02', 66, -2, 22, -6], ['kepala-jambon', 80, 6, 15, 0], ['antik-r07', 82, -5, 26, 8],
+    ['kepala-ungu', 2, 9, 13, 0], ['antik-r05', 26, 4, 18, 10], ['antik-r01', 58, 5, 18, -10], ['kepala-merah', 90, 10, 12, 0]];
+  const KEBUN_TEPI = [['antik-r06', -12, 26, 24, 12], ['kepala-jambon', -4, 34, 14, 0], ['antik-r03', -10, 38, 21, 18], ['kepala-putih', -3, 46, 12, 0], ['antik-r08', -9, 49, 19, 24],
+    ['antik-mawar-putih', -14, 50, 18, 30]];
+  const kebun = (H, ekstra = []) => {
+    const img = ([n, x, y, w, r], i, sisi) => `<img src="${H}${n}.webp" alt="" style="left:${x}%;bottom:${y}%;width:${w}%;--r:${r}deg;--d:${(i * 0.07 + (sisi ? 0.3 : 0)).toFixed(2)}s${sisi === 'ka' ? ';--s:-1' : ''}">`;
+    const depan = KEBUN_DEPAN.map((k, i) => img(ekstra.length && i % 4 === 3 ? [ekstra[i % ekstra.length], k[1], k[2] + 4, 14, 0] : k, i));
+    const ki = KEBUN_TEPI.map((k, i) => img(k, i, 'ki'));
+    const ka = KEBUN_TEPI.map(([n, x, y, w, r], i) => img([n, 100 - x - w, y, w, -r], i, 'ka'));
+    return `<div class="kebun" aria-hidden="true">${ki.join('')}${ka.join('')}${depan.join('')}</div>`;
+  };
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Vidaloka&family=Poppins:wght@400;500;600&family=Noto+Sans+Javanese&display=swap',
     openLabel: 'Buka Undangan',
@@ -136,7 +150,7 @@
       if (!document.body.classList.contains('ad-lapis')) return;
       if (!document.querySelector('.jw-hias:not(.jw-hias-sampul)')) document.body.insertAdjacentHTML('beforeend', HIAS);
       // joglo bertarub berdiri di depan lukisan pesta desa (adegan dibuat engine sesudah decorate ini, jadi tunggu satu putaran)
-      setTimeout(() => { const sc = main.querySelector('.ad-buka-scene'); if (sc && !sc.querySelector('.jw-joglo')) (sc.querySelector('.ad-buka-bawah') || sc.lastElementChild).insertAdjacentHTML('beforebegin', `<div class="jw-joglo">${PEKARANGAN(JOGLO)}</div>`); });
+      setTimeout(() => { const sc = main.querySelector('.ad-buka-scene'); if (sc && !sc.querySelector('.jw-joglo')) (sc.querySelector('.ad-buka-bawah') || sc.lastElementChild).insertAdjacentHTML('beforebegin', `<div class="jw-joglo">${PEKARANGAN(JOGLO)}</div>` + kebun('../hiasan/', ['../themes/jawa/hiasan/melati-1', '../themes/jawa/hiasan/cempaka', '../themes/jawa/hiasan/kenanga', '../themes/jawa/hiasan/telang-a'].map((x) => x.replace('../hiasan/', '')))); });
       const hero = main.querySelector('.sec.hero'), q = main.querySelector('.sec.quote');
       const ayat = q && !q.hidden && q.querySelector('blockquote');
       if (hero && ayat) { hero.append(ayat); q.hidden = true; }

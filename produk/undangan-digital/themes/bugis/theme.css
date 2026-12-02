@@ -368,3 +368,12 @@ body.theme-bugis #main .sec.hero>.bu-rumah-hero{position:relative;left:auto;bott
 .theme-bugis .sec.bu-panggung .bu-pg-nama{font:400 min(clamp(40px,13vw,60px),6.6svh)/1.02 "IM Fell English",serif;color:#2B1A14;margin:0}
 .theme-bugis .sec.bu-panggung .bu-pg-nama i{font-size:.55em}
 .bu-pg-rumah{width:min(86%,410px);bottom:16%}
+/* kebun bunga di layar rumah adat: hamparan rapat di depan rumah dan rumpun di tepi layar */
+.kebun{position:absolute;inset:0;pointer-events:none;z-index:3}
+.kebun img{position:absolute;height:auto;transform-origin:50% 100%;rotate:var(--r,0deg);scale:0;filter:drop-shadow(0 4px 6px rgba(40,20,8,.3));
+  animation:kebun-mekar .9s cubic-bezier(.3,1.35,.5,1) calc(1.2s + var(--d)) forwards,kebun-ayun 5s ease-in-out calc(2.4s + var(--d)) infinite alternate}
+@keyframes kebun-mekar{to{scale:var(--s,1) 1}}
+@keyframes kebun-ayun{from{transform:rotate(-2deg)}to{transform:rotate(2.5deg)}}
+.ad-diam .kebun img{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.kebun img{animation:none!important;scale:var(--s,1) 1}}
+.bu-panggung .kebun{position:absolute}
