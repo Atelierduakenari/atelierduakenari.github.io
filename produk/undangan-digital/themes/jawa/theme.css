@@ -400,3 +400,14 @@ body.theme-jawa #main .sec>img.jw-pojok{position:absolute;z-index:0}
 .jw-joglo{filter:none}
 .jw-joglo>svg{filter:drop-shadow(0 8px 10px rgba(30,18,8,.35))}
 .ad-pembuka .jw-joglo .jw-jg-merak{z-index:5;width:27%}
+/* panel tidak polos: lukisan antik samar di kepala dan kaki panel, dan sepasang siluet di kaki panel */
+.jw-lukis{inset:0;bottom:0;opacity:.16;background:var(--lukis) center/cover no-repeat;filter:sepia(.55) saturate(.8);border-radius:inherit;
+  -webkit-mask:linear-gradient(#000,rgba(0,0,0,.35) 22%,transparent 40%,transparent 62%,rgba(0,0,0,.45) 82%,#000);mask:linear-gradient(#000,rgba(0,0,0,.35) 22%,transparent 40%,transparent 62%,rgba(0,0,0,.45) 82%,#000)}
+.jw-siluet-joglo{width:62%;aspect-ratio:400/280}
+.jw-sl-ki{left:2%;right:auto}.jw-sl-ka{right:2%;left:auto}
+.jw-sl-ka.jw-siluet-rama,.jw-sl-ki.jw-siluet-sinta,.jw-sl-ki.jw-siluet-gunungan{transform:scaleX(-1)}
+.theme-jawa .sec{overflow:clip}
+.jw-siluet:not(.jw-lukis){opacity:.17}
+.jw-lukis{opacity:.26;-webkit-mask:linear-gradient(#000,rgba(0,0,0,.5) 24%,rgba(0,0,0,.12) 42%,rgba(0,0,0,.12) 60%,rgba(0,0,0,.55) 80%,#000);mask:linear-gradient(#000,rgba(0,0,0,.5) 24%,rgba(0,0,0,.12) 42%,rgba(0,0,0,.12) 60%,rgba(0,0,0,.55) 80%,#000)}
+.jw-siluet-tengah{--m:url(hiasan/gunungan.webp);left:50%;top:50%;bottom:auto;width:min(70%,300px);aspect-ratio:265/470;translate:-50% -50%;opacity:.07!important;-webkit-mask-position:center;mask-position:center}
+.jw-siluet:not(.jw-lukis):not(.jw-siluet-tengah){opacity:.22}

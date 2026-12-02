@@ -155,9 +155,16 @@
       const ayat = q && !q.hidden && q.querySelector('blockquote');
       if (hero && ayat) { hero.append(ayat); q.hidden = true; }
       // a faint gold silhouette at the foot of every panel, a different one each time (gunungan, Rama, Sinta)
-      const SILUET = ['gunungan', 'rama', 'sinta'];
-      [...main.querySelectorAll('.sec')].filter((s) => !s.hidden && !s.classList.contains('hero')).forEach((s, i) => {
-        if (!s.querySelector('.jw-siluet')) s.insertAdjacentHTML('afterbegin', `<i class="jw-siluet jw-siluet-${SILUET[i % SILUET.length]}" aria-hidden="true"></i>`);
+      // tiap panel tidak boleh polos: lukisan antik samar di kepala dan kaki panel (berganti tiap panel), plus sepasang siluet
+      // di kaki panel (wayang Rama-Sinta, gunungan, joglo buatan sendiri), juga berganti tiap panel
+      const LUKIS = ['latar', 'penutup', 'kitab-ki', 'naskah', 'kitab-ka'];
+      const PASANG = [['rama', 'sinta'], ['gunungan', 'joglo'], ['sinta', 'gunungan'], ['joglo', 'rama']];
+      const joglo = `url("data:image/svg+xml,${encodeURIComponent(JOGLO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}")`;
+      [...main.querySelectorAll('.sec')].filter((s) => !s.hidden && !s.classList.contains('hero') && !s.classList.contains('ad-pembuka')).forEach((s, i) => {
+        if (s.querySelector('.jw-siluet')) return;
+        const [ki, ka] = PASANG[i % PASANG.length];
+        const sl = (n, sisi) => `<i class="jw-siluet jw-siluet-${n} jw-sl-${sisi}" aria-hidden="true"${n === 'joglo' ? ` style='--m:${joglo}'` : ''}></i>`;
+        s.insertAdjacentHTML('afterbegin', `<i class="jw-siluet jw-lukis" aria-hidden="true" style="--lukis:url(adegan/${LUKIS[i % LUKIS.length]}.webp)"></i>${sl(ki, 'ki')}${sl(ka, 'ka')}<i class="jw-siluet jw-siluet-tengah" aria-hidden="true"></i>`);
       });
       // buket mawar, melati, dan telang di sambungan antarbagian, bergantian kiri-kanan; mekar saat terlihat
       const io = 'IntersectionObserver' in window && new IntersectionObserver((l) => l.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('jw-buka'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -10% 0px' });
