@@ -306,3 +306,32 @@
 .jw-kupu-d{color:#FFF7E6;width:20px;animation:jw-kupu-b 26s ease-in-out -9s infinite}
 .jw-kupu-e{color:#C9973F;width:24px;animation:jw-kupu-a 23s ease-in-out -12s infinite}
 .jw-kupu-f{color:#B5523B;width:21px;animation:jw-kupu-c 30s ease-in-out -4s infinite}
+/* ide dari Bugis versi Jawa: aksara Jawa, tumpeng dan janur kuning, mawar antik di pojok tiap panel, naskah kuno di balik ucapan */
+.jw-aksara{margin:6px 0 0;white-space:nowrap;font:400 17px/1.5 'Noto Sans Javanese',serif;letter-spacing:.06em;word-spacing:.3em;color:var(--accent);opacity:.8;text-align:center}
+.theme-jawa .ber-foto .jw-aksara,.theme-jawa .pita-gelap .jw-aksara{color:#F3D9A0}
+.jw-daun-m1{background-image:url(hiasan/melati-1.webp)}.jw-daun-m2{background-image:url(hiasan/melati-2.webp)}
+.jw-hajat{position:relative;width:180px;height:118px;margin:0 auto 8px;opacity:0;translate:0 -24px;transition:translate .9s cubic-bezier(.3,1.4,.5,1),opacity .6s}
+.jw-hajat.jw-buka{opacity:1;translate:0 0}
+.jw-tumpeng{position:absolute;left:46px;bottom:0;width:88px;height:auto}
+.jw-hajat.jw-buka .jw-tumpeng{animation:jw-tumpeng 3.8s ease-in-out 1s infinite alternate}
+@keyframes jw-tumpeng{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.jw-janur{position:absolute;left:50%;bottom:14px;width:26px;height:112px;margin-left:-13px;transform-origin:50% 100%;opacity:0;transition:transform 1s cubic-bezier(.3,1.3,.5,1) .35s,opacity .5s .35s}
+.jw-janur svg{display:block;width:100%;height:100%}
+.jw-hajat.jw-buka .jw-janur{opacity:1}
+.jw-hajat.jw-buka .jw-janur-ki{transform:rotate(-34deg);animation:jw-janur-ki 3.4s ease-in-out 1.4s infinite alternate}
+.jw-hajat.jw-buka .jw-janur-ka{transform:rotate(34deg);animation:jw-janur-ka 3.4s ease-in-out 1.4s infinite alternate}
+@keyframes jw-janur-ki{from{transform:rotate(-34deg)}to{transform:rotate(-26deg)}}
+@keyframes jw-janur-ka{from{transform:rotate(34deg)}to{transform:rotate(26deg)}}
+body.theme-jawa #main .sec>img.jw-pojok{position:absolute;z-index:0}
+.jw-pojok{bottom:-18px;width:min(22%,86px);height:auto;pointer-events:none;opacity:0;scale:.3;transition:scale .9s cubic-bezier(.3,1.3,.5,1),opacity .6s}
+.jw-pojok-ka{right:-16px;transform-origin:85% 90%;rotate:-14deg}.jw-pojok-ki{left:-16px;transform-origin:15% 90%;rotate:14deg}
+.jw-pojok-kecil{width:min(13%,50px);bottom:30px}
+.jw-pojok-kecil.jw-pojok-ka{right:-8px}.jw-pojok-kecil.jw-pojok-ki{left:-8px}
+.jw-pojok.jw-buka{opacity:1;scale:1;animation:jw-pojok 6s ease-in-out 1s infinite alternate}
+@keyframes jw-pojok{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}
+.theme-jawa .sec.wishes{overflow:clip}
+.jw-naskah{position:absolute;inset:-8%;z-index:-2;background:url(adegan/naskah.webp) center/cover;opacity:.12;pointer-events:none;animation:jw-naskah 30s ease-in-out infinite alternate}
+@keyframes jw-naskah{from{transform:translate(-2%,0) scale(1.02)}to{transform:translate(2%,-2%) scale(1.06)}}
+.ad-diam :is(.jw-tumpeng,.jw-janur,.jw-pojok,.jw-naskah){animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.jw-hajat,.jw-pojok{opacity:1;translate:0 0;scale:1;transition:none}.jw-tumpeng,.jw-janur,.jw-pojok,.jw-naskah{animation:none!important}
+  .jw-janur{opacity:1;transition:none}.jw-janur-ki{transform:rotate(-34deg)}.jw-janur-ka{transform:rotate(34deg)}}

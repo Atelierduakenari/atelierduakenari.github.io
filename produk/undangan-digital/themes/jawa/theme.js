@@ -17,14 +17,31 @@
   const JALUR = [[-12, 17, 112, 6, 15, 0.6, 1], [112, 9, -12, 15, 18, 5, 0.85], [112, 21, -12, 4, 21, 10, 0.7], [-12, 4, 112, 13, 17, 14, 0.9], [-12, 12, 112, 20, 24, 19, 0.6]];
   const HIAS = '<div class="jw-hias" aria-hidden="true"><i class="jw-ronce jw-ronce-ki"></i><i class="jw-ronce jw-ronce-ka"></i><i class="jw-kantil"></i><i class="jw-sirih"></i>'
     // bunga biru dan mawar gugur di lajur tepi kiri/kanan (tidak melintasi teks): [kiri vw, durasi s, jeda s, ukuran px, gambar a/b]
-    + [[3, 13, 0, 22, 'ma'], [91, 16, 4, 20, 'tb'], [8, 19, 9, 18, 'tb'], [86, 15, 12, 20, 'mk'], [5, 22, 6, 16, 'mk'], [1, 14, 2, 22, 'ta'], [89, 17, 7, 20, 'ma'], [10, 15, 11, 18, 'ta'], [93, 18, 3, 20, 'mk'], [84, 14, 9, 18, 'ta'], [0, 20, 14, 20, 'ma']].map(([x, t, w, u, g]) => `<i class="jw-daun jw-daun-${g}" style="--x:${x}vw;--t:${t}s;--w:${w}s;--u:${u}px"></i>`).join('')
+    + [[3, 13, 0, 22, 'ma'], [91, 16, 4, 20, 'tb'], [8, 19, 9, 18, 'tb'], [86, 15, 12, 20, 'mk'], [5, 22, 6, 16, 'mk'], [1, 14, 2, 22, 'ta'], [89, 17, 7, 20, 'ma'], [10, 15, 11, 18, 'ta'], [93, 18, 3, 20, 'mk'], [84, 14, 9, 18, 'ta'], [0, 20, 14, 20, 'ma'], [2, 17, 1, 18, 'm1'], [92, 21, 8, 16, 'm2'], [7, 23, 15, 16, 'm1'], [88, 19, 5, 18, 'm2']].map(([x, t, w, u, g]) => `<i class="jw-daun jw-daun-${g}" style="--x:${x}vw;--t:${t}s;--w:${w}s;--u:${u}px"></i>`).join('')
     // kunang-kunang emas: [kiri vw, atas vh, durasi s, jeda s]
     + [[8, 30, 7, 0], [92, 22, 9, 2], [14, 62, 8, 4], [86, 70, 10, 1], [4, 84, 7, 5], [95, 48, 8, 3], [20, 12, 9, 6], [78, 90, 7, 2.5]].map(([x, y, t, w]) => `<i class="jw-kunang" style="left:${x}vw;top:${y}vh;--t:${t}s;--w:${w}s"></i>`).join('')
     + ['a', 'b', 'c', 'd', 'e', 'f'].map((k) => `<i class="jw-kupu jw-kupu-${k}">${KUPU}</i>`).join('')
     + JALUR.map(([x0, y0, x1, y1, t, w, b]) => `<i class="jw-walet" style="--x0:${x0}vw;--y0:${y0}vh;--x1:${x1}vw;--y1:${y1}vh;--t:${t}s;--w:${w}s;--b:${b};--arah:${x1 > x0 ? 1 : -1}">${WALET}</i>`).join('')
     + '</div>';
+  // Aksara Jawa ha na ca ra ka, da ta sa wa la: hiasan saja (tanpa ejaan), seperti baris Lontara di Bugis.
+  const AKSARA = `<p class="jw-aksara" aria-hidden="true">${['ꦲꦤꦕꦫꦏ', 'ꦢꦠꦱꦮꦭ'].join(' ')}</p>`;
+  // Janur kuning: daun kelapa muda berlekuk, tanda ada hajatan di Jawa. Dua helai menyilang di belakang tumpeng.
+  const JANUR = `<svg viewBox="0 0 30 130" aria-hidden="true"><path d="M15 128C13 96 11 58 15 4C19 58 17 96 15 128Z" fill="#E6C75A" stroke="#9C7A1E" stroke-width=".8"/>
+      ${Array.from({ length: 9 }, (_, i) => { const y = 112 - i * 11; return `<path d="M15 ${y}L${4 + i * .4} ${y - 9}M15 ${y}L${26 - i * .4} ${y - 9}" stroke="#D2AE3C" stroke-width="2.2" stroke-linecap="round"/>`; }).join('')}
+      <path d="M15 128V6" stroke="#9C7A1E" stroke-width=".7"/></svg>`;
+  // Tumpeng: nasi kuning mengerucut di atas tampah beralas daun pisang, lauk melingkar (telur, cabai, kacang panjang).
+  const TUMPENG = `<svg class="jw-tumpeng" viewBox="0 0 90 80" aria-hidden="true"><g stroke="#5A3A10" stroke-width=".9" stroke-linejoin="round">
+      <ellipse cx="45" cy="66" rx="42" ry="10" fill="#B07A3A"/><ellipse cx="45" cy="64" rx="38" ry="8" fill="#4E8A3A"/>
+      ${Array.from({ length: 12 }, (_, i) => `<path d="M${10 + i * 6} 63l3 -4l3 4" fill="#5E9C45"/>`).join('')}
+      <path d="M45 6C40 6 22 46 20 60H70C68 46 50 6 45 6Z" fill="#F2C94C"/><path d="M45 6C43 6 39 16 35 28" fill="none" stroke="#F8DE86" stroke-width="2"/>
+      <path d="M41 6H49L45 1Z" fill="#B23A2A"/></g>
+      ${[[16, 61, '#FFFFFF', '#F2B33A'], [74, 61, '#FFFFFF', '#F2B33A']].map(([x, y, a, b]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="3.4" fill="${a}" stroke="#5A3A10" stroke-width=".6"/><circle cx="${x}" cy="${y}" r="1.8" fill="${b}"/>`).join('')}
+      <path d="M24 66q4-3 8 0M58 66q4-3 8 0" stroke="#B23A2A" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M36 69h18" stroke="#3E7A2E" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  // Bunga pojok tiap panel: lukisan mawar antik (Redouté, domain publik) berganti tiap panel, plus satu bunga Jawa kecil.
+  const ANTIK = ['antik-r01', 'antik-mawar-jambon', 'antik-r04', 'antik-r07', 'antik-mawar-putih', 'antik-r02', 'antik-r09', 'antik-r05'];
+  const KECIL = ['kantil', 'cempaka', 'kenanga', 'melati-1'];
   window.UNDANGAN_THEME = {
-    fonts: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Vidaloka&family=Poppins:wght@400;500;600&display=swap',
+    fonts: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Vidaloka&family=Poppins:wght@400;500;600&family=Noto+Sans+Javanese&display=swap',
     openLabel: 'Buka Undangan',
     // ketuk layar: melati, kantil, cempaka, kenanga, mawar, dan telang bertaburan dari jari (engine: theme.tabur)
     tabur: ['melati-1', 'kantil', 'mawar-a', 'telang-a', 'melati-2', 'cempaka', 'kenanga', 'telang-b'].map((n) => `../themes/jawa/hiasan/${n}.webp`),
@@ -51,6 +68,8 @@
       if (!document.body.classList.contains('ad-aktif')) return;
       cover.insertAdjacentHTML('afterbegin', UKIR);
       cover.querySelector('.cover-names')?.insertAdjacentHTML('afterend', JEJER);
+      // baris aksara Jawa di bawah tanggal (engine/adegan.js menambah tanggal setelah nama)
+      requestAnimationFrame(() => { if (!cover.querySelector('.jw-aksara')) (cover.querySelector('.ad-tanggal') || cover.querySelector('.cover-names'))?.insertAdjacentHTML('afterend', AKSARA); });
     },
     // Panel pertama setelah adegan: foto pasangan dan ayat dalam satu panel (nama sudah tampil di judul adegan).
     // Hiasan tetap (ronce melati di pojok atas, kantil di pojok bawah, walet melintas) menemani seluruh undangan.
@@ -70,7 +89,24 @@
       [...main.querySelectorAll('.sec')].filter((s) => !s.hidden).slice(1).forEach((s, i) => {
         const b = document.createElement('i'); b.className = `jw-buket jw-buket-${i % 2 ? 'ka' : 'ki'}`; b.setAttribute('aria-hidden', 'true');
         s.append(b); if (io) io.observe(b); else b.classList.add('jw-buka');
+        // pojok bawah di sisi seberang buket: mawar antik berganti tiap panel dan satu bunga Jawa kecil
+        if (!s.matches('.countdown,.ber-foto,.pita-gelap') && !s.querySelector('.jw-pojok')) {
+          const sisi = i % 2 ? 'ki' : 'ka';
+          s.insertAdjacentHTML('beforeend', `<img class="jw-pojok jw-pojok-${sisi}" src="../hiasan/${ANTIK[i % ANTIK.length]}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="jw-pojok jw-pojok-kecil jw-pojok-${sisi}" src="../themes/jawa/hiasan/${KECIL[i % KECIL.length]}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">`);
+          s.querySelectorAll('.jw-pojok').forEach((g) => (io ? io.observe(g) : g.classList.add('jw-buka')));
+        }
       });
+      // hitung mundur: tumpeng diapit dua helai janur kuning yang menyilang
+      const cd = main.querySelector('.sec.countdown');
+      if (cd && !cd.querySelector('.jw-hajat')) {
+        cd.querySelector('h2')?.insertAdjacentHTML('beforebegin', `<div class="jw-hajat" aria-hidden="true"><i class="jw-janur jw-janur-ki">${JANUR}</i><i class="jw-janur jw-janur-ka">${JANUR}</i>${TUMPENG}</div>`);
+        const h = cd.querySelector('.jw-hajat'); if (io) io.observe(h); else h.classList.add('jw-buka');
+      }
+      // naskah aksara Jawa kuno samar di belakang ucapan, dan baris aksara di bawah nama penutup
+      const uc = main.querySelector('.sec.wishes');
+      if (uc && !uc.querySelector('.jw-naskah')) uc.insertAdjacentHTML('afterbegin', '<i class="jw-naskah" aria-hidden="true"></i>');
+      const nm = main.querySelector('.closing-names');
+      if (nm && !main.querySelector('.closing .jw-aksara')) nm.insertAdjacentHTML('afterend', AKSARA);
     },
   };
 })();
