@@ -6,7 +6,7 @@
 //   (the four-sided diamond: fire red, water white, wind yellow, earth black);
 // - a row of Lontara letters runs under the date (the alphabet only, purely decorative, so no spelling can be wrong);
 // - the page itself is lipa' sabbe silk, with paper panels laid on it.
-// After the doors part, a Bugis stilt house (drawn in code, dressed for a wedding) rises behind the greeting between two peacocks;
+// A Bugis stilt house (drawn in code, dressed for a wedding) stands between two peacocks above the couple's photo;
 // it returns on the shore of the closing panel, the voyage home.
 // Opening: the old chart, with a pinisi and two peacocks drawn on it, parts from the centre behind a walasuji gate while the compass spins and settles, and the
 // guest is greeted with "Tabe'".
@@ -172,7 +172,7 @@
         const serpih = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${90 + (i % 5) * 34}px;--w:${(i % 4) * 0.08}s"></i>`).join('')
           + ['merah', 'putih', 'ungu', 'jambon', 'merah', 'putih', 'ungu', 'jambon'].map((k, i) => `<img class="bu-mekar" src="${H}kepala-${k}.webp" alt="" style="--a:${i * 45 + 20}deg;--d:${150 + (i % 3) * 40}px;--w:${0.1 + (i % 4) * 0.07}s">`).join('');
         stage.innerHTML = `<div class="bu-stage"><div class="bu-serpih" aria-hidden="true">${serpih}</div>${GERBANG()}<img class="bu-bb bu-bb-ki" src="${H}antik-rangkai.webp" alt="" aria-hidden="true"><img class="bu-bb bu-bb-ka" src="${H}antik-buket.webp" alt="" aria-hidden="true">
-          <i class="bu-kipas" aria-hidden="true"></i>${DESA}<div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
+          <i class="bu-kipas" aria-hidden="true"></i><div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
         const s = stage.firstElementChild;
         const c = document.querySelector('#cover'); if (c) c.style.visibility = 'hidden';
         let usai = false; const t = [];
@@ -207,7 +207,10 @@
         sec.insertAdjacentHTML('beforeend', `<img class="bu-sela bu-sela-${(i / 2) % 2 ? 'ka' : 'ki'}" src="${H}${k}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">`);
       });
       // a peacock fans its tail above the quote and above the hero's names
-      main.querySelectorAll('.sec.quote,.sec.hero').forEach((sec) => { if (!sec.querySelector('.bu-ekor')) sec.insertAdjacentHTML('afterbegin', KIPAS); });
+      main.querySelectorAll('.sec.quote').forEach((sec) => { if (!sec.querySelector('.bu-ekor')) sec.insertAdjacentHTML('afterbegin', KIPAS); });
+      // the stilt house, its peacocks and roses stand above the couple's photo, the first thing after the greeting
+      const hero = main.querySelector('.sec.hero');
+      if (hero && !hero.querySelector('.bu-rumah')) { hero.insertAdjacentHTML('afterbegin', DESA.replace('class="bu-rumah"', 'class="bu-rumah bu-rumah-hero"')); if (io) io.observe(hero.querySelector('.bu-rumah')); else hero.querySelector('.bu-rumah').classList.add('bu-tampak'); }
       // the countdown becomes "save the date": a painted Bugis village behind it and a bosara carried in
       const hitung = main.querySelector('.sec.countdown');
       if (hitung && !hitung.querySelector('.bu-bosara')) { hitung.classList.add('bu-desa'); hitung.querySelector('h2')?.insertAdjacentHTML('beforebegin', `<div class="bu-bosara-w"><i class="bu-bulu bu-bulu-ki">${BULU}</i><i class="bu-bulu bu-bulu-ka">${BULU}</i>${BOSARA}</div>`); }

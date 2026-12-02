@@ -85,6 +85,19 @@
   // the cover gets the same drifting blooms, fireflies and butterflies as the inside, and two Redouté arrangements at its foot
   const SAMPUL = () => `<div class="jw-hias jw-hias-sampul" aria-hidden="true">${HIAS.slice(HIAS.indexOf('<i class="jw-daun'), HIAS.indexOf('<i class="jw-walet'))}</div>`
     + '<div class="jw-taman-s" aria-hidden="true"><img class="jw-ts-ki" src="../hiasan/antik-rangkai.webp" alt="" width="553" height="900"><img class="jw-ts-ka" src="../hiasan/antik-peony-ungu.webp" alt="" width="699" height="900"></div>';
+  // Gerbang kitab: dua halaman Serat Jatipustaka (naskah beraksara Jawa, domain publik) menutup layar seperti kitab;
+  // gunungan berdiri di lipatan tengah, sepasang merak hijau masuk dari bawah, lalu kitab terbuka dan pesta desa tampak.
+  const KITAB = () => `<b class="jw-kitab"><i class="jw-hal jw-hal-ki"></i><i class="jw-hal jw-hal-ka"></i><i class="jw-kitab-gunungan"></i>`
+    + `<img class="jw-km jw-km-ki" src="../hiasan/antik-merak-hijau.webp" alt="" width="567" height="900"><img class="jw-km jw-km-ka" src="../hiasan/antik-merak-hijau.webp" alt="" width="567" height="900"></b>`;
+  const gerbang = (stage) => new Promise((done) => {
+    stage.innerHTML = `<div class="jw-gerbang" aria-hidden="true"><i class="jw-daun-pintu jw-dp-ki">${KITAB()}</i><i class="jw-daun-pintu jw-dp-ka">${KITAB()}</i></div>`;
+    const g = stage.firstElementChild, t = [];
+    let usai = false;
+    const selesai = () => { if (usai) return; usai = true; t.forEach(clearTimeout); g.classList.add('jw-g2'); document.getElementById('cover')?.classList.add('ad-pudar'); setTimeout(done, 1300); };
+    t.push(setTimeout(() => g.classList.add('jw-g1'), 300));
+    t.push(setTimeout(selesai, 2900));
+    g.addEventListener('click', selesai);
+  });
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Vidaloka&family=Poppins:wght@400;500;600&family=Noto+Sans+Javanese&display=swap',
     openLabel: 'Buka Undangan',
@@ -107,7 +120,7 @@
       if (buket) { x.save(); x.translate(330, 0); x.scale(-1, 1); taruh(buket, 0, H - 320, 240); x.restore(); } // smaller mirrored bouquet, flowers only
     },
     // Pembuka 'lapis' (adegan lukis hidup). Tambah nama file ke lapisan bila menambah gambar di adegan/.
-    adegan: { pembuka: 'lapis', tutup: 1500, gerak: true, lambang: '<i class="jw-gunungan"></i>', lapisan: ['latar', 'acara', 'penutup', 'bawah'] },
+    adegan: { pembuka: 'lapis', tutup: 900, gerbang, gerak: true, lambang: '<i class="jw-gunungan"></i>', lapisan: ['latar', 'acara', 'penutup', 'bawah'] },
     // Sampul mode adegan: ukiran emas di keempat pojok + mahkota, lalu jejer wayang di bawah nama.
     cover(cover) {
       if (!document.body.classList.contains('ad-aktif')) return;

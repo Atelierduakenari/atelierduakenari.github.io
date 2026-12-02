@@ -224,7 +224,9 @@
     };
     if (cfg.pembuka !== false) {
       const cara = cfg.pembuka || (punya.pintu ? 'pintu' : 'terbelah');
-      theme.open = pembuka(cara === 'pintu' && !punya.pintu ? 'tirai' : cara, base, punya, ev, cfg);
+      const asal = pembuka(cara === 'pintu' && !punya.pintu ? 'tirai' : cara, base, punya, ev, cfg);
+      // theme.adegan.gerbang(stage, ev, guest): the style's own gate runs first (e.g. a book or a chart that opens), then the scene opening
+      theme.open = cfg.gerbang ? async (st, e, g) => { await cfg.gerbang(st, e, g); return asal(st, e, g); } : asal;
     }
     return true;
   }

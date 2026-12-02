@@ -75,3 +75,4 @@ Joglo (`adegan/rumah.webp`), pohon kelapa (`adegan/tepi.webp`), dan walet (`adeg
 
 Siluet emas di kaki panel kini hanya gunungan, Rama, dan Sinta.
 | Joglo bertarub di adegan pembuka | Digambar sendiri dengan kode (SVG) di `theme.js`: joglo bergenteng, gebyok, saka, janur kuning melengkung, rumbai bleketepe, lampu gantung, tuwuhan pisang | Buatan sendiri. Lukisan latar dipertegas (unsharp mask, kontras dan warna sedikit dinaikkan). |
+| `adegan/kitab-ki.webp`, `adegan/kitab-ka.webp` | Dua halaman Serat Jatipustaka ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Serat_jatipustaka.jpg), domain publik), dibelah per halaman dan dipertajam | Gerbang kitab: menutup layar saat "Buka Undangan", lalu terbuka ke kiri-kanan. Gunungan emas di lipatan dan sepasang merak hijau (`../../hiasan/antik-merak-hijau.webp`). |
