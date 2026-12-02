@@ -5,6 +5,9 @@
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=Prata&family=Jost:wght@400;500;600&display=swap',
     openLabel: 'Buka Undangan',
+    // Jawa-level scene: our own ComfyUI painting (hiasan/SUMBER.md) as the layered cover and opening scene
+    adegan: { pembuka: 'lapis', tutup: 1500, gerak: true, lapisan: ['latar'] },
+    hias: { ronce: '../themes/jawa/hiasan/ronce-kiri.webp', buket: '../hiasan/buket-mawar.webp', siluet: [] },
     open(stage, ev) {
       return new Promise((done) => {
         stage.innerHTML = `<div class="bj-stage"><div class="bj-cloth sasirangan"></div><div class="bj-ties"><i></i><i></i><i></i></div>

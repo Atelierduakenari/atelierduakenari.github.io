@@ -17,3 +17,7 @@ Semua gambar di folder ini dibuat sendiri di ComfyUI lokal (DreamShaperXL Lightn
 | taman-dinding.webp | dinding mawar dengan lengkung, cat air | 1175748268 |
 | taman-air.webp | taman air mancur dan merak, cat air | 1564742191 |
 | lambang-garis.webp | lingkaran mawar garis putih (dipotong bulat) | 558900644 |
+| siluet-pinisi.webp | siluet kapal pinisi | 918122032 |
+| siluet-panggung.webp | siluet rumah panggung | 1287764194 |
+| siluet-enggang.webp | siluet burung enggang | 1571620544 |
+| siluet-perisai.webp | siluet perisai berukir spiral | s-perisai-1771232546.png |

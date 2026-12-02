@@ -438,3 +438,24 @@ body.racik-hitung-pil .cd div{border:1.5px solid currentColor;border-radius:999p
 body.racik-hitung-besar .cd{gap:18px}
 body.racik-hitung-besar .cd div{border:0;background:transparent;box-shadow:none;padding:0}
 body.racik-hitung-besar .cd b{font-size:clamp(44px,13vw,60px);font-family:var(--font-display);font-weight:400}
+
+/* ---------- theme.hias: the Keraton Jawa panel kit for every theme ---------- */
+.hk-ronce{display:none}
+body.hk-aktif:has(#main:not([hidden])) .hk-ronce{display:block}
+.hk-ronce{position:fixed;inset:0 0 auto 0;z-index:6;pointer-events:none;height:0}
+.hk-ronce img{position:absolute;top:-6px;width:clamp(58px,17vw,84px);height:auto;transform-origin:50% 0;animation:hk-ayun 5.5s ease-in-out infinite alternate}
+.hk-ronce img:first-child{left:4px}.hk-ronce img:last-child{right:4px;scale:-1 1;animation-delay:-2s}
+@keyframes hk-ayun{from{rotate:-2.5deg}to{rotate:2.5deg}}
+body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(.ad-pembuka):not([class*="ber-foto"]){margin:14px 12px;border-radius:22px;background:var(--card);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent),0 18px 40px -30px rgba(0,0,0,.45);max-width:536px}
+@media (min-width:600px){body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(.ad-pembuka):not([class*="ber-foto"]){margin:14px auto}}
+.hk-aktif .sec:not(.ad-pembuka){position:relative;overflow-x:clip}
+.hk-aktif .sec:not(.ad-pembuka)>*:not(.hk-siluet):not(.hk-buket){position:relative;z-index:1}
+.hk-siluet{position:absolute;bottom:0;z-index:0;width:min(56%,300px);aspect-ratio:3/4;pointer-events:none;background:var(--accent);opacity:.16;
+  -webkit-mask:var(--m) center bottom/contain no-repeat;mask:var(--m) center bottom/contain no-repeat}
+.hk-siluet-ki{left:2%}.hk-siluet-ka{right:2%}
+.hk-buket{position:absolute;top:-30px;z-index:2;width:clamp(84px,24vw,112px);height:auto;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(40,25,15,.2));
+  opacity:0;transform:scale(.6) rotate(-14deg);transition:transform 1.1s cubic-bezier(.2,1.3,.4,1),opacity .6s ease}
+.hk-buket-ki{left:-14px}.hk-buket-ka{right:-14px;scale:-1 1}
+.hk-buket.hk-buka{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.hk-ronce img{animation:none}.hk-buket{transition:none;opacity:1;transform:none}}

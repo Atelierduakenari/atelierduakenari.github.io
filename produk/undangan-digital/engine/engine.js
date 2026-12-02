@@ -573,6 +573,7 @@
     stage.hidden = true; stage.innerHTML = '';
     $('#cover').hidden = true; $('#main').hidden = false;
     theme.decorate?.($('#main'), ev);
+    if (theme.hias) hiasKit(theme.hias);
     $('#main').focus({ preventScroll: true }); scrollTo(0, 0);
     music();
   }
@@ -620,6 +621,24 @@
     ['tombol', 'kartu', 'hitung'].forEach((k) => { if (RACIK[k].includes(r[k])) b.classList.add(`racik-${k}-${r[k]}`); });
     if (r.menu === true || r.menu === 'ya') theme.navBawah = true;
     if (r.menu === false || r.menu === 'tidak') theme.navBawah = false;
+  }
+  // theme.hias = { ronce, buket, siluet: [..], kertas: true }: the Keraton Jawa panel kit for any theme (the patokan).
+  // ronce hangs from both top corners, a bouquet blooms at every panel joint (alternating sides, opens when seen),
+  // a faint silhouette sits at the foot of each panel, and panels become paper cards. All URLs are the theme's own art.
+  function hiasKit(h) {
+    const ok = (u) => typeof u === 'string' && /^\.\.\/(themes|hiasan)\/[\w/.-]+\.webp$/.test(u);
+    const main = $('#main'), b = document.body;
+    b.classList.add('hk-aktif'); if (h.kertas !== false) b.classList.add('hk-kertas');
+    if (ok(h.ronce) && !$('.hk-ronce')) b.insertAdjacentHTML('beforeend', `<div class="hk-ronce" aria-hidden="true"><img src="${h.ronce}" alt=""><img src="${h.ronce}" alt=""></div>`);
+    const sil = (h.siluet || []).filter(ok);
+    const io = 'IntersectionObserver' in window && new IntersectionObserver((l) => l.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('hk-buka'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -10% 0px' });
+    [...main.querySelectorAll('.sec')].filter((s) => !s.hidden && !s.classList.contains('hero')).forEach((s, i) => {
+      if (sil.length && !s.querySelector('.hk-siluet')) s.insertAdjacentHTML('afterbegin', `<i class="hk-siluet hk-siluet-${i % 2 ? 'ka' : 'ki'}" style="--m:url(${sil[i % sil.length]})" aria-hidden="true"></i>`);
+      if (ok(h.buket) && i && !s.querySelector('.hk-buket')) {
+        s.insertAdjacentHTML('beforeend', `<img class="hk-buket hk-buket-${i % 2 ? 'ka' : 'ki'}" src="${h.buket}" alt="" aria-hidden="true" loading="lazy">`);
+        const el = s.querySelector('.hk-buket'); if (io) io.observe(el); else el.classList.add('hk-buka');
+      }
+    });
   }
   // theme.navBawah = true: a labelled bar at the bottom (Mempelai, Acara, RSVP, Ucapan, Kado) for long invitations.
   // Only sections that are shown get a tab; the bar appears once the invitation is open (CSS: body:has(#main:not([hidden]))).
