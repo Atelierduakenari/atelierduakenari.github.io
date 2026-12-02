@@ -22,13 +22,14 @@
   },
   "bugis": {
     "nama": "Bugis Makassar",
-    "bg": "#FBF5EC",
-    "fg": "#3A1418",
+    "bg": "#F3E7CF",
+    "fg": "#2B1A14",
     "accent": "#7D1A2A",
-    "card": "#F2E6D6",
-    "font_display": "Gilda Display",
+    "card": "#F7EDD8",
+    "font_display": "IM Fell English",
     "font_body": "Jost",
-    "motif": "bugis"
+    "motif": "bugis",
+    "bingkai": "M.08 1V.08Q.5 0 .92 .08Q.78 .5 .92 1Z"
   },
   "banjar": {
     "nama": "Banjar Sasirangan",
@@ -58,7 +59,8 @@
     "card": "#F3E4CF",
     "font_display": "Yeseva One",
     "font_body": "Jost",
-    "motif": "peranakan"
+    "motif": "peranakan",
+    "bingkai": "M.5 0A.5 .5 0 1 1 .5 1A.5 .5 0 1 1 .5 0Z"
   },
   "surat": {
     "nama": "Surat & Perangko",
@@ -214,5 +216,16 @@
     "font_display": "Righteous",
     "font_body": "Jost",
     "motif": "pesta"
+  },
+  "kota-neon": {
+    "nama": "Kota Neon",
+    "bg": "#140A26",
+    "fg": "#FFF1F7",
+    "accent": "#FF4FA3",
+    "card": "#1F1038",
+    "font_display": "Bungee",
+    "font_body": "Jost",
+    "motif": "kota-neon",
+    "bingkai": "M.08 0H1V.92L.92 1H0V.08Z"
   }
 }
