@@ -26,6 +26,9 @@
       const kicker = cover.querySelector('.cover-kicker'); if (kicker) kicker.hidden = false;
       cover.querySelector('.cover-names')?.insertAdjacentHTML('afterend', `<p class="lk-tgl">${esc(tgl(ev))}</p>`);
       const gaya = String((ev.hiasan || {}).gaya || '').replace(/[^a-z]/g, ''); if (gaya) document.body.classList.add(`lk-gaya-${gaya}`);
+      // Keraton Jawa panel kit with each adat's own silhouettes (our ComfyUI/Kats art); the coloured bands stay, so no paper panels
+      const SIL = { bugis: ['siluet-pinisi', 'siluet-panggung'], dayak: ['siluet-enggang', 'siluet-perisai'], joglo: ['../themes/jawa/hiasan/gunungan', '../themes/jawa/hiasan/wayang-sinta'] };
+      this.hias = { kertas: false, siluet: (SIL[gaya] || []).map((n) => (n.startsWith('..') ? `${n}.webp` : `${H}${n}.webp`)) };
       requestAnimationFrame(() => cover.classList.add('lk-hidup'));
     },
     open(stage, ev) {
