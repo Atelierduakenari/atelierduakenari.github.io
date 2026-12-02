@@ -134,6 +134,8 @@ body.theme-bugis:has(#main:not([hidden])) .bu-kilap-w{display:block}
 .theme-bugis .sec.bu-naskah::before{content:"";position:absolute;inset:-10%;z-index:-1;background:url(adegan/naskah.webp) center/cover;opacity:.13;animation:bu-hanyut 30s ease-in-out infinite alternate}
 @keyframes bu-hanyut{to{transform:translate(4%,-3%) scale(1.06)}}
 .theme-bugis .sec.closing{padding-bottom:130px}
+/* focus ring stays visible on the dark panels and the silk */
+.theme-bugis :is(.sec.closing,.sec.share,.sec.quote,.sec.countdown,.cover) :focus-visible{outline-color:#E8C46E}
 /* the engine's motion button stops everything that loops */
 .ad-diam :is(.bu-ombak,.bu-pinisi,.bu-camar,.bu-sayap,.bu-kilau i,.bu-kompas,.bu-kilap,.bu-garis .bu-sulapa,#open){animation-play-state:paused}
 .ad-diam .bu-walasuji::before{animation-play-state:paused}

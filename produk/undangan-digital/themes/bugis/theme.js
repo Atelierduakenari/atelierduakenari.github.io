@@ -26,7 +26,7 @@
   // Lontara letters ka ga nga ngka pa ba ma mpa ta da na nra ca ja nya nca (U+1A00..U+1A0F), decoration only.
   const LONTARA = `<p class="bu-lontara" aria-hidden="true">${[...'ᨀᨁᨂᨃᨄᨅᨆᨇᨈᨉᨊᨋᨌᨍᨎᨏ'].join(' ')}</p>`;
   // The sea: three rows of waves moving at different speeds and a painted pinisi (public-domain drawing) riding them.
-  const PINISI = '<div class="bu-laut" aria-hidden="true"><i class="bu-ombak bu-ombak-3"></i><img class="bu-pinisi" src="../themes/bugis/adegan/pinisi.webp" alt=""><i class="bu-ombak bu-ombak-2"></i><i class="bu-ombak bu-ombak-1"></i></div>';
+  const PINISI = '<div class="bu-laut" aria-hidden="true"><i class="bu-ombak bu-ombak-3"></i><img class="bu-pinisi" src="../themes/bugis/adegan/pinisi.webp" alt="" width="360" height="254" decoding="async"><i class="bu-ombak bu-ombak-2"></i><i class="bu-ombak bu-ombak-1"></i></div>';
   // Seagull seen from below: two wings that flap (CSS), body in the middle. --arah 1 flies right, -1 left.
   const CAMAR = '<svg viewBox="0 0 60 24"><path class="bu-sayap bu-sayap-ki" d="M30 12C24 4 14 2 2 6C12 7 20 10 28 15Z"/><path class="bu-sayap bu-sayap-ka" d="M30 12C36 4 46 2 58 6C48 7 40 10 32 15Z"/><ellipse cx="30" cy="13" rx="3.2" ry="2.2"/></svg>';
   // flight lanes stay in the top band of the screen, never over the names: [x0 vw, y0 vh, x1, y1, seconds, delay, size]
