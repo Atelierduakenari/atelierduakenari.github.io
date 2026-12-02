@@ -40,6 +40,35 @@
   // Bunga pojok tiap panel: lukisan mawar antik (Redouté, domain publik) berganti tiap panel, plus satu bunga Jawa kecil.
   const ANTIK = ['antik-r01', 'antik-mawar-jambon', 'antik-r04', 'antik-r07', 'antik-mawar-putih', 'antik-r02', 'antik-r09', 'antik-r05'];
   const KECIL = ['kantil', 'cempaka', 'kenanga', 'melati-1'];
+  // Joglo digambar sendiri dengan kode (vektor, tajam di HP mana pun), lengkap dengan tarub pengantin: janur kuning
+  // melengkung di tangga, rumbai bleketepe di tepi atap, dua lampu gantung, dan tuwuhan (pisang raja) di kiri-kanan tangga.
+  const genteng = (id, pts, y0, y1) => `<clipPath id="${id}"><polygon points="${pts}"/></clipPath><polygon points="${pts}" fill="url(#jg-gt)" stroke="#3B2414" stroke-width="1.2"/>`
+    + `<g clip-path="url(#${id})" stroke="#5E2E17" stroke-width=".8" opacity=".55">${Array.from({ length: Math.ceil((y1 - y0) / 5) }, (_, i) => `<path d="M0 ${y0 + i * 5}H400"/>`).join('')}</g>`;
+  const SAKA = [70, 118, 166, 234, 282, 330];
+  const pisang = (x, f) => `<g class="jw-tuwuh" transform="translate(${x} 0) scale(${f} 1)"><path d="M0 236V178" stroke="#6E7A3A" stroke-width="5"/>`
+    + [[-4, 182, -26, 160], [2, 186, 24, 158], [-2, 194, -30, 184], [3, 198, 28, 188]].map(([a, b, c, d]) => `<path d="M${a} ${b}Q${(a + c) / 2} ${d - 10} ${c} ${d}Q${(a + c) / 2 + 4} ${d + 4} ${a} ${b}Z" fill="#6F8F3E" stroke="#3E5320" stroke-width=".8"/>`).join('') + '</g>';
+  const JOGLO = `<svg viewBox="0 0 400 280" aria-hidden="true"><defs>
+      <linearGradient id="jg-gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B3653C"/><stop offset="1" stop-color="#7E3F22"/></linearGradient>
+      <linearGradient id="jg-kayu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5A3218"/><stop offset=".5" stop-color="#7C4A26"/><stop offset="1" stop-color="#5A3218"/></linearGradient>
+      <radialGradient id="jg-sinar"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".95"/><stop offset="1" stop-color="#FFD36B" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="200" cy="270" rx="196" ry="9" fill="#3B2414" opacity=".28"/>
+    <rect x="96" y="150" width="208" height="86" fill="#4A2A14"/>
+    <g stroke="#C99A45" stroke-width="1.2" fill="url(#jg-kayu)">${[108, 172, 236].map((x) => `<rect x="${x}" y="162" width="56" height="74"/><rect x="${x + 6}" y="168" width="44" height="22" fill="none"/><path d="M${x + 28} 196V236" fill="none"/>`).join('')}</g>
+    <g fill="url(#jg-kayu)" stroke="#2E1A0C" stroke-width="1">${SAKA.map((x) => `<rect x="${x - 3.5}" y="148" width="7" height="88"/><path d="M${x - 7} 236H${x + 7}L${x + 5} 230H${x - 5}Z" fill="#9C8B6E"/>`).join('')}</g>
+    ${genteng('jg-a', '18,160 382,160 352,132 48,132', 132, 160)}
+    ${genteng('jg-b', '58,134 342,134 292,90 108,90', 90, 134)}
+    ${genteng('jg-c', '110,92 290,92 234,28 166,28', 28, 92)}
+    <path d="M18 160H382M58 134H342M110 92H290" stroke="#2E1A0C" stroke-width="2.2"/>
+    <rect x="160" y="22" width="80" height="7" rx="2" fill="#5E2E17" stroke="#2E1A0C"/>
+    <path d="M160 22C152 18 152 8 158 6C158 12 162 16 166 18ZM240 22C248 18 248 8 242 6C242 12 238 16 234 18Z" fill="#C99A45" stroke="#5A3A10" stroke-width=".8"/>
+    <g fill="#E3C35A" stroke="#9C7A1E" stroke-width=".6">${Array.from({ length: 36 }, (_, i) => `<path d="M${20 + i * 10} 160l5 9l5-9Z"/>`).join('')}</g>
+    <g class="jw-lampu">${[150, 250].map((x) => `<circle cx="${x}" cy="176" r="16" fill="url(#jg-sinar)" class="jw-sinar"/><path d="M${x} 160V168" stroke="#2E1A0C"/><path d="M${x - 5} 168H${x + 5}L${x + 3} 180H${x - 3}Z" fill="#F2CF7A" stroke="#5A3A10" stroke-width=".8"/>`).join('')}</g>
+    <path d="M40 236H360V252H40Z" fill="#C4AE86" stroke="#5A4630"/><path d="M40 244H360" stroke="#9C8B6E" stroke-width=".8"/>
+    <path d="M168 252H232V258H168ZM160 258H240V264H160ZM152 264H248V270H152Z" fill="#B59E78" stroke="#5A4630" stroke-width=".8"/>
+    ${pisang(136, 1)}${pisang(264, -1)}
+    ${[[150, 1], [250, -1]].map(([x, f]) => `<g class="jw-janur-l" style="transform-origin:${x}px 268px"><path d="M${x} 268C${x - f * 4} 220 ${x + f * 8} 180 ${x + f * 34} 168" fill="none" stroke="#E3C35A" stroke-width="4" stroke-linecap="round"/>`
+      + Array.from({ length: 7 }, (_, i) => { const t = i / 6, px = x + f * 34 * t * t, py = 268 - 100 * t; return `<path d="M${px.toFixed(1)} ${py.toFixed(1)}l${-f * 7} ${8}M${px.toFixed(1)} ${py.toFixed(1)}l${f * 7} ${8}" stroke="#D2AE3C" stroke-width="2" stroke-linecap="round"/>`; }).join('') + '</g>').join('')}
+  </svg>`;
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Vidaloka&family=Poppins:wght@400;500;600&family=Noto+Sans+Javanese&display=swap',
     openLabel: 'Buka Undangan',
@@ -76,6 +105,8 @@
     decorate(main) {
       if (!document.body.classList.contains('ad-lapis')) return;
       if (!document.querySelector('.jw-hias')) document.body.insertAdjacentHTML('beforeend', HIAS);
+      // joglo bertarub berdiri di depan lukisan pesta desa (adegan dibuat engine sesudah decorate ini, jadi tunggu satu putaran)
+      setTimeout(() => { const sc = main.querySelector('.ad-buka-scene'); if (sc && !sc.querySelector('.jw-joglo')) (sc.querySelector('.ad-buka-bawah') || sc.lastElementChild).insertAdjacentHTML('beforebegin', `<div class="jw-joglo">${JOGLO}</div>`); });
       const hero = main.querySelector('.sec.hero'), q = main.querySelector('.sec.quote');
       const ayat = q && !q.hidden && q.querySelector('blockquote');
       if (hero && ayat) { hero.append(ayat); q.hidden = true; }

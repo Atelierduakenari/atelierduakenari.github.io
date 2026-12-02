@@ -74,3 +74,4 @@ Joglo (`adegan/rumah.webp`), pohon kelapa (`adegan/tepi.webp`), dan walet (`adeg
 | `adegan/latar.webp` | [Dorpsfeest in de buurt van de berg Ardjoeno](https://commons.wikimedia.org/wiki/File:Dorpsfeest_in_de_buurt_van_de_berg_Ardjoeno_Dorpsfeest_in_de_omstreken_der_Ardjoeno_(titel_op_object),_RP-P-1975-205.jpg), litografi setelah Abraham Salm, 1869 (Rijksmuseum RP-P-1975-205): pesta desa di kaki Gunung Arjuno, rumah-rumah Jawa, pohon kelapa | CC0. Dipotong tegak 9:16 di bagian rumah, kerumunan, dan kelapa. Menggantikan lukisan Semeru (versi lama ada di riwayat Git). |
 
 Siluet emas di kaki panel kini hanya gunungan, Rama, dan Sinta.
+| Joglo bertarub di adegan pembuka | Digambar sendiri dengan kode (SVG) di `theme.js`: joglo bergenteng, gebyok, saka, janur kuning melengkung, rumbai bleketepe, lampu gantung, tuwuhan pisang | Buatan sendiri. Lukisan latar dipertegas (unsharp mask, kontras dan warna sedikit dinaikkan). |

@@ -333,3 +333,15 @@ body.theme-jawa #main .sec>img.jw-pojok{position:absolute;z-index:0}
 .ad-diam :is(.jw-tumpeng,.jw-janur,.jw-pojok,.jw-naskah){animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.jw-hajat,.jw-pojok{opacity:1;translate:0 0;scale:1;transition:none}.jw-tumpeng,.jw-janur,.jw-pojok,.jw-naskah{animation:none!important}
   .jw-janur{opacity:1;transition:none}.jw-janur-ki{transform:rotate(-34deg)}.jw-janur-ka{transform:rotate(34deg)}}
+/* joglo bertarub (vektor) di adegan pembuka: naik pelan, janur bergoyang, lampu berpendar */
+.jw-joglo{left:50%;bottom:13%;width:min(88%,430px);translate:-50% 0;filter:drop-shadow(0 8px 10px rgba(30,18,8,.35));animation:jw-joglo 2.2s cubic-bezier(.2,.7,.2,1) .5s both}
+.jw-joglo svg{display:block;width:100%;height:auto;overflow:visible}
+@keyframes jw-joglo{from{opacity:0;transform:translateY(12%) scale(.95)}to{opacity:1;transform:none}}
+.jw-janur-l{animation:jw-janur-l 3.2s ease-in-out infinite alternate}
+.jw-janur-l+.jw-janur-l{animation-delay:-1.6s}
+@keyframes jw-janur-l{from{rotate:-2deg}to{rotate:2.5deg}}
+.jw-sinar{animation:jw-sinar 2.4s ease-in-out infinite alternate}
+@keyframes jw-sinar{from{opacity:.45}to{opacity:1}}
+.jw-tuwuh path{transform-box:fill-box;transform-origin:0 100%}
+.ad-diam :is(.jw-joglo,.jw-janur-l,.jw-sinar){animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.jw-joglo,.jw-janur-l,.jw-sinar{animation:none!important}}
