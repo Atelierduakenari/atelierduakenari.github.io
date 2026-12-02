@@ -73,3 +73,5 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); ou
 .kosong strong { color: var(--ink); font-family: var(--f-display); font-stretch: 112%; font-size: 17px; }
 
 .credit { font: 500 12px/1.4 var(--f-mono); letter-spacing: .04em; text-transform: lowercase; color: var(--ink-3); }
+:root { --fb-spin: var(--ink); --fb-ok: var(--ok); --fb-salah: var(--bad); --fb-label: var(--accent); }
+.btn.utama { --fb-spin: var(--on-accent); }

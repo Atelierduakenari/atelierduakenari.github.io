@@ -55,3 +55,5 @@ body.kios .transport, body.kios #hemat, body.kios #penuh { display: none; }
 }
 .kode-masuk { width: min(100%, 320px); min-height: 52px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--garis); background: transparent; color: var(--teks); font: 600 22px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .2em; text-align: center; }
 .kode-masuk:focus { outline: 2px solid var(--tema-aksen); outline-offset: 2px; }
+:root { --fb-spin: var(--teks); --fb-ok: var(--tema-aksen); --fb-salah: #f0a04b; }
+.besar { --fb-spin: var(--tema-bg); position: relative; }

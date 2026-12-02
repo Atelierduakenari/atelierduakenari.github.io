@@ -1,6 +1,7 @@
 // Dasbor pemilik Lagu Acara: ?acara=<slug>. Login dari dasbor pemilik (dk-owner-sesi). Data dijaga RLS (events.owner).
 // Unggah memakai kode perangkat khusus dasbor (device_new) karena r2-sign PUT menerima kode perangkat.
-import { rpc, rest, r2, tokenPemilik, slug, siap, $, esc, fmtWaktu, kabar } from '../bersama/api.js';
+import { rpc, rest, r2, tokenPemilik, slug, siap, contoh, $, esc, fmtWaktu, kabar } from '../bersama/api.js';
+import { proses, tanda, goyang } from '../bersama/interaksi.js';
 
 const C = window.UNDANGAN_CONFIG || {};
 const HAK = { private_event: 'Lagu umum · acara privat', original_artist_owned: 'Karya sendiri', royalty_free_certified: 'Bebas royalti', commercial_licensed: 'Berlisensi LMKN', personal_private: 'Hanya pribadi' };
@@ -51,7 +52,7 @@ function render() {
   const aktif = cfg.paket && 'vinyl-player' in cfg.paket;
   $('#peringatan-paket').hidden = aktif && ev.status === 'live';
   $('#peringatan-paket').textContent = !aktif ? 'Lagu Acara belum aktif untuk acara ini. Tambahkan layanan "vinyl-player" di paket acara (dasbor pemilik), lalu muat ulang halaman ini.' : 'Acara belum berstatus tayang (live). Pemutar, remote, dan unggah lagu baru bisa dipakai setelah acara tayang.';
-  for (const [id, p] of [['#ke-pemutar', 'pemutar/'], ['#ke-layar', 'pemutar/'], ['#ke-remote', 'remote/']]) $(id).href = `../${p}?acara=${slug}${id === '#ke-layar' ? '&layar=1' : ''}`;
+  for (const [id, p] of [['#ke-pemutar', 'pemutar/'], ['#ke-layar', 'pemutar/'], ['#ke-remote', 'remote/']]) $(id).href = `../${p}?acara=${slug}${id === '#ke-layar' ? '&layar=1' : ''}${contoh ? '&contoh=1' : ''}`;
   try { const l = localStorage.getItem(`vinyl-link-${slug}`); if (l) { $('#tautan-tamu').textContent = l; $('#salin-link').disabled = false; } } catch {}
   if ($('#form-atur').dataset.kotor !== '1') {
     const lokal = (iso) => { if (!iso) return ''; const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16); };
@@ -136,8 +137,8 @@ async function unggahSatu(file, hak, kode) {
     b.prog(1); b.set('Siap diputar', 'ok'); b.selesai();
   } catch (e) { b.set(e.message, 'bad'); }
 }
-async function proses(files) {
-  if (!$('#setuju').checked) { kabar('Centang pernyataan hak dulu sebelum mengunggah.', 'galat'); return; }
+async function prosesFile(files) {
+  if (!$('#setuju').checked) { goyang($('#setuju').closest('label')); kabar('Centang pernyataan hak dulu sebelum mengunggah.', 'galat'); return; }
   let kode; try { kode = await pastikanKode(); } catch (e) { return kabar(e.message, 'galat'); }
   const hak = $('#hak-unggah').value;
   antre.push(...[...files].map((f) => () => unggahSatu(f, hak, kode)));
@@ -146,13 +147,15 @@ async function proses(files) {
 }
 
 function pasang() {
-  $('#file').addEventListener('change', (e) => { proses(e.target.files); e.target.value = ''; });
+  $('#file').addEventListener('change', (e) => { prosesFile(e.target.files); e.target.value = ''; });
   const s = $('#seret');
   ['dragenter', 'dragover'].forEach((t) => s.addEventListener(t, (e) => { e.preventDefault(); s.classList.add('atas'); }));
   ['dragleave', 'drop'].forEach((t) => s.addEventListener(t, (e) => { e.preventDefault(); s.classList.remove('atas'); }));
-  s.addEventListener('drop', (e) => proses(e.dataTransfer.files));
+  s.addEventListener('drop', (e) => prosesFile(e.dataTransfer.files));
   $('#setuju').addEventListener('change', (e) => $('#unggah').classList.toggle('terkunci', !e.target.checked));
   $('#unggah').classList.add('terkunci');
+  // Kotak unggah yang terkunci tetap menjawab ketukan: tunjukkan pernyataan yang perlu dicentang.
+  s.addEventListener('click', (e) => { if ($('#setuju').checked) return; e.preventDefault(); goyang($('#setuju').closest('label')); kabar('Centang pernyataan hak dulu, lalu pilih lagu.', 'galat'); });
 
   $('#daftar-lagu').addEventListener('click', async (e) => {
     const li = e.target.closest('li[data-id]'); if (!li) return;
@@ -161,10 +164,11 @@ function pasang() {
       const ids = lagu.map((t) => t.id), i = ids.indexOf(id), j = i + Number(g.dataset.geser);
       [ids[i], ids[j]] = [ids[j], ids[i]];
       token = await tokenPemilik();
-      try { await Promise.all([i, j].map((x) => rest(`vinyl_tracks?id=eq.${ids[x]}`, { method: 'PATCH', body: { position: x + 1 }, token, prefer: 'return=minimal' }))); await muatLagu(); } catch (err) { kabar(err.message, 'galat'); }
+      try { await proses(g, async () => { await Promise.all([i, j].map((x) => rest(`vinyl_tracks?id=eq.${ids[x]}`, { method: 'PATCH', body: { position: x + 1 }, token, prefer: 'return=minimal' }))); await muatLagu(); }); tanda($(`#daftar-lagu li[data-id="${id}"]`), 'berhasil'); } catch (err) { kabar(err.message, 'galat'); }
       return;
     }
-    if (e.target.closest('[data-tema]')) return ubahVinyl({ lagu_tema: id }, 'Lagu tema diganti.').catch((err) => kabar(err.message, 'galat'));
+    const tb = e.target.closest('[data-tema]');
+    if (tb) return proses(tb, () => ubahVinyl({ lagu_tema: id }, 'Lagu tema diganti.')).then(() => tanda($(`#daftar-lagu li[data-id="${id}"] [data-tema]`), 'berhasil')).catch((err) => kabar(err.message, 'galat'));
     if (e.target.closest('[data-hapus]')) {
       if (li.querySelector('.konfirmasi')) return;
       const k = document.createElement('div'); k.className = 'konfirmasi';
@@ -172,9 +176,9 @@ function pasang() {
       li.append(k); return;
     }
     if (e.target.closest('[data-batal]')) return e.target.closest('.konfirmasi').remove();
-    if (e.target.closest('[data-ya]')) return ubahLagu(id, { hidden: true }, 'Lagu disembunyikan.');
+    if (e.target.closest('[data-ya]')) { li.classList.add('keluar'); return ubahLagu(id, { hidden: true }, 'Lagu disembunyikan.'); }
     if (e.target.closest('[data-simpan-hak]')) {
-      if (!li.querySelector('[data-setuju-hak]').checked) return kabar('Centang pernyataan untuk mengubah status hak.', 'galat');
+      if (!li.querySelector('[data-setuju-hak]').checked) { goyang(li.querySelector('.konfirmasi .cek')); return kabar('Centang pernyataan untuk mengubah status hak.', 'galat'); }
       return ubahLagu(id, { rights_class: li.querySelector('[data-hak]').value, attested_at: new Date().toISOString() }, 'Status hak diubah.');
     }
   });
@@ -198,25 +202,32 @@ function pasang() {
     e.preventDefault();
     const iso = (id) => ($(id).value ? new Date($(id).value).toISOString() : null);
     const selesai = iso('#f-selesai'), kenangan = iso('#f-kenangan');
-    if (selesai && kenangan && kenangan < selesai) return kabar('Akhir kenangan harus sesudah acara selesai.', 'galat');
+    if (selesai && kenangan && kenangan < selesai) { goyang($('#f-kenangan')); return kabar('Akhir kenangan harus sesudah acara selesai.', 'galat'); }
     f.dataset.kotor = '0';
-    try { await ubahVinyl({ pesan_sambut: $('#f-sambut').value.trim(), pesan_tutup: $('#f-tutup').value.trim(), selesai, kenangan_sampai: kenangan, crossfade_ms: Number($('#f-cf').value) * 1000, gaya: f.querySelector('input[name=gaya]:checked')?.value || 'acara' }, 'Pengaturan disimpan.'); $('#simpan-status').textContent = 'Tersimpan'; }
+    try { await proses(f.querySelector('button[type=submit]'), () => ubahVinyl({ pesan_sambut: $('#f-sambut').value.trim(), pesan_tutup: $('#f-tutup').value.trim(), selesai, kenangan_sampai: kenangan, crossfade_ms: Number($('#f-cf').value) * 1000, gaya: f.querySelector('input[name=gaya]:checked')?.value || 'acara' }, 'Pengaturan disimpan.')); $('#simpan-status').textContent = 'Tersimpan'; }
     catch (err) { f.dataset.kotor = '1'; kabar(err.message, 'galat'); }
   });
 
-  $('#kunci').addEventListener('change', async (e) => { try { await rpc('vinyl_lock', { p_slug: slug, p_locked: e.target.checked }, (token = await tokenPemilik())); kabar(e.target.checked ? 'Remote dikunci.' : 'Kunci dibuka.', 'ok'); } catch (err) { kabar(err.message, 'galat'); e.target.checked = !e.target.checked; } });
-  $('#buat-link').addEventListener('click', async () => {
+  $('#kunci').addEventListener('change', async (e) => { const lbl = e.target.closest('label'); try { token = await tokenPemilik(); await proses(lbl, () => rpc('vinyl_lock', { p_slug: slug, p_locked: e.target.checked }, token)); kabar(e.target.checked ? 'Remote dikunci.' : 'Kunci dibuka.', 'ok'); } catch (err) { kabar(err.message, 'galat'); e.target.checked = !e.target.checked; } });
+  $('#buat-link').addEventListener('click', async (e) => {
+    const b = e.currentTarget;
     try {
-      const k = await rpc('vinyl_listen_key_new', { p_slug: slug }, (token = await tokenPemilik()));
-      const link = `${location.origin}${location.pathname.replace(/kelola\/?(index\.html)?$/, '')}?acara=${slug}&k=${k}`;
-      $('#tautan-tamu').textContent = link; $('#salin-link').disabled = false;
+      token = await tokenPemilik();
+      const k = await proses(b, () => rpc('vinyl_listen_key_new', { p_slug: slug }, token));
+      const link = `${location.origin}${location.pathname.replace(/kelola\/?(index\.html)?$/, '')}?acara=${slug}&k=${k}${contoh ? '&contoh=1' : ''}`;
+      $('#tautan-tamu').textContent = link; $('#salin-link').disabled = false; tanda($('#tautan-tamu'), 'muncul', 700);
       try { localStorage.setItem(`vinyl-link-${slug}`, link); } catch {}
       kabar('Link tamu baru dibuat. Link lama tidak berlaku lagi.', 'ok');
     } catch (err) { kabar(err.message, 'galat'); }
   });
-  $('#salin-link').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#tautan-tamu').textContent); kabar('Link disalin.', 'ok'); } catch { kabar('Pilih teks link lalu salin manual.', 'galat'); } });
-  $('#buat-kode').addEventListener('click', async () => {
-    try { const k = await rpc('device_new', { p_slug: slug, p_label: $('#label-perangkat').value.trim() || 'Perangkat Lagu Acara' }, (token = await tokenPemilik())); $('#kode-isi').textContent = k; $('#kode-baru').hidden = false; }
+  $('#salin-link').addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    try { await proses(b, () => navigator.clipboard.writeText($('#tautan-tamu').textContent)); const asli = b.textContent; b.textContent = 'Tersalin'; setTimeout(() => { b.textContent = asli; }, 1600); }
+    catch { kabar('Pilih teks link lalu salin manual.', 'galat'); }
+  });
+  $('#buat-kode').addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    try { token = await tokenPemilik(); const k = await proses(b, () => rpc('device_new', { p_slug: slug, p_label: $('#label-perangkat').value.trim() || 'Perangkat Lagu Acara' }, token)); $('#kode-isi').textContent = k; $('#kode-baru').hidden = false; tanda($('#kode-baru'), 'muncul', 700); }
     catch (err) { kabar(err.message, 'galat'); }
   });
 }

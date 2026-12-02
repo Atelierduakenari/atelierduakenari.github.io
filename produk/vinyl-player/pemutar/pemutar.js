@@ -4,6 +4,7 @@
 import { rpc, urlFile, keadaan, posisiRuang, slug, qs, siap, bacaKode, simpanKode, uuid, $, esc, fmtWaktu, jagaLayar } from '../bersama/api.js';
 import { Turntable } from '../bersama/vinyl.js';
 import { Pemutar, sesiMedia } from '../bersama/audio.js';
+import { proses, goyang } from '../bersama/interaksi.js';
 
 const layarSaja = qs.get('layar') === '1';
 if (qs.get('kios') === '1') document.body.classList.add('kios');
@@ -23,7 +24,8 @@ async function siapkanBerikut(id) {
     for (const [k, u] of cadangan) if (cadangan.size > 3 && k !== nx.id && k !== pemutar.kunci) { URL.revokeObjectURL(u); cadangan.delete(k); }
   } catch {}
 }
-const perintah = (cmd, payload = {}) => rpc('vinyl_command', { p_slug: slug, p_code: kode, p_cmd: cmd, p_payload: payload, p_expected: paket?.state.version ?? null, p_cmd_id: uuid(), p_label: 'Pemutar' }).then(terima).catch((e) => console.warn(e.message));
+const perintah = (cmd, payload = {}) => rpc('vinyl_command', { p_slug: slug, p_code: kode, p_cmd: cmd, p_payload: payload, p_expected: paket?.state.version ?? null, p_cmd_id: uuid(), p_label: 'Pemutar' }).then(terima);
+const coba = (p) => p.catch((e) => console.warn(e.message));
 const lapor = (args) => rpc('vinyl_host', { p_slug: slug, p_code: kode, ...args }).catch(() => null);
 
 async function renderInfo() {
@@ -35,7 +37,7 @@ async function renderInfo() {
   $('#berikut').innerHTML = nx ? `Berikutnya: <b>${esc(nx.title)}</b>` : '';
   const cover = tr?.cover_key ? (await urlFile(kode, [tr.cover_key]).catch(() => ({})))[tr.cover_key] : null;
   tt.setLabel({ title: tr?.title || ev.title, sub: i >= 0 ? `A${i + 1}` : '', cover });
-  if (tr) sesiMedia({ title: tr.title, artist: tr.artist, album: ev.title, cover, onPlay: () => perintah('PLAY'), onPause: () => perintah('PAUSE'), onNext: () => perintah('NEXT'), onPrev: () => perintah('PREV') });
+  if (tr) sesiMedia({ title: tr.title, artist: tr.artist, album: ev.title, cover, onPlay: () => coba(perintah('PLAY')), onPause: () => coba(perintah('PAUSE')), onNext: () => coba(perintah('NEXT')), onPrev: () => coba(perintah('PREV')) });
 }
 
 function terima(p) {
@@ -135,26 +137,30 @@ async function nyalakan() {
 }
 
 async function awal() {
-  tt = new Turntable($('#tt'), { onToggle: () => perintah(paket?.state.status === 'playing' ? 'PAUSE' : 'PLAY'), onSeek: (ms) => perintah('SEEK', { ms }) });
+  tt ||= new Turntable($('#tt'), { onToggle: () => coba(perintah(paket?.state.status === 'playing' ? 'PAUSE' : 'PLAY')), onSeek: (ms) => coba(perintah('SEEK', { ms })) });
   if (!siap || !slug) { $('#mulai').hidden = false; $('#mulai-galat').textContent = 'Alamat pemutar tidak lengkap (?acara=...).'; $('#nyalakan').disabled = true; return; }
   if (!kode) { $('#pasang-acara').textContent = slug; $('#pasang').hidden = false; $('#kode').focus(); return; }
   try {
     paket = await keadaan(kode, false); terapkanAcara(); await renderInfo();
     if (layarSaja) $('#mulai-ket').textContent = 'Mode layar: tanpa suara, menampilkan lagu yang sedang diputar.';
     $('#mulai').hidden = false;
-  } catch (e) { simpanKode('pemutar', ''); kode = ''; $('#pasang-acara').textContent = slug; $('#pasang').hidden = false; $('#pasang-galat').textContent = e.message; }
+  } catch (e) {
+    // Hanya kode yang ditolak server yang dihapus; sinyal putus saat dibuka tidak melepas pemutar.
+    if (!/Kode perangkat/i.test(e.message)) { $('#mulai').hidden = false; $('#mulai-galat').textContent = `${e.message} Mencoba lagi…`; $('#nyalakan').disabled = true; return setTimeout(() => { $('#nyalakan').disabled = false; $('#mulai').hidden = true; awal(); }, 3000); }
+    simpanKode('pemutar', ''); kode = ''; $('#pasang-acara').textContent = slug; $('#pasang').hidden = false; $('#pasang-galat').textContent = e.message;
+  }
 }
 
 $('#form-pasang').addEventListener('submit', async (e) => {
   e.preventDefault();
   const k = $('#kode').value.trim().toLowerCase();
   try {
-    if (!(await rpc('vinyl_device_ok', { p_slug: slug, p_code: k }))) throw new Error('Kode salah, acara belum tayang, atau Lagu Acara belum aktif untuk acara ini.');
+    if (!(await proses(e.submitter, () => rpc('vinyl_device_ok', { p_slug: slug, p_code: k }).then((ok) => { if (!ok) throw new Error('kode'); return ok; })).catch(() => false))) throw new Error('Kode salah, acara belum tayang, atau Lagu Acara belum aktif untuk acara ini.');
     simpanKode('pemutar', k); kode = k; $('#pasang').hidden = true; awal();
-  } catch (err) { $('#pasang-galat').textContent = err.message; }
+  } catch (err) { $('#pasang-galat').textContent = err.message; goyang($('#kode')); }
 });
-$('#nyalakan').addEventListener('click', nyalakan);
-$('#transport').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.cmd; perintah(c === 'TOGGLE' ? (paket?.state.status === 'playing' ? 'PAUSE' : 'PLAY') : c); });
+$('#nyalakan').addEventListener('click', (e) => { const b = e.currentTarget; b.classList.add('memuat'); nyalakan().finally(() => b.classList.remove('memuat')); });
+$('#transport').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.cmd; coba(proses(b, () => perintah(c === 'TOGGLE' ? (paket?.state.status === 'playing' ? 'PAUSE' : 'PLAY') : c))); });
 $('#hemat').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); tt.setHemat(on); });
 $('#penuh').addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}); });
 $('#lepas').addEventListener('click', () => { simpanKode('pemutar', ''); location.reload(); });

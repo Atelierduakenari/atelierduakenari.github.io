@@ -1,8 +1,10 @@
 // Lagu Acara: panggilan ke Supabase (RPC) dan r2-sign, tanpa pustaka tambahan. Konfigurasi dari ../undangan-digital/config.js.
+import * as Contoh from './contoh.js';
 const C = window.UNDANGAN_CONFIG || {};
 export const qs = new URLSearchParams(location.search);
-export const slug = (qs.get('acara') || '').toLowerCase();
-export const siap = !!C.SUPABASE_URL;
+export const contoh = qs.get('contoh') === '1';   // data CONTOH tanpa Supabase (lihat contoh.js)
+export const slug = contoh ? 'contoh' : (qs.get('acara') || '').toLowerCase();
+export const siap = contoh || !!C.SUPABASE_URL;
 
 export class GalatApi extends Error { constructor(pesan, status = 0) { super(pesan); this.status = status; } }
 
@@ -16,8 +18,8 @@ async function kirim(url, body, token) {
   if (!r.ok) throw new GalatApi(j?.message || j?.error || `Galat ${r.status}`, r.status);
   return j;
 }
-export const rpc = (fn, args = {}, token) => kirim(`${C.SUPABASE_URL}/rest/v1/rpc/${fn}`, args, token);
-export const r2 = (body) => kirim(`${C.SUPABASE_URL}/functions/v1/r2-sign`, { product: 'vinyl-player', slug, ...body });
+export const rpc = (fn, args = {}, token) => contoh ? Contoh.rpc(fn, args) : kirim(`${C.SUPABASE_URL}/rest/v1/rpc/${fn}`, args, token);
+export const r2 = (body) => contoh ? Contoh.r2(body) : kirim(`${C.SUPABASE_URL}/functions/v1/r2-sign`, { product: 'vinyl-player', slug, ...body });
 
 // Signed GET URLs (1 jam) untuk banyak file sekaligus; key = kunci dengar tamu atau kode perangkat.
 const cache = new Map();
@@ -33,6 +35,7 @@ export async function urlFile(key, files) {
 // Login pemilik dipakai bersama dasbor pemilik (localStorage 'dk-owner-sesi'); diperpanjang otomatis.
 const SESI = 'dk-owner-sesi';
 export async function tokenPemilik() {
+  if (contoh) return 'contoh';
   let s; try { s = JSON.parse(localStorage.getItem(SESI)); } catch {}
   if (!s?.access_token) return null;
   if (s.exp > Date.now() + 60e3) return s.access_token;
@@ -44,6 +47,7 @@ export async function tokenPemilik() {
   return s.access_token;
 }
 export async function rest(path, { method = 'GET', body, token, prefer } = {}) {
+  if (contoh) return Contoh.rest(path, { method, body });
   const r = await fetch(`${C.SUPABASE_URL}/rest/v1/${path}`, { method, headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(prefer ? { Prefer: prefer } : {}) }, body: body ? JSON.stringify(body) : undefined })
     .catch(() => { throw new GalatApi('Tidak ada koneksi.'); });
   const j = r.status === 204 ? null : await r.json().catch(() => null);

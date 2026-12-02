@@ -1,12 +1,16 @@
 // Remote WO: membaca keadaan ruang tiap detik, mengirim perintah dengan versi (anti bentrok) dan cmd_id (anti ketuk ganda).
 import { rpc, urlFile, keadaan, posisiRuang, slug, siap, bacaKode, simpanKode, uuid, $, esc, fmtWaktu, kabar } from '../bersama/api.js';
+import { proses, tanda, goyang } from '../bersama/interaksi.js';
 
 let kode = bacaKode('remote'), label = (() => { try { return localStorage.getItem(`vinyl-label-${slug}`) || 'Remote'; } catch { return 'Remote'; } })();
 let paket, ackMaks = 0, menggeser = false, daftarSidik = '';
 
-async function perintah(cmd, payload = {}) {
-  try { terapkan(await rpc('vinyl_command', { p_slug: slug, p_code: kode, p_cmd: cmd, p_payload: payload, p_expected: paket?.state.version ?? null, p_cmd_id: uuid(), p_label: label })); }
-  catch (e) { kabar(e.message, /Barusan/.test(e.message) ? 'info' : 'galat'); navigator.vibrate?.(40); tarikSekali(); }
+// el = tombol yang ditekan: spinner selama menunggu, cincin saat berhasil, goyang saat ditolak.
+async function perintah(cmd, payload = {}, el = null) {
+  try {
+    await proses(el, async () => terapkan(await rpc('vinyl_command', { p_slug: slug, p_code: kode, p_cmd: cmd, p_payload: payload, p_expected: paket?.state.version ?? null, p_cmd_id: uuid(), p_label: label })));
+    if (['PLAY', 'NEXT', 'PREV'].includes(cmd)) tanda($('#sampul'), 'gores', 600); // goresan DJ di piringan kecil
+  } catch (e) { kabar(e.message, /Barusan/.test(e.message) ? 'info' : 'galat'); tarikSekali(); }
 }
 
 async function terapkan(p) {
@@ -54,22 +58,26 @@ async function awal() {
   if (!siap || !slug) { kabar('Alamat remote tidak lengkap (?acara=...).', 'galat'); return; }
   if (!kode) { $('#pasang-acara').textContent = slug; $('#pasang').hidden = false; return; }
   try { await terapkan(await keadaan(kode)); $('#nama-hp').textContent = label; $('#remote').hidden = false; $('#remote').removeAttribute('aria-busy'); tarik(); }
-  catch (e) { simpanKode('remote', ''); kode = ''; $('#pasang-acara').textContent = slug; $('#pasang').hidden = false; $('#pasang-galat').textContent = e.message; }
+  catch (e) {
+    // Hanya kode yang ditolak server yang dihapus; sinyal putus saat dibuka tidak melepas ponsel.
+    if (!/Kode perangkat/i.test(e.message)) { kabar(e.message, 'galat'); return setTimeout(awal, 3000); }
+    simpanKode('remote', ''); kode = ''; $('#pasang-acara').textContent = slug; $('#pasang').hidden = false; $('#pasang-galat').textContent = e.message;
+  }
 }
 
 $('#pasang').addEventListener('submit', async (e) => {
   e.preventDefault();
   const k = $('#kode').value.trim().toLowerCase();
   try {
-    if (!(await rpc('vinyl_device_ok', { p_slug: slug, p_code: k }))) throw new Error('Kode salah, acara belum tayang, atau Lagu Acara belum aktif untuk acara ini.');
+    if (!(await proses(e.submitter, () => rpc('vinyl_device_ok', { p_slug: slug, p_code: k }).then((ok) => { if (!ok) throw new Error('kode'); return ok; })).catch(() => false))) throw new Error('Kode salah, acara belum tayang, atau Lagu Acara belum aktif untuk acara ini.');
     label = $('#label').value.trim() || 'Remote';
     try { localStorage.setItem(`vinyl-label-${slug}`, label); } catch {}
     simpanKode('remote', k); kode = k; $('#pasang').hidden = true; awal();
-  } catch (err) { $('#pasang-galat').textContent = err.message; }
+  } catch (err) { $('#pasang-galat').textContent = err.message; goyang($('#kode')); }
 });
 document.addEventListener('click', (e) => {
-  const c = e.target.closest('[data-cmd]'); if (c) return perintah(c.dataset.cmd === 'TOGGLE' ? (paket?.state.status === 'playing' ? 'PAUSE' : 'PLAY') : c.dataset.cmd);
-  const p = e.target.closest('[data-play]'); if (p) return perintah('PLAY', { track_id: p.dataset.play });
+  const c = e.target.closest('[data-cmd]'); if (c) return perintah(c.dataset.cmd === 'TOGGLE' ? (paket?.state.status === 'playing' ? 'PAUSE' : 'PLAY') : c.dataset.cmd, {}, c);
+  const p = e.target.closest('[data-play]'); if (p) return perintah('PLAY', { track_id: p.dataset.play }, p);
 });
 const geser = $('#geser');
 geser.addEventListener('input', () => { menggeser = true; $('#pos').textContent = fmtWaktu((geser.value / 1000) * (paket?.track?.duration_ms || 0)); });

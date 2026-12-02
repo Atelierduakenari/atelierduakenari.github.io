@@ -47,7 +47,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .seret svg { width: 34px; height: 34px; color: var(--accent); }
 .seret:hover, .seret.atas { border-color: var(--accent); background: var(--accent-soft); }
 .seret:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.unggah.terkunci .seret { opacity: .5; pointer-events: none; }
+.unggah.terkunci .seret { opacity: .55; cursor: not-allowed; }
 .antrean { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .antrean li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 14px; }
 .antrean .nama { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -123,3 +123,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   .riwayat li { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .aksi-atas .btn { min-height: 38px; }
 }
+/* Umpan balik dasbor: baris lagu tersembunyi menghilang, kode/link baru muncul dengan sorot. */
+.daftar-lagu > li.keluar { opacity: .35; transform: translateX(14px); transition: opacity .3s, transform .3s; pointer-events: none; }
+.muncul { animation: muncul .7s cubic-bezier(.2, .8, .2, 1); }
+@keyframes muncul { 0% { opacity: 0; transform: translateY(6px); background: var(--accent-soft); } 60% { opacity: 1; transform: none; background: var(--accent-soft); } }
+.bintang[aria-pressed="true"] svg { animation: bintang .45s cubic-bezier(.2, .8, .2, 1); }
+@keyframes bintang { from { transform: scale(.4) rotate(-40deg); } }
+.cek { border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .muncul, .bintang[aria-pressed="true"] svg { animation: none; } .daftar-lagu > li.keluar { transform: none; } }

@@ -69,3 +69,10 @@ h1 .dan { display: block; font-size: .5em; line-height: 1.6; color: var(--tema-a
   .kaki { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .venue::before { animation: none; } }
+:root { --fb-spin: var(--tema-bg); --fb-ok: var(--tema-aksen); --fb-salah: #B3261E; --fb-label: var(--tema-aksen); }
+/* Lagu yang sedang berputar: nomornya berganti jadi piringan mini yang ikut berputar. */
+.daftar li.berputar .no { font-size: 0; }
+.daftar li.berputar .no::after { content: ""; display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: -3px;
+  background: radial-gradient(circle, var(--tema-aksen) 0 28%, #121212 30% 100%); animation: fb-putar 1.8s linear infinite; }
+.daftar button:active .t strong { color: var(--tema-aksen); }
+@media (prefers-reduced-motion: reduce) { .daftar li.berputar .no::after { animation: none; } }

@@ -1,10 +1,11 @@
 // Halaman tamu: ?acara=<slug>&k=<kunci dengar>. Tema acara dari events.config.theme (DK_TEMA). Mode audio "saku":
 // tetap bunyi saat layar HP terkunci.
-import { rpc, urlFile, slug, qs, siap, $, esc, fmtWaktu } from './bersama/api.js';
+import { rpc, urlFile, slug, qs, siap, contoh, $, esc, fmtWaktu } from './bersama/api.js';
 import { Turntable } from './bersama/vinyl.js';
 import { Pemutar, sesiMedia } from './bersama/audio.js';
+import { tanda } from './bersama/interaksi.js';
 
-const kunci = qs.get('k') || '';
+const kunci = qs.get('k') || (contoh ? 'contoh1234' : '');
 const FASE = { live: 'Lagu untuk hari kami', keepsake: 'Piringan kenangan', ended: 'Arsip sudah ditutup' };
 const pemutar = new Pemutar('saku');
 let data, lagu = [], idx = 0, url = {}, tt, berputar = false, sibuk = false;
@@ -40,11 +41,14 @@ function tampilkan() {
   $('#judul').textContent = t ? t.title : '—';
   const cover = t && url[t.cover_key];
   tt.setLabel({ title: t ? t.title : '', sub: t ? `A${idx + 1}` : '', cover });
-  for (const li of document.querySelectorAll('#daftar li[data-i]')) li.classList.toggle('aktif', Number(li.dataset.i) === idx);
+  tandaiDaftar();
   if (t) sesiMedia({ title: t.title, artist: t.artist, album: document.title, cover, onPlay: () => mulai(), onPause: () => jeda(), onNext: () => pilih(idx + 1), onPrev: () => pilih(idx - 1) });
 }
+function tandaiDaftar() {
+  for (const li of document.querySelectorAll('#daftar li[data-i]')) { const ya = Number(li.dataset.i) === idx; li.classList.toggle('aktif', ya); li.classList.toggle('berputar', ya && berputar); }
+}
 function setMain(on) {
-  berputar = on; $('#putar').classList.toggle('main', on); $('#putar').setAttribute('aria-label', on ? 'Jeda' : 'Putar');
+  berputar = on; tandaiDaftar(); $('#putar').classList.toggle('main', on); $('#putar').setAttribute('aria-label', on ? 'Jeda' : 'Putar');
   tt.setPlaying(on); if (on) $('#petunjuk').classList.add('hilang');
 }
 const urlLagu = async (t) => (await urlFile(kunci, [t.r2_key]))[t.r2_key];
@@ -53,15 +57,17 @@ const urlLagu = async (t) => (await urlFile(kunci, [t.r2_key]))[t.r2_key];
 async function mulai() {
   if (sibuk || !lagu.length) return;
   sibuk = true;
+  const tombol = $('#putar'), tunggu = setTimeout(() => tombol.classList.add('memuat'), 150); // spinner bila lagu lambat dimuat
   try {
     const t = lagu[idx];
     if (pemutar.kunci === t.id) { const p = pemutar.lanjut(); tt.turunkan(); await p; }
     else { tt.turunkan(); await pemutar.putar({ kunci: t.id, url: await urlLagu(t) }); }
-    setMain(true);
+    setMain(true); tanda(tombol, 'berhasil');
   } catch {
+    tanda(tombol, 'gagal', 500); navigator.vibrate?.([20, 40, 20]);
     setMain(false); tt.angkat(); $('#petunjuk').classList.remove('hilang');
     $('#petunjuk').textContent = 'Lagu belum bisa diputar. Periksa koneksi lalu ketuk lagi.';
-  } finally { sibuk = false; }
+  } finally { sibuk = false; clearTimeout(tunggu); tombol.classList.remove('memuat'); }
 }
 function jeda() { pemutar.jeda(); setMain(false); }
 const toggle = () => (berputar ? jeda() : mulai());
