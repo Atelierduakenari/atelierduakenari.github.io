@@ -9,6 +9,9 @@
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap',
     openLabel: 'Buka undangan',
+    // Jawa-level scene and panel kit with our own ComfyUI painting (adegan/latar.webp)
+    adegan: { pembuka: 'lapis', tutup: 1500, gerak: true, lapisan: ['latar'] },
+    hias: { ronce: '../themes/jawa/hiasan/ronce-kiri.webp', buket: '../hiasan/buket-mawar.webp', siluet: [] },
     open(stage, ev) {
       return new Promise((done) => {
         stage.innerHTML = `<div class="ca-stage">

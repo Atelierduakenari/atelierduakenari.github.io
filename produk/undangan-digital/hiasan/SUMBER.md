@@ -21,3 +21,5 @@ Semua gambar di folder ini dibuat sendiri di ComfyUI lokal (DreamShaperXL Lightn
 | siluet-panggung.webp | siluet rumah panggung | 1287764194 |
 | siluet-enggang.webp | siluet burung enggang | 1571620544 |
 | siluet-perisai.webp | siluet perisai berukir spiral | s-perisai-1771232546.png |
+| siluet-rumah-tinggi.webp | siluet rumah panggung beratap tinggi | 2033352672 |
+| siluet-sungai.webp | siluet rumah dan perahu di sungai | 1773265720 |
