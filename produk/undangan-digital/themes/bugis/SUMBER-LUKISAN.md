@@ -9,3 +9,6 @@
 - `adegan/pinisi.webp`: *Pinisi-02.png*, domain publik, latar langit dihapus. https://commons.wikimedia.org/wiki/File:Pinisi-02.png
 - `adegan/naskah.webp`: *Lontara manuscript, LOC 0050*, domain publik (Library of Congress). https://commons.wikimedia.org/wiki/File:Lontara_manuscript,_LOC_0050.jpg
 - Camar, ombak, kilau emas, serpih emas: digambar dengan kode (SVG/CSS). Ronce melati: `themes/jawa/hiasan/ronce-kiri.webp`.
+- Bunga di pojok panel: `hiasan/antik-buket.webp`, `hiasan/antik-mawar-jambon.webp` (Redouté, domain publik).
+- Merak di penutup: `hiasan/antik-merak.webp` (domain publik, lihat hiasan/SUMBER.md).
+- Desa Bugis di hitung mundur: `hiasan/latar-bugis.webp` (lukisan ComfyUI kita). Bosara: digambar dengan kode (SVG).

@@ -134,13 +134,42 @@ body.theme-bugis:has(#main:not([hidden])) .bu-kilap-w{display:block}
 .theme-bugis .sec.bu-naskah::before{content:"";position:absolute;inset:-10%;z-index:-1;background:url(adegan/naskah.webp) center/cover;opacity:.13;animation:bu-hanyut 30s ease-in-out infinite alternate}
 @keyframes bu-hanyut{to{transform:translate(4%,-3%) scale(1.06)}}
 .theme-bugis .sec.closing{padding-bottom:130px}
+/* ---------- what the competitors do with Bugis (flower corners, bosara, painted village, peacocks), done our way ---------- */
+/* decorations stay out of the engine's "every child is relative" rule */
+body.theme-bugis #main .sec>:is(img.bu-sudut,.bu-merak,.bu-laut){position:absolute;z-index:0}
+.bu-sudut{width:min(24%,92px);height:auto;pointer-events:none;scale:.3;opacity:0;transition:scale .9s cubic-bezier(.3,1.3,.5,1),opacity .6s}
+.bu-sudut-ka{top:-20px;right:-20px;transform-origin:85% 10%;rotate:12deg}
+.bu-sudut-ki{bottom:-20px;left:-20px;transform-origin:15% 90%;rotate:-160deg}
+.bu-sudut.bu-tampak{scale:1;opacity:1;animation:bu-ayun-ka 6s ease-in-out .9s infinite alternate}
+.bu-sudut-ki.bu-tampak{animation-name:bu-ayun-ki}
+@keyframes bu-ayun-ka{from{rotate:12deg}to{rotate:5deg}}
+@keyframes bu-ayun-ki{from{rotate:-160deg}to{rotate:-152deg}}
+/* save the date: a painted Bugis village (our own painting, hiasan/SUMBER.md) drifting behind the countdown */
+.theme-bugis .sec.countdown.bu-desa{position:relative;isolation:isolate;overflow:clip;background:#3A0A12}
+.theme-bugis .sec.countdown.bu-desa::before{content:"";position:absolute;inset:-6%;z-index:-2;background:url(../../hiasan/latar-bugis.webp) center 60%/cover;animation:bu-hanyut 26s ease-in-out infinite alternate}
+.theme-bugis .sec.countdown.bu-desa::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(40,8,14,.5),rgba(40,8,14,.82) 60%)}
+.bu-bosara{display:block;width:76px;height:auto;margin:0 auto 6px;opacity:0;translate:0 -30px;transition:translate .9s cubic-bezier(.3,1.4,.5,1),opacity .6s}
+.bu-bosara.bu-tampak{opacity:1;translate:0 0;animation:bu-bosara 3.6s ease-in-out 1s infinite alternate}
+@keyframes bu-bosara{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-5px) rotate(2deg)}}
+/* peacocks face the compass at the top of the closing */
+.theme-bugis .sec.closing{padding-top:120px}
+.bu-merak{top:14px;left:0;right:0;height:110px;pointer-events:none}
+.bu-merak img{position:absolute;top:0;width:52%;height:auto;opacity:0;transition:opacity 1s,translate 1.2s cubic-bezier(.2,.8,.2,1)}
+.bu-merak img:first-child{left:-8%;translate:-40px 0}
+.bu-merak img:last-child{right:-8%;scale:-1 1;translate:40px 0}
+.bu-merak.bu-tampak img{opacity:1;translate:0 0;animation:bu-merak 4.5s ease-in-out 1.2s infinite alternate}
+.bu-merak.bu-tampak img:last-child{animation-delay:2.4s}
+@keyframes bu-merak{from{transform:rotate(0)}to{transform:rotate(-2.5deg) translateY(-3px)}}
+.theme-bugis .sec.closing>.bu-kompas{position:relative;z-index:1}
 /* focus ring stays visible on the dark panels and the silk */
 .theme-bugis :is(.sec.closing,.sec.share,.sec.quote,.sec.countdown,.cover) :focus-visible{outline-color:#E8C46E}
 /* the engine's motion button stops everything that loops */
-.ad-diam :is(.bu-ombak,.bu-pinisi,.bu-camar,.bu-sayap,.bu-kilau i,.bu-kompas,.bu-kilap,.bu-garis .bu-sulapa,#open){animation-play-state:paused}
+.ad-diam :is(.bu-sudut,.bu-bosara,.bu-merak img,.bu-ombak,.bu-pinisi,.bu-camar,.bu-sayap,.bu-kilau i,.bu-kompas,.bu-kilap,.bu-garis .bu-sulapa,#open){animation-play-state:paused}
 .ad-diam .bu-walasuji::before{animation-play-state:paused}
-.ad-diam .sec.bu-naskah::before{animation-play-state:paused}
+.ad-diam .sec.bu-naskah::before,.ad-diam .sec.bu-desa::before{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){
-  .bu-kompas,.bu-pinisi,.bu-ombak,.bu-camar,.bu-kilau,.bu-kilap,.bu-walasuji::before,.bu-serpih,.theme-bugis .sec.bu-naskah::before{animation:none!important}
+  .bu-kompas,.bu-pinisi,.bu-ombak,.bu-camar,.bu-kilau,.bu-kilap,.bu-walasuji::before,.bu-serpih,.theme-bugis .sec.bu-naskah::before,.theme-bugis .sec.bu-desa::before,.bu-sudut,.bu-bosara,.bu-merak img{animation:none!important}
+  .bu-sudut,.bu-bosara,.bu-merak img{opacity:1;scale:1;translate:0 0;transition:none}
+  .bu-merak img:last-child{scale:-1 1}
   .bu-camar,.bu-kilau,.bu-kilap-w,.bu-udara{display:none!important}.bu-pinisi{translate:20px 0}
   .theme-bugis .cover .cover-inner,.theme-bugis .cover :is(.cover-names .ad-n,.cover-names .ad-dan,.ad-tanggal,.bu-lontara,.cover-to,#open),.bu-garis .bu-sulapa,.bu-garis i{opacity:1;transform:none;transition:none}}

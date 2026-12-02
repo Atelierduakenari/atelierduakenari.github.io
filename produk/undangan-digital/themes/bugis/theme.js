@@ -20,6 +20,17 @@
   // Sulapa' eppa': a diamond in four triangles (fire, water, wind, earth).
   const SULAPA = `<svg class="bu-sulapa" viewBox="-12 -12 24 24" aria-hidden="true"><g stroke="#2B1A14" stroke-width=".7" stroke-linejoin="round">
       <path d="M0 0L0-11L11 0Z" fill="#A8262F"/><path d="M0 0L11 0L0 11Z" fill="#F4EBD6"/><path d="M0 0L0 11L-11 0Z" fill="#D9A43E"/><path d="M0 0L-11 0L0-11Z" fill="#1F2A24"/></g></svg>`;
+  // Bosara: the footed, dome-lidded food cover carried to a Bugis wedding (gold lid, red cloth band, pointed finial).
+  const BOSARA = `<svg class="bu-bosara" viewBox="0 0 80 74" aria-hidden="true"><g stroke="#5A3A10" stroke-width="1" stroke-linejoin="round">
+      <path d="M40 2L43 10H37Z" fill="#E3B95B"/><path d="M12 40C12 22 25 10 40 10S68 22 68 40Z" fill="#D9A43E"/>
+      <path d="M17 30C24 24 32 21 40 21S56 24 63 30" fill="none" stroke="#7A2A22" stroke-width="3"/>
+      <path d="M14 36H66" stroke="#F2CF7A" stroke-width="2"/>
+      <path d="M8 40H72L68 47H12Z" fill="#A8262F"/><path d="M12 47H68L62 54H18Z" fill="#D9A43E"/>
+      <path d="M30 54H50L54 66H26Z" fill="#B8862E"/><path d="M20 66H60V70H20Z" fill="#7A2A22"/></g>
+      ${[20, 30, 40, 50, 60].map((x) => `<circle cx="${x}" cy="43.5" r="1.6" fill="#F2CF7A"/>`).join('')}</svg>`;
+  // flowers in two corners of every paper panel (Redouté, public domain), they open as the panel arrives and sway after
+  const SUDUT = '<img class="bu-sudut bu-sudut-ka" src="../hiasan/antik-buket.webp" alt="" width="625" height="900" loading="lazy" decoding="async"><img class="bu-sudut bu-sudut-ki" src="../hiasan/antik-mawar-jambon.webp" alt="" width="599" height="900" loading="lazy" decoding="async">';
+  const MERAK = '<div class="bu-merak" aria-hidden="true"><img src="../hiasan/antik-merak.webp" alt="" width="640" height="296" loading="lazy" decoding="async"><img src="../hiasan/antik-merak.webp" alt="" width="640" height="296" loading="lazy" decoding="async"></div>';
   const GARIS = `<div class="bu-garis" aria-hidden="true"><i></i>${SULAPA}<i></i></div>`;
   // Walasuji band: two layers of bamboo laths crossing at 45°, with a gold binding at every crossing.
   const WALASUJI = '<div class="bu-walasuji" aria-hidden="true"></div>';
@@ -105,8 +116,16 @@
       main.querySelector('.sec.wishes')?.classList.add('bu-naskah');
       // gulls cross the top of the screen and a silk sheen passes over the page while the guest reads
       if (!document.querySelector('.bu-udara')) document.body.insertAdjacentHTML('beforeend', `<div class="bu-udara" aria-hidden="true">${camar(LINTAS)}</div><div class="bu-kilap-w" aria-hidden="true"><i class="bu-kilap"></i></div>`);
-      // dividers turn in as they come into view
       const io = 'IntersectionObserver' in window && new IntersectionObserver((l) => l.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('bu-tampak'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px' });
+      // flower corners on every paper panel (not on the dark silk bands)
+      main.querySelectorAll('.sec:not(.hero):not(.quote):not(.countdown):not(.closing):not(.share)').forEach((sec) => { if (!sec.hidden && !sec.querySelector('.bu-sudut')) sec.insertAdjacentHTML('afterbegin', SUDUT); });
+      // the countdown becomes "save the date": a painted Bugis village behind it and a bosara carried in
+      const hitung = main.querySelector('.sec.countdown');
+      if (hitung && !hitung.querySelector('.bu-bosara')) { hitung.classList.add('bu-desa'); hitung.querySelector('h2')?.insertAdjacentHTML('beforebegin', BOSARA); }
+      // a pair of peacocks faces the monogram at the end
+      if (tutup && !tutup.querySelector('.bu-merak')) tutup.insertAdjacentHTML('afterbegin', MERAK);
+      main.querySelectorAll('.bu-sudut,.bu-bosara,.bu-merak').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
+      // dividers turn in as they come into view
       main.querySelectorAll('.bu-garis').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
     },
     async storyHias(x, { W, H, muat, fase }) {

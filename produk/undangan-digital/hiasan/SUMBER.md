@@ -35,3 +35,4 @@ Dipotong dari kertasnya dengan skrip (tanpa mengubah lukisan). Bebas dipakai kom
 - `antik-mawar-merah.webp`: File:Rosa Gallica Aurelianensis 001.JPG, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Rosa_Gallica_Aurelianensis_001.JPG
 - `antik-rangkai.webp`: File:Arrangement of a peony with other flowers LCCN2016648701.jpg, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Arrangement_of_a_peony_with_other_flowers_LCCN2016648701.jpg
 - `antik-mawar-tegak.webp`: File:Rosa centifolia Burgundiaca.jpg, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Rosa_centifolia_Burgundiaca.jpg
+- `antik-merak.webp`: File:Blauwe pauw white background.jpeg, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Blauwe_pauw_white_background.jpeg
