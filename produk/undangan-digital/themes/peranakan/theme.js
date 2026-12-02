@@ -96,8 +96,14 @@
   const HUJAN = [[1, 34, 15, 0, 'a', 16], [92, 30, 17, 3, 'b', -18], [4, 26, 19, 7, 'c', 14], [89, 36, 16, 10, 'd', -20], [0, 24, 21, 13, 'b', 18], [94, 26, 18, 5, 'a', -14], [6, 22, 23, 16, 'd', 12], [86, 24, 20, 1, 'c', -16]];
   const SAYAP = '<path d="M20 15C14 2 2 0 3 9C4 15 12 16 20 16Z"/><path d="M20 17C12 17 6 22 9 28C12 32 18 24 20 18Z"/>';
   const KUPU = `<svg viewBox="0 0 40 32"><g class="pk-kepak-ki">${SAYAP}</g><g class="pk-kepak-ka"><g transform="matrix(-1 0 0 1 40 0)">${SAYAP}</g></g><rect x="19" y="10" width="2" height="14" rx="1" fill="#3B1210"/></svg>`;
+  // Swallows (yan, the bird of spring and a happy home) cross the sky of the cover and the house screen only, never the text panels.
+  const WALET = '<svg viewBox="0 0 100 70"><path class="pk-sayap" d="M68 33C66 18 50 6 24 1C36 11 42 21 46 34Z"/><path class="pk-sayap" d="M68 37C66 52 50 64 24 69C36 59 42 49 46 36Z"/><path d="M79 35C79 31 75 29 71 29L48 31L20 21L35 35L20 49L48 39L71 41C75 41 79 39 79 35Z"/></svg>';
+  const JALUR = [[-12, 14, 112, 6, 16, 1, 1], [112, 8, -12, 15, 19, 6, 0.8], [-12, 4, 112, 12, 22, 11, 0.7], [112, 18, -12, 5, 18, 15, 0.9]];
+  const terbang = () => `<div class="pk-langit" aria-hidden="true">${JALUR.map(([x0, y0, x1, y1, t, w, b]) => `<i class="pk-walet" style="--x0:${x0}vw;--y0:${y0}vh;--x1:${x1}vw;--y1:${y1}vh;--t:${t}s;--w:${w}s;--b:${b};--arah:${x1 > x0 ? 1 : -1}">${WALET}</i>`).join('')}</div>`;
+  const KILAU = [[8, 6, 7, 0, 4], [18, 20, 9, 2, 3], [30, 4, 8, 4, 5], [44, 14, 10, 1, 3], [58, 8, 7, 3, 4], [70, 22, 9, 5, 3], [82, 6, 8, 2.5, 5], [92, 16, 10, 6, 3], [12, 40, 9, 7, 3], [88, 44, 8, 1.5, 4]];
+  const kilau = () => `<div class="pk-kilau" aria-hidden="true">${KILAU.map(([x, y, t, w, u]) => `<i style="left:${x}%;bottom:${y}%;--t:${t}s;--w:${w}s;--u:${u}px"></i>`).join('')}</div>`;
   const UDARA = () => `<div class="pk-hujan" aria-hidden="true">${HUJAN.map(([x, u, t, w, k, g]) => `<i style="--x:${x}vw;--u:${u}px;--t:${t}s;--w:${w}s;--g:${g}px"><img src="${H}kepala-${k}.webp" alt=""></i>`).join('')}</div>`
-    + `<div class="pk-kupu-lapis" aria-hidden="true">${['a', 'b', 'c', 'd'].map((k) => `<i class="pk-kupu pk-kupu-${k}">${KUPU}</i>`).join('')}</div>`;
+    + `<div class="pk-kupu-lapis" aria-hidden="true">${['a', 'b', 'c', 'd', 'e', 'f'].map((k) => `<i class="pk-kupu pk-kupu-${k}">${KUPU}</i>`).join('')}</div>`;
   // Gold ruyi-cloud corners for the cover (drawn in code).
   const AWAN = `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#E3B95B" stroke-width="3" stroke-linecap="round">
       <path d="M6 114V30C6 16 16 6 30 6H114"/><path d="M16 114V36C16 24 24 16 36 16H114" stroke-width="1.5"/>
@@ -124,6 +130,7 @@
     fonts: 'https://fonts.googleapis.com/css2?family=Yeseva+One&family=Jost:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap',
     openLabel: 'Buka pintu',
     navBawah: true,
+    pemutar: 'piringan',
     // the portrait frame is a moon gate
     bingkai: 'M.5 0A.5 .5 0 1 1 .5 1A.5 .5 0 1 1 .5 0Z',
     adegan: { pembuka: false, gerak: true, partikel: 'kelopak', lapisan: [] },
@@ -140,7 +147,7 @@
       requestAnimationFrame(() => { if (!cover.querySelector('.pk-doa')) (cover.querySelector('.ad-tanggal') || cover.querySelector('.cover-names'))?.insertAdjacentHTML('afterend', DOA); });
       if (!document.querySelector('.pk-hujan')) document.body.insertAdjacentHTML('beforeend', UDARA());
       if (!cover.querySelector('.pk-sampul')) cover.insertAdjacentHTML('beforeend', `<div class="pk-sampul" aria-hidden="true">${SUDUT_SAMPUL}${lampion(5)}`
-        + `<img class="pk-kuau" src="${H}kuau.webp" alt="" width="900" height="587">${kebun()}</div>`);
+        + `<img class="pk-kuau" src="${H}kuau.webp" alt="" width="900" height="587">${kilau()}${terbang()}${kebun()}</div>`);
       requestAnimationFrame(() => cover.classList.add('pk-hidup'));
     },
     open(stage, ev, guest) {
@@ -148,7 +155,9 @@
         // two red lacquer doors: a peony panel above, lattice below, brass rings, and a gold 囍 split on the seam
         const daun = (sisi) => `<i class="pk-daun pk-daun-${sisi}"><b class="pk-pintu-isi"><span class="pk-panel"><img src="${H}${sisi === 'ki' ? 'peony3' : 'peony2'}.webp" alt=""></span>`
           + `<span class="pk-kisi"></span><span class="pk-gelang"></span></b><b class="pk-belah">${XI}</b></i>`;
-        stage.innerHTML = `<div class="pk-stage"><div class="pk-sapa">${XI}<p class="pk-salam">Selamat datang,</p><p class="pk-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${DOA}</div>`
+        const serpih = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${90 + (i % 5) * 34}px;--w:${(i % 4) * 0.08}s"></i>`).join('')
+          + ['a', 'b', 'c', 'd', 'a', 'b', 'c', 'd'].map((k, i) => `<img src="${H}kepala-${k}.webp" alt="" style="--a:${i * 45 + 20}deg;--d:${150 + (i % 3) * 40}px;--w:${0.1 + (i % 4) * 0.07}s">`).join('');
+        stage.innerHTML = `<div class="pk-stage"><div class="pk-serpih" aria-hidden="true">${serpih}</div><div class="pk-sapa">${XI}<p class="pk-salam">Selamat datang,</p><p class="pk-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${DOA}</div>`
           + `<div class="pk-gerbang" aria-hidden="true">${daun('ki')}${daun('ka')}</div><img class="pk-gerbang-kuau" src="${H}kuau.webp" alt="" aria-hidden="true"></div>`;
         const s = stage.firstElementChild;
         const c = document.querySelector('#cover'); if (c) c.style.visibility = 'hidden';
@@ -198,9 +207,19 @@
           <div class="pk-pg-rumah" aria-hidden="true">${RUMAH}</div>
           <img class="pk-pg-bebek pk-pg-ki" src="${H}bebek.webp" alt="" aria-hidden="true" width="489" height="520">
           <img class="pk-pg-bebek pk-pg-ka" src="${H}bebek.webp" alt="" aria-hidden="true" width="489" height="520">
-          ${kebun()}<p class="pk-pg-ajak" aria-hidden="true">Geser ke atas</p></section>`);
+          ${terbang()}${kebun()}<p class="pk-pg-ajak" aria-hidden="true">Geser ke atas</p></section>`);
       }
-      main.querySelectorAll('.pk-teh,.pk-garis,.pk-sudut').forEach((g) => (io ? io.observe(g) : g.classList.add('pk-tampak')));
+      [...main.querySelectorAll('.sec')].filter((x) => !x.hidden && !x.matches('.pk-panggung,.hero,.closing,.share,.countdown,.quote')).forEach((x, i) => {
+        if (i % 2 || x.querySelector('.pk-sela')) return;
+        const k = (i / 2) % 2 ? 'kuau' : 'bebek';
+        x.insertAdjacentHTML('beforeend', `<img class="pk-sela pk-sela-${(i / 2) % 2 ? 'ka' : 'ki'} pk-sela-${k}" src="${H}${k}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">`);
+      });
+      const tutup = main.querySelector('.sec.closing');
+      if (tutup && !tutup.querySelector('.pk-tutup-bebek')) tutup.insertAdjacentHTML('afterbegin', `<div class="pk-tutup-bebek" aria-hidden="true"><img src="${H}bebek.webp" alt=""><img src="${H}bebek.webp" alt=""></div>`);
+      if (tutup && !tutup.querySelector('.pk-tutup-rumah')) tutup.insertAdjacentHTML('beforeend', `<div class="pk-tutup-rumah" aria-hidden="true">${RUMAH}</div>`);
+      const uc = main.querySelector('.sec.wishes');
+      if (uc && !uc.querySelector('.pk-naskah')) uc.insertAdjacentHTML('afterbegin', '<i class="hk-siluet pk-naskah" aria-hidden="true"></i>');
+      main.querySelectorAll('.pk-teh,.pk-garis,.pk-sudut,.pk-sela,.pk-tutup-bebek').forEach((g) => (io ? io.observe(g) : g.classList.add('pk-tampak')));
     },
     async storyHias(x, { W, H: tinggi, muat, fase }) {
       if (fase !== 'latar') return;

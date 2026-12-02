@@ -14,3 +14,4 @@ Semua gambar domain publik atau CC0 (Wikimedia Commons), atau digambar sendiri d
 | `adegan/pecinan.webp`, `adegan/latar.webp` | Rumah di tepi kali, Chineesche kamp Batavia, cetakan Kleynenberg & Co., 1911-1913 (SFA004002917) | Domain publik. Dipotong tegak 9:16, diwarnai dengan kode (gradasi tinta-merah bata-oker-kertas). Menggantikan lukisan AI lama. |
 | `adegan/kipas.webp` | Ren Xiong, Peony (kipas), dinasti Qing, Metropolitan Museum of Art (DP161195) | CC0. Latar layar sapaan dan lukisan samar di panel. |
 | Rumah Tionghoa, lampion, set teh, kisi pintu bulan, pintu lak merah | Digambar sendiri dengan kode (SVG dan CSS) di `theme.js` dan `theme.css` | Buatan sendiri. |
+| `adegan/naskah.webp` | Lanting Xu (Prakata Paviliun Anggrek), salinan dinasti Tang (Wikimedia "LantingXu.jpg") | Domain publik. Dipotong, samar di balik ucapan. |

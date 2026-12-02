@@ -391,3 +391,7 @@ body.theme-bugis #main .sec>.bu-tanda{position:absolute;left:50%;top:50%;bottom:
 .bu-pg-rumah{bottom:calc(env(safe-area-inset-bottom) + 150px)}
 .bu-pg-ajak{bottom:calc(env(safe-area-inset-bottom) + 78px)}
 .bu-pg-merak{z-index:2;width:min(33%,165px);bottom:calc(env(safe-area-inset-bottom) + 104px)}
+
+/* a pair of silhouettes at the foot of every panel */
+body.theme-bugis #main .sec>.bu-sl{position:absolute;bottom:0;z-index:0;width:min(46%,220px);aspect-ratio:400/320;opacity:.15;background:var(--accent);-webkit-mask:var(--m) center bottom/contain no-repeat;mask:var(--m) center bottom/contain no-repeat;pointer-events:none}
+.bu-sl-ki{left:3%}.bu-sl-ka{right:3%}

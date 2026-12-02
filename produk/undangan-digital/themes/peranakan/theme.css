@@ -197,3 +197,40 @@ body.theme-peranakan #main .sec>img.pk-sudut{position:absolute;z-index:0}
 .pk-ronce i{width:clamp(22px,6vw,28px)}.pk-ronce-ki{left:2px}.pk-ronce-ka{right:2px}
 .theme-peranakan .sec:not(.pk-panggung) h2{padding-inline:13%}
 .theme-peranakan .sec.quote{padding-inline:34px}
+
+/* ===== setara dengan Jawa dan Bugis ===== */
+.pk-serpih{position:absolute;left:50%;top:50%;z-index:3;pointer-events:none}
+.pk-serpih i{position:absolute;width:7px;height:7px;background:#E3B95B;rotate:45deg;opacity:0}
+.pk-serpih img{position:absolute;left:-22px;top:-22px;width:44px;height:auto;opacity:0}
+.pk-2 .pk-serpih i{animation:pk-pecah 1.3s cubic-bezier(.15,.7,.3,1) var(--w) forwards}
+.pk-2 .pk-serpih img{animation:pk-pecah 1.6s cubic-bezier(.15,.7,.3,1) var(--w) forwards}
+@keyframes pk-pecah{0%{transform:rotate(var(--a)) translateY(0) scale(.3);opacity:1}80%{opacity:1}100%{transform:rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(1);opacity:0}}
+.pk-kupu-e svg{fill:#7E1418}.pk-kupu-f svg{fill:#FFF2DC}
+.pk-kupu-e{animation:pk-kupu-a 26s ease-in-out -11s infinite;width:20px}.pk-kupu-f{animation:pk-kupu-b 29s ease-in-out -17s infinite;width:21px}
+.pk-langit{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.pk-walet{position:absolute;left:0;top:0;width:calc(46px * var(--b));color:#2E1414;opacity:0;animation:pk-terbang var(--t) linear var(--w) infinite}
+.pk-walet svg{display:block;width:100%;fill:currentColor;scale:var(--arah) 1}
+.pk-sayap{transform-box:view-box;transform-origin:56px 35px;animation:pk-sayap .3s ease-in-out infinite alternate}
+@keyframes pk-sayap{from{transform:scaleY(1)}to{transform:scaleY(.35)}}
+@keyframes pk-terbang{0%{transform:translate(var(--x0),var(--y0));opacity:0}6%,92%{opacity:.75}100%{transform:translate(var(--x1),var(--y1));opacity:0}}
+.pk-kilau{position:absolute;inset:0;pointer-events:none;z-index:1}
+.pk-kilau i{position:absolute;width:var(--u);height:var(--u);border-radius:50%;background:#FFE7A3;box-shadow:0 0 8px 2px rgba(255,214,120,.8);opacity:0;animation:pk-kilau var(--t) ease-in-out var(--w) infinite}
+@keyframes pk-kilau{0%{transform:translateY(0);opacity:0}30%{opacity:1}100%{transform:translateY(-60px);opacity:0}}
+body.theme-peranakan #main .sec>img.pk-sela{position:absolute;z-index:0}
+.pk-sela{bottom:-50px;width:min(26%,110px);height:auto;pointer-events:none;opacity:0;transition:opacity .8s,translate 1.4s cubic-bezier(.2,.8,.2,1)}
+.pk-sela-kuau{width:min(42%,180px);bottom:-36px}
+.pk-sela-ki{left:-10px;translate:-90px 0}.pk-sela-ka{right:-10px;translate:90px 0;scale:-1 1}
+.pk-sela.pk-tampak{opacity:1;translate:0 0;animation:pk-angguk 4.2s ease-in-out 1.4s infinite alternate}
+body.theme-peranakan #main .sec.closing{padding-top:150px;padding-bottom:250px}
+body.theme-peranakan #main .sec>:is(.pk-tutup-bebek,.pk-tutup-rumah){position:absolute;z-index:0;pointer-events:none}
+.pk-tutup-bebek{top:28px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12%}
+.pk-tutup-bebek img{width:min(24%,96px);height:auto;opacity:0;transition:opacity .8s,translate 1.2s cubic-bezier(.2,.8,.2,1)}
+.pk-tutup-bebek img:first-child{translate:-40px 0}.pk-tutup-bebek img:last-child{scale:-1 1;translate:40px 0}
+.pk-tutup-bebek.pk-tampak img{opacity:1;translate:0 0}
+.pk-tutup-rumah{left:50%;bottom:24px;width:min(84%,360px);translate:-50% 0;opacity:.95}
+.pk-tutup-rumah svg{display:block;width:100%;height:auto;overflow:visible}
+body.theme-peranakan #main .sec.wishes{overflow:clip}
+body.theme-peranakan #main .sec>.pk-naskah{position:absolute;inset:-6%;width:auto;height:auto;aspect-ratio:auto;z-index:0;opacity:.1;background:url(adegan/naskah.webp) center/cover;-webkit-mask:none;mask:none;animation:pk-naskah 30s ease-in-out infinite alternate}
+@keyframes pk-naskah{from{transform:translate(-2%,0) scale(1.02)}to{transform:translate(2%,-2%) scale(1.06)}}
+.ad-diam :is(.pk-walet,.pk-sayap,.pk-kilau i,.pk-sela,.pk-naskah){animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.pk-langit,.pk-kilau{display:none!important}.pk-sela,.pk-tutup-bebek img{opacity:1;translate:0 0;transition:none;animation:none!important}.pk-naskah{animation:none!important}}

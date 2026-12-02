@@ -166,7 +166,7 @@
     bingkai: 'M.08 1V.08Q.5 0 .92 .08Q.78 .5 .92 1Z',
     // The chart is the scene: cover (parallax), the schedule panel and the closing panel. The opening is the theme's own.
     adegan: { pembuka: false, gerak: true, partikel: 'kelopak', lapisan: ['latar', 'acara', 'penutup'] },
-    hias: { kertas: true, ronce: '../themes/jawa/hiasan/ronce-kiri.webp', buket: '../hiasan/antik-mawar-merah.webp', siluet: ['../hiasan/siluet-merak.webp', '../hiasan/siluet-pinisi.webp', '../hiasan/siluet-panggung.webp'] },
+    hias: { kertas: true, ronce: '../themes/jawa/hiasan/ronce-kiri.webp', buket: '../hiasan/antik-mawar-merah.webp', siluet: [] },
     cover(cover) {
       cover.querySelector('.cover-foto')?.remove();
       cover.classList.remove('ber-foto', 'sampul-setengah', 'sampul-atas');
@@ -247,7 +247,13 @@
       // peacock-fan watermark in the middle; the engine kit already adds one silhouette at the foot
       const LUKIS = ['latar', 'kampung', 'naskah', 'acara'];
       [...main.querySelectorAll('.sec')].filter((x) => !x.hidden && !x.matches('.hero,.quote,.countdown,.closing,.share,.bu-panggung')).forEach((x, i) => {
-        if (!x.querySelector('.bu-lukis')) x.insertAdjacentHTML('afterbegin', `<i class="hk-siluet bu-lukis" aria-hidden="true" style="--lukis:url(adegan/${LUKIS[i % LUKIS.length]}.webp)"></i><i class="hk-siluet bu-tanda" aria-hidden="true"></i>`);
+        if (x.querySelector('.bu-lukis')) return;
+        // a pair of silhouettes at the foot: the stilt house (drawn in code) with the pinisi or the peacock, sides alternating
+        const rumah = `url("data:image/svg+xml,${encodeURIComponent(RUMAH.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}")`;
+        const lain = i % 4 < 2 ? 'url(../../hiasan/siluet-pinisi.webp)' : 'url(../../hiasan/siluet-merak.webp)';
+        const [a, b] = i % 2 ? [lain, rumah] : [rumah, lain];
+        x.insertAdjacentHTML('afterbegin', `<i class="hk-siluet bu-lukis" aria-hidden="true" style="--lukis:url(adegan/${LUKIS[i % LUKIS.length]}.webp)"></i><i class="hk-siluet bu-tanda" aria-hidden="true"></i>`
+          + `<i class="hk-siluet bu-sl bu-sl-ki" aria-hidden="true" style='--m:${a}'></i><i class="hk-siluet bu-sl bu-sl-ka" aria-hidden="true" style='--m:${b}'></i>`);
       });
       // dividers turn in as they come into view
       main.querySelectorAll('.bu-garis').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
