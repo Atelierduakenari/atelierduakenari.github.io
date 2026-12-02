@@ -275,3 +275,19 @@ body.theme-bugis #main .sec>:is(img.bu-sudut,.bu-merak,.bu-laut,img.bu-sela){pos
 @keyframes bu-tabur{0%{transform:rotate(var(--a)) translateY(0) scale(.3);opacity:1}70%{opacity:1}100%{transform:rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(160deg) scale(1);opacity:0}}
 .ad-diam :is(.bu-ekor i){animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.bu-ekor i{opacity:1;transform:rotate(var(--r));transition:none;animation:none!important}}
+/* opening gate: two halves of the old chart with a compass, a pinisi and two peacocks inked on it */
+.bu-sarung{background:#E2CFA4;overflow:hidden}
+.bu-sarung::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 60px rgba(90,58,16,.55);border:3px double rgba(90,40,20,.6)}
+.bu-sarung.bu-ka::after{border-left:0}.bu-sarung.bu-ki::after{border-right:0}
+.bu-peta{position:absolute;top:0;bottom:0;width:calc(100% / .505);background:url(adegan/latar.webp) 42% 50%/cover}
+.bu-ki .bu-peta{left:0}.bu-ka .bu-peta{right:0}
+.bu-peta::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 79px,rgba(90,40,20,.18) 79px 80px),repeating-linear-gradient(90deg,transparent 0 79px,rgba(90,40,20,.18) 79px 80px)}
+.bu-peta .bu-kompas{position:absolute;left:50%;top:9%;width:104px;margin-left:-52px;opacity:.9;animation:bu-putar-peta 14s linear infinite}
+@keyframes bu-putar-peta{to{rotate:360deg}}
+.bu-pp{position:absolute;left:50%;top:44%;width:min(66%,300px);height:auto;translate:-50% 0;mix-blend-mode:multiply;filter:sepia(.35);animation:bu-layar-peta 3.2s ease-in-out infinite alternate}
+@keyframes bu-layar-peta{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-8px) rotate(2deg)}}
+.bu-pm{position:absolute;bottom:-1%;width:min(52%,250px);height:auto;mix-blend-mode:multiply;filter:sepia(.45) saturate(.85) contrast(1.05);opacity:0;transition:opacity .9s .2s,translate 1.2s cubic-bezier(.2,.8,.2,1) .2s}
+.bu-pm-ki{left:-3%;translate:-40px 30px}.bu-pm-ka{right:-3%;scale:-1 1;translate:40px 30px}
+.bu-1 .bu-pm{opacity:1;translate:0 0}
+.ad-diam :is(.bu-peta .bu-kompas,.bu-pp){animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.bu-peta .bu-kompas,.bu-pp{animation:none!important}.bu-pm{opacity:1;translate:0 0;transition:none}}

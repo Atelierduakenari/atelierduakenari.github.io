@@ -6,7 +6,7 @@
 //   (the four-sided diamond: fire red, water white, wind yellow, earth black);
 // - a row of Lontara letters runs under the date (the alphabet only, purely decorative, so no spelling can be wrong);
 // - the page itself is lipa' sabbe silk, with paper panels laid on it.
-// Opening: two silk sarongs behind a walasuji gate part from the centre while the compass spins and settles, and the
+// Opening: the old chart, with a pinisi and two peacocks drawn on it, parts from the centre behind a walasuji gate while the compass spins and settles, and the
 // guest is greeted with "Tabe'".
 (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -82,7 +82,11 @@
   // gold dust rising like light on water: [left %, bottom %, seconds, delay, px]
   const KILAU = [[8, 6, 7, 0, 4], [18, 20, 9, 2, 3], [30, 4, 8, 4, 5], [44, 14, 10, 1, 3], [58, 8, 7, 3, 4], [70, 22, 9, 5, 3], [82, 6, 8, 2.5, 5], [92, 16, 10, 6, 3], [12, 40, 9, 7, 3], [88, 44, 8, 1.5, 4], [50, 30, 11, 8, 3], [24, 60, 9, 3.5, 3]];
   const kilau = () => `<div class="bu-kilau" aria-hidden="true">${KILAU.map(([x, y, t, w, u]) => `<i style="left:${x}%;bottom:${y}%;--t:${t}s;--w:${w}s;--u:${u}px"></i>`).join('')}</div>`;
-  const GERBANG = '<div class="bu-gerbang" aria-hidden="true"><i class="bu-sarung bu-ki lipa"></i><i class="bu-sarung bu-ka lipa"></i><i class="bu-kisi bu-ki"></i><i class="bu-kisi bu-ka"></i></div>';
+  // The gate is the 1820 chart itself, cut down the middle into two doors. Both doors carry the same full-width sheet
+  // (each shows its own half), so the compass, the pinisi and the two peacocks drawn on it split when the doors part.
+  const PETA = () => `<b class="bu-peta">${KOMPAS}<img class="bu-pp" src="../themes/bugis/adegan/pinisi.webp" alt="" width="360" height="254">`
+    + `<img class="bu-pm bu-pm-ki" src="${H}antik-merak-dahan.webp" alt="" width="670" height="900"><img class="bu-pm bu-pm-ka" src="${H}antik-merak-hijau.webp" alt="" width="567" height="900"></b>`;
+  const GERBANG = () => `<div class="bu-gerbang" aria-hidden="true"><i class="bu-sarung bu-ki">${PETA()}</i><i class="bu-sarung bu-ka">${PETA()}</i><i class="bu-kisi bu-ki"></i><i class="bu-kisi bu-ka"></i></div>`;
 
   // Kacaping-like loop (the two-string Bugis boat lute): plucked triangle tones on a pentatonic scale, WebAudio, no file.
   const kacaping = (notes, beat, vol) => { let ctx, loop; const tone = (f, t) => { [[1, vol, 'triangle'], [2, vol * 0.25, 'sine']].forEach(([m, v, type]) => {
@@ -128,15 +132,15 @@
         // gold flakes burst from the seam as the sarongs part
         const serpih = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${90 + (i % 5) * 34}px;--w:${(i % 4) * 0.08}s"></i>`).join('')
           + ['merah', 'putih', 'ungu', 'jambon', 'merah', 'putih', 'ungu', 'jambon'].map((k, i) => `<img class="bu-mekar" src="${H}kepala-${k}.webp" alt="" style="--a:${i * 45 + 20}deg;--d:${150 + (i % 3) * 40}px;--w:${0.1 + (i % 4) * 0.07}s">`).join('');
-        stage.innerHTML = `<div class="bu-stage"><div class="bu-serpih" aria-hidden="true">${serpih}</div>${GERBANG}<img class="bu-bb bu-bb-ki" src="${H}antik-rangkai.webp" alt="" aria-hidden="true"><img class="bu-bb bu-bb-ka" src="${H}antik-buket.webp" alt="" aria-hidden="true">
+        stage.innerHTML = `<div class="bu-stage"><div class="bu-serpih" aria-hidden="true">${serpih}</div>${GERBANG()}<img class="bu-bb bu-bb-ki" src="${H}antik-rangkai.webp" alt="" aria-hidden="true"><img class="bu-bb bu-bb-ka" src="${H}antik-buket.webp" alt="" aria-hidden="true">
           <i class="bu-kipas" aria-hidden="true"></i><div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
         const s = stage.firstElementChild;
         const c = document.querySelector('#cover'); if (c) c.style.visibility = 'hidden';
         let usai = false; const t = [];
         const selesai = () => { if (usai) return; usai = true; t.forEach(clearTimeout); s.classList.add('bu-3'); setTimeout(done, 700); };
         t.push(setTimeout(() => s.classList.add('bu-1'), 500));       // compass spins, the lattice gate lifts
-        t.push(setTimeout(() => s.classList.add('bu-2'), 1300));       // the two silk sarongs part from the centre
-        t.push(setTimeout(selesai, 4800));
+        t.push(setTimeout(() => s.classList.add('bu-2'), 2300));       // the two halves of the chart part from the centre
+        t.push(setTimeout(selesai, 5600));
         s.addEventListener('click', selesai);
       });
     },
