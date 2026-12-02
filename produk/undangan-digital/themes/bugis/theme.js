@@ -40,7 +40,7 @@
   // [left vw, size px, seconds, delay s, head, sway px]
   const H = '../hiasan/';
   const HUJAN = [[2, 40, 13, 0, 'merah', 16], [90, 40, 15, 3, 'putih', -22], [12, 30, 17, 6, 'ungu', 18], [80, 52, 14, 9, 'jambon', -30], [6, 36, 19, 11, 'jambon', 22],
-    [94, 30, 16, 1.5, 'merah', -18], [46, 26, 21, 7.5, 'putih', 30], [70, 34, 18, 13, 'ungu', -24], [24, 28, 20, 4.5, 'merah', 20], [60, 24, 22, 15, 'jambon', -20]];
+    [94, 30, 16, 1.5, 'merah', -18], [46, 26, 21, 7.5, 'putih', 30], [3, 34, 18, 16, 'ungu', 14], [96, 44, 20, 5, 'jambon', -16], [91, 28, 24, 18, 'merah', -12], [1, 26, 22, 20, 'putih', 18], [70, 34, 18, 13, 'ungu', -24], [24, 28, 20, 4.5, 'merah', 20], [60, 24, 22, 15, 'jambon', -20]];
   // edge lanes fall in front of everything; centre lanes fall behind the panels, so they never cover text
   const bunga = (l) => l.map(([x, u, t, w, k, g]) => `<i style="--x:${x}vw;--u:${u}px;--t:${t}s;--w:${w}s;--g:${g}px"><img src="${H}kepala-${k}.webp" alt="" width="180" height="160" decoding="async"></i>`).join('');
   const tepi = (x) => x < 8 || x > 88;
@@ -48,7 +48,7 @@
   // Butterflies: gold-and-madder wings that flap; each follows its own looping path.
   const SAYAP = '<path d="M20 15C14 2 2 0 3 9C4 15 12 16 20 16Z"/><path d="M20 17C12 17 6 22 9 28C12 32 18 24 20 18Z"/>';
   const KUPU = `<svg viewBox="0 0 40 32"><g class="bu-kepak-ki">${SAYAP}</g><g class="bu-kepak-ka"><g transform="matrix(-1 0 0 1 40 0)">${SAYAP}</g></g><rect x="19" y="10" width="2" height="14" rx="1" fill="#2B1A14"/></svg>`;
-  const kupu = () => `<div class="bu-kupu-lapis" aria-hidden="true">${['a', 'b', 'c'].map((k) => `<i class="bu-kupu bu-kupu-${k}">${KUPU}</i>`).join('')}</div>`;
+  const kupu = () => `<div class="bu-kupu-lapis" aria-hidden="true">${['a', 'b', 'c', 'd', 'e', 'f'].map((k) => `<i class="bu-kupu bu-kupu-${k}">${KUPU}</i>`).join('')}</div>`;
   // The cover garden: four Redouté arrangements in the corners of the screen.
   const TAMAN = `<div class="bu-taman" aria-hidden="true"><img class="bu-t1" src="${H}antik-rangkai.webp" alt="" width="553" height="900"><img class="bu-t2" src="${H}antik-buket.webp" alt="" width="625" height="900">`
     + `<img class="bu-t3" src="${H}antik-peony-ungu.webp" alt="" width="699" height="900"><img class="bu-t4" src="${H}antik-mawar-merah.webp" alt="" width="667" height="900"></div>`;
@@ -65,6 +65,8 @@
   // peacocks that walk in between the panels, alternating sides and kinds
   const MERAK_SELA = ['antik-merak-dahan', 'antik-merak-hijau', 'antik-merak'];
   const MERAK = '<div class="bu-merak" aria-hidden="true"><img src="../hiasan/antik-merak.webp" alt="" width="640" height="296" loading="lazy" decoding="async"><img src="../hiasan/antik-merak.webp" alt="" width="640" height="296" loading="lazy" decoding="async"></div>';
+  // A peacock's fan drawn from the same feather: eleven feathers open one after another when the panel arrives.
+  const KIPAS = `<div class="bu-ekor" aria-hidden="true">${Array.from({ length: 11 }, (_, i) => `<i style="--r:${-75 + i * 15}deg;--w:${Math.abs(i - 5) * 0.09}s">${BULU}</i>`).join('')}</div>`;
   const GARIS = `<div class="bu-garis" aria-hidden="true"><i></i>${SULAPA}<i></i></div>`;
   // Walasuji band: two layers of bamboo laths crossing at 45°, with a gold binding at every crossing.
   const WALASUJI = '<div class="bu-walasuji" aria-hidden="true"></div>';
@@ -161,13 +163,25 @@
         const k = MERAK_SELA[(i / 2) % MERAK_SELA.length];
         sec.insertAdjacentHTML('beforeend', `<img class="bu-sela bu-sela-${(i / 2) % 2 ? 'ka' : 'ki'}" src="${H}${k}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">`);
       });
-      // two crossed feathers behind the bosara
+      // a peacock fans its tail above the quote and above the hero's names
+      main.querySelectorAll('.sec.quote,.sec.hero').forEach((sec) => { if (!sec.querySelector('.bu-ekor')) sec.insertAdjacentHTML('afterbegin', KIPAS); });
       // the countdown becomes "save the date": a painted Bugis village behind it and a bosara carried in
       const hitung = main.querySelector('.sec.countdown');
       if (hitung && !hitung.querySelector('.bu-bosara')) { hitung.classList.add('bu-desa'); hitung.querySelector('h2')?.insertAdjacentHTML('beforebegin', `<div class="bu-bosara-w"><i class="bu-bulu bu-bulu-ki">${BULU}</i><i class="bu-bulu bu-bulu-ka">${BULU}</i>${BOSARA}</div>`); }
       // a pair of peacocks faces the monogram at the end
       if (tutup && !tutup.querySelector('.bu-merak')) tutup.insertAdjacentHTML('afterbegin', MERAK);
-      main.querySelectorAll('.bu-sudut,.bu-bosara,.bu-bosara-w,.bu-merak,.bu-sela').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
+      main.querySelectorAll('.bu-sudut,.bu-bosara,.bu-bosara-w,.bu-merak,.bu-sela,.bu-ekor').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
+      // a tap anywhere outside a control scatters a handful of blooms and a feather from the finger
+      if (!document.body.dataset.buTabur && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.body.dataset.buTabur = '1';
+        document.addEventListener('pointerdown', (e) => {
+          if (document.body.classList.contains('ad-diam') || e.target.closest('a,button,input,textarea,select,label,[role=button]')) return;
+          const w = document.createElement('div'); w.className = 'bu-tabur'; w.setAttribute('aria-hidden', 'true');
+          w.style.cssText = `left:${e.clientX}px;top:${e.clientY}px`;
+          w.innerHTML = KEPALA.concat(KEPALA).map((k, i) => `<img src="${H}kepala-${k}.webp" alt="" style="--a:${i * 45 + Math.random() * 30}deg;--d:${50 + Math.random() * 50}px">`).join('') + `<i style="--a:${Math.random() * 360}deg;--d:70px">${BULU}</i>`;
+          document.body.append(w); setTimeout(() => w.remove(), 1400);
+        }, { passive: true });
+      }
       // dividers turn in as they come into view
       main.querySelectorAll('.bu-garis').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
     },

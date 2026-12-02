@@ -257,3 +257,21 @@ body.theme-bugis #main .sec>:is(img.bu-sudut,.bu-merak,.bu-laut,img.bu-sela){pos
   .bu-merak img:last-child{scale:-1 1}
   .bu-camar,.bu-kilau,.bu-kilap-w,.bu-udara{display:none!important}.bu-pinisi{translate:20px 0}
   .theme-bugis .cover .cover-inner,.theme-bugis .cover :is(.cover-names .ad-n,.cover-names .ad-dan,.ad-tanggal,.bu-lontara,.cover-to,#open),.bu-garis .bu-sulapa,.bu-garis i{opacity:1;transform:none;transition:none}}
+/* more life: three more butterflies, a peacock fan over the quote and the hero, blooms scattered by a tap */
+.bu-kupu-d svg{fill:#7D1A2A}.bu-kupu-e svg{fill:#1F6B52}.bu-kupu-f svg{fill:#E8C46E}
+.bu-kupu-d{animation:bu-kupu-b 24s ease-in-out -3s infinite;width:22px}
+.bu-kupu-e{animation:bu-kupu-a 29s ease-in-out -19s infinite;width:20px}
+.bu-kupu-f{animation:bu-kupu-c 26s ease-in-out -6s infinite;width:22px}
+.bu-ekor{position:relative;width:min(70%,240px);height:110px;margin:0 auto -14px;pointer-events:none}
+.bu-ekor i{position:absolute;left:50%;bottom:0;width:34px;height:104px;margin-left:-17px;transform-origin:50% 100%;opacity:0;transform:rotate(0) scale(.4);
+  transition:transform 1.1s cubic-bezier(.3,1.3,.5,1) var(--w),opacity .5s var(--w)}
+.bu-ekor i svg{display:block;width:100%;height:100%}
+.bu-ekor.bu-tampak i{opacity:1;transform:rotate(var(--r));animation:bu-ekor 3.6s ease-in-out calc(1.2s + var(--w)) infinite alternate}
+@keyframes bu-ekor{from{transform:rotate(var(--r))}to{transform:rotate(calc(var(--r) * 1.12)) scale(1.04)}}
+.bu-tabur{position:fixed;z-index:6;width:0;height:0;pointer-events:none}
+.bu-tabur>*{position:absolute;left:-13px;top:-12px;width:26px;animation:bu-tabur 1.3s cubic-bezier(.2,.7,.3,1) forwards}
+.bu-tabur i{width:14px;height:42px;left:-7px;top:-21px}
+.bu-tabur i svg{display:block;width:100%;height:100%}
+@keyframes bu-tabur{0%{transform:rotate(var(--a)) translateY(0) scale(.3);opacity:1}70%{opacity:1}100%{transform:rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(160deg) scale(1);opacity:0}}
+.ad-diam :is(.bu-ekor i){animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.bu-ekor i{opacity:1;transform:rotate(var(--r));transition:none;animation:none!important}}
