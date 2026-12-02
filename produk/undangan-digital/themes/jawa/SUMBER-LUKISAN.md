@@ -52,3 +52,19 @@ Kembang telon dan cempaka dari *Flora de Filipinas* karya Francisco Manuel Blanc
 | `adegan/naskah.webp` | Serat Jatipustaka, halaman beriluminasi (Wikimedia Commons, "Serat jatipustaka.jpg", domain publik), dipotong satu halaman | Samar di balik bagian ucapan, bergeser pelan. |
 | Tumpeng dan janur kuning | Digambar sendiri dengan kode (SVG) di `theme.js` | Di atas hitung mundur. |
 | Pojok mawar antik | `../../hiasan/antik-*.webp`, lukisan Redouté domain publik (lihat `hiasan/SUMBER.md`) | Pojok bawah tiap panel, berganti tiap panel. |
+
+## Pengganti hiasan AI (2 Des 2026)
+
+Atas permintaan pemilik, hiasan buatan AI diganti dengan susunan dari lukisan domain publik. File lama disimpan di riwayat Git.
+
+| File | Isi baru | Sumber (domain publik) |
+|---|---|---|
+| `hiasan/ukir-sudut.webp`, `hiasan/ukir-mahkota.webp` | Garis emas berbentuk siku dan busur, dirangkai mawar | Kepala mawar Redouté, *Les Roses* (`../../hiasan/kepala-*.webp`, lihat `hiasan/SUMBER.md`) |
+| `hiasan/pembatas.webp`, `hiasan/pembatas-terang.webp` | Garis emas ganda, mawar merah di tengah, kuncup di kiri-kanan | Mawar Redouté yang sama |
+| `hiasan/ronce-kiri.webp`, `hiasan/ronce-kanan.webp` | Tiga untai benang dengan mawar putih dan merah muda kecil | Mawar Redouté yang sama |
+| `hiasan/buket.webp` | Buket mawar, anemon, dan helleborus | Redouté (`../../hiasan/antik-buket.webp`) |
+| `hiasan/mawar-a.webp`, `hiasan/mawar-kuncup.webp` | Kepala mawar merah muda dan merah | Redouté |
+| `hiasan/telang-a.webp`, `hiasan/telang-b.webp` | Bunga telang biru dan putih kebiruan | [Clitoria ternatea, Blanco 2.301](https://commons.wikimedia.org/wiki/File:Clitoria_ternatea_Blanco2.301-cropped.jpg), *Flora de Filipinas* 1880-1883 |
+| `hiasan/kantil.webp` | Setangkai cempaka (satu marga dengan kantil), dicerminkan | Blanco 1.191, sama dengan `cempaka.webp` |
+
+Masih buatan AI: `adegan/rumah.webp` (joglo) dan `adegan/tepi.webp` (pohon kelapa) di adegan pembuka. Belum ada lukisan domain publik joglo atau kelapa yang bisa dipotong bersih; foto joglo domain publik yang dicoba hasilnya buram.
