@@ -33,6 +33,7 @@ before(async () => {
   await db.exec(f('../booth.sql'))
   await db.exec(f('../booth.sql')) // aman dijalankan ulang
   await db.query(`insert into auth.users(id, email) values ($1, 'o@x.test'), ($2, 'x@x.test')`, [O, X])
+  await db.query('insert into pemilik(user_id) values ($1), ($2) on conflict do nothing', [O, X])   // hanya pemilik boleh membuat acara
   await as(O, `insert into events(slug, style, status, config) values ('acara-a', 'pixel', 'live', '{"names":["Laras","Bima"]}')`)
   await as(X, `insert into events(slug, style, status) values ('acara-b', 'pixel', 'live')`)
   code = await one(O, `select device_new('acara-a', 'iPad booth')`)
