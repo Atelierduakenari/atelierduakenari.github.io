@@ -351,6 +351,9 @@
       $('#hero-foto').hidden = false; }
     else if (tanpa) { $('#hero-mono').innerHTML = monogram(); $('#hero-mono').hidden = false; }
     $('#closing-mono').innerHTML = lencana();
+    // ev.turut = ['Keluarga Besar Bapak ...', ...]: "Turut mengundang", the extended family listed under the closing names (max 30)
+    const turut = (Array.isArray(ev.turut) ? ev.turut : []).map((t) => String(t || '').trim()).filter(Boolean).slice(0, 30);
+    if (turut.length && $('#turut')) { $('#turut').innerHTML = `<h3>Turut mengundang</h3><ul>${turut.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`; $('#turut').hidden = false; }
     const couple = (ev.couple || []).filter((c) => c && c.full_name);
     if (couple.length) {
       const ig = (h) => { const u = String(h || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/\/.*$/, ''); return /^[A-Za-z0-9._]{1,30}$/.test(u) ? u : null; };

@@ -67,6 +67,7 @@ Contoh lengkap ada di `events/contoh-minimal.json`.
 | `gallery` | `[{ "src", "alt", "caption" }]`, `src` = link `https://` atau file di repo (`../events/foto/...`) | Galeri, gambar dimuat saat digulir |
 | `dress_code` | `{ "text", "colors": ["#hex", ...] }` | Kartu dress code + contoh warna |
 | `rules` | `["...", "..."]` | Kartu "Mohon diperhatikan" |
+| `turut` | `["Keluarga Besar Bapak ...", ...]`, maks. 30 | "Turut mengundang" di bawah nama pada bagian penutup |
 | `livestream` | `{ "url": "https://...", "label", "note" }` | Kartu siaran langsung. Link YouTube (watch, youtu.be, `/live/ID`) diputar di dalam undangan saat diketuk, plus tombol "Buka di YouTube". Link lain jadi tombol saja |
 | `schedule[].notes` | teks | Petunjuk parkir/arah di kartu jadwal |
 | `kredit` | `false` | Menyembunyikan "dibuat oleh dua kenari" (paket premium) |
