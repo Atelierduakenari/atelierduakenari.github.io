@@ -448,3 +448,5 @@ body.theme-jawa #main .sec>.jw-tutup-merak,body.theme-jawa #main .sec>.jw-tutup-
 .ad-diam :is(.jw-sela){animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.jw-sela,.jw-tutup-merak img{opacity:1;translate:0 0;transition:none;animation:none!important}.jw-sapa{opacity:1}}
 body.theme-jawa #main .sec.closing{padding-top:130px;padding-bottom:250px}
+/* tap: gold dust spreading like prada (gold leaf) */
+.theme-jawa .sentuh-riak{background:radial-gradient(circle,rgba(243,217,160,.95) 0 18%,rgba(227,185,91,.55) 40%,transparent 68%)}

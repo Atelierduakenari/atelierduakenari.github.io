@@ -11,7 +11,14 @@ main{max-width:560px;margin:0 auto;display:grid;gap:14px}
 h1{font:400 34px/1.1 Georgia,serif;color:#5E1C26;margin:0 0 8px}
 a{display:block;background:#FBF6EC;border:1px solid #DCCFB8;border-radius:14px;padding:18px 20px;color:inherit;text-decoration:none;min-height:44px}
 a:hover{border-color:#5E1C26}a b{display:block;font-size:18px;color:#5E1C26}
+/* each card shows the style's own link preview (og/og-<gaya>.jpg); wide screens get a grid instead of one narrow column */
+a img{display:block;width:calc(100% + 40px);height:auto;margin:-18px -20px 14px;aspect-ratio:1200/630;object-fit:cover;border-radius:13px 13px 0 0;background:#E9DFCB}
+a{overflow:hidden;transition:border-color .15s,transform .2s}a:hover{transform:translateY(-2px)}
+@media (min-width:860px){main{max-width:1180px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px;align-items:start}h1{grid-column:1/-1;font-size:44px}}
+@media (prefers-reduced-motion:reduce){a{transition:none}a:hover{transform:none}}
 </style>
+<link rel="stylesheet" href="../bersama/sentuh.css">
+<script src="../bersama/sentuh.js" defer></script>
 </head>
 <body>
 <main>
@@ -48,5 +55,16 @@ a:hover{border-color:#5E1C26}a b{display:block;font-size:18px;color:#5E1C26}
   <a href="u/?e=contoh-kota-neon&amp;u=k7x2"><b>Kota Neon</b>Kota pantai senja ala gim dunia terbuka: layar loading, misi baru, kartu DICARI, peta GPS, radio synthwave, tamu: Bro Dimas &amp; Partner</a>
   <a href="u/?e=contoh-pixel"><b>Tanpa kode tamu</b>Link umum, tamu menulis namanya sendiri</a>
 </main>
+<script>
+// Preview picture per card: the style's og image (contoh-jawa-lengkung -> jawa, contoh-lukis-bugis -> lukis).
+document.querySelectorAll('main a').forEach((a) => {
+  a.classList.add('kartu');
+  const s = (new URL(a.href).searchParams.get('e') || '').replace(/^contoh-/, ''); if (!s) return;
+  const coba = [s, s.split('-').slice(0, 2).join('-'), s.split('-')[0]].filter((x, i, l) => l.indexOf(x) === i);
+  const img = Object.assign(document.createElement('img'), { alt: '', loading: 'lazy', decoding: 'async', width: 1200, height: 630 });
+  img.onerror = () => { coba.shift(); if (coba.length) img.src = `og/og-${coba[0]}.jpg`; else img.remove(); };
+  img.src = `og/og-${coba[0]}.jpg`; a.prepend(img);
+});
+</script>
 </body>
 </html>

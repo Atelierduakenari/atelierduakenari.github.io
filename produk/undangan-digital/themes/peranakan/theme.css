@@ -234,3 +234,5 @@ body.theme-peranakan #main .sec>.pk-naskah{position:absolute;inset:-6%;width:aut
 @keyframes pk-naskah{from{transform:translate(-2%,0) scale(1.02)}to{transform:translate(2%,-2%) scale(1.06)}}
 .ad-diam :is(.pk-walet,.pk-sayap,.pk-kilau i,.pk-sela,.pk-naskah){animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.pk-langit,.pk-kilau{display:none!important}.pk-sela,.pk-tutup-bebek img{opacity:1;translate:0 0;transition:none;animation:none!important}.pk-naskah{animation:none!important}}
+/* tap: red lacquer with a gold rim, like the doors */
+.theme-peranakan .sentuh-riak{background:radial-gradient(circle,rgba(168,35,31,.4) 0 45%,transparent 46%);box-shadow:0 0 0 2px rgba(201,151,63,.9)}

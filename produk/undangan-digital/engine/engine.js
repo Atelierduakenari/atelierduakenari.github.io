@@ -204,7 +204,7 @@
     $('#gift').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-copy]'); if (!b) return;
       const txt = $(`#acct-${b.dataset.copy}`).textContent;
-      try { await navigator.clipboard.writeText(txt); b.textContent = 'Tersalin ✓'; toast(b.dataset.copy === 'alamat' ? 'Alamat tersalin' : 'Nomor rekening tersalin'); } catch { b.textContent = 'Salin manual: ' + txt; }
+      try { await navigator.clipboard.writeText(txt); b.textContent = 'Tersalin'; window.DK_SENTUH?.sukses(b); toast(b.dataset.copy === 'alamat' ? 'Alamat tersalin' : 'Nomor rekening tersalin'); } catch { b.textContent = 'Salin manual: ' + txt; }
       setTimeout(() => { b.textContent = b.dataset.label; }, 2500);
     });
     // "Sudah kirim hadiah": demo = disimpan di HP; live hanya bila RPC submit_gift sudah dipasang (ev.konfirmasi_hadiah === true).
@@ -479,6 +479,7 @@
         await api.wish({ name, text, anon: $('#wish-anon').checked, trap: $('#wish-web').value });
         ta.value = ''; $('#wish-left').textContent = 280; draf.set('wish-text');
         render(await api.wishes().catch(() => []));
+        window.DK_SENTUH?.sukses(list.firstElementChild);
       } catch { err.textContent = 'Gagal terkirim. Tulisan Anda masih tersimpan, periksa sinyal lalu coba lagi.'; err.hidden = false; }
       btn.disabled = false; btn.textContent = 'Kirim ucapan';
     }));

@@ -490,3 +490,12 @@ body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(
 .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .form{min-width:0;grid-template-columns:minmax(0,1fr)}
 .lencana{max-width:100%}.lencana svg{max-width:100%;height:auto}
+
+/* tap feedback (bersama/sentuh.js): the ripple takes the theme's accent; a liked heart pops */
+:root{--sentuh-riak:color-mix(in srgb,var(--accent) 55%,#fff)}
+.btn-primary{--sentuh-riak:rgba(255,255,255,.7)}
+.suka[aria-pressed="true"] span:first-child{display:inline-block;animation:suka-pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes suka-pop{0%{transform:scale(.6)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+.choice input{transition:transform .15s}.choice input:checked{animation:pilih .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pilih{0%{transform:scale(.7)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.suka[aria-pressed="true"] span:first-child,.choice input:checked{animation:none}}

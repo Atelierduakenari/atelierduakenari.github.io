@@ -395,3 +395,5 @@ body.theme-bugis #main .sec>.bu-tanda{position:absolute;left:50%;top:50%;bottom:
 /* a pair of silhouettes at the foot of every panel */
 body.theme-bugis #main .sec>.bu-sl{position:absolute;bottom:0;z-index:0;width:min(46%,220px);aspect-ratio:400/320;opacity:.15;background:var(--accent);-webkit-mask:var(--m) center bottom/contain no-repeat;mask:var(--m) center bottom/contain no-repeat;pointer-events:none}
 .bu-sl-ki{left:3%}.bu-sl-ka{right:3%}
+/* tap: a gold ring with a maroon heart, the colours of the songket */
+.theme-bugis .sentuh-riak{background:radial-gradient(circle,rgba(125,26,42,.35) 0 30%,transparent 31%);border:2px solid rgba(201,151,63,.85)}

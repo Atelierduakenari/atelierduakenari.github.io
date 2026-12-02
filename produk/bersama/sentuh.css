@@ -1,0 +1,15 @@
+/* Sentuh: shared tap feedback (see sentuh.js). Pages set --sentuh-riak for the ripple colour; themes may restyle .sentuh-riak. */
+.sentuh-wadah{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:0}
+.sentuh-riak{position:absolute;border-radius:50%;background:var(--sentuh-riak,currentColor);opacity:0;pointer-events:none}
+/* spinner inside a busy button, and before a status line that ends in "…" */
+.sentuh-putar,.sentuh-muat-teks::before{display:inline-block;width:1em;height:1em;flex:none;border-radius:50%;
+  border:2px solid currentColor;border-right-color:transparent;vertical-align:-.15em;animation:sentuh-putar .7s linear infinite}
+.sentuh-putar{margin-right:.5em}
+.sentuh-muat-teks::before{content:"";margin-right:.55em}
+@keyframes sentuh-putar{to{transform:rotate(360deg)}}
+.sentuh-muat{cursor:progress}
+.sentuh-muat:disabled{opacity:.85}
+/* success line: a drawn check before the text */
+.sentuh-ok::before{content:"";display:inline-block;width:.38em;height:.72em;margin:0 .6em 0 .15em;border:solid currentColor;border-width:0 .15em .15em 0;
+  transform:rotate(45deg) translate(-.1em,-.12em);vertical-align:.05em}
+@media (prefers-reduced-motion:reduce){.sentuh-putar,.sentuh-muat-teks::before{animation-duration:2s}}
