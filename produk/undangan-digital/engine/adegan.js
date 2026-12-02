@@ -210,8 +210,10 @@
 
     document.body.classList.add('ad-aktif');
     const lamaCover = theme.cover;
-    // Longest name sets --ad-len, so long names shrink instead of wrapping (same rule on the cover and the scene title).
-    document.documentElement.style.setProperty('--ad-len', Math.max(5, ...ev.names.map((n) => [...String(n)].length)));
+    // Longest name sets --ad-len, so a normal name shrinks to one line (same rule on the cover and the scene title).
+    // A very long name (more than 14 letters) wraps at its spaces instead; then the longest word sets the size.
+    const kata = Math.max(...ev.names.flatMap((n) => String(n).split(/\s+/).map((w) => [...w].length)));
+    document.documentElement.style.setProperty('--ad-len', Math.max(5, kata, Math.min(14, ...[Math.max(...ev.names.map((n) => [...String(n)].length))])));
     theme.cover = (cover, e) => {
       lamaCover?.(cover, e); cover.insertAdjacentHTML('afterbegin', lapisan(base, punya)); cover.classList.add('ad-cover'); parallax(cover);
       // The cover names use the same stacked layout as the scene title, so they read as one title.

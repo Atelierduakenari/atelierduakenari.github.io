@@ -4,7 +4,7 @@
   --bg:#140A26; --fg:#FFF1F7; --muted:#CDB8E8; --accent:#FF4FA3; --on-accent:#140A26; --card:#1F1038; --line:rgba(255,79,163,.32);
   --teal:#3EF0D9; --amber:#FFB347; --kuning:#FFE08A; --malam:#0B0518;
   --radius:12px; --font-display:'Bungee',system-ui,sans-serif; --font-body:'Jost',system-ui,sans-serif; --font-neon:'Yellowtail',cursive;
-  --display-size:clamp(58px,18vw,92px);
+  --display-size:clamp(40px,18vw,92px);
   background:var(--bg) repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px);
 }
 .theme-kota-neon .sec h2{font-size:clamp(23px,6.4vw,30px);letter-spacing:.02em;text-shadow:0 0 14px rgba(255,79,163,.45)}
@@ -49,12 +49,12 @@ body.theme-kota-neon .sec.quote{background:linear-gradient(#140A26,#2A0E45 60%,#
 .theme-kota-neon .cover-names{line-height:.95;animation:kn-kedip 7s steps(1) infinite}
 @keyframes kn-kedip{0%,100%{opacity:1}91%{opacity:.55}92%{opacity:1}94%{opacity:.7}95%{opacity:1}}
 .kn-tgl{margin:0;font:400 19px/1 var(--font-display);letter-spacing:.14em;color:var(--teal);text-shadow:0 0 10px rgba(62,240,217,.7)}
-.theme-kota-neon .cover-to.kn-notif{position:relative;margin:6px 0;padding:26px 18px 12px;min-width:min(260px,100%);text-align:left;color:var(--muted);font-size:14px;
+.theme-kota-neon .cover-to.kn-notif{position:relative;margin:6px 0;padding:26px 18px 12px;min-width:min(260px,100%);max-width:100%;text-align:left;color:var(--muted);font-size:14px;
   background:rgba(14,6,32,.82);border:1px solid rgba(62,240,217,.45);border-radius:14px;box-shadow:0 10px 30px -12px rgba(0,0,0,.6)}
 .kn-notif::before{content:"Pesan baru";position:absolute;left:18px;top:8px;font:400 10px/1 var(--font-display);letter-spacing:.2em;color:var(--teal)}
 .kn-notif::after{content:"";position:absolute;right:14px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
 .theme-kota-neon .cover-to b{color:var(--fg)}
-.theme-kota-neon #open{min-width:220px;animation:kn-denyut 1.6s ease-in-out infinite alternate}
+.theme-kota-neon #open{min-width:min(220px,100%);animation:kn-denyut 1.6s ease-in-out infinite alternate}
 @keyframes kn-denyut{to{transform:scale(1.04)}}
 .kn-hud{position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
 .kn-radar{position:relative;margin-top:34px;width:46px;height:46px;border-radius:50%;overflow:hidden;border:1.5px solid rgba(62,240,217,.7);
@@ -105,7 +105,7 @@ body.theme-kota-neon .sec.quote{background:linear-gradient(#140A26,#2A0E45 60%,#
   background:linear-gradient(90deg,transparent,rgba(11,5,24,.94) 10% 90%,transparent);transition:opacity .5s}
 .kn-misi>*{margin:0}
 .kn-misi-label{font:400 15px/1 var(--font-display);letter-spacing:.32em;color:var(--kuning);text-shadow:0 0 12px rgba(255,224,138,.7);transform:translateX(-40px);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
-.kn-misi-judul{margin:12px 0 8px;font-size:clamp(44px,13vw,64px);line-height:1}
+.kn-misi-judul{margin:12px 0 8px;font-size:clamp(34px,13vw,64px);line-height:1;overflow-wrap:anywhere}
 .kn-misi-isi{font-size:16px;color:var(--fg);margin-bottom:10px}
 .kn-m2 .kn-misi{opacity:1}.kn-m2 .kn-misi-label{transform:none}
 .kn-m2 .kn-panel{filter:brightness(.4)}.kn-m2 :is(.kn-tips,.kn-bar,.kn-pemain){opacity:0}
@@ -144,7 +144,7 @@ body.theme-kota-neon .sec.quote{background:linear-gradient(#140A26,#2A0E45 60%,#
 .theme-kota-neon .hero-foto img{aspect-ratio:4/5;object-fit:cover}
 .theme-kota-neon .bingkai-garis path{stroke:var(--accent)}
 .theme-kota-neon .hero-foto{filter:drop-shadow(0 0 18px rgba(255,79,163,.45))}
-.theme-kota-neon .hero .names{font-size:clamp(54px,16vw,84px);margin-top:10px}
+.theme-kota-neon .hero .names{font-size:clamp(40px,16vw,84px);margin-top:10px}
 .theme-kota-neon .hero .names .amp{color:var(--teal);text-shadow:0 0 12px var(--teal)}
 .theme-kota-neon .hero .date-line{font:400 15px/1.3 var(--font-display);letter-spacing:.12em;color:var(--kuning);text-shadow:0 0 10px rgba(255,224,138,.5)}
 .theme-kota-neon .hero .parents{color:var(--fg)}
@@ -234,3 +234,4 @@ body.theme-kota-neon .wish-list p{font:400 16px/1.5 var(--font-body);letter-spac
   .kn-sela-fl i{opacity:.75;transform:none}.kn-sela-fl i:last-child{transform:scaleX(-1)}
   .kn-mobil-lintas,.kn-camar{display:none}
 }
+@media (max-width:300px){.kn-radar{display:none}}

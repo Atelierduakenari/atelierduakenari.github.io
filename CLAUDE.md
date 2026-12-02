@@ -22,4 +22,5 @@ Layanan kenangan acara: undangan digital, telepon pesan suara, iPadBooth, QR dig
 - `node supabase/uji.mjs`: skema database (PGlite).
 - `python supabase/gabung.py`: merakit `supabase/JALANKAN-PERTAMA.sql` dari file SQL yang sudah di-commit.
 - `node produk/undangan-digital/uji-hp.mjs`: undangan di ukuran HP (headless Chrome).
+- `node produk/undangan-digital/uji-tahan.mjs <slug>`: sembilan kasus tahan banting (sinyal buruk, teks besar, draf hilang, mode gelap, kirim dua kali, tombol kembali, nama panjang, HP diputar, kode jahat di nama).
 - `node produk/bersama/uji-tema.mjs`: tema bersama.

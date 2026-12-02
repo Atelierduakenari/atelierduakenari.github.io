@@ -17,12 +17,15 @@
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} },
   };
+  // Weak signal: a request gives up after 15 s (the guest sees "check your signal" and can retry) instead of spinning forever.
   async function rpc(fn, args) {
+    if (navigator.onLine === false) throw new Error('offline');
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
     const r = await fetch(`${cfg.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-      method: 'POST',
+      method: 'POST', signal: stop.signal,
       headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
-    });
+    }).finally(() => clearTimeout(t));
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || `HTTP ${r.status}`);
     return r.status === 204 ? null : r.json();
   }
@@ -66,6 +69,19 @@
     async giftConfirm(b) { await wait(500); if (b.trap) return; store.set(`hadiah:${slug}`, [...store.get(`hadiah:${slug}`, []), { ...b, at: new Date().toISOString() }]); },
   };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Drafts: names, the wish text, the gift note and unsent RSVP answers are kept on the guest's phone until sent.
+  const draf = {
+    get: () => store.get(`draf:${slug}`, {}),
+    set(id, v) { const d = draf.get(); if (v) d[id] = v; else delete d[id]; store.set(`draf:${slug}`, d); },
+    ikat(el) {
+      if (!el || !el.id) return;
+      const v = draf.get()[el.id];
+      if (v != null && !el.value) el.value = v;
+      el.addEventListener('input', () => draf.set(el.id, el.value.slice(0, 400)));
+    },
+  };
+  // One request at a time per form: a second tap (or Enter) while sending does nothing.
+  const sekali = (f) => { let sibuk = false; return async (e) => { e.preventDefault(); if (sibuk) return; sibuk = true; try { await f(e); } finally { sibuk = false; } }; };
 
   // ---------- helpers ----------
   let ev, guest, theme;
@@ -94,6 +110,11 @@
     for (const [k, v] of Object.entries(ev.theme || {})) if (/^[a-z-]+$/.test(k)) document.documentElement.style.setProperty(`--${k}`, v);
     document.title = `${ev.names.join(' & ')} · Undangan`;
     $('meta[name="theme-color"]').content = (ev.theme && ev.theme.bg) || getComputedStyle(document.body).backgroundColor;
+    // color-scheme follows the invitation's own background, never the phone's dark mode setting (forced dark would invert it)
+    const bg = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g)?.map(Number) || [255, 255, 255];
+    const gelap = (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]) < 110;
+    document.documentElement.style.colorScheme = gelap ? 'dark' : 'only light';
+    const m = $('meta[name="color-scheme"]'); if (m) m.content = gelap ? 'dark' : 'only light';
   }
 
   function bind() {
@@ -194,17 +215,21 @@
     if (!(addr && addr.address)) f.via.querySelector('[value="kado"]').remove();
     if (!qris) f.via.querySelector('[value="qris"]').remove();
     if (!acc.length) f.via.querySelector('[value="transfer"]').remove();
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault(); err.hidden = true; ok.hidden = true;
+    ['#gift-name', '#gift-note'].forEach((q) => draf.ikat($(q)));
+    // after a confirmation the button stays "sent" until the guest changes something, so a second tap never sends it twice
+    f.addEventListener('input', () => { if (btn.dataset.terkirim) { delete btn.dataset.terkirim; btn.disabled = false; btn.textContent = 'Konfirmasi sudah kirim hadiah'; } });
+    f.addEventListener('submit', sekali(async () => {
+      err.hidden = true; ok.hidden = true;
       const name = (ev.guest_name || $('#gift-name').value).trim();
       if (!name) { err.textContent = 'Tulis nama Anda dulu.'; err.hidden = false; $('#gift-name').focus(); return; }
       btn.disabled = true; btn.textContent = 'Mengirim…';
       try {
         await api.giftConfirm({ name, via: f.via.value, note: f.note.value.trim(), trap: $('#gift-web').value });
-        ok.textContent = 'Terima kasih! Kabar Anda sudah kami terima.'; ok.hidden = false; f.note.value = '';
+        ok.textContent = 'Terima kasih! Kabar Anda sudah kami terima.'; ok.hidden = false; f.note.value = ''; draf.set('gift-note');
+        btn.dataset.terkirim = '1'; btn.textContent = 'Sudah terkirim'; return;
       } catch { err.textContent = 'Gagal terkirim. Periksa sinyal lalu coba lagi.'; err.hidden = false; }
       btn.disabled = false; btn.textContent = 'Konfirmasi sudah kirim hadiah';
-    });
+    }));
   }
   function rsvp() {
     const f = $('#rsvp-form'), btn = $('#rsvp-btn'), err = $('#rsvp-err'), ok = $('#rsvp-ok');
@@ -227,9 +252,15 @@
     const sync = () => { $('#count-wrap').hidden = $('#rsvp-tanya').hidden = f.attend.value === 'no'; };
     if (prev) { f.attend.value = prev.attend; f.count.value = String(Math.min(prev.count || 1, max));
       isian().forEach((el) => { if (prev.answers && prev.answers[el.dataset.tanya] != null) el.value = prev.answers[el.dataset.tanya]; }); ok.textContent = 'Jawaban Anda sudah tersimpan. Anda bisa mengubahnya kapan saja.'; ok.hidden = false; btn.textContent = 'Ubah konfirmasi'; }
-    f.addEventListener('change', sync); sync();
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault(); err.hidden = true; ok.hidden = true;
+    draf.ikat($('#rsvp-name'));
+    // unsent answers (attend, count, extra questions) come back after a reload
+    const d0 = draf.get().rsvp;
+    if (!prev && d0) { if (d0.attend) f.attend.value = d0.attend; if (d0.count) f.count.value = String(Math.min(+d0.count || 1, max));
+      isian().forEach((el) => { if (d0.answers?.[el.dataset.tanya] != null) el.value = d0.answers[el.dataset.tanya]; }); }
+    const simpanDraf = () => draf.set('rsvp', { attend: f.attend.value, count: f.count.value, answers: Object.fromEntries(isian().map((el) => [el.dataset.tanya, el.value])) });
+    f.addEventListener('change', sync); f.addEventListener('change', simpanDraf); f.addEventListener('input', simpanDraf); sync();
+    f.addEventListener('submit', sekali(async () => {
+      err.hidden = true; ok.hidden = true;
       const name = (ev.guest_name || $('#rsvp-name').value).trim();
       if (!name) { err.textContent = 'Tulis nama Anda dulu.'; err.hidden = false; $('#rsvp-name').focus(); return; }
       if (!f.attend.value) { err.textContent = 'Pilih apakah Anda bisa hadir.'; err.hidden = false; return; }
@@ -243,10 +274,10 @@
       try {
         await api.rsvp({ name, attend: f.attend.value, count: f.attend.value === 'yes' ? +f.count.value : 0, answers });
         ok.textContent = f.attend.value === 'yes' ? 'Terima kasih! Kami tunggu kehadiran Anda.' : 'Terima kasih sudah memberi kabar.';
-        ok.hidden = false; btn.textContent = 'Ubah konfirmasi';
+        ok.hidden = false; btn.textContent = 'Ubah konfirmasi'; draf.set('rsvp');
       } catch { err.textContent = 'Gagal terkirim. Periksa sinyal lalu coba lagi.'; err.hidden = false; btn.textContent = 'Kirim konfirmasi'; }
       btn.disabled = false;
-    });
+    }));
   }
 
   // Optional sections, shown only when the event fills them in.
@@ -270,9 +301,12 @@
       const lb = $('#lightbox');
       $('#gal').addEventListener('click', (e) => {
         const b = e.target.closest('.gal-open'); if (!b) return;
-        lb.showModal();
+        lb.showModal(); history.pushState({ lb: 1 }, '');
         const t = $('#lb-track'); t.scrollTo({ left: t.clientWidth * +b.dataset.i, behavior: 'instant' });
       });
+      // Back button / swipe-back closes the viewer (and only the viewer); closing it any other way removes that history step.
+      addEventListener('popstate', () => { if (lb.open) lb.close(); });
+      lb.addEventListener('close', () => { if (history.state?.lb) history.back(); });
       $('#lb-close').onclick = () => lb.close();
       lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
       $('.sec.gallery').hidden = false;
@@ -372,7 +406,13 @@
     let i = 0;
     h.querySelectorAll('*').forEach((el) => el.setAttribute('aria-hidden', 'true'));
     const walk = (node) => [...node.childNodes].forEach((n) => {
-      if (n.nodeType === 3) n.replaceWith(...[...n.textContent].map((ch) => Object.assign(document.createElement('span'), { className: 'huruf', textContent: ch, style: `--i:${i++}`, ariaHidden: 'true' })));
+      // letters animate one by one, but each word stays in one piece (a long name never breaks in the middle of a word)
+      if (n.nodeType === 3) n.replaceWith(...n.textContent.split(/(\s+)/).filter(Boolean).map((w) => {
+        if (/^\s+$/.test(w)) return document.createTextNode(w);
+        const k = Object.assign(document.createElement('span'), { className: 'kata', ariaHidden: 'true' });
+        k.append(...[...w].map((ch) => Object.assign(document.createElement('span'), { className: 'huruf', textContent: ch, style: `--i:${i++}`, ariaHidden: 'true' })));
+        return k;
+      }));
       else walk(n);
     });
     walk(h);
@@ -426,20 +466,22 @@
     }
     const f = $('#wish-form'), btn = $('#wish-btn'), err = $('#wish-err'), ta = $('#wish-text');
     if (!code || !ev.guest_name) $('#wish-name-wrap').hidden = false;
-    ta.addEventListener('input', () => { $('#wish-left').textContent = 280 - ta.value.length; });
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault(); err.hidden = true;
+    draf.ikat($('#wish-name')); draf.ikat(ta);
+    const sisa = () => { $('#wish-left').textContent = 280 - ta.value.length; };
+    ta.addEventListener('input', sisa); sisa();
+    f.addEventListener('submit', sekali(async () => {
+      err.hidden = true;
       const name = (ev.guest_name || $('#wish-name').value).trim(), text = ta.value.trim();
       if (!name) { err.textContent = 'Tulis nama Anda dulu.'; err.hidden = false; $('#wish-name').focus(); return; }
       if (text.length < 2) { err.textContent = 'Ucapan masih kosong.'; err.hidden = false; ta.focus(); return; }
       btn.disabled = true; btn.textContent = 'Mengirim…';
       try {
         await api.wish({ name, text, anon: $('#wish-anon').checked, trap: $('#wish-web').value });
-        ta.value = ''; $('#wish-left').textContent = 280;
-        render(await api.wishes());
-      } catch { err.textContent = 'Gagal terkirim. Periksa sinyal lalu coba lagi.'; err.hidden = false; }
+        ta.value = ''; $('#wish-left').textContent = 280; draf.set('wish-text');
+        render(await api.wishes().catch(() => []));
+      } catch { err.textContent = 'Gagal terkirim. Tulisan Anda masih tersimpan, periksa sinyal lalu coba lagi.'; err.hidden = false; }
       btn.disabled = false; btn.textContent = 'Kirim ucapan';
-    });
+    }));
   }
 
   // Gambar Story IG 1080x1920 dibuat di HP tamu (canvas): kertas bertepi garis ganda, foto dalam bingkai gaya (bila boleh),
@@ -594,7 +636,7 @@
     theme.decorate?.($('#main'), ev);
     if (theme.hias) hiasKit(theme.hias);
     if (theme.tabur?.length && !reduce) tabur(theme.tabur);
-    $('#main').focus({ preventScroll: true }); scrollTo(0, 0);
+    $('#main').focus({ preventScroll: true }); scrollTo(0, 0); pasNama();
     music();
   }
 
@@ -682,6 +724,26 @@
     document.body.classList.add('pemutar-piringan');
     $('#music').innerHTML = '<span class="vinil" aria-hidden="true"><i></i></span><span class="vinil-lengan" aria-hidden="true"></span>';
   }
+  // Long names never run off the screen: the font shrinks until the longest word fits its line (cover, hero, closing).
+  // Runs when each screen becomes visible and again after a rotation or a text-size change.
+  function pasNama() {
+    document.querySelectorAll('.cover-names, #h-names, .closing-names, .ad-buka-nama, .sec.ad-pembuka h2').forEach((el) => {
+      if (!el.offsetParent) return;
+      el.style.fontSize = '';
+      const kata = Math.max(4, ...(el.getAttribute('aria-label') || el.textContent).split(/\s+/).map((w) => [...w].length));
+      // room = the parent's content box (a title that shrinks to its own text must not measure itself)
+      const pa = el.parentElement, ps = getComputedStyle(pa);
+      const ruang = Math.min(innerWidth - 24, pa.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight));
+      const muat = ruang * 0.94 / (kata * 0.6), kini = parseFloat(getComputedStyle(el).fontSize);
+      if (muat < kini) el.style.fontSize = `${Math.max(18, muat).toFixed(1)}px`;
+      // then measure: a word kept in one piece (.kata) must fit the line, wide display fonts need a little more room
+      for (let n = 0, f = parseFloat(getComputedStyle(el).fontSize); n < 10 && f > 18
+        && [...el.querySelectorAll('.kata')].some((k) => k.getBoundingClientRect().width > ruang * 0.97); n++) {
+        f *= 0.93; el.style.fontSize = `${f.toFixed(1)}px`;
+      }
+    });
+  }
+  let pasT; addEventListener('resize', () => { clearTimeout(pasT); pasT = setTimeout(pasNama, 150); });
   // Short status message at the bottom of the screen (copy rekening, etc.).
   let toastT;
   function toast(teks) {
@@ -719,7 +781,7 @@
       siaran();
       if (theme.pemutar === 'piringan') piringan();
       $('#contoh').hidden = !ev.is_sample;
-      $('#loading').hidden = true; $('#cover').hidden = false;
+      $('#loading').hidden = true; $('#cover').hidden = false; pasNama();
       $('#open').addEventListener('click', open);
     } catch (e) {
       console.warn(e);

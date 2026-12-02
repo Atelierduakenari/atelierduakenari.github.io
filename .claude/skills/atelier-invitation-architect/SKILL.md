@@ -70,6 +70,16 @@ Setiap tema wajib punya:
 Jalankan semuanya. Laporan tanpa bukti tidak diterima.
 
 1. `node produk/undangan-digital/uji-hp.mjs` lulus di tiga ukuran HP: tanpa error konsol, tanpa melebar, tanpa teks terpotong.
+1b. `node produk/undangan-digital/uji-tahan.mjs <slug>` lulus: sembilan cara aplikasi biasanya rusak di tangan tamu. Lihat juga potretnya.
+   - **Sinyal buruk**: permintaan berhenti setelah 15 detik dengan pesan jelas; tanpa sinyal langsung dijawab; tulisan tamu tidak hilang.
+   - **Teks diperbesar** (setara layar 188 px) dan **HP kecil** 320 px: tidak melebar, tidak terpotong di tepi; tombol tidak punya lebar minimum yang lebih besar dari layar.
+   - **Isian hilang**: nama, ucapan, catatan hadiah, dan jawaban RSVP tersimpan sebagai draf sampai terkirim.
+   - **Mode gelap paksa**: `color-scheme` dikunci ke warna tema, jangan sampai browser membalik warna undangan.
+   - **Terkirim dua kali**: setiap formulir dibungkus `sekali()`; konfirmasi hadiah tetap "Sudah terkirim" sampai tamu mengubah isian.
+   - **Tombol/geser kembali**: galeri foto ditutup oleh tombol kembali, tamu tetap di undangan.
+   - **Nama sangat panjang**: ukuran huruf nama menyesuaikan (`pasNama`), kata tidak dipotong di tengah.
+   - **HP diputar** mendatar 812x375: sampul dan isi tetap terbaca.
+   - **Kode jahat di nama**: semua data tamu/klien lewat `esc()` atau `textContent`, tidak pernah langsung ke `innerHTML`.
 2. Potret pembuka, sampul, acara, RSVP, dan penutup di HP 375 px. **Lihat sendiri gambarnya.** Taruh berdampingan dengan dua acuan terbaik di kelasnya; setara atau lebih baik baru lolos.
 3. Alur tamu dicoba: buka undangan → interaksi khas tema → kirim RSVP → tulis ucapan → salin rekening. Data muncul di dasbor.
 4. `prefers-reduced-motion` dicoba: tidak ada yang macet atau tersembunyi.

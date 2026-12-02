@@ -177,6 +177,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .hero-foto{width:min(100%,calc(66svh * .72));height:66svh;max-height:640px}
 .hero-foto{animation:bingkai-buka 1.4s cubic-bezier(.2,.7,.2,1) both}
 .hero .names{margin-top:14px}
+.hero .names .kata{display:inline-block;white-space:nowrap}
 .hero .names .huruf{display:inline-block;white-space:pre;animation:huruf .7s calc(var(--i) * 55ms + .5s) both}
 .hero .date-line{font-size:19px;font-weight:700;letter-spacing:.04em}
 @keyframes bingkai-buka{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0)}}
@@ -289,7 +290,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 
 /* ---------- mempelai: Instagram ---------- */
 .mempelai .ig{justify-self:center;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);
-  text-decoration:none;font-size:14px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  text-decoration:none;font-size:14px;font-weight:600;max-width:100%;overflow-wrap:anywhere;text-align:center;line-height:1.25}
 .mempelai .ig:hover{border-color:var(--accent)}
 
 /* ---------- ucapan: hadir, balasan, suka ---------- */
@@ -471,3 +472,21 @@ body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(
 .turut{margin:18px auto 8px;max-width:420px;text-align:center}
 .turut h3{margin:0 0 8px;font:600 13px/1.4 var(--font-body);letter-spacing:.18em;text-transform:uppercase;opacity:.85}
 .turut ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:15.5px;line-height:1.45}
+
+/* Big text / zoomed-in browsers (a phone at 200% text is about 190px wide): stack what sits side by side, never overflow. */
+@media (max-width:300px){
+  .couple-row{grid-template-columns:1fr}
+  .cd,.sec.countdown .cd{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sec.countdown .cd b{font-size:34px}
+  .nav-bawah a{font-size:11px;letter-spacing:0}
+}
+/* at 200% text five tabs no longer fit and the bar would cover the page: hide it, the page still scrolls */
+@media (max-width:260px){.nav-bawah{display:none!important}}
+.cover-names,.hero .names,.closing-names,.cover-to b,.mempelai h3,.card h3,.sec h2,.card p,.rundown li{overflow-wrap:anywhere}
+.guide-body,.cards,.cover-inner,.hero{grid-template-columns:minmax(0,1fr)}
+.cover-inner>*{max-width:100%}
+.wish-head{flex-wrap:wrap}.wish-head b{min-width:0;overflow-wrap:anywhere}
+.swatches{flex-wrap:wrap}
+.btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.form{min-width:0;grid-template-columns:minmax(0,1fr)}
+.lencana{max-width:100%}.lencana svg{max-width:100%;height:auto}
