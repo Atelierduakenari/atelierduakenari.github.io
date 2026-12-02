@@ -3,7 +3,7 @@
 import { rpc, urlFile, slug, qs, siap, contoh, $, esc, fmtWaktu } from './bersama/api.js';
 import { Turntable } from './bersama/vinyl.js';
 import { Pemutar, sesiMedia } from './bersama/audio.js';
-import { tanda } from './bersama/interaksi.js';
+import { tanda, getar } from './bersama/interaksi.js';
 
 const kunci = qs.get('k') || (contoh ? 'contoh1234' : '');
 const FASE = { live: 'Lagu untuk hari kami', keepsake: 'Piringan kenangan', ended: 'Arsip sudah ditutup' };
@@ -64,7 +64,7 @@ async function mulai() {
     else { tt.turunkan(); await pemutar.putar({ kunci: t.id, url: await urlLagu(t) }); }
     setMain(true); tanda(tombol, 'berhasil');
   } catch {
-    tanda(tombol, 'gagal', 500); navigator.vibrate?.([20, 40, 20]);
+    tanda(tombol, 'gagal', 500); getar([20, 40, 20]);
     setMain(false); tt.angkat(); $('#petunjuk').classList.remove('hilang');
     $('#petunjuk').textContent = 'Lagu belum bisa diputar. Periksa koneksi lalu ketuk lagi.';
   } finally { sibuk = false; clearTimeout(tunggu); tombol.classList.remove('memuat'); }

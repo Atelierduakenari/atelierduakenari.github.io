@@ -1,6 +1,6 @@
 // Umpan balik bersama: getar 10 ms + riak di setiap tekanan, dan pembantu untuk aksi yang menunggu jaringan.
 const diam = matchMedia('(prefers-reduced-motion: reduce)');
-export const getar = (pola = 10) => { try { navigator.vibrate?.(pola); } catch {} };
+export const getar = (pola = 10) => { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(pola); } catch {} }; // browser menolak getar sebelum ada sentuhan nyata
 
 document.addEventListener('pointerdown', (e) => {
   const el = e.target.closest('button, .btn, [role="button"], .seret, .opsi');

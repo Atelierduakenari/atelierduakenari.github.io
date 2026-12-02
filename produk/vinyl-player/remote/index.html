@@ -20,6 +20,7 @@
     <div><h1 id="acara"><span class="skeleton">Nama acara</span></h1><p class="small muted" id="nama-hp"></p></div>
     <span class="chip" id="pemutar">Memeriksa</span>
   </header>
+  <div class="kolom-kendali">
   <section class="kini" aria-live="polite">
     <div class="sampul-kecil" id="sampul" aria-hidden="true"></div>
     <div class="kini-teks"><p class="eyebrow" id="status-kini">Sedang diputar</p><p class="judul" id="judul">&nbsp;</p><p class="muted small" id="artis">&nbsp;</p></div>
@@ -34,9 +35,12 @@
     <button class="btn bulat" type="button" data-cmd="NEXT" aria-label="Lagu berikutnya"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM14.5 12 6 18V6z"/></svg></button>
   </div>
   <label class="volume"><span class="eyebrow">Volume</span><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"><span class="mono small" id="vol-angka">80</span></label>
+  </div>
+  <div class="kolom-daftar">
   <section aria-labelledby="h-momen" id="blok-momen" hidden><h2 class="eyebrow" id="h-momen">Momen</h2><div class="momen" id="momen"></div></section>
   <section aria-labelledby="h-antre"><h2 class="eyebrow" id="h-antre">Daftar putar</h2><ol class="antre" id="antre"></ol></section>
   <button class="btn kecil" type="button" id="lepas">Lepas ponsel ini</button>
+  </div>
 </main>
 
 <form class="tirai" id="pasang" hidden novalidate>

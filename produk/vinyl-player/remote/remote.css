@@ -54,3 +54,15 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 32px; marg
 .tirai h1 { font-size: 26px; }
 .galat { min-height: 1.4em; color: var(--bad); font-size: 14px; }
 .tirai { max-width: 420px; margin: 0 auto; align-content: center; justify-items: stretch; text-align: left; }
+.kolom-kendali, .kolom-daftar { display: grid; gap: 22px; align-content: start; min-width: 0; }
+#lepas { justify-self: start; }
+/* iPad mendatar & laptop: kendali di kiri (menempel saat daftar digulir), momen + daftar putar di kanan. */
+@media (min-width: 900px) {
+  .remote { max-width: 1120px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 56px; padding-top: 40px; }
+  .atas { grid-column: 1 / -1; }
+  .atas h1 { font-size: 30px; }
+  .kolom-kendali { position: sticky; top: 24px; }
+  .kini { grid-template-columns: 132px minmax(0, 1fr); padding: 20px; }
+  .sampul-kecil { width: 132px; }
+  .judul { font-size: 26px; }
+}
