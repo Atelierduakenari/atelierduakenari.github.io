@@ -1,25 +1,85 @@
-/* Bugis Makassar: lipa' sabbe silk check in maroon, gold and green, with a silk sheen.
-   Cultural note: the check (balo') is an everyday sarong pattern; confirm colours with the client's family (see README). */
+/* Bugis Makassar, "Pelayaran": a Bugis sea chart (c. 1820), lipa' sabbe silk, walasuji lattice, sulapa' eppa', Lontara.
+   Palette: chart parchment, madder maroon, gold, emerald, with a baju bodo pink accent.
+   Cultural note: the silk check (balo') is an everyday sarong pattern; confirm colours with the client's family (see README). */
 .theme-bugis{
-  --bg:#FBF5EC; --fg:#3A1418; --muted:#6E4A4E; --accent:#7D1A2A; --on-accent:#FFF6E6; --card:#F2E6D6; --line:rgba(58,20,24,.18);
- 
-  --radius:6px; --font-display:'Gilda Display',Georgia,serif; --font-body:'Jost',system-ui,sans-serif; --display-size:clamp(44px,13vw,70px);
+  --bg:#F3E7CF; --fg:#2B1A14; --muted:#5E4636; --accent:#7D1A2A; --on-accent:#FFF4E2; --card:#F7EDD8; --line:rgba(43,26,20,.2);
+  --emas:#C9973F; --zamrud:#1F6B52; --bodo:#C2416B;
+  --radius:4px; --font-display:'IM Fell English',Georgia,serif; --font-body:'Jost',system-ui,sans-serif; --display-size:clamp(44px,13vw,68px);
 }
-.lipa{background-color:#7D1A2A;background-image:
-  linear-gradient(115deg,transparent 30%,rgba(255,240,210,.16) 45%,transparent 60%),
-  repeating-linear-gradient(0deg,transparent 0 22px,rgba(212,164,76,.85) 22px 25px,transparent 25px 30px,rgba(47,107,79,.7) 30px 34px,transparent 34px 56px),
-  repeating-linear-gradient(90deg,transparent 0 22px,rgba(212,164,76,.85) 22px 25px,transparent 25px 30px,rgba(47,107,79,.7) 30px 34px,transparent 34px 56px)}
-.theme-bugis .cover-inner{background:#FBF5EC;padding:40px 24px;border:2px solid var(--accent);outline:6px solid #FBF5EC;box-shadow:0 18px 40px rgba(0,0,0,.45)}
-.theme-bugis .cover-kicker,.theme-bugis .kicker{color:var(--accent)}
-.theme-bugis .hero .names .amp{color:var(--accent)}
-.theme-bugis .sec h2::after{content:"";display:block;width:72px;height:6px;margin:12px auto 0;background:linear-gradient(90deg,var(--accent) 0 40%,var(--accent) 40% 60%,var(--accent) 60%)}
-.theme-bugis .card{border:1px solid var(--line)}
+/* lipa' sabbe silk: maroon ground, gold and emerald stripes both ways, a slow sheen */
+.lipa,body.theme-bugis{background-color:#6E1524;background-image:
+  linear-gradient(115deg,transparent 30%,rgba(255,240,210,.12) 45%,transparent 60%),
+  repeating-linear-gradient(0deg,transparent 0 22px,rgba(212,164,76,.8) 22px 25px,transparent 25px 30px,rgba(31,107,82,.75) 30px 34px,transparent 34px 56px),
+  repeating-linear-gradient(90deg,transparent 0 22px,rgba(212,164,76,.8) 22px 25px,transparent 25px 30px,rgba(31,107,82,.75) 30px 34px,transparent 34px 56px)}
+/* walasuji: bamboo laths crossing on a maroon ground, a gold binding at each crossing */
+.bu-walasuji{width:100%;height:20px;flex:none;background:#5A1220 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg stroke='%238A6326' stroke-width='4.6'%3E%3Cpath d='M-2 -2L22 22M22 -2L-2 22'/%3E%3C/g%3E%3Cg stroke='%23E8CB8A' stroke-width='3'%3E%3Cpath d='M-2 -2L22 22M22 -2L-2 22'/%3E%3C/g%3E%3Crect x='7.2' y='7.2' width='5.6' height='5.6' transform='rotate(45 10 10)' fill='%23C9973F' stroke='%235A3A10' stroke-width='.8'/%3E%3C/svg%3E") 0 0/20px 20px;
+  border-block:2px solid var(--emas)}
 
-/* opening: two silk panels draw apart from the centre */
-.bg-stage{position:absolute;inset:0;display:grid;place-items:center;background:#FBF5EC;overflow:hidden}
-.bg-panel{position:absolute;top:0;bottom:0;width:50.5%;transition:transform 1.5s cubic-bezier(.7,0,.25,1);box-shadow:0 0 40px rgba(0,0,0,.4)}
-.bg-l{left:0}.bg-r{right:0}
-.bg-open .bg-l{transform:translateX(-102%) skewY(-3deg)}.bg-open .bg-r{transform:translateX(102%) skewY(3deg)}
-.bg-names{margin:0;padding:0 20px;text-align:center;font:400 clamp(40px,12vw,62px)/1.1 'Gilda Display',serif;color:#3A1418;opacity:0;transition:opacity .8s 1.2s}
-.bg-names span{display:block;font-size:.55em;color:#D4A44C;margin:.15em 0}
-.bg-open .bg-names{opacity:1}
+/* ---------- cover: the chart, the compass, a paper label framed in walasuji ---------- */
+.theme-bugis .cover{color:var(--fg)}
+.theme-bugis .cover .ad-latar{filter:sepia(.15) saturate(1.1)}
+.theme-bugis .cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(43,20,12,.55))}
+.theme-bugis.ad-aktif .cover .cover-inner{background:color-mix(in srgb,var(--card) 92%,transparent);padding:0 22px 22px;gap:12px;border:1px solid rgba(90,58,16,.5);
+  box-shadow:0 20px 44px rgba(30,12,6,.45),0 0 0 6px rgba(247,237,216,.55);overflow:hidden;max-width:360px}
+.theme-bugis .cover-inner .bu-walasuji{margin:0 -22px}
+.theme-bugis .cover-inner .bu-walasuji:last-child{margin-top:6px}
+.theme-bugis .cover-kicker,.theme-bugis .kicker{font-family:'IM Fell English SC',Georgia,serif;letter-spacing:.2em;color:var(--accent)}
+.theme-bugis .cover-names .ad-dan,.theme-bugis .names .amp{color:var(--bodo);font-style:italic}
+.theme-bugis .ad-tanggal{color:var(--zamrud)}
+.bu-kompas{width:64px;height:auto;margin:10px auto -4px;display:block;animation:bu-putar 40s linear infinite;transform-origin:50% 55%}
+@keyframes bu-putar{to{rotate:360deg}}
+.bu-lontara{margin:0;font:400 15px/1.4 'Noto Sans Buginese',sans-serif;letter-spacing:.12em;color:var(--accent);opacity:.75;word-spacing:.1em;
+  max-width:100%;overflow:hidden;white-space:nowrap;-webkit-mask:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);mask:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent)}
+/* a pinisi crosses the foot of the cover on a line of sea */
+.bu-laut{position:absolute;left:0;right:0;bottom:0;height:90px;pointer-events:none;z-index:1;overflow:hidden}
+.bu-ombak{position:absolute;left:-10%;right:-10%;bottom:10px;height:14px;opacity:.55;
+  background:radial-gradient(circle at 10px -4px,transparent 9px,#3B4E66 9.5px 11px,transparent 11.5px) 0 0/20px 14px repeat-x;animation:bu-ombak 6s linear infinite}
+@keyframes bu-ombak{to{translate:20px 0}}
+.bu-pinisi{position:absolute;bottom:18px;left:0;width:70px;aspect-ratio:3/4;background:#2B1A14;opacity:.8;
+  -webkit-mask:url(../../hiasan/siluet-pinisi.webp) center/contain no-repeat;mask:url(../../hiasan/siluet-pinisi.webp) center/contain no-repeat;
+  animation:bu-layar 48s linear infinite}
+@keyframes bu-layar{from{translate:-90px 0}to{translate:calc(100vw + 20px) 0}}
+.bu-pinisi{animation-name:bu-layar,bu-goyang;animation-duration:48s,3.2s;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite;animation-direction:normal,alternate;animation-delay:-16s,0s}
+@keyframes bu-goyang{from{rotate:-2.5deg}to{rotate:2.5deg}}
+
+/* ---------- opening: a walasuji gate lifts, two silk sarongs part, "Tabe'" ---------- */
+.bu-stage{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:#F3E7CF url(adegan/latar.webp) center/cover}
+.bu-stage::before{content:"";position:absolute;inset:0;background:rgba(243,231,207,.55)}
+.bu-sapa{position:relative;text-align:center;padding:0 24px;opacity:0;transition:opacity .8s .5s;color:var(--fg)}
+.bu-sapa .bu-kompas{width:88px;animation:none;transition:rotate 2.6s cubic-bezier(.2,.8,.2,1)}
+.bu-tabe{margin:12px 0 0;font:italic 400 22px/1.2 'IM Fell English',Georgia,serif;color:var(--accent)}
+.bu-tamu{margin:6px 0 4px;font:400 clamp(30px,9vw,44px)/1.15 'IM Fell English',Georgia,serif;text-wrap:balance}
+.bu-gerbang{position:absolute;inset:0;z-index:2;pointer-events:none}
+.bu-sarung{position:absolute;top:0;bottom:0;width:50.5%;transition:transform 1.6s cubic-bezier(.7,0,.25,1);box-shadow:0 0 50px rgba(0,0,0,.45)}
+.bu-sarung.bu-ki{left:0}.bu-sarung.bu-ka{right:0}
+.bu-kisi{position:absolute;top:0;bottom:0;width:50.5%;opacity:.9;transition:transform 1s cubic-bezier(.6,0,.3,1),opacity 1s;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg stroke='%238A6326' stroke-width='7'%3E%3Cpath d='M-4 -4L60 60M60 -4L-4 60'/%3E%3C/g%3E%3Cg stroke='%23E8CB8A' stroke-width='4.5'%3E%3Cpath d='M-4 -4L60 60M60 -4L-4 60'/%3E%3C/g%3E%3Crect x='22' y='22' width='12' height='12' transform='rotate(45 28 28)' fill='%23C9973F' stroke='%235A3A10'/%3E%3C/svg%3E") 0 0/56px 56px}
+.bu-kisi.bu-ki{left:0}.bu-kisi.bu-ka{right:0;background-position:-49.5vw 0}
+.bu-1 .bu-kisi{transform:translateY(-100%);opacity:0}
+.bu-1 .bu-sapa .bu-kompas{rotate:720deg}
+.bu-kisi{z-index:1}
+.bu-2 .bu-sarung.bu-ki{transform:translateX(-102%) skewY(-3deg)}.bu-2 .bu-sarung.bu-ka{transform:translateX(102%) skewY(3deg)}
+.bu-2 .bu-sapa{opacity:1}
+.bu-3{opacity:0;transition:opacity .7s}
+
+/* ---------- inside: paper panels laid on the silk ---------- */
+.theme-bugis.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(.ad-pembuka):not([class*="ber-foto"]){
+  border:1px solid rgba(90,58,16,.45);border-radius:6px;box-shadow:0 12px 30px rgba(20,6,4,.35),inset 0 0 0 5px var(--card),inset 0 0 0 6px rgba(201,151,63,.7)}
+.theme-bugis .sec.hero{background:var(--bg);margin:0 0 14px}
+.theme-bugis .sec.hero>.bu-walasuji{position:absolute;left:0;right:0;bottom:0}
+.theme-bugis .sec.quote,.theme-bugis .sec.countdown{color:#FFF4E2;background:rgba(58,10,18,.72);margin:14px 0}
+.theme-bugis .sec.quote :is(h2,p,blockquote,cite),.theme-bugis .sec.countdown :is(h2,p,span,b){color:inherit}
+.theme-bugis .sec.countdown .kicker,.theme-bugis .sec.quote .kicker{color:var(--emas)}
+.theme-bugis .sec h2{font-family:'IM Fell English',Georgia,serif;font-weight:400}
+.theme-bugis .sec h2::after{display:none}
+.bu-garis{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px auto 18px;max-width:240px}
+.bu-garis i{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--emas))}
+.bu-garis i:last-child{background:linear-gradient(90deg,var(--emas),transparent)}
+.bu-sulapa{width:22px;height:22px;flex:none}
+.theme-bugis .sec.schedule .card{border:0;border-top:5px solid transparent;border-image:repeating-linear-gradient(90deg,var(--accent) 0 14px,var(--emas) 14px 17px,var(--zamrud) 17px 21px) 5;background:rgba(247,237,216,.92)}
+.theme-bugis .card{border:1px solid var(--line)}
+.theme-bugis .btn,.theme-bugis #open{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.theme-bugis #open{box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--emas)}
+.theme-bugis .sec.closing .bu-kompas{width:72px;animation-duration:60s}
+.theme-bugis .hk-siluet{background:var(--zamrud);opacity:.13}
+@media (prefers-reduced-motion:reduce){.bu-kompas,.bu-pinisi,.bu-ombak{animation:none}.bu-pinisi{translate:20px 0}}

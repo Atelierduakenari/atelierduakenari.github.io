@@ -1,22 +1,97 @@
-// Bugis Makassar: two panels of lipa' sabbe silk (maroon/gold/green check) cover the screen and draw apart from the
-// centre with a silk sheen, revealing the names.
+// Bugis Makassar, "Pelayaran". The Bugis are a seafaring people, so the invitation is a voyage:
+// - the cover and the schedule sit on a real Bugis sea chart drawn around 1820 (public domain, see SUMBER-LUKISAN.md);
+// - its eight-point compass rose (redrawn here as SVG, same blue/red rays and fleur-de-lis) turns above the names;
+// - a pinisi sails the bottom of the cover;
+// - the bands are walasuji (the woven bamboo lattice of a Bugis wedding) and the dividers are sulapa' eppa'
+//   (the four-sided diamond: fire red, water white, wind yellow, earth black);
+// - a row of Lontara letters runs under the date (the alphabet only, purely decorative, so no spelling can be wrong);
+// - the page itself is lipa' sabbe silk, with paper panels laid on it.
+// Opening: two silk sarongs behind a walasuji gate part from the centre while the compass spins and settles, and the
+// guest is greeted with "Tabe'".
 (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Eight-point rose: long rays alternate blue-grey and madder red, each split light/dark along its spine, as on the 1820 chart.
+  const sinar = (r, len, w, a, b) => `<g transform="rotate(${r})"><path d="M0 0L${-w} ${-w}L0 ${-len}Z" fill="${a}"/><path d="M0 0L${w} ${-w}L0 ${-len}Z" fill="${b}"/></g>`;
+  const KOMPAS = `<svg class="bu-kompas" viewBox="-60 -74 120 134" aria-hidden="true"><g stroke="#3B2A20" stroke-width=".6" stroke-linejoin="round">
+      ${[45, 135, 225, 315].map((r) => sinar(r, 38, 7, '#B8463A', '#7A2A22')).join('')}
+      ${[0, 90, 180, 270].map((r) => sinar(r, 52, 8, '#5E6E86', '#36435A')).join('')}
+      <circle r="5" fill="#E9D9B4"/><circle r="1.6" fill="#3B2A20"/></g>
+      <path d="M0-56C-3-60-3-64 0-70C3-64 3-60 0-56ZM0-58C-4-58-8-61-9-65C-6-63-3-62 0-62C3-62 6-63 9-65C8-61 4-58 0-58Z" fill="#2B1A14"/></svg>`;
+  // Sulapa' eppa': a diamond in four triangles (fire, water, wind, earth).
+  const SULAPA = `<svg class="bu-sulapa" viewBox="-12 -12 24 24" aria-hidden="true"><g stroke="#2B1A14" stroke-width=".7" stroke-linejoin="round">
+      <path d="M0 0L0-11L11 0Z" fill="#A8262F"/><path d="M0 0L11 0L0 11Z" fill="#F4EBD6"/><path d="M0 0L0 11L-11 0Z" fill="#D9A43E"/><path d="M0 0L-11 0L0-11Z" fill="#1F2A24"/></g></svg>`;
+  const GARIS = `<div class="bu-garis" aria-hidden="true"><i></i>${SULAPA}<i></i></div>`;
+  // Walasuji band: two layers of bamboo laths crossing at 45°, with a gold binding at every crossing.
+  const WALASUJI = '<div class="bu-walasuji" aria-hidden="true"></div>';
+  // Lontara letters ka ga nga ngka pa ba ma mpa ta da na nra ca ja nya nca (U+1A00..U+1A0F), decoration only.
+  const LONTARA = `<p class="bu-lontara" aria-hidden="true">${[...'ᨀᨁᨂᨃᨄᨅᨆᨇᨈᨉᨊᨋᨌᨍᨎᨏ'].join(' ')}</p>`;
+  const PINISI = '<div class="bu-laut" aria-hidden="true"><i class="bu-pinisi"></i><i class="bu-ombak"></i></div>';
+  const GERBANG = '<div class="bu-gerbang" aria-hidden="true"><i class="bu-sarung bu-ki lipa"></i><i class="bu-sarung bu-ka lipa"></i><i class="bu-kisi bu-ki"></i><i class="bu-kisi bu-ka"></i></div>';
+
+  // Kacaping-like loop (the two-string Bugis boat lute): plucked triangle tones on a pentatonic scale, WebAudio, no file.
+  const kacaping = (notes, beat, vol) => { let ctx, loop; const tone = (f, t) => { [[1, vol, 'triangle'], [2, vol * 0.25, 'sine']].forEach(([m, v, type]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 1.2); }); };
+    const len = notes.reduce((a, [, b]) => a + b, 0) * beat;
+    return { start() { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
+        const play = () => { let t = ctx.currentTime + 0.06; notes.forEach(([f, b]) => { if (f) tone(f, t); t += b * beat; }); };
+        play(); clearInterval(loop); loop = setInterval(play, len * 1000); },
+      stop() { clearInterval(loop); ctx && ctx.suspend(); } };
+  };
+  // D E G A B (pentatonic), a lilting 3+3+2 boat rhythm
+  const music = kacaping([[294,1],[330,.5],[392,1.5],[440,1],[392,1],[330,1],[294,2],[0,.5],[392,1],[440,.5],[494,1.5],[587,1],[494,1],[440,1],[392,2],[0,.5],
+    [330,1],[392,.5],[440,1.5],[392,1],[330,1],[294,1],[247,1],[294,3],[0,1]], 0.3, 0.06);
+
   window.UNDANGAN_THEME = {
-    fonts: 'https://fonts.googleapis.com/css2?family=Gilda+Display&family=Jost:wght@400;500;600&display=swap',
+    music,
+    fonts: 'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Jost:wght@400;500;600&family=Noto+Sans+Buginese&display=swap',
     openLabel: 'Buka Undangan',
-    // Jawa-level scene: our own ComfyUI painting (hiasan/SUMBER.md) as the layered cover and opening scene
-    adegan: { pembuka: 'lapis', tutup: 1500, gerak: true, lapisan: ['latar'] },
-    hias: { ronce: '../themes/jawa/hiasan/ronce-kiri.webp', buket: '../hiasan/buket-peony.webp', siluet: ['../hiasan/siluet-pinisi.webp', '../hiasan/siluet-panggung.webp'] },
-    open(stage, ev) {
+    pemutar: 'piringan',
+    navBawah: true,
+    // a sail: the portrait frame is the pinisi's mainsail (straight luff, curved leech)
+    bingkai: 'M.08 1V.08Q.5 0 .92 .08Q.78 .5 .92 1Z',
+    // The chart is the scene: cover (parallax), the schedule panel and the closing panel. The opening is the theme's own.
+    adegan: { pembuka: false, gerak: true, partikel: null, lapisan: ['latar', 'acara', 'penutup'] },
+    hias: { kertas: true, buket: '../hiasan/antik-mawar-merah.webp', siluet: ['../hiasan/siluet-pinisi.webp', '../hiasan/siluet-panggung.webp'] },
+    cover(cover) {
+      cover.querySelector('.cover-foto')?.remove();
+      cover.classList.remove('ber-foto', 'sampul-setengah', 'sampul-atas');
+      const inner = cover.querySelector('.cover-inner');
+      inner?.insertAdjacentHTML('afterbegin', WALASUJI + KOMPAS);
+      inner?.insertAdjacentHTML('beforeend', WALASUJI);
+      const kicker = cover.querySelector('.cover-kicker'); if (kicker) kicker.hidden = false;
+      // engine/adegan.js adds the date line after the names; the Lontara row goes under it once it exists
+      requestAnimationFrame(() => (cover.querySelector('.ad-tanggal') || cover.querySelector('.cover-names'))?.insertAdjacentHTML('afterend', LONTARA));
+      cover.insertAdjacentHTML('beforeend', PINISI);
+    },
+    open(stage, ev, guest) {
       return new Promise((done) => {
-        stage.innerHTML = `<div class="bg-stage"><p class="bg-names">${ev.names.map(esc).join('<span>&amp;</span>')}</p>
-          <div class="bg-panel bg-l lipa"></div><div class="bg-panel bg-r lipa"></div></div>`;
+        stage.innerHTML = `<div class="bu-stage">${GERBANG}
+          <div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
         const s = stage.firstElementChild;
-        setTimeout(() => s.classList.add('bg-open'), 700);
-        setTimeout(done, 2800);
+        const c = document.querySelector('#cover'); if (c) c.style.visibility = 'hidden';
+        let usai = false; const t = [];
+        const selesai = () => { if (usai) return; usai = true; t.forEach(clearTimeout); s.classList.add('bu-3'); setTimeout(done, 700); };
+        t.push(setTimeout(() => s.classList.add('bu-1'), 500));       // compass spins, the lattice gate lifts
+        t.push(setTimeout(() => s.classList.add('bu-2'), 1300));       // the two silk sarongs part from the centre
+        t.push(setTimeout(selesai, 4800));
+        s.addEventListener('click', selesai);
       });
     },
-    cover(cover) { cover.classList.add('lipa'); },
+    decorate(main) {
+      // a sulapa' eppa' divider under every heading
+      main.querySelectorAll('.sec h2').forEach((h) => { if (!h.nextElementSibling?.classList.contains('bu-garis')) h.insertAdjacentHTML('afterend', GARIS); });
+      // walasuji bands frame the hero and the closing; the compass returns at the end of the voyage
+      main.querySelector('.sec.hero')?.insertAdjacentHTML('afterbegin', WALASUJI);
+      const tutup = main.querySelector('.sec.closing');
+      if (tutup && !tutup.querySelector('.bu-kompas')) tutup.insertAdjacentHTML('afterbegin', KOMPAS);
+      main.querySelector('.closing-names')?.insertAdjacentHTML('afterend', LONTARA);
+    },
+    async storyHias(x, { W, H, muat, fase }) {
+      if (fase !== 'latar') return;
+      const peta = await muat('../themes/bugis/adegan/latar.webp');
+      if (peta) { x.globalAlpha = 0.22; x.drawImage(peta, 0, 0, W, H); x.globalAlpha = 1; }
+    },
   };
 })();

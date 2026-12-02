@@ -23,3 +23,15 @@ Semua gambar di folder ini dibuat sendiri di ComfyUI lokal (DreamShaperXL Lightn
 | siluet-perisai.webp | siluet perisai berukir spiral | s-perisai-1771232546.png |
 | siluet-rumah-tinggi.webp | siluet rumah panggung beratap tinggi | 2033352672 |
 | siluet-sungai.webp | siluet rumah dan perahu di sungai | 1773265720 |
+
+## Lukisan antik domain publik (Wikimedia Commons)
+
+Dipotong dari kertasnya dengan skrip (tanpa mengubah lukisan). Bebas dipakai komersial; tetap dicatat sumbernya.
+
+- `antik-mawar-jambon.webp`: File:Redoute - Rosa centifolia foliacea.jpg, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Redoute_-_Rosa_centifolia_foliacea.jpg
+- `antik-buket.webp`: File:Redoute flowers01.jpg, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Redoute_flowers01.jpg
+- `antik-mawar-putih.webp`: File:Rosa alba Regalis 001.JPG, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Rosa_alba_Regalis_001.JPG
+- `antik-peony-ungu.webp`: File:Farmer's PeonyFXD.jpg, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Farmer%27s_PeonyFXD.jpg
+- `antik-mawar-merah.webp`: File:Rosa Gallica Aurelianensis 001.JPG, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Rosa_Gallica_Aurelianensis_001.JPG
+- `antik-rangkai.webp`: File:Arrangement of a peony with other flowers LCCN2016648701.jpg, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Arrangement_of_a_peony_with_other_flowers_LCCN2016648701.jpg
+- `antik-mawar-tegak.webp`: File:Rosa centifolia Burgundiaca.jpg, lisensi Public domain, https://commons.wikimedia.org/wiki/File:Rosa_centifolia_Burgundiaca.jpg
