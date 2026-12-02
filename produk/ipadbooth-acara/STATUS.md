@@ -40,3 +40,14 @@ Belum diuji di iPad/HP sungguhan dan di Supabase/R2 sungguhan.
 - Video gerak: warna lewat ctx.filter (Chrome); Safari tanpa warna.
 - Acara contoh tanpa paket booth tetap memakai paket contoh supaya bisa dicoba.
 - Pola monogram inisial pengantin (DK_TEMA.pola, sama dengan undangan) samar di latar bingkai cetak; `config.booth.monogram === false` mematikan.
+
+## Gerak & umpan balik (3 Des 2026)
+- Kit bersama `produk/bersama/gerak.css` + `gerak.js` (window.DKGerak), warna ikut tema acara. Bisa dipakai layanan lain.
+- Setiap ketukan: riak emas di titik sentuh + getar 10 ms. Tombol ditekan mengecil. Pilihan gaya/warna berdenyut.
+- Hitung mundur: angka jatuh + cincin emas menyusut. Tombol Mulai "bernapas" saat siap.
+- Pakai foto: spinner, lalu segel lilin berinisial pengantin (S&W) + serpih emas. Gagal = pesan merah, bisa diulang.
+- Salah isi (kode kru, form pasang, nomor WA, kode di HP kamera): goyang + garis merah + getar.
+- Halaman tamu (m/): spinner di Hapus/Bagikan/Coba lagi, pesan sukses. Kurangi gerak dihormati. SW dk-booth-v2.
+- Keterbacaan: label "Foto 1 dari 3" kini putih; pesan galat di kotak merah (dulu merah muda di atas krem).
+- Tombol "Pakai foto ini" dipindah di atas pilihan warna (dulu di bawah lipatan layar HP).
+- Bukti: `screenshot-gerak-sebelum-sesudah.png`.

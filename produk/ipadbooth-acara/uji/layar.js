@@ -8,6 +8,9 @@
 const $=id=>document.getElementById(id);
 const A=window.BoothAcara,K=window.BoothKamera,KO=window.BoothKomposisi,I=window.BoothInti;
 const CFG=window.BOOTH_CONFIG||{},KR=window.BoothKirim;
+const G=window.DKGerak||{sibuk:(b,f)=>Promise.resolve().then(f),goyang(){},layar(){},pop(){},detak(w,t){if(w)w.textContent=t},segel(){},kabar(){},getar(){}}; // produk/bersama/gerak.js
+// Inisial pengantin untuk segel lilin sukses (Sekar & Wisnu -> S&W).
+const inisial=()=>{const T=window.DK_TEMA,t=TEMA[S.acara];return (T&&t&&T.inisial(t.names).join("&"))||"dk"};
 const AWALAN="dk-uji-",KOSONG="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 /* ---------- Acara contoh (satu ekosistem dengan Undangan Digital) ----------
@@ -43,8 +46,8 @@ const S={tema:null,gaya:"strip3",sumber:null,mirror:false,peer:null,conn:null,ko
   urlHasil:null,urlVideo:null,hasil:null,paket:null,tambahan:[],hitung:3,overlay:{},acara:null};
 const ACR={pasang:null};
 
-function layar(id){for(const s of document.querySelectorAll(".layar"))s.hidden=s.id!==id;kunciLayar()}
-function galat(t){const p=$("galat-awal");p.textContent=t;p.hidden=!t}
+function layar(id){for(const s of document.querySelectorAll(".layar")){const tampil=s.id===id;if(tampil&&s.hidden)G.layar(s);s.hidden=!tampil}kunciLayar()}
+function galat(t){const p=$("galat-awal");p.textContent=t;p.hidden=!t;if(t)G.goyang(p)}
 async function kunciLayar(){try{if(!S.kunci&&navigator.wakeLock){S.kunci=await navigator.wakeLock.request("screen");S.kunci.onrelease=()=>{S.kunci=null}}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")kunciLayar()});
 
@@ -93,7 +96,7 @@ function isiWarna(id,saatPilih){
   const daftar=I.FILTER_GALERI.includes(aktif)?I.FILTER_GALERI:[aktif].concat(I.FILTER_GALERI);
   for(const w of daftar){const b=document.createElement("button");b.type="button";b.role="radio";b.textContent=I.FILTER[w].nama;
     b.setAttribute("aria-checked",String(w===aktif));
-    b.onclick=()=>{S.warna=w;try{localStorage.setItem(kunciWarna(),w)}catch(e){}isiWarna(id,saatPilih);if(saatPilih)saatPilih(w)};box.appendChild(b)}
+    b.onclick=()=>{S.warna=w;try{localStorage.setItem(kunciWarna(),w)}catch(e){}isiWarna(id,saatPilih);G.pop(box.querySelector('[aria-checked="true"]'));if(saatPilih)saatPilih(w)};box.appendChild(b)}
   const f=I.FILTER[aktif];$("vid").style.filter=f.css||"none"; // pratinjau kira-kira; hasil akhir diproses per piksel
   $("cermin").style.setProperty("--vinyet",String(f.vinyet||0));
 }
@@ -102,7 +105,7 @@ function isiGaya(){
   const box=$("gaya");box.textContent="";
   if(!S.tema.layouts.includes(S.gaya))S.gaya=S.tema.layouts[0];
   for(const g of S.tema.layouts){const b=document.createElement("button");b.type="button";b.role="radio";b.textContent=NAMA_GAYA[g]||g;
-    b.setAttribute("aria-checked",String(g===S.gaya));b.onclick=()=>{S.gaya=g;isiGaya()};box.appendChild(b)}
+    b.setAttribute("aria-checked",String(g===S.gaya));b.onclick=()=>{S.gaya=g;isiGaya();G.pop(box.querySelector('[aria-checked="true"]'))};box.appendChild(b)}
   const vid=S.tambahan.includes("video")&&S.sumber!=="hp"&&!!K.mimeRekam();
   $("video-sakelar").hidden=!vid;if(!vid)$("pakai-video").checked=false;
 }
@@ -200,7 +203,7 @@ addEventListener("online",segarStatus);addEventListener("offline",segarStatus);s
 /* ---------- Booth ---------- */
 function masukBooth(){galat("");$("cermin").classList.toggle("balik",S.mirror);isiGaya();segarStatus();layar("l-booth")}
 const tidur=ms=>new Promise(r=>setTimeout(r,ms));
-async function hitungMundur(n){const h=$("hitung");for(let i=n;i>0;i--){h.textContent=i;await tidur(900)}h.textContent=""}
+async function hitungMundur(n){const h=$("hitung");for(let i=n;i>0;i--){G.detak(h,String(i));await tidur(900)}G.detak(h,"")}
 function kilat(){const k=$("kilat");k.classList.add("on");requestAnimationFrame(()=>requestAnimationFrame(()=>k.classList.remove("on")))}
 // Cahaya redup (FITUR 109): ukur terang gambar kecil; gelap = cerahkan sedikit + layar putih sebagai lampu untuk kamera depan.
 function terang(src){try{const c=document.createElement("canvas");c.width=c.height=24;const x=c.getContext("2d");
@@ -233,7 +236,7 @@ async function mulai(){
     S.hasil={blob,cv,o,video:null,mentah:S.videoMentah};S.videoMentah=null;
     if(S.hasil.mentah){$("ke").textContent="Membuat video berbingkai…";S.hasil.video=await videoBerbingkai(S.hasil.mentah,cv,o).catch(()=>null)}
     tampilTinjau();
-  }catch(e){$("ke").textContent="Gagal: "+(e.message||e)}
+  }catch(e){$("ke").textContent="";G.kabar("Foto gagal: "+(e.message||e)+". Ketuk Mulai untuk mencoba lagi.","galat")}
   finally{if(rek)rek.batal();S.sibuk=false;$("mulai").disabled=false}
 }
 
@@ -277,9 +280,10 @@ async function gantiWarnaHasil(w){
     if(h.mentah)h.video=await videoBerbingkai(h.mentah,h.cv,h.o).catch(()=>null);tampilTinjau()}
   finally{S.sibuk=false;$("pakai").disabled=false}
 }
-async function pakai(){
-  const h=S.hasil;if(!h)return;$("pakai").disabled=true;$("warna-tinjau").hidden=true;
-  try{
+function pakai(){return G.sibuk($("pakai"),simpanHasil).then(()=>G.segel(inisial(),"tersimpan"),e=>{$("warna-tinjau").hidden=false;G.kabar("Foto belum tersimpan: "+(e.message||e),"galat")})}
+async function simpanHasil(){
+  const h=S.hasil;if(!h)throw new Error("tidak ada foto");$("warna-tinjau").hidden=true;
+  {
     await simpanFoto({id:crypto.randomUUID(),acara:S.acara,gaya:S.gaya,t:Date.now(),blob:h.blob,video:h.video||null,sembunyi:false});
     $("unduh").href=S.urlHasil;$("cetak").hidden=!S.tambahan.includes("cetak");
     S.linkTamu=null;
@@ -291,15 +295,16 @@ async function pakai(){
       $("qr-tamu").hidden=false;
     }else $("catatan-uji").hidden=false;
     $("ke-wa").hidden=!S.linkTamu;
-    $("aksi-tinjau").hidden=true;$("aksi-selesai").hidden=false;
-  }finally{$("pakai").disabled=false}
+    $("aksi-tinjau").hidden=true;$("aksi-selesai").hidden=false;G.layar($("aksi-selesai"));
+  }
 }
 // Cetak di tempat (FITUR 113): AirPrint/printer dari dialog cetak browser, ukuran 4x6 inci.
 function cetak(){$("cetak-img").src=S.urlHasil;document.body.classList.add("mencetak");setTimeout(()=>{window.print();document.body.classList.remove("mencetak")},300)}
 // Kirim ke WhatsApp tamu (FITUR 114): hanya link hasil, nomor diketik dengan izin tamu dan tidak disimpan.
 function kirimWa(e){
   e.preventDefault();let no=$("wa-no").value.replace(/\D/g,"");if(no.startsWith("0"))no="62"+no.slice(1);
-  if(!/^62\d{8,13}$/.test(no)||!S.linkTamu)return;
+  if(!S.linkTamu)return G.kabar("Link foto belum siap.","galat");
+  if(!/^62\d{8,13}$/.test(no)){G.goyang($("wa-no"));G.kabar("Nomor WhatsApp belum benar. Contoh: 0812 3456 7890","galat");$("wa-no").focus();return}
   location.href=`https://wa.me/${no}?text=`+encodeURIComponent(`Foto booth dari ${S.tema.config.title}: ${S.linkTamu}`);
 }
 
@@ -324,7 +329,7 @@ async function bukaGaleri(){
     const fig=document.createElement("figure");fig.className=f.sembunyi?"sembunyi":"";
     const im=document.createElement("img");const u=URL.createObjectURL(f.blob);urlGaleri.push(u);im.src=u;im.alt="Foto booth";
     const b=document.createElement("button");b.type="button";b.textContent=f.sembunyi?"Tampilkan":"Sembunyikan";
-    b.onclick=async()=>{f.sembunyi=!f.sembunyi;await simpanFoto(f);bukaGaleri()};
+    b.onclick=async()=>{f.sembunyi=!f.sembunyi;await simpanFoto(f);bukaGaleri();G.kabar(f.sembunyi?"Foto disembunyikan dari slideshow.":"Foto tampil lagi di slideshow.","sukses")};
     fig.append(im,b);kisi.appendChild(fig);
   }
   $("mulai-slide").disabled=!tampil;$("buat-poster").disabled=!tampil;
@@ -398,9 +403,10 @@ async function siapAcara(){
   if(p)try{await pasangAcara(p.slug,p.code);return true}catch(e){galat("Belum bisa membuka acara "+p.slug+": "+e.message+" Foto tetap bisa diambil; coba pasang ulang saat ada sinyal.")}
   return false;
 }
-$("f-pasang").onsubmit=async e=>{e.preventDefault();galat("");
+$("f-pasang").onsubmit=e=>{e.preventDefault();galat("");
   const slug=$("p-slug").value.trim().toLowerCase(),code=$("p-kode").value.trim().toLowerCase();
-  try{await pasangAcara(slug,code)}catch(x){galat(x.message)}};
+  if(!slug||!code){G.goyang(!slug?$("p-slug"):$("p-kode"));return}
+  G.sibuk($("f-pasang").querySelector(".tombol.emas"),()=>pasangAcara(slug,code)).then(()=>G.kabar("Booth terpasang ke acara.","sukses"),x=>{galat(x.message);G.goyang($("f-pasang"))})};
 $("p-lepas").onclick=()=>{try{localStorage.removeItem(KUNCI_PASANG)}catch(e){}location.reload()};
 
 /* ---------- Menu kru (FITUR 17): di mode acara dikunci dengan kode perangkat, supaya tamu tidak keluar dari booth ---------- */
@@ -411,13 +417,13 @@ function bukaMenuKru(){
 }
 $("f-pin").onsubmit=e=>{e.preventDefault();
   if($("pin").value.trim().toLowerCase()===ACR.pasang.code){$("kru-aksi").hidden=false;$("pin-label").hidden=true;$("pin-ok").hidden=true}
-  else{$("pin-galat").textContent="Kode salah.";$("pin-galat").hidden=false}};
+  else{$("pin-galat").textContent="Kode salah.";$("pin-galat").hidden=false;G.goyang($("pin"));$("pin").select()}};
 $("kru-tutup").onclick=()=>$("d-kru").close();
 for(const b of document.querySelectorAll("[data-kru]"))b.onclick=async()=>{
   $("d-kru").close();const a=b.dataset.kru;
   if(a==="kamera"){K.tutup();tutupPeer();S.sumber=null;layar("l-awal")}
   if(a==="galeri")bukaGaleri();
-  if(a==="layar")try{await document.documentElement.requestFullscreen()}catch(e){}
+  if(a==="layar")try{await document.documentElement.requestFullscreen()}catch(e){G.kabar("Layar penuh tidak didukung browser ini. Di iPad: Bagikan → Tambah ke Layar Utama.","info")}
 };
 
 /* ---------- Sambungan tombol ---------- */
@@ -434,7 +440,7 @@ $("cermin").onclick=()=>{if(!S.sibuk)mulai()};
 $("pakai").onclick=pakai;
 $("ulang").onclick=()=>{S.hasil=null;layar("l-booth")};
 $("lagi").onclick=()=>{S.hasil=null;layar("l-booth")};
-$("cetak").onclick=cetak;
+$("cetak").onclick=()=>{G.kabar("Membuka dialog cetak 4×6…","info");cetak()};
 $("ke-wa").onclick=()=>{$("f-wa").hidden=false;$("wa-no").focus()};
 $("f-wa").onsubmit=kirimWa;
 $("ganti").onclick=bukaMenuKru;

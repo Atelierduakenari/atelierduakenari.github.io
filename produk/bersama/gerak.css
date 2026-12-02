@@ -1,0 +1,73 @@
+/* Gerak Dua Kenari · umpan balik ketukan & animasi bersama semua layanan Atelier Dua Kenari.
+   Warna mengikuti tema acara (--tema-aksen, --tema-bg, --tema-fg dari produk/bersama/tema.js), jadi satu kit untuk semua gaya.
+   Hanya transform/opacity, 120–450 ms. Dipakai bersama gerak.js (window.DKGerak). Kelas berawalan dg-.
+   Ciri khas: ketukan meninggalkan riak emas seperti tetes tinta di kertas; momen sukses = segel lilin berinisial pengantin. */
+:root{--dg-aksen:var(--tema-aksen,#D2A955);--dg-kertas:var(--tema-bg,#FBF6EC);--dg-tinta:var(--tema-fg,#2E2A26);--dg-galat:#B3261E}
+
+/* tombol: efek tekan (spesifisitas 0, gaya aplikasi tetap menang) */
+:where(button,a.tombol,[role="button"],[role="radio"],summary){-webkit-tap-highlight-color:transparent;transition:transform .12s ease,filter .12s ease}
+:where(button,a.tombol,[role="button"],[role="radio"],summary):active:not(:disabled){transform:scale(.96);filter:brightness(.94)}
+
+/* riak ketukan: lingkaran tinta emas di titik sentuh */
+.dg-riak{position:fixed;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;pointer-events:none;z-index:9996;
+  border:1.5px solid var(--dg-aksen);background:radial-gradient(circle,color-mix(in srgb,var(--dg-aksen) 40%,transparent),transparent 70%);
+  animation:dg-riak .42s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes dg-riak{from{transform:scale(.2);opacity:.95}to{transform:scale(1.3);opacity:0}}
+
+/* sibuk: spinner di kanan tombol, ketuk dobel diabaikan */
+.dg-sibuk{position:relative;pointer-events:none;cursor:progress;padding-right:2.6em!important}
+.dg-sibuk::after{content:"";position:absolute;right:1em;top:50%;width:1em;height:1em;margin-top:-.5em;box-sizing:border-box;
+  border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:dg-putar .7s linear infinite}
+@keyframes dg-putar{to{transform:rotate(360deg)}}
+
+/* galat: goyang + garis merah */
+.dg-goyang{animation:dg-goyang .34s ease-in-out}
+.dg-goyang:is(input,select,form,label,.pasang,.wa){box-shadow:0 0 0 3px color-mix(in srgb,var(--dg-galat) 40%,transparent)!important;border-color:var(--dg-galat)!important}
+@keyframes dg-goyang{0%,100%{translate:0}20%{translate:-7px 0}40%{translate:6px 0}60%{translate:-4px 0}80%{translate:3px 0}}
+
+/* ganti layar: naik + pudar */
+.dg-layar{animation:dg-layar .26s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes dg-layar{from{opacity:0;translate:0 12px}}
+
+/* pilihan dipilih: denyut kecil */
+.dg-pop{animation:dg-pop .3s cubic-bezier(.2,1.6,.4,1)}
+@keyframes dg-pop{40%{scale:1.07}}
+
+/* hitung mundur: angka jatuh dari besar + cincin emas menyusut (sedetik penuh) */
+.dg-detak{animation:dg-detak .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes dg-detak{0%{opacity:0;scale:1.6}18%{opacity:1;scale:1}80%{opacity:1}100%{opacity:.2;scale:.92}}
+.dg-cincin{position:absolute;left:50%;top:50%;width:min(56vw,300px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;
+  border:3px solid var(--dg-aksen);box-shadow:0 0 30px color-mix(in srgb,var(--dg-aksen) 50%,transparent);animation:dg-cincin .9s ease-out forwards}
+@keyframes dg-cincin{from{scale:1.25;opacity:0}20%{opacity:.95}to{scale:.55;opacity:0}}
+
+/* segel lilin: momen sukses penting (foto tersimpan). Inisial pengantin di tengah, warna aksen tema. */
+.dg-segel{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9995;animation:dg-pudar .3s ease-in 1.15s both}
+.dg-segel b{position:relative;display:grid;place-items:center;width:132px;height:132px;border-radius:47% 53% 50% 50%/52% 48% 52% 48%;
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--dg-aksen) 70%,#fff),var(--dg-aksen) 55%,color-mix(in srgb,var(--dg-aksen) 70%,#000));
+  color:var(--dg-kertas);font:400 40px/1 var(--tema-huruf-judul,"DM Serif Display",Georgia,serif);letter-spacing:.02em;
+  box-shadow:0 12px 32px rgba(0,0,0,.35),inset 0 0 0 9px color-mix(in srgb,var(--dg-aksen) 80%,#000),inset 0 0 0 11px color-mix(in srgb,var(--dg-kertas) 45%,transparent);
+  animation:dg-cap .36s cubic-bezier(.2,1.5,.4,1) both}
+.dg-segel small{position:absolute;bottom:22px;font:600 10px/1 var(--tema-huruf-teks,Jost,system-ui,sans-serif);letter-spacing:.2em;text-transform:uppercase;opacity:.9}
+@keyframes dg-cap{from{transform:scale(1.9) rotate(-25deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:1}}
+@keyframes dg-pudar{to{opacity:0}}
+
+/* serpih emas kecil saat sukses */
+.dg-serpih{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:9994}
+.dg-serpih i{position:absolute;width:7px;height:7px;border-radius:2px;background:var(--dg-aksen);opacity:0;
+  animation:dg-tebar var(--t,.9s) cubic-bezier(.15,.7,.3,1) var(--d,0s) forwards}
+@keyframes dg-tebar{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.6)}75%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1)}}
+
+/* kabar singkat (pesan sukses/galat) */
+.dg-kabar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);transform:translateX(-50%);z-index:9990;max-width:min(92vw,460px);width:max-content;
+  padding:12px 18px;border-radius:14px;background:var(--dg-tinta);color:var(--dg-kertas);font:500 16px/1.35 var(--tema-huruf-teks,Jost,system-ui,sans-serif);
+  box-shadow:0 8px 24px rgba(0,0,0,.3);animation:dg-kabar .24s cubic-bezier(.2,.8,.2,1) both}
+.dg-kabar[data-jenis="galat"]{box-shadow:0 0 0 2px var(--dg-galat),0 8px 24px rgba(0,0,0,.3)}
+@keyframes dg-kabar{from{opacity:0;translate:0 14px}}
+
+@media (prefers-reduced-motion:reduce){
+  :where(button,a.tombol,[role="button"],[role="radio"],summary):active:not(:disabled){transform:none}
+  .dg-riak,.dg-serpih,.dg-cincin{display:none}
+  .dg-sibuk::after{animation:none;border-style:dotted;border-right-color:currentColor}
+  .dg-goyang,.dg-layar,.dg-pop,.dg-detak,.dg-segel b,.dg-kabar{animation:none}
+  .dg-segel b{transform:rotate(-8deg)}
+}

@@ -5,8 +5,9 @@
 const $=id=>document.getElementById(id),CFG=window.BOOTH_CONFIG||{};
 const q=new URLSearchParams(location.search),F=q.get("f")||"",SH=q.get("s")||"";
 let urlBlob=null,timer=null;
+const G=window.DKGerak||{sibuk:(b,f)=>Promise.resolve().then(f),layar(){},kabar(){},segel(){}}; // produk/bersama/gerak.js
 
-function tampil(id){for(const s of document.querySelectorAll("main section"))s.hidden=s.id!==id}
+function tampil(id){for(const s of document.querySelectorAll("main section")){const t=s.id===id;if(t&&s.hidden)G.layar(s);s.hidden=!t}}
 function galat(t){$("galat").textContent=t;tampil("s-galat")}
 const hdr={"Content-Type":"application/json",apikey:CFG.supabaseKey,Authorization:"Bearer "+CFG.supabaseKey};
 async function rpc(fn,a){const r=await fetch(CFG.supabaseUrl.replace(/\/+$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:hdr,body:JSON.stringify(a)});
@@ -34,15 +35,13 @@ async function muat(){
     if(urlBlob)URL.revokeObjectURL(urlBlob);urlBlob=URL.createObjectURL(b);
     $("foto").src=urlBlob;$("unduh").href=urlBlob;
     const file=new File([b],"foto-booth.jpg",{type:b.type||"image/jpeg"});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){$("bagikan").hidden=false;$("bagikan").onclick=()=>navigator.share({files:[file]}).catch(()=>{})}
+    if(navigator.canShare&&navigator.canShare({files:[file]})){$("bagikan").hidden=false;$("bagikan").onclick=()=>G.sibuk($("bagikan"),()=>navigator.share({files:[file]})).catch(()=>{})}
     tampil("s-ada");
   }catch(e){galat("Periksa sinyal HP lalu coba lagi. ("+(e.message||e)+")")}
 }
-$("coba").onclick=muat;
-$("hapus").onclick=async()=>{
-  $("hapus").disabled=true;
-  try{await rpc("booth_photo_delete",{p_id:F,p_share:SH});tampil("s-hapus")}catch(e){galat("Gagal menghapus. Coba lagi. ("+e.message+")")}
-  finally{$("hapus").disabled=false}
-};
+$("coba").onclick=()=>G.sibuk($("coba"),muat);
+$("unduh").addEventListener("click",()=>G.kabar("Foto diunduh ke HP-mu.","sukses"));
+$("hapus").onclick=()=>G.sibuk($("hapus"),()=>rpc("booth_photo_delete",{p_id:F,p_share:SH}))
+  .then(()=>{tampil("s-hapus");G.kabar("Foto sudah dihapus dari album acara.","sukses")},e=>galat("Gagal menghapus. Coba lagi. ("+e.message+")"));
 muat();
 })();

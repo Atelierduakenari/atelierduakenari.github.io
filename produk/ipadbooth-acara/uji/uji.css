@@ -124,3 +124,12 @@ dialog input{min-height:48px;border-radius:12px;border:1px solid var(--garis);ba
   background:radial-gradient(ellipse at center,transparent 45%,rgba(20,10,8,1) 100%)}
 .warna button{min-height:40px;padding:6px 14px;font-size:14px}
 #warna-tinjau{justify-content:center;flex-wrap:wrap;margin:4px auto 0;overflow:visible}
+/* Keterbacaan (3 Des 2026): label "Foto 1 dari 3" putih di atas pita gelap; pesan galat di kotak merah (terbaca di tema terang & gelap) */
+.ke{color:#fff}
+.galat{background:#B3261E;color:#fff;border-radius:12px;padding:10px 14px;text-align:left;font-size:16px}
+.hitung{overflow:hidden}.hitung span{position:relative}
+.jepret:not(:disabled){animation:jepret-napas 2.6s ease-in-out infinite}
+@keyframes jepret-napas{50%{box-shadow:0 0 0 6px var(--bg),0 0 0 9px var(--ac),0 0 0 18px color-mix(in srgb,var(--ac) 18%,transparent)}}
+.opsi{transition:transform .12s ease,border-color .2s ease,background-color .2s ease}
+@media (hover:hover){.opsi:hover{border-color:var(--ac)}}
+@media (prefers-reduced-motion:reduce){.jepret{animation:none!important}}

@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <title>Kamera Booth · Dua Kenari</title>
+<link rel="stylesheet" href="../../bersama/gerak.css">
 <style>
 /* HP kamera: layar gelap agar baterai awet; tamu melihat dirinya di iPad, bukan di sini. */
 :root{--ac:#D2A955;--fg:#FBF6EC}
@@ -42,6 +43,7 @@ small{opacity:.65;max-width:28em}
   <small>Taruh HP di tripod/monopod menghadap tamu. Biarkan halaman ini tetap terbuka; foto diambil dari tombol di iPad.</small>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="../../bersama/gerak.js"></script>
 <script>
 (function(){
 "use strict";
@@ -86,7 +88,8 @@ $("balik").onclick=async()=>{
   kirimInfo();
 };
 $("sambung").onclick=sambung;
-$("f-kode").onsubmit=e=>{e.preventDefault();kode=$("kode").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(kode.length===6){$("f-kode").hidden=true;sambung()}};
+$("f-kode").onsubmit=e=>{e.preventDefault();kode=$("kode").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(kode.length===6){$("f-kode").hidden=true;sambung()}
+  else if(window.DKGerak){DKGerak.goyang($("kode"));DKGerak.kabar("Kode dari layar iPad 6 huruf.","galat")}};
 (async()=>{
   try{await bukaKamera()}catch(e){st(e.name==="NotAllowedError"?"Kamera tidak diizinkan. Izinkan kamera untuk situs ini lalu muat ulang.":"Kamera tidak bisa dibuka: "+e.message,"salah");return}
   if(typeof Peer==="undefined"){st("Butuh internet untuk tersambung ke iPad.","salah");return}
