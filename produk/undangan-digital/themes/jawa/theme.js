@@ -84,7 +84,7 @@
     + `<span class="jw-jg-taman">${['merah', 'putih', 'jambon', 'ungu', 'putih', 'jambon', 'merah'].map((k, i) => `<img src="../hiasan/kepala-${k}.webp" alt="" style="--i:${i}">`).join('')}</span>`;
   // the cover gets the same drifting blooms, fireflies and butterflies as the inside, and two Redouté arrangements at its foot
   const SAMPUL = () => `<div class="jw-hias jw-hias-sampul" aria-hidden="true">${HIAS.slice(HIAS.indexOf('<i class="jw-daun'), HIAS.indexOf('<i class="jw-walet'))}</div>`
-    + '<div class="jw-taman-s" aria-hidden="true"><img class="jw-ts-ki" src="../hiasan/antik-rangkai.webp" alt="" width="553" height="900"><img class="jw-ts-ka" src="../hiasan/antik-peony-ungu.webp" alt="" width="699" height="900"></div>';
+    + `<div class="jw-taman-s" aria-hidden="true">${kebun('../hiasan/')}</div>`;
   // Gerbang kitab: dua halaman Serat Jatipustaka (naskah beraksara Jawa, domain publik) menutup layar seperti kitab;
   // gunungan berdiri di lipatan tengah, sepasang merak hijau masuk dari bawah, lalu kitab terbuka dan pesta desa tampak.
   const KITAB = () => `<b class="jw-kitab"><i class="jw-hal jw-hal-ki"></i><i class="jw-hal jw-hal-ka"></i><i class="jw-kitab-gunungan"></i>`
@@ -160,7 +160,7 @@
       const LUKIS = ['latar', 'penutup', 'kitab-ki', 'naskah', 'kitab-ka'];
       const PASANG = [['rama', 'sinta'], ['gunungan', 'joglo'], ['sinta', 'gunungan'], ['joglo', 'rama']];
       const joglo = `url("data:image/svg+xml,${encodeURIComponent(JOGLO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}")`;
-      [...main.querySelectorAll('.sec')].filter((s) => !s.hidden && !s.classList.contains('hero') && !s.classList.contains('ad-pembuka')).forEach((s, i) => {
+      [...main.querySelectorAll('.sec')].filter((s) => !s.hidden && !s.classList.contains('ad-pembuka')).forEach((s, i) => {
         if (s.querySelector('.jw-siluet')) return;
         const [ki, ka] = PASANG[i % PASANG.length];
         const sl = (n, sisi) => `<i class="jw-siluet jw-siluet-${n} jw-sl-${sisi}" aria-hidden="true"${n === 'joglo' ? ` style='--m:${joglo}'` : ''}></i>`;

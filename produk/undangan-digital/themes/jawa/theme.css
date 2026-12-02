@@ -411,3 +411,6 @@ body.theme-jawa #main .sec>img.jw-pojok{position:absolute;z-index:0}
 .jw-lukis{opacity:.26;-webkit-mask:linear-gradient(#000,rgba(0,0,0,.5) 24%,rgba(0,0,0,.12) 42%,rgba(0,0,0,.12) 60%,rgba(0,0,0,.55) 80%,#000);mask:linear-gradient(#000,rgba(0,0,0,.5) 24%,rgba(0,0,0,.12) 42%,rgba(0,0,0,.12) 60%,rgba(0,0,0,.55) 80%,#000)}
 .jw-siluet-tengah{--m:url(hiasan/gunungan.webp);left:50%;top:50%;bottom:auto;width:min(70%,300px);aspect-ratio:265/470;translate:-50% -50%;opacity:.07!important;-webkit-mask-position:center;mask-position:center}
 .jw-siluet:not(.jw-lukis):not(.jw-siluet-tengah){opacity:.22}
+/* sampul: hamparan bunga bersambung di bawah dan rumpun di tepi sampai setengah layar, di belakang kartu */
+.jw-taman-s .kebun{z-index:0}
+.jw-taman-s .kebun img{opacity:.95}
