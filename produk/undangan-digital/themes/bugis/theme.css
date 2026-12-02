@@ -377,3 +377,17 @@ body.theme-bugis #main .sec.hero>.bu-rumah-hero{position:relative;left:auto;bott
 .ad-diam .kebun img{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.kebun img{animation:none!important;scale:var(--s,1) 1}}
 .bu-panggung .kebun{position:absolute}
+/* tidy: the two peacocks stand back to back in front of the house, above the flower bed */
+.bu-pg-ki{scale:-1 1}.bu-pg-ka{scale:1 1}
+.bu-pg-merak{z-index:4;bottom:9%;width:min(36%,175px)}
+.bu-pg-taman{display:none}
+/* panels are never plain */
+body.theme-bugis #main .sec>.bu-lukis{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;z-index:0;opacity:.22;background:var(--lukis) center/cover no-repeat;filter:sepia(.4);-webkit-mask:linear-gradient(#000,rgba(0,0,0,.45) 24%,rgba(0,0,0,.1) 42%,rgba(0,0,0,.1) 60%,rgba(0,0,0,.5) 80%,#000);mask:linear-gradient(#000,rgba(0,0,0,.45) 24%,rgba(0,0,0,.1) 42%,rgba(0,0,0,.1) 60%,rgba(0,0,0,.5) 80%,#000)}
+body.theme-bugis #main .sec>.bu-tanda{position:absolute;left:50%;top:50%;bottom:auto;width:min(80%,340px);aspect-ratio:427/400;translate:-50% -50%;z-index:0;opacity:.07;background:var(--zamrud);
+  -webkit-mask:url(../../hiasan/siluet-merak.webp) center/contain no-repeat;mask:url(../../hiasan/siluet-merak.webp) center/contain no-repeat}
+/* Bugis has the labelled bottom bar over this screen: lift the flower bed, peacocks and hint above it */
+.bu-panggung .kebun{inset:auto 0 calc(env(safe-area-inset-bottom) + 76px) 0;height:100%}
+.bu-pg-merak{bottom:calc(env(safe-area-inset-bottom) + 120px)}
+.bu-pg-rumah{bottom:calc(env(safe-area-inset-bottom) + 150px)}
+.bu-pg-ajak{bottom:calc(env(safe-area-inset-bottom) + 78px)}
+.bu-pg-merak{z-index:2;width:min(33%,165px);bottom:calc(env(safe-area-inset-bottom) + 104px)}

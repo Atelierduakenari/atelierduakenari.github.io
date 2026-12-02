@@ -240,9 +240,15 @@
           <img class="bu-pg-merak bu-pg-ki" src="${H}antik-merak-dahan.webp" alt="" aria-hidden="true" width="670" height="900">
           <img class="bu-pg-merak bu-pg-ka" src="${H}antik-merak-hijau.webp" alt="" aria-hidden="true" width="567" height="900">
           <div class="bu-pg-taman" aria-hidden="true">${['merah', 'putih', 'jambon', 'ungu', 'merah', 'jambon', 'putih'].map((k, i) => `<img src="${H}kepala-${k}.webp" alt="" style="--i:${i}">`).join('')}</div>
-          <img class="bu-pg-bb bu-pg-bki" src="${H}antik-rangkai.webp" alt="" aria-hidden="true"><img class="bu-pg-bb bu-pg-bka" src="${H}antik-buket.webp" alt="" aria-hidden="true">
+          
           ${kebun(H)}<p class="bu-pg-ajak" aria-hidden="true">Geser ke atas</p></section>`);
       }
+      // panels are never plain: a faint antique map or painting at the head and foot of each panel (rotating) and a faint
+      // peacock-fan watermark in the middle; the engine kit already adds one silhouette at the foot
+      const LUKIS = ['latar', 'kampung', 'naskah', 'acara'];
+      [...main.querySelectorAll('.sec')].filter((x) => !x.hidden && !x.matches('.hero,.quote,.countdown,.closing,.share,.bu-panggung')).forEach((x, i) => {
+        if (!x.querySelector('.bu-lukis')) x.insertAdjacentHTML('afterbegin', `<i class="hk-siluet bu-lukis" aria-hidden="true" style="--lukis:url(adegan/${LUKIS[i % LUKIS.length]}.webp)"></i><i class="hk-siluet bu-tanda" aria-hidden="true"></i>`);
+      });
       // dividers turn in as they come into view
       main.querySelectorAll('.bu-garis').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
     },
