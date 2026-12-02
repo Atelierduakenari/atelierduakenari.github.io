@@ -103,7 +103,7 @@
   const KEBUN_DEPAN = [['antik-r04', -6, -4, 26, -8], ['kepala-merah', 12, 6, 15, 0], ['antik-mawar-jambon', 18, -6, 24, 6], ['antik-r09', 34, -3, 22, -4],
     ['kepala-putih', 46, 7, 14, 0], ['antik-peony-ungu', 52, -6, 25, 5], ['antik-r02', 66, -2, 22, -6], ['kepala-jambon', 80, 6, 15, 0], ['antik-r07', 82, -5, 26, 8],
     ['kepala-ungu', 2, 9, 13, 0], ['antik-r05', 26, 4, 18, 10], ['antik-r01', 58, 5, 18, -10], ['kepala-merah', 90, 10, 12, 0]];
-  const KEBUN_TEPI = [['antik-r06', -12, 26, 24, 12], ['kepala-jambon', -4, 34, 14, 0], ['antik-r03', -10, 38, 21, 18], ['kepala-putih', -3, 46, 12, 0], ['antik-r08', -9, 49, 19, 24],
+  const KEBUN_TEPI = [['antik-r09', -12, 3, 24, 6], ['kepala-merah', -2, 11, 14, 0], ['antik-mawar-jambon', -11, 15, 23, 10], ['kepala-ungu', -3, 21, 13, 0], ['antik-r06', -12, 24, 24, 12], ['kepala-jambon', -4, 34, 14, 0], ['antik-r03', -10, 38, 21, 18], ['kepala-putih', -3, 46, 12, 0], ['antik-r08', -9, 49, 19, 24],
     ['antik-mawar-putih', -14, 50, 18, 30]];
   const kebun = (H, ekstra = []) => {
     const img = ([n, x, y, w, r], i, sisi) => `<img src="${H}${n}.webp" alt="" style="left:${x}%;bottom:${y}%;width:${w}%;--r:${r}deg;--d:${(i * 0.07 + (sisi ? 0.3 : 0)).toFixed(2)}s${sisi === 'ka' ? ';--s:-1' : ''}">`;
