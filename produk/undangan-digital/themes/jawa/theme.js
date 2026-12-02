@@ -69,6 +69,22 @@
     ${[[150, 1], [250, -1]].map(([x, f]) => `<g class="jw-janur-l" style="transform-origin:${x}px 268px"><path d="M${x} 268C${x - f * 4} 220 ${x + f * 8} 180 ${x + f * 34} 168" fill="none" stroke="#E3C35A" stroke-width="4" stroke-linecap="round"/>`
       + Array.from({ length: 7 }, (_, i) => { const t = i / 6, px = x + f * 34 * t * t, py = 268 - 100 * t; return `<path d="M${px.toFixed(1)} ${py.toFixed(1)}l${-f * 7} ${8}M${px.toFixed(1)} ${py.toFixed(1)}l${f * 7} ${8}" stroke="#D2AE3C" stroke-width="2" stroke-linecap="round"/>`; }).join('') + '</g>').join('')}
   </svg>`;
+  // Kembar mayang: sepasang rangkaian janur khas pengantin Jawa, ditancapkan di batang pisang di atas bokor kuningan.
+  const KEMBAR = `<svg viewBox="0 0 60 150" aria-hidden="true">
+      <path d="M14 150L18 132H42L46 150Z" fill="#C99A45" stroke="#6E4A14" stroke-width=".8"/><path d="M12 132H48L44 124H16Z" fill="#E3B95B" stroke="#6E4A14" stroke-width=".8"/>
+      <rect x="25" y="70" width="10" height="56" rx="3" fill="#7E9A48" stroke="#3E5320" stroke-width=".8"/>
+      <g class="jw-mayang" style="transform-origin:30px 74px">${Array.from({ length: 13 }, (_, i) => { const a = -78 + i * 13, r = a * Math.PI / 180, x = 30 + Math.sin(r) * 44, y = 74 - Math.cos(r) * 44;
+        return `<path d="M30 74Q${(30 + x) / 2 + Math.cos(r) * 6} ${(74 + y) / 2} ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${i % 2 ? '#E3C35A' : '#D2AE3C'}" stroke-width="3" stroke-linecap="round"/>`; }).join('')}
+      ${[[30, 26, '#FFFFFF'], [18, 34, '#C2416B'], [42, 34, '#C2416B'], [10, 50, '#FFFFFF'], [50, 50, '#FFFFFF'], [30, 44, '#A8262F']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="3.6" fill="${c}" stroke="#6E4A14" stroke-width=".5"/>`).join('')}
+      <path d="M30 30l-7 -6l7 -14l7 14Z" fill="#E3C35A" stroke="#9C7A1E" stroke-width=".7"/></g></svg>`;
+  // the joglo stands between two Javan green peafowl (Pavo muticus, native to Java) and a pair of kembar mayang, roses at its feet
+  const PEKARANGAN = (svg) => `<img class="jw-jg-merak jw-jg-ki" src="../hiasan/antik-merak-hijau.webp" alt="" width="567" height="900">`
+    + `<img class="jw-jg-merak jw-jg-ka" src="../hiasan/antik-merak-hijau.webp" alt="" width="567" height="900">${svg}`
+    + `<i class="jw-kembar jw-kembar-ki">${KEMBAR}</i><i class="jw-kembar jw-kembar-ka">${KEMBAR}</i>`
+    + `<span class="jw-jg-taman">${['merah', 'putih', 'jambon', 'ungu', 'putih', 'jambon', 'merah'].map((k, i) => `<img src="../hiasan/kepala-${k}.webp" alt="" style="--i:${i}">`).join('')}</span>`;
+  // the cover gets the same drifting blooms, fireflies and butterflies as the inside, and two Redouté arrangements at its foot
+  const SAMPUL = () => `<div class="jw-hias jw-hias-sampul" aria-hidden="true">${HIAS.slice(HIAS.indexOf('<i class="jw-daun'), HIAS.indexOf('<i class="jw-walet'))}</div>`
+    + '<div class="jw-taman-s" aria-hidden="true"><img class="jw-ts-ki" src="../hiasan/antik-rangkai.webp" alt="" width="553" height="900"><img class="jw-ts-ka" src="../hiasan/antik-peony-ungu.webp" alt="" width="699" height="900"></div>';
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Vidaloka&family=Poppins:wght@400;500;600&family=Noto+Sans+Javanese&display=swap',
     openLabel: 'Buka Undangan',
@@ -96,6 +112,7 @@
     cover(cover) {
       if (!document.body.classList.contains('ad-aktif')) return;
       cover.insertAdjacentHTML('afterbegin', UKIR);
+      if (!cover.querySelector('.jw-taman-s')) cover.insertAdjacentHTML('beforeend', SAMPUL());
       cover.querySelector('.cover-names')?.insertAdjacentHTML('afterend', JEJER);
       // baris aksara Jawa di bawah tanggal (engine/adegan.js menambah tanggal setelah nama)
       requestAnimationFrame(() => { if (!cover.querySelector('.jw-aksara')) (cover.querySelector('.ad-tanggal') || cover.querySelector('.cover-names'))?.insertAdjacentHTML('afterend', AKSARA); });
@@ -104,9 +121,9 @@
     // Hiasan tetap (ronce melati di pojok atas, kantil di pojok bawah, walet melintas) menemani seluruh undangan.
     decorate(main) {
       if (!document.body.classList.contains('ad-lapis')) return;
-      if (!document.querySelector('.jw-hias')) document.body.insertAdjacentHTML('beforeend', HIAS);
+      if (!document.querySelector('.jw-hias:not(.jw-hias-sampul)')) document.body.insertAdjacentHTML('beforeend', HIAS);
       // joglo bertarub berdiri di depan lukisan pesta desa (adegan dibuat engine sesudah decorate ini, jadi tunggu satu putaran)
-      setTimeout(() => { const sc = main.querySelector('.ad-buka-scene'); if (sc && !sc.querySelector('.jw-joglo')) (sc.querySelector('.ad-buka-bawah') || sc.lastElementChild).insertAdjacentHTML('beforebegin', `<div class="jw-joglo">${JOGLO}</div>`); });
+      setTimeout(() => { const sc = main.querySelector('.ad-buka-scene'); if (sc && !sc.querySelector('.jw-joglo')) (sc.querySelector('.ad-buka-bawah') || sc.lastElementChild).insertAdjacentHTML('beforebegin', `<div class="jw-joglo">${PEKARANGAN(JOGLO)}</div>`); });
       const hero = main.querySelector('.sec.hero'), q = main.querySelector('.sec.quote');
       const ayat = q && !q.hidden && q.querySelector('blockquote');
       if (hero && ayat) { hero.append(ayat); q.hidden = true; }

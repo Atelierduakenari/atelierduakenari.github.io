@@ -345,3 +345,28 @@ body.theme-jawa #main .sec>img.jw-pojok{position:absolute;z-index:0}
 .jw-tuwuh path{transform-box:fill-box;transform-origin:0 100%}
 .ad-diam :is(.jw-joglo,.jw-janur-l,.jw-sinar){animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.jw-joglo,.jw-janur-l,.jw-sinar{animation:none!important}}
+/* lebih ramai: joglo diapit merak hijau Jawa dan kembar mayang, mawar di kakinya; sampul diberi buket, bunga gugur, kupu-kupu */
+.jw-joglo{width:100%;max-width:520px;aspect-ratio:400/300}
+.jw-joglo>svg{position:absolute;left:14%;bottom:6%;width:72%}
+.jw-jg-merak{position:absolute;bottom:4%;width:25%;height:auto;opacity:0;transition:opacity .8s 1.2s,translate 1.4s cubic-bezier(.2,.8,.2,1) 1.2s}
+.jw-jg-ki{left:-3%;translate:-40px 0}.jw-jg-ka{right:-3%;scale:-1 1;translate:40px 0}
+.ad-pembuka .jw-joglo .jw-jg-merak{opacity:1;translate:0 0;animation:jw-merak 4.2s ease-in-out 2.6s infinite alternate}
+@keyframes jw-merak{from{transform:rotate(0)}to{transform:rotate(-2.5deg) translateY(-3px)}}
+.jw-kembar{position:absolute;bottom:2%;width:12%}
+.jw-kembar svg{display:block;width:100%;height:auto;overflow:visible}
+.jw-kembar-ki{left:19%}.jw-kembar-ka{right:19%}
+.jw-mayang{animation:jw-mayang 3.4s ease-in-out infinite alternate}
+.jw-kembar-ka .jw-mayang{animation-delay:-1.7s}
+@keyframes jw-mayang{from{rotate:-3deg}to{rotate:3deg}}
+.jw-jg-taman{position:absolute;left:6%;right:6%;bottom:-3%;display:flex;justify-content:space-between;align-items:flex-end}
+.jw-jg-taman img{width:12%;height:auto;scale:0;animation:jw-mekar-k .7s cubic-bezier(.3,1.4,.5,1) calc(1.6s + var(--i) * .1s) forwards}
+@keyframes jw-mekar-k{to{scale:1}}
+.jw-taman-s{position:absolute;inset:0;pointer-events:none;z-index:0}
+.jw-taman-s img{position:absolute;bottom:-3%;width:min(40%,190px);height:auto;opacity:.92;transform-origin:50% 100%;animation:jw-taman-s 6s ease-in-out infinite alternate}
+.jw-ts-ki{left:-12%;rotate:8deg}.jw-ts-ka{right:-12%;rotate:-8deg;scale:-1 1;animation-delay:-3s}
+@keyframes jw-taman-s{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+.theme-jawa .cover .cover-inner,.theme-jawa .cover .jw-jejer{position:relative;z-index:1}
+.ad-diam :is(.jw-jg-merak,.jw-mayang,.jw-taman-s img){animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.jw-jg-merak,.jw-mayang,.jw-taman-s img,.jw-jg-taman img{animation:none!important}.jw-jg-merak{opacity:1;translate:0 0;transition:none}.jw-jg-taman img{scale:1}}
+.jw-joglo>svg{left:10%;width:80%}
+.jw-kembar-ki{left:14%}.jw-kembar-ka{right:14%}
