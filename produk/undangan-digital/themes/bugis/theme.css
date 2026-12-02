@@ -286,3 +286,16 @@ body.theme-bugis #main .sec>:is(img.bu-sudut,.bu-merak,.bu-laut,img.bu-sela){pos
 .bu-1 .bu-pm{opacity:1;translate:0 0}
 .ad-diam :is(.bu-peta .bu-kompas,.bu-pp){animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.bu-peta .bu-kompas,.bu-pp{animation:none!important}.bu-pm{opacity:1;translate:0 0;transition:none}}
+/* the stilt house: rises behind the greeting once the chart parts, and stands on the shore of the closing panel */
+.bu-rumah{position:absolute;left:50%;bottom:0;width:min(118%,560px);height:auto;translate:-50% 18%;opacity:0;z-index:0;mix-blend-mode:multiply;pointer-events:none;
+  transition:translate 2.2s cubic-bezier(.2,.7,.2,1) .2s,opacity 1.2s .2s}
+.bu-2 .bu-rumah{opacity:.9;translate:-50% 0}
+body.theme-bugis #main .sec>img.bu-rumah-tutup{position:absolute;z-index:0}
+.bu-rumah-tutup{left:50%;bottom:44px;width:min(92%,420px);height:auto;translate:-50% 0;opacity:.5;mix-blend-mode:multiply;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.bu-rumah{transition:none}}
+.theme-bugis .sec.closing{padding-bottom:250px}
+.bu-rumah-tutup{width:min(88%,380px);bottom:40px}
+/* opening layout: greeting in the upper third, the house on the ground line, bouquets smaller at the foot */
+.bu-stage .bu-sapa{align-self:start;margin-top:13vh}
+.bu-rumah{bottom:16%;width:min(100%,470px)}
+.bu-bb{width:min(44%,210px)}

@@ -6,6 +6,8 @@
 //   (the four-sided diamond: fire red, water white, wind yellow, earth black);
 // - a row of Lontara letters runs under the date (the alphabet only, purely decorative, so no spelling can be wrong);
 // - the page itself is lipa' sabbe silk, with paper panels laid on it.
+// After the doors part, the Bugis-Makassar stilt house (ink drawing made from a CC0 photo of Balla Lompoa) rises behind the greeting;
+// it returns on the shore of the closing panel, the voyage home.
 // Opening: the old chart, with a pinisi and two peacocks drawn on it, parts from the centre behind a walasuji gate while the compass spins and settles, and the
 // guest is greeted with "Tabe'".
 (() => {
@@ -135,7 +137,7 @@
         const serpih = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${90 + (i % 5) * 34}px;--w:${(i % 4) * 0.08}s"></i>`).join('')
           + ['merah', 'putih', 'ungu', 'jambon', 'merah', 'putih', 'ungu', 'jambon'].map((k, i) => `<img class="bu-mekar" src="${H}kepala-${k}.webp" alt="" style="--a:${i * 45 + 20}deg;--d:${150 + (i % 3) * 40}px;--w:${0.1 + (i % 4) * 0.07}s">`).join('');
         stage.innerHTML = `<div class="bu-stage"><div class="bu-serpih" aria-hidden="true">${serpih}</div>${GERBANG()}<img class="bu-bb bu-bb-ki" src="${H}antik-rangkai.webp" alt="" aria-hidden="true"><img class="bu-bb bu-bb-ka" src="${H}antik-buket.webp" alt="" aria-hidden="true">
-          <i class="bu-kipas" aria-hidden="true"></i><div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
+          <i class="bu-kipas" aria-hidden="true"></i><img class="bu-rumah" src="../themes/bugis/adegan/rumah.webp" alt="" aria-hidden="true" width="1100" height="637"><div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
         const s = stage.firstElementChild;
         const c = document.querySelector('#cover'); if (c) c.style.visibility = 'hidden';
         let usai = false; const t = [];
@@ -155,7 +157,7 @@
       if (tutup && !tutup.querySelector('.bu-kompas')) tutup.insertAdjacentHTML('afterbegin', KOMPAS);
       main.querySelector('.closing-names')?.insertAdjacentHTML('afterend', LONTARA);
       // the voyage home: waves and the pinisi cross the foot of the closing panel
-      if (tutup && !tutup.querySelector('.bu-laut')) tutup.insertAdjacentHTML('beforeend', PINISI);
+      if (tutup && !tutup.querySelector('.bu-laut')) tutup.insertAdjacentHTML('beforeend', '<img class="bu-rumah-tutup" src="../themes/bugis/adegan/rumah.webp" alt="" aria-hidden="true" width="1100" height="637" loading="lazy" decoding="async">' + PINISI);
       // an old Lontara manuscript lies faintly behind the wishes
       main.querySelector('.sec.wishes')?.classList.add('bu-naskah');
       // gulls cross the top of the screen and a silk sheen passes over the page while the guest reads

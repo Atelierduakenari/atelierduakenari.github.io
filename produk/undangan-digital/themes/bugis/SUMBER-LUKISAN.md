@@ -12,3 +12,9 @@
 - Bunga di pojok panel: `hiasan/antik-buket.webp`, `hiasan/antik-mawar-jambon.webp` (Redouté, domain publik).
 - Merak di penutup: `hiasan/antik-merak.webp` (domain publik, lihat hiasan/SUMBER.md).
 - Desa Bugis di hitung mundur: `hiasan/latar-bugis.webp` (lukisan ComfyUI kita). Bosara: digambar dengan kode (SVG).
+
+## Rumah panggung (2 Des 2026)
+
+| File | Asal | Lisensi / yang diubah |
+|---|---|---|
+| `adegan/rumah.webp` | Foto "Museum Balla Lompoa Terbaru 01.jpg" (Wikimedia Commons), rumah adat Gowa di Sungguminasa | CC0. Dipotong ke rumah dan pohon lontar, diubah jadi gambar tinta sepia dengan kode (garis + sapuan 5 nada), langit dan tanah dibuat transparan. Tidak memakai AI. |
