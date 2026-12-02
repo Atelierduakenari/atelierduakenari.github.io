@@ -251,6 +251,11 @@
 
   // Optional sections, shown only when the event fills them in.
   const safeUrl = (u, rel) => (typeof u === 'string' && (/^https:\/\//.test(u) || (rel && /^(\.\.\/|\/(?!\/))[^:]*$/.test(u))) ? u : null);
+  // YouTube video id from a link (watch, youtu.be, shorts, live, embed) or a bare 11-character id
+  const yt = (v) => (String(v || '').match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/) || String(v || '').match(/^([\w-]{11})$/) || [])[1];
+  // tap-to-play YouTube: only a thumbnail until tapped, then youtube-nocookie
+  const ytTombol = (id, label) => `<button type="button" class="vid-yt" data-yt="${id}" aria-label="${esc(label)}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" width="480" height="360" loading="lazy"><span class="vid-play" aria-hidden="true"></span></button>`;
+  const ytPutar = (e) => { const b = e.target.closest('.vid-yt'); if (b) b.outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0" title="${esc(b.getAttribute('aria-label'))}" width="560" height="315" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`; };
   function extras() {
     const story = (ev.story || []).filter((x) => x && x.title);
     if (story.length) {
@@ -279,10 +284,12 @@
       parts.push(`<article class="card"><h3>Dress code</h3>${dc.text ? `<p>${esc(dc.text)}</p>` : ''}${sw ? `<p class="swatches" aria-hidden="true">${sw}</p>` : ''}</article>`);
     }
     if (ev.rules?.length) parts.push(`<article class="card"><h3>Mohon diperhatikan</h3><ul class="rules">${ev.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></article>`);
-    const live = ev.livestream && safeUrl(ev.livestream.url);
-    if (live) parts.push(`<article class="card"><h3>Siaran langsung</h3><p class="muted">${esc(ev.livestream.note || 'Bagi yang berhalangan hadir, ikuti acaranya dari rumah.')}</p>
-      <a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(live)}">${esc(ev.livestream.label || 'Tonton siaran langsung')}</a></article>`);
-    if (parts.length) { $('#guide').innerHTML = parts.join(''); $('.sec.guide').hidden = false; }
+    // livestream.url = YouTube link (watch, youtu.be, /live/ID) or any https page; a YouTube video plays inside the invitation
+    const ls = ev.livestream || {}, liveId = yt(ls.youtube) || yt(ls.url), live = safeUrl(ls.url) || (liveId && `https://www.youtube.com/watch?v=${liveId}`);
+    if (live) parts.push(`<article class="card"><h3>Siaran langsung</h3><p class="muted">${esc(ls.note || 'Bagi yang berhalangan hadir, ikuti acaranya dari rumah.')}</p>
+      ${liveId ? `<div class="vid live-vid">${ytTombol(liveId, 'Putar siaran langsung')}</div>` : ''}
+      <a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(live)}">${esc(ls.label || (liveId ? 'Buka di YouTube' : 'Tonton siaran langsung'))}</a></article>`);
+    if (parts.length) { $('#guide').innerHTML = parts.join(''); $('#guide').addEventListener('click', ytPutar); $('.sec.guide').hidden = false; }
     // Jump menu (themes with an explorable desk already have their own navigation).
     if (!theme.hub) {
       const links = [['h-sched', 'Acara', '.sec.schedule'], ['h-guide', 'Info tamu', '.sec.guide'], ['h-rsvp', 'RSVP', '.sec.rsvp'], ['h-wish', 'Ucapan', '.sec.wishes'], ['h-gal', 'Galeri', '.sec.gallery']]
@@ -370,16 +377,12 @@
 
   // ev.videos = [{ youtube: 'link atau id', title }] atau [{ src: 'https://….mp4', title }]. YouTube baru dimuat saat diketuk.
   function videos() {
-    const yt = (v) => (String(v || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || String(v || '').match(/^([\w-]{11})$/) || [])[1];
     const list = (ev.videos || []).filter((v) => v && (yt(v.youtube) || safeUrl(v.src, true)));
     if (!list.length) return;
     $('#vid').innerHTML = list.map((v) => yt(v.youtube)
-      ? `<figure><button type="button" class="vid-yt" data-yt="${yt(v.youtube)}" aria-label="Putar video ${esc(v.title || '')}"><img src="https://i.ytimg.com/vi/${yt(v.youtube)}/hqdefault.jpg" alt="" width="480" height="360" loading="lazy"><span class="vid-play" aria-hidden="true"></span></button>${v.title ? `<figcaption>${esc(v.title)}</figcaption>` : ''}</figure>`
+      ? `<figure>${ytTombol(yt(v.youtube), `Putar video ${v.title || ''}`)}${v.title ? `<figcaption>${esc(v.title)}</figcaption>` : ''}</figure>`
       : `<figure><video src="${esc(safeUrl(v.src, true))}" controls playsinline preload="metadata" width="1080" height="1920"></video>${v.title ? `<figcaption>${esc(v.title)}</figcaption>` : ''}</figure>`).join('');
-    $('#vid').addEventListener('click', (e) => {
-      const b = e.target.closest('.vid-yt'); if (!b) return;
-      b.outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0" title="${esc(b.getAttribute('aria-label'))}" width="560" height="315" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
-    });
+    $('#vid').addEventListener('click', ytPutar);
     $('#vid').hidden = false; $('.sec.gallery').hidden = false;
   }
 

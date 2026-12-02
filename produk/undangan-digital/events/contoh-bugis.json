@@ -149,9 +149,8 @@
     }
   ],
   "livestream": {
-    "url": "https://www.youtube.com/",
-    "label": "Tonton siaran langsung",
-    "note": "Bagi keluarga dan sahabat yang berhalangan hadir."
+    "url": "https://www.youtube.com/live/aqz-KE-bpKQ",
+    "note": "Bagi keluarga dan sahabat yang berhalangan hadir, tonton langsung di sini."
   },
   "dress_code": {
     "text": "Baju bodo, jas tutup, atau busana formal bernuansa marun, emas, dan hijau.",
