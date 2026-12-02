@@ -67,4 +67,10 @@ Atas permintaan pemilik, hiasan buatan AI diganti dengan susunan dari lukisan do
 | `hiasan/telang-a.webp`, `hiasan/telang-b.webp` | Bunga telang biru dan putih kebiruan | [Clitoria ternatea, Blanco 2.301](https://commons.wikimedia.org/wiki/File:Clitoria_ternatea_Blanco2.301-cropped.jpg), *Flora de Filipinas* 1880-1883 |
 | `hiasan/kantil.webp` | Setangkai cempaka (satu marga dengan kantil), dicerminkan | Blanco 1.191, sama dengan `cempaka.webp` |
 
-Masih buatan AI: `adegan/rumah.webp` (joglo) dan `adegan/tepi.webp` (pohon kelapa) di adegan pembuka. Belum ada lukisan domain publik joglo atau kelapa yang bisa dipotong bersih; foto joglo domain publik yang dicoba hasilnya buram.
+Joglo (`adegan/rumah.webp`), pohon kelapa (`adegan/tepi.webp`), dan walet (`adegan/burung.webp`) buatan AI sudah dihapus. Penggantinya:
+
+| File | Karya asli | Lisensi / yang diubah |
+|---|---|---|
+| `adegan/latar.webp` | [Dorpsfeest in de buurt van de berg Ardjoeno](https://commons.wikimedia.org/wiki/File:Dorpsfeest_in_de_buurt_van_de_berg_Ardjoeno_Dorpsfeest_in_de_omstreken_der_Ardjoeno_(titel_op_object),_RP-P-1975-205.jpg), litografi setelah Abraham Salm, 1869 (Rijksmuseum RP-P-1975-205): pesta desa di kaki Gunung Arjuno, rumah-rumah Jawa, pohon kelapa | CC0. Dipotong tegak 9:16 di bagian rumah, kerumunan, dan kelapa. Menggantikan lukisan Semeru (versi lama ada di riwayat Git). |
+
+Siluet emas di kaki panel kini hanya gunungan, Rama, dan Sinta.

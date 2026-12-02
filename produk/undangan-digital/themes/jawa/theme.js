@@ -1,6 +1,6 @@
 // Keraton Jawa (unggulan). Gagasan: pagelaran wayang dimulai. Di sampul, gunungan berdiri di tengah diapit Rama dan Sinta
 // (jejer pembuka pagelaran); saat undangan dibuka gunungan diangkat (bedhol kayon), wayang menepi, dan dunia di baliknya
-// terbuka: kampung Jawa di kaki Semeru, daun kelapa tersibak, burung walet melintas.
+// terbuka: pesta desa di kaki Gunung Arjuno (litografi Salm 1869), burung walet melintas.
 // Gambar: hiasan/ (wayang dan gunungan dari buku J. Kats 1923, ukiran emas) dan adegan/ (lihat SUMBER-LUKISAN.md).
 (() => {
   const JEJER = '<div class="jw-jejer" aria-hidden="true"><i class="jw-wayang jw-rama"></i><i class="jw-gunungan"></i><i class="jw-wayang jw-sinta"></i></div>';
@@ -62,7 +62,7 @@
       if (buket) { x.save(); x.translate(330, 0); x.scale(-1, 1); taruh(buket, 0, H - 320, 240); x.restore(); } // smaller mirrored bouquet, flowers only
     },
     // Pembuka 'lapis' (adegan lukis hidup). Tambah nama file ke lapisan bila menambah gambar di adegan/.
-    adegan: { pembuka: 'lapis', tutup: 1500, gerak: true, lambang: '<i class="jw-gunungan"></i>', lapisan: ['latar', 'acara', 'penutup', 'rumah', 'tepi', 'bawah'] },
+    adegan: { pembuka: 'lapis', tutup: 1500, gerak: true, lambang: '<i class="jw-gunungan"></i>', lapisan: ['latar', 'acara', 'penutup', 'bawah'] },
     // Sampul mode adegan: ukiran emas di keempat pojok + mahkota, lalu jejer wayang di bawah nama.
     cover(cover) {
       if (!document.body.classList.contains('ad-aktif')) return;
@@ -79,8 +79,8 @@
       const hero = main.querySelector('.sec.hero'), q = main.querySelector('.sec.quote');
       const ayat = q && !q.hidden && q.querySelector('blockquote');
       if (hero && ayat) { hero.append(ayat); q.hidden = true; }
-      // a faint gold silhouette at the foot of every panel, a different one each time (gunungan, Rama, joglo roof, Sinta, palms)
-      const SILUET = ['gunungan', 'rama', 'rumah', 'sinta', 'tepi'];
+      // a faint gold silhouette at the foot of every panel, a different one each time (gunungan, Rama, Sinta)
+      const SILUET = ['gunungan', 'rama', 'sinta'];
       [...main.querySelectorAll('.sec')].filter((s) => !s.hidden && !s.classList.contains('hero')).forEach((s, i) => {
         if (!s.querySelector('.jw-siluet')) s.insertAdjacentHTML('afterbegin', `<i class="jw-siluet jw-siluet-${SILUET[i % SILUET.length]}" aria-hidden="true"></i>`);
       });

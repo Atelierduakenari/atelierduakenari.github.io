@@ -293,12 +293,10 @@
 .theme-jawa .sec{position:relative}
 .jw-siluet{position:absolute;bottom:0;z-index:0;pointer-events:none;background:var(--accent);opacity:.11;
   -webkit-mask:var(--m) center bottom/contain no-repeat;mask:var(--m) center bottom/contain no-repeat}
-.theme-jawa .sec>*:not(.jw-siluet):not(.jw-buket){position:relative;z-index:1}
+.theme-jawa .sec:not(.ad-pembuka)>*:not(.jw-siluet):not(.jw-buket){position:relative;z-index:1}
 .jw-siluet-gunungan{--m:url(hiasan/gunungan.webp);right:6%;width:38%;aspect-ratio:265/470}
 .jw-siluet-rama{--m:url(hiasan/wayang-rama.webp);left:4%;width:40%;aspect-ratio:346/600}
 .jw-siluet-sinta{--m:url(hiasan/wayang-sinta.webp);right:4%;width:42%;aspect-ratio:398/570}
-.jw-siluet-rumah{--m:url(adegan/rumah.webp);left:0;right:0;margin:auto;width:92%;aspect-ratio:760/412}
-.jw-siluet-tepi{--m:url(adegan/tepi.webp);left:2%;width:40%;aspect-ratio:408/780}
 /* review: silhouettes were too faint to read as a background; stronger and larger, still behind the text */
 .jw-siluet{opacity:.2}
 .jw-siluet-gunungan{width:52%}.jw-siluet-rama{width:54%}.jw-siluet-sinta{width:56%}.jw-siluet-tepi{width:52%}.jw-siluet-rumah{width:100%}
