@@ -29,17 +29,22 @@
       <path d="M30 54H50L54 66H26Z" fill="#B8862E"/><path d="M20 66H60V70H20Z" fill="#7A2A22"/></g>
       ${[20, 30, 40, 50, 60].map((x) => `<circle cx="${x}" cy="43.5" r="1.6" fill="#F2CF7A"/>`).join('')}</svg>`;
   // flowers in two corners of every paper panel (Redouté, public domain), they open as the panel arrives and sway after
-  const SUDUT = '<img class="bu-sudut bu-sudut-ka" src="../hiasan/antik-buket.webp" alt="" width="625" height="900" loading="lazy" decoding="async"><img class="bu-sudut bu-sudut-ki" src="../hiasan/antik-mawar-jambon.webp" alt="" width="599" height="900" loading="lazy" decoding="async">'
-    + '<img class="bu-sudut bu-sudut-kia" src="../hiasan/kepala-merah.webp" alt="" width="180" height="153" loading="lazy" decoding="async"><img class="bu-sudut bu-sudut-kab" src="../hiasan/kepala-ungu.webp" alt="" width="180" height="178" loading="lazy" decoding="async">';
+  // every panel gets its own pair of corner flowers (19 Redouté plates in rotation), plus a rose head and a peony
+  const ATAS = ['antik-buket', 'antik-r06', 'antik-r01', 'antik-rangkai', 'antik-r07', 'antik-mawar-tegak', 'antik-r05', 'antik-r03'];
+  const BAWAH = ['antik-mawar-jambon', 'antik-r04', 'antik-r09', 'antik-r02', 'antik-peony-ungu', 'antik-r08', 'antik-mawar-putih', 'antik-r05'];
+  const KEPALA = ['merah', 'putih', 'ungu', 'jambon'];
+  const img = (cls, n, w, h) => `<img class="bu-sudut ${cls}" src="../hiasan/${n}.webp" alt="" width="${w}" height="${h}" loading="lazy" decoding="async">`;
+  const sudut = (i) => img('bu-sudut-ka', ATAS[i % ATAS.length], 600, 900) + img('bu-sudut-ki', BAWAH[i % BAWAH.length], 600, 900)
+    + img('bu-sudut-kia', `kepala-${KEPALA[i % 4]}`, 180, 160) + img('bu-sudut-kab', `kepala-${KEPALA[(i + 2) % 4]}`, 180, 160);
   // Falling blooms: rose and peony heads cut from the Redouté plates; lanes keep mostly to the edges so text stays readable.
   // [left vw, size px, seconds, delay s, head, sway px]
   const H = '../hiasan/';
-  const HUJAN = [[3, 46, 13, 0, 'merah', 26], [90, 40, 15, 3, 'putih', -22], [12, 30, 17, 6, 'ungu', 18], [80, 52, 14, 9, 'jambon', -30], [6, 36, 19, 11, 'jambon', 22],
+  const HUJAN = [[2, 40, 13, 0, 'merah', 16], [90, 40, 15, 3, 'putih', -22], [12, 30, 17, 6, 'ungu', 18], [80, 52, 14, 9, 'jambon', -30], [6, 36, 19, 11, 'jambon', 22],
     [94, 30, 16, 1.5, 'merah', -18], [46, 26, 21, 7.5, 'putih', 30], [70, 34, 18, 13, 'ungu', -24], [24, 28, 20, 4.5, 'merah', 20], [60, 24, 22, 15, 'jambon', -20]];
   // edge lanes fall in front of everything; centre lanes fall behind the panels, so they never cover text
   const bunga = (l) => l.map(([x, u, t, w, k, g]) => `<i style="--x:${x}vw;--u:${u}px;--t:${t}s;--w:${w}s;--g:${g}px"><img src="${H}kepala-${k}.webp" alt="" width="180" height="160" decoding="async"></i>`).join('');
-  const tepi = (x) => x < 16 || x > 84;
-  const hujan = () => `<div class="bu-hujan" aria-hidden="true">${bunga(HUJAN.filter(([x]) => tepi(x)))}</div><div class="bu-hujan bu-hujan-blk" aria-hidden="true">${bunga(HUJAN.filter(([x]) => !tepi(x)))}</div>`;
+  const tepi = (x) => x < 8 || x > 88;
+  const hujan = () => `<div class="bu-hujan" aria-hidden="true">${bunga(HUJAN.filter(([x]) => tepi(x)))}${buluJatuh()}</div><div class="bu-hujan bu-hujan-blk" aria-hidden="true">${bunga(HUJAN.filter(([x]) => !tepi(x)))}</div>`;
   // Butterflies: gold-and-madder wings that flap; each follows its own looping path.
   const SAYAP = '<path d="M20 15C14 2 2 0 3 9C4 15 12 16 20 16Z"/><path d="M20 17C12 17 6 22 9 28C12 32 18 24 20 18Z"/>';
   const KUPU = `<svg viewBox="0 0 40 32"><g class="bu-kepak-ki">${SAYAP}</g><g class="bu-kepak-ka"><g transform="matrix(-1 0 0 1 40 0)">${SAYAP}</g></g><rect x="19" y="10" width="2" height="14" rx="1" fill="#2B1A14"/></svg>`;
@@ -47,6 +52,18 @@
   // The cover garden: four Redouté arrangements in the corners of the screen.
   const TAMAN = `<div class="bu-taman" aria-hidden="true"><img class="bu-t1" src="${H}antik-rangkai.webp" alt="" width="553" height="900"><img class="bu-t2" src="${H}antik-buket.webp" alt="" width="625" height="900">`
     + `<img class="bu-t3" src="${H}antik-peony-ungu.webp" alt="" width="699" height="900"><img class="bu-t4" src="${H}antik-mawar-merah.webp" alt="" width="667" height="900"></div>`;
+  // Peacock feather drawn in code: a quill, fine barbs, and the eye (gold, green, blue, dark centre).
+  const BULU = `<svg viewBox="0 0 40 120" aria-hidden="true"><path d="M20 118C20 80 21 40 20 8" stroke="#8A6326" stroke-width="1.2" fill="none"/>
+      ${Array.from({ length: 22 }, (_, i) => { const y = 112 - i * 4.4, l = 6 + Math.sin(i / 21 * Math.PI) * 11; return `<path d="M20 ${y}Q${20 - l} ${y - 4} ${20 - l - 2} ${y - 9}M20 ${y}Q${20 + l} ${y - 4} ${20 + l + 2} ${y - 9}" stroke="${i > 13 ? '#3E8A5E' : '#7C8C3A'}" stroke-width=".9" fill="none" opacity=".85"/>`; }).join('')}
+      <ellipse cx="20" cy="22" rx="12" ry="15" fill="#3E8A5E"/><ellipse cx="20" cy="23" rx="9" ry="11.5" fill="#D9A43E"/><ellipse cx="20" cy="24" rx="6.5" ry="8" fill="#2F7F86"/>
+      <ellipse cx="20" cy="25" rx="4.2" ry="5.4" fill="#1F3F8F"/><ellipse cx="19.4" cy="25.6" rx="2" ry="2.6" fill="#131A33"/></svg>`;
+  // feathers drift down the screen edges with the blooms: [left vw, height px, seconds, delay s, sway px]
+  const BULU_JATUH = [[1, 70, 19, 2, 20], [93, 64, 23, 8, -18], [86, 56, 21, 15, 16], [9, 60, 25, 12, -20]];
+  const buluJatuh = () => BULU_JATUH.map(([x, u, t, w, g]) => `<i class="bu-bulu-j" style="--x:${x}vw;--u:${u}px;--t:${t}s;--w:${w}s;--g:${g}px">${BULU}</i>`).join('');
+  // the cover's two peacocks: a blue peacock on a branch (left) and an Indonesian green peafowl (right), both facing the names
+  const MERAK_SAMPUL = `<div class="bu-merak-sampul" aria-hidden="true"><img class="bu-ms-ki" src="${H}antik-merak-dahan.webp" alt="" width="670" height="900"><img class="bu-ms-ka" src="${H}antik-merak-hijau.webp" alt="" width="567" height="900"></div>`;
+  // peacocks that walk in between the panels, alternating sides and kinds
+  const MERAK_SELA = ['antik-merak-dahan', 'antik-merak-hijau', 'antik-merak'];
   const MERAK = '<div class="bu-merak" aria-hidden="true"><img src="../hiasan/antik-merak.webp" alt="" width="640" height="296" loading="lazy" decoding="async"><img src="../hiasan/antik-merak.webp" alt="" width="640" height="296" loading="lazy" decoding="async"></div>';
   const GARIS = `<div class="bu-garis" aria-hidden="true"><i></i>${SULAPA}<i></i></div>`;
   // Walasuji band: two layers of bamboo laths crossing at 45°, with a gold binding at every crossing.
@@ -90,7 +107,7 @@
     bingkai: 'M.08 1V.08Q.5 0 .92 .08Q.78 .5 .92 1Z',
     // The chart is the scene: cover (parallax), the schedule panel and the closing panel. The opening is the theme's own.
     adegan: { pembuka: false, gerak: true, partikel: 'kelopak', lapisan: ['latar', 'acara', 'penutup'] },
-    hias: { kertas: true, ronce: '../themes/jawa/hiasan/ronce-kiri.webp', buket: '../hiasan/antik-mawar-merah.webp', siluet: ['../hiasan/siluet-pinisi.webp', '../hiasan/siluet-panggung.webp'] },
+    hias: { kertas: true, ronce: '../themes/jawa/hiasan/ronce-kiri.webp', buket: '../hiasan/antik-mawar-merah.webp', siluet: ['../hiasan/siluet-merak.webp', '../hiasan/siluet-pinisi.webp', '../hiasan/siluet-panggung.webp'] },
     cover(cover) {
       cover.querySelector('.cover-foto')?.remove();
       cover.classList.remove('ber-foto', 'sampul-setengah', 'sampul-atas');
@@ -100,7 +117,7 @@
       const kicker = cover.querySelector('.cover-kicker'); if (kicker) kicker.hidden = false;
       // engine/adegan.js adds the date line after the names; the Lontara row goes under it once it exists
       requestAnimationFrame(() => (cover.querySelector('.ad-tanggal') || cover.querySelector('.cover-names'))?.insertAdjacentHTML('afterend', LONTARA));
-      cover.insertAdjacentHTML('beforeend', TAMAN + PINISI + kilau() + `<div class="bu-langit" aria-hidden="true">${camar(LINTAS.slice(0, 3))}</div>`);
+      cover.insertAdjacentHTML('beforeend', TAMAN + MERAK_SAMPUL + PINISI + kilau() + `<div class="bu-langit" aria-hidden="true">${camar(LINTAS.slice(0, 3))}</div>`);
       if (!document.querySelector('.bu-hujan')) document.body.insertAdjacentHTML('beforeend', hujan() + kupu());
       requestAnimationFrame(() => cover.classList.add('bu-hidup'));
     },
@@ -110,7 +127,7 @@
         const serpih = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${90 + (i % 5) * 34}px;--w:${(i % 4) * 0.08}s"></i>`).join('')
           + ['merah', 'putih', 'ungu', 'jambon', 'merah', 'putih', 'ungu', 'jambon'].map((k, i) => `<img class="bu-mekar" src="${H}kepala-${k}.webp" alt="" style="--a:${i * 45 + 20}deg;--d:${150 + (i % 3) * 40}px;--w:${0.1 + (i % 4) * 0.07}s">`).join('');
         stage.innerHTML = `<div class="bu-stage"><div class="bu-serpih" aria-hidden="true">${serpih}</div>${GERBANG}<img class="bu-bb bu-bb-ki" src="${H}antik-rangkai.webp" alt="" aria-hidden="true"><img class="bu-bb bu-bb-ka" src="${H}antik-buket.webp" alt="" aria-hidden="true">
-          <div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
+          <i class="bu-kipas" aria-hidden="true"></i><div class="bu-sapa">${KOMPAS}<p class="bu-tabe">Tabe',</p><p class="bu-tamu">${esc(guest || 'Bapak/Ibu/Saudara/i')}</p>${GARIS}</div></div>`;
         const s = stage.firstElementChild;
         const c = document.querySelector('#cover'); if (c) c.style.visibility = 'hidden';
         let usai = false; const t = [];
@@ -137,13 +154,20 @@
       if (!document.querySelector('.bu-udara')) document.body.insertAdjacentHTML('beforeend', `<div class="bu-udara" aria-hidden="true">${camar(LINTAS)}</div><div class="bu-kilap-w" aria-hidden="true"><i class="bu-kilap"></i></div>`);
       const io = 'IntersectionObserver' in window && new IntersectionObserver((l) => l.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('bu-tampak'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px' });
       // flower corners on every paper panel (not on the dark silk bands)
-      main.querySelectorAll('.sec:not(.hero):not(.quote):not(.countdown):not(.closing):not(.share)').forEach((sec) => { if (!sec.hidden && !sec.querySelector('.bu-sudut')) sec.insertAdjacentHTML('afterbegin', SUDUT); });
+      main.querySelectorAll('.sec:not(.hero):not(.quote):not(.countdown):not(.closing):not(.share)').forEach((sec, i) => { if (!sec.hidden && !sec.querySelector('.bu-sudut')) sec.insertAdjacentHTML('afterbegin', sudut(i)); });
+      // a peacock walks in at every second panel joint, alternating side and kind
+      [...main.querySelectorAll('.sec:not(.hero)')].filter((x) => !x.hidden).forEach((sec, i) => {
+        if (i % 2 || sec.querySelector('.bu-sela') || sec.matches('.closing,.countdown,.quote,.share')) return;
+        const k = MERAK_SELA[(i / 2) % MERAK_SELA.length];
+        sec.insertAdjacentHTML('beforeend', `<img class="bu-sela bu-sela-${(i / 2) % 2 ? 'ka' : 'ki'}" src="${H}${k}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">`);
+      });
+      // two crossed feathers behind the bosara
       // the countdown becomes "save the date": a painted Bugis village behind it and a bosara carried in
       const hitung = main.querySelector('.sec.countdown');
-      if (hitung && !hitung.querySelector('.bu-bosara')) { hitung.classList.add('bu-desa'); hitung.querySelector('h2')?.insertAdjacentHTML('beforebegin', BOSARA); }
+      if (hitung && !hitung.querySelector('.bu-bosara')) { hitung.classList.add('bu-desa'); hitung.querySelector('h2')?.insertAdjacentHTML('beforebegin', `<div class="bu-bosara-w"><i class="bu-bulu bu-bulu-ki">${BULU}</i><i class="bu-bulu bu-bulu-ka">${BULU}</i>${BOSARA}</div>`); }
       // a pair of peacocks faces the monogram at the end
       if (tutup && !tutup.querySelector('.bu-merak')) tutup.insertAdjacentHTML('afterbegin', MERAK);
-      main.querySelectorAll('.bu-sudut,.bu-bosara,.bu-merak').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
+      main.querySelectorAll('.bu-sudut,.bu-bosara,.bu-bosara-w,.bu-merak,.bu-sela').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
       // dividers turn in as they come into view
       main.querySelectorAll('.bu-garis').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
     },

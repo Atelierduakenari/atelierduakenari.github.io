@@ -136,7 +136,7 @@ body.theme-bugis:has(#main:not([hidden])) .bu-kilap-w{display:block}
 .theme-bugis .sec.closing{padding-bottom:130px}
 /* ---------- what the competitors do with Bugis (flower corners, bosara, painted village, peacocks), done our way ---------- */
 /* decorations stay out of the engine's "every child is relative" rule */
-body.theme-bugis #main .sec>:is(img.bu-sudut,.bu-merak,.bu-laut){position:absolute;z-index:0}
+body.theme-bugis #main .sec>:is(img.bu-sudut,.bu-merak,.bu-laut,img.bu-sela){position:absolute;z-index:0}
 .bu-sudut{width:min(24%,92px);height:auto;pointer-events:none;scale:.3;opacity:0;transition:scale .9s cubic-bezier(.3,1.3,.5,1),opacity .6s}
 .bu-sudut-ka{top:-20px;right:-20px;transform-origin:85% 10%;rotate:12deg}
 .bu-sudut-ki{bottom:-20px;left:-20px;transform-origin:15% 90%;rotate:-160deg}
@@ -207,15 +207,51 @@ body.theme-bugis #main .sec>:is(img.bu-sudut,.bu-merak,.bu-laut){position:absolu
 .bu-bb-ki{left:-10%;transform:translate(-60%,30%) rotate(-30deg)}
 .bu-bb-ka{right:-10%;transform:translate(60%,30%) rotate(30deg) scaleX(-1)}
 .bu-2 .bu-bb{opacity:1}.bu-2 .bu-bb-ki{transform:rotate(8deg)}.bu-2 .bu-bb-ka{transform:rotate(-8deg) scaleX(-1)}
+/* ---------- peacocks everywhere, in several kinds ---------- */
+/* cover: blue peacock on a branch (left) and green peafowl (right) step in beside the label */
+.bu-merak-sampul{position:absolute;inset:0;pointer-events:none;z-index:0}
+.bu-merak-sampul img{position:absolute;bottom:2%;width:min(46%,210px);height:auto;opacity:0;transition:opacity .9s,translate 1.4s cubic-bezier(.2,.8,.2,1)}
+.bu-ms-ki{left:-9%;translate:-60px 0}
+.bu-ms-ka{right:-7%;scale:-1 1;translate:60px 0}
+.cover.bu-hidup .bu-merak-sampul img{opacity:1;translate:0 0;animation:bu-merak 4.8s ease-in-out 1.5s infinite alternate;transition-delay:.9s}
+.cover.bu-hidup .bu-ms-ka{transition-delay:1.2s;animation-delay:3s}
+/* opening: a peacock's tail fans open behind the greeting */
+.bu-kipas{position:absolute;left:50%;top:50%;width:min(92vw,420px);aspect-ratio:427/400;margin:calc(min(92vw,420px) * -.47) 0 0 calc(min(92vw,420px) * -.5);z-index:0;
+  background:linear-gradient(160deg,#2F7F86,#1F6B52 40%,#C9973F);-webkit-mask:url(../../hiasan/siluet-merak.webp) center/contain no-repeat;mask:url(../../hiasan/siluet-merak.webp) center/contain no-repeat;
+  opacity:0;transform:scale(.2) rotate(-90deg);transform-origin:50% 80%;transition:transform 1.5s cubic-bezier(.3,1.2,.5,1) .3s,opacity .8s .3s}
+.bu-2 .bu-kipas{opacity:.28;transform:none}
+.bu-sapa{z-index:1}
+/* between panels: a peacock walks in at the joint, then bobs */
+.bu-sela{bottom:-64px;width:min(30%,128px);height:auto;pointer-events:none;opacity:0;transition:opacity .8s,translate 1.4s cubic-bezier(.2,.8,.2,1)}
+.bu-sela-ki{left:-10px;translate:-90px 0}
+.bu-sela-ka{right:-10px;scale:-1 1;translate:90px 0}
+.bu-sela.bu-tampak{opacity:1;translate:0 0;animation:bu-merak 4.2s ease-in-out 1.4s infinite alternate}
+/* feathers: crossed behind the bosara, and drifting down the screen edges */
+.bu-bosara-w{position:relative;width:200px;height:130px;margin:0 auto 6px}
+.bu-bosara-w .bu-bosara{position:absolute;left:62px;bottom:0;margin:0}
+.bu-bulu{position:absolute;bottom:10px;left:50%;width:42px;height:126px;margin-left:-21px;transform-origin:50% 100%;opacity:0;transition:transform 1s cubic-bezier(.3,1.3,.5,1) .4s,opacity .6s .4s}
+.bu-bulu svg,.bu-bulu-j svg{display:block;width:100%;height:100%}
+.bu-bulu-ki{transform:rotate(0)}.bu-bulu-ka{transform:rotate(0)}
+.bu-bosara-w.bu-tampak .bu-bulu{opacity:1}
+.bu-bosara-w.bu-tampak .bu-bulu-ki{transform:rotate(-38deg);animation:bu-bulu-ki 3.5s ease-in-out 1.4s infinite alternate}
+.bu-bosara-w.bu-tampak .bu-bulu-ka{transform:rotate(38deg);animation:bu-bulu-ka 3.5s ease-in-out 1.4s infinite alternate}
+@keyframes bu-bulu-ki{from{transform:rotate(-38deg)}to{transform:rotate(-30deg)}}
+@keyframes bu-bulu-ka{from{transform:rotate(38deg)}to{transform:rotate(30deg)}}
+.bu-bosara-w .bu-bosara.bu-tampak,.bu-bosara-w.bu-tampak .bu-bosara{opacity:1;translate:0 0}
+.bu-hujan .bu-bulu-j{position:absolute;top:-130px;left:var(--x);width:calc(var(--u) / 3);height:var(--u);animation:bu-jatuh-bulu var(--t) linear var(--w) infinite}
+.bu-hujan .bu-bulu-j svg{animation:bu-goyang-b calc(var(--t) / 5) ease-in-out infinite alternate}
+@keyframes bu-jatuh-bulu{0%{transform:translateY(0) rotate(-25deg);opacity:0}8%,88%{opacity:.95}50%{transform:translateY(55vh) rotate(25deg)}100%{transform:translateY(calc(100vh + 160px)) rotate(-20deg);opacity:0}}
 /* focus ring stays visible on the dark panels and the silk */
 .theme-bugis :is(.sec.closing,.sec.share,.sec.quote,.sec.countdown,.cover) :focus-visible{outline-color:#E8C46E}
 /* the engine's motion button stops everything that loops */
-.ad-diam :is(.bu-taman img,.bu-hujan i,.bu-hujan img,.bu-kupu,.bu-kepak-ki,.bu-kepak-ka,.bu-sudut,.bu-bosara,.bu-merak img,.bu-ombak,.bu-pinisi,.bu-camar,.bu-sayap,.bu-kilau i,.bu-kompas,.bu-kilap,.bu-garis .bu-sulapa,#open){animation-play-state:paused}
+.ad-diam :is(.bu-merak-sampul img,.bu-sela,.bu-bulu,.bu-bulu-j,.bu-bulu-j svg,.bu-taman img,.bu-hujan i,.bu-hujan img,.bu-kupu,.bu-kepak-ki,.bu-kepak-ka,.bu-sudut,.bu-bosara,.bu-merak img,.bu-ombak,.bu-pinisi,.bu-camar,.bu-sayap,.bu-kilau i,.bu-kompas,.bu-kilap,.bu-garis .bu-sulapa,#open){animation-play-state:paused}
 .ad-diam .bu-walasuji::before{animation-play-state:paused}
 .ad-diam .sec.bu-naskah::before,.ad-diam .sec.bu-desa::before{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){
   .bu-kompas,.bu-pinisi,.bu-ombak,.bu-camar,.bu-kilau,.bu-kilap,.bu-walasuji::before,.bu-serpih,.theme-bugis .sec.bu-naskah::before,.theme-bugis .sec.bu-desa::before,.bu-sudut,.bu-bosara,.bu-merak img,.bu-taman img{animation:none!important}
   .bu-hujan,.bu-kupu-lapis,.bu-bb,.bu-serpih{display:none!important}
+  .bu-merak-sampul img,.bu-sela,.bu-bulu{animation:none!important;opacity:1;translate:0 0;transition:none}
+  .bu-bosara-w .bu-bulu-ki{transform:rotate(-38deg)}.bu-bosara-w .bu-bulu-ka{transform:rotate(38deg)}
   .bu-taman img{opacity:1;scale:1;transition:none}
   .bu-sudut,.bu-bosara,.bu-merak img{opacity:1;scale:1;translate:0 0;transition:none}
   .bu-merak img:last-child{scale:-1 1}
