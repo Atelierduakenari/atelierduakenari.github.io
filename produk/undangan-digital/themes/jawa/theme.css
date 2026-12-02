@@ -414,3 +414,37 @@ body.theme-jawa #main .sec>img.jw-pojok{position:absolute;z-index:0}
 /* sampul: hamparan bunga bersambung di bawah dan rumpun di tepi sampai setengah layar, di belakang kartu */
 .jw-taman-s .kebun{z-index:0}
 .jw-taman-s .kebun img{opacity:.95}
+/* ===== setara dengan Bugis dan Peranakan ===== */
+/* sapaan di balik kitab: gunungan, "Sugeng rawuh", nama tamu, aksara; serpih emas dan bunga memancar */
+.jw-sapa{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;padding:0 24px;text-align:center;color:var(--fg);
+  background:#F4EBD6 url(adegan/latar.webp) center/cover;opacity:0;transition:opacity .6s}
+.jw-sapa::before{content:"";position:absolute;inset:0;background:rgba(244,235,214,.82)}
+.jw-sapa>*{position:relative}
+.jw-sapa .jw-gunungan{width:64px;height:auto;aspect-ratio:265/470}
+.jw-rawuh{margin:6px 0 0;font:400 30px/1.2 'Imperial Script',cursive;color:var(--accent)}
+.jw-tamu{margin:0;font:400 clamp(28px,8.5vw,40px)/1.15 'Vidaloka',serif;text-wrap:balance}
+.jw-g1 .jw-sapa{opacity:1}
+.jw-g3{opacity:0;transition:opacity .7s}
+.jw-serpih{position:absolute;left:50%;top:50%;z-index:2;pointer-events:none}
+.jw-serpih i{position:absolute;width:7px;height:7px;background:#E3B95B;rotate:45deg;opacity:0}
+.jw-serpih img{position:absolute;left:-22px;top:-22px;width:44px;height:auto;opacity:0}
+.jw-g2 .jw-serpih i{animation:jw-pecah 1.3s cubic-bezier(.15,.7,.3,1) var(--w) forwards}
+.jw-g2 .jw-serpih img{animation:jw-pecah 1.6s cubic-bezier(.15,.7,.3,1) var(--w) forwards}
+@keyframes jw-pecah{0%{transform:rotate(var(--a)) translateY(0) scale(.3);opacity:1}80%{opacity:1}100%{transform:rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(1);opacity:0}}
+/* merak hijau berjalan di sambungan panel */
+body.theme-jawa #main .sec>img.jw-sela{position:absolute;z-index:0}
+.jw-sela{bottom:-64px;width:min(28%,120px);height:auto;pointer-events:none;opacity:0;transition:opacity .8s,translate 1.4s cubic-bezier(.2,.8,.2,1)}
+.jw-sela-ki{left:-10px;translate:-90px 0;scale:-1 1}.jw-sela-ka{right:-10px;translate:90px 0}
+.jw-sela.jw-buka{opacity:1;translate:0 0;animation:jw-merak 4.2s ease-in-out 1.4s infinite alternate}
+/* penutup: sepasang merak hijau menghadap monogram, joglo bertarub di kaki */
+.theme-jawa .sec.closing{padding-top:120px;padding-bottom:230px}
+body.theme-jawa #main .sec>.jw-tutup-merak,body.theme-jawa #main .sec>.jw-tutup-rumah{position:absolute;z-index:0}
+.jw-tutup-merak{top:8px;left:0;right:0;display:flex;justify-content:space-between;padding:0 4%;pointer-events:none}
+.jw-tutup-merak img{width:min(30%,120px);height:auto;opacity:0;transition:opacity .8s,translate 1.2s cubic-bezier(.2,.8,.2,1)}
+.jw-tutup-merak img:first-child{translate:-40px 0}.jw-tutup-merak img:last-child{scale:-1 1;translate:40px 0}
+.jw-tutup-merak.jw-buka img{opacity:1;translate:0 0}
+.jw-tutup-rumah{left:50%;bottom:30px;width:min(80%,340px);translate:-50% 0;opacity:.9;pointer-events:none}
+.jw-tutup-rumah svg{display:block;width:100%;height:auto;overflow:visible}
+.ad-diam :is(.jw-sela){animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.jw-sela,.jw-tutup-merak img{opacity:1;translate:0 0;transition:none;animation:none!important}.jw-sapa{opacity:1}}
+body.theme-jawa #main .sec.closing{padding-top:130px;padding-bottom:250px}

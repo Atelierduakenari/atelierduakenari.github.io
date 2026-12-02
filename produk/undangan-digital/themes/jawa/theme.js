@@ -89,11 +89,17 @@
   // gunungan berdiri di lipatan tengah, sepasang merak hijau masuk dari bawah, lalu kitab terbuka dan pesta desa tampak.
   const KITAB = () => `<b class="jw-kitab"><i class="jw-hal jw-hal-ki"></i><i class="jw-hal jw-hal-ka"></i><i class="jw-kitab-gunungan"></i>`
     + `<img class="jw-km jw-km-ki" src="../hiasan/antik-merak-hijau.webp" alt="" width="567" height="900"><img class="jw-km jw-km-ka" src="../hiasan/antik-merak-hijau.webp" alt="" width="567" height="900"></b>`;
-  const gerbang = (stage) => new Promise((done) => {
-    stage.innerHTML = `<div class="jw-gerbang" aria-hidden="true"><i class="jw-daun-pintu jw-dp-ki">${KITAB()}</i><i class="jw-daun-pintu jw-dp-ka">${KITAB()}</i></div>`;
+  const gerbang = (stage, ev, tamu) => new Promise((done) => {
+    // behind the book: "Sugeng rawuh" and the guest's name, gold flakes and blooms burst out as the pages part
+    const serpih = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${90 + (i % 5) * 34}px;--w:${(i % 4) * 0.08}s"></i>`).join('')
+      + ['melati-1', 'kantil', 'cempaka', 'telang-a', 'mawar-a', 'kenanga', 'melati-2', 'telang-b'].map((k, i) => `<img src="../themes/jawa/hiasan/${k}.webp" alt="" style="--a:${i * 45 + 20}deg;--d:${150 + (i % 3) * 40}px;--w:${0.1 + (i % 4) * 0.07}s">`).join('');
+    const nama = String(tamu || 'Bapak/Ibu/Saudara/i').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    stage.innerHTML = `<div class="jw-gerbang" aria-hidden="true"><div class="jw-sapa"><i class="jw-gunungan"></i><p class="jw-rawuh">Sugeng rawuh,</p><p class="jw-tamu">${nama}</p>${AKSARA}</div>`
+      + `<div class="jw-serpih">${serpih}</div><i class="jw-daun-pintu jw-dp-ki">${KITAB()}</i><i class="jw-daun-pintu jw-dp-ka">${KITAB()}</i></div>`;
     const g = stage.firstElementChild, t = [];
     let usai = false;
-    const selesai = () => { if (usai) return; usai = true; t.forEach(clearTimeout); g.classList.add('jw-g2'); document.getElementById('cover')?.classList.add('ad-pudar'); setTimeout(done, 1300); };
+    const selesai = () => { if (usai) return; usai = true; t.forEach(clearTimeout); g.classList.add('jw-g2'); document.getElementById('cover')?.classList.add('ad-pudar');
+      setTimeout(() => g.classList.add('jw-g3'), 2400); setTimeout(done, 3100); };
     t.push(setTimeout(() => g.classList.add('jw-g1'), 300));
     t.push(setTimeout(selesai, 2900));
     g.addEventListener('click', selesai);
@@ -112,7 +118,25 @@
     const ka = KEBUN_TEPI.map(([n, x, y, w, r], i) => img([n, 100 - x - w, y, w, -r], i, 'ka'));
     return `<div class="kebun" aria-hidden="true">${ki.join('')}${ka.join('')}${depan.join('')}</div>`;
   };
+  // Gamelan-like loop: saron and bonang tones on a slendro-like scale (metal bars: fundamental plus inharmonic partials),
+  // a gong every phrase. WebAudio, no file.
+  const gamelan = (notes, beat, vol) => { let ctx, loop; const bilah = (f, t, v, panjang) => { [[1, v], [2.76, v * 0.35], [5.4, v * 0.12]].forEach(([m, g0]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(g0, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + panjang / m ** 0.3);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + panjang + 0.1); }); };
+    const len = notes.reduce((a, [, b]) => a + b, 0) * beat;
+    return { start() { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
+        const play = () => { let t = ctx.currentTime + 0.06; bilah(74, t, vol * 1.6, 4.5); notes.forEach(([f, b]) => { if (f) bilah(f, t, vol, 1.8); t += b * beat; }); };
+        play(); clearInterval(loop); loop = setInterval(play, len * 1000); },
+      stop() { clearInterval(loop); ctx && ctx.suspend(); } };
+  };
+  // slendro-like 1 2 3 5 6 (approx. 268 307 352 405 466 Hz), a slow balungan with a bonang answer
+  const music = gamelan([[352, 1], [307, 1], [352, 1], [405, 1], [466, 1], [405, 1], [352, 2], [268, 1], [307, 1], [352, 1], [307, 1], [268, 2], [0, 1],
+    [405, 1], [466, 1], [536, 1], [466, 1], [405, 1], [352, 1], [307, 2], [352, 1], [405, 1], [352, 1], [307, 1], [268, 3], [0, 1]], 0.42, 0.07);
   window.UNDANGAN_THEME = {
+    music,
+    pemutar: 'piringan',
+    navBawah: true,
     fonts: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Vidaloka&family=Poppins:wght@400;500;600&family=Noto+Sans+Javanese&display=swap',
     openLabel: 'Buka Undangan',
     // ketuk layar: melati, kantil, cempaka, kenanga, mawar, dan telang bertaburan dari jari (engine: theme.tabur)
@@ -189,6 +213,19 @@
       if (uc && !uc.querySelector('.jw-naskah')) uc.insertAdjacentHTML('afterbegin', '<i class="jw-naskah" aria-hidden="true"></i>');
       const nm = main.querySelector('.closing-names');
       if (nm && !main.querySelector('.closing .jw-aksara')) nm.insertAdjacentHTML('afterend', AKSARA);
+      // a green peafowl walks in at every second panel joint, alternating sides (as the peacocks in Bugis)
+      [...main.querySelectorAll('.sec')].filter((x) => !x.hidden && !x.matches('.ad-pembuka,.hero,.closing,.share,.countdown,.quote')).forEach((x, i) => {
+        if (i % 2 || x.querySelector('.jw-sela')) return;
+        x.insertAdjacentHTML('beforeend', `<img class="jw-sela jw-sela-${(i / 2) % 2 ? 'ka' : 'ki'}" src="../hiasan/antik-merak-hijau.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">`);
+      });
+      // the closing: a pair of green peafowl facing the monogram, and the joglo with its tarub at the foot
+      const tutup = main.querySelector('.sec.closing');
+      if (tutup && !tutup.querySelector('.jw-tutup-merak')) tutup.insertAdjacentHTML('afterbegin', '<div class="jw-tutup-merak" aria-hidden="true"><img src="../hiasan/antik-merak-hijau.webp" alt=""><img src="../hiasan/antik-merak-hijau.webp" alt=""></div>');
+      if (tutup && !tutup.querySelector('.jw-tutup-rumah')) tutup.insertAdjacentHTML('beforeend', `<div class="jw-tutup-rumah" aria-hidden="true">${JOGLO}</div>`);
+      const pantau = 'IntersectionObserver' in window && new IntersectionObserver((l) => l.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('jw-buka'); pantau.unobserve(en.target); } }), { rootMargin: '0px 0px -8% 0px' });
+      main.querySelectorAll('.jw-sela,.jw-tutup-merak').forEach((g) => (pantau ? pantau.observe(g) : g.classList.add('jw-buka')));
+      // the scene title gets the aksara row under the date, like the Lontara and couplet rows
+      setTimeout(() => { const tg = main.querySelector('.ad-pembuka .ad-tanggal, .ad-pembuka .ad-buka-judul > :last-child'); if (tg && !main.querySelector('.ad-pembuka .jw-aksara')) tg.insertAdjacentHTML('afterend', AKSARA); });
     },
   };
 })();
