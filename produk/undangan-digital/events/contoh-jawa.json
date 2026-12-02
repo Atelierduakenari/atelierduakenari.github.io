@@ -222,5 +222,31 @@
       "#EBDDBE",
       "#F4EBD6"
     ]
-  }
+  },
+  "livestream": {
+    "url": "https://www.youtube.com/live/aqz-KE-bpKQ",
+    "note": "Bagi keluarga dan sahabat yang berhalangan hadir, tonton langsung di sini."
+  },
+  "videos": [
+    {
+      "youtube": "aqz-KE-bpKQ",
+      "title": "Contoh video (nanti diganti video pengantin)"
+    }
+  ],
+  "rules": [
+    "Mohon hadir 15 menit sebelum acara dimulai.",
+    "Tunjukkan kode QR undangan di meja penerima tamu."
+  ],
+  "rsvp_tanya": [
+    {
+      "id": "menu",
+      "label": "Pilihan menu",
+      "tipe": "pilihan",
+      "pilihan": [
+        "Biasa",
+        "Vegetarian"
+      ],
+      "wajib": false
+    }
+  ]
 }

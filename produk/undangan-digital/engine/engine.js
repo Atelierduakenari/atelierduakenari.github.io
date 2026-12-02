@@ -549,6 +549,19 @@
     if (on) putar();
   }
 
+  // theme.tabur = [image urls, or { svg }]: a tap anywhere outside a control scatters a handful of the theme's own blooms
+  // from the finger. Stops with the motion button (.ad-diam) and never runs under prefers-reduced-motion.
+  function tabur(isi) {
+    const kepingan = isi.map((x) => (typeof x === 'string' ? `<img src="${esc(x)}" alt="">` : `<i>${x.svg}</i>`));
+    document.addEventListener('pointerdown', (e) => {
+      if (document.body.classList.contains('ad-diam') || e.target.closest('a,button,input,textarea,select,label,dialog,[role=button]')) return;
+      const w = document.createElement('div'); w.className = 'tabur'; w.setAttribute('aria-hidden', 'true');
+      w.style.cssText = `left:${e.clientX}px;top:${e.clientY}px`;
+      w.innerHTML = Array.from({ length: 8 }, (_, i) => kepingan[i % kepingan.length].replace(/^<(\w+)/, `<$1 style="--a:${i * 45 + Math.random() * 30}deg;--d:${50 + Math.random() * 55}px"`)).join('');
+      document.body.append(w); setTimeout(() => w.remove(), 1400);
+    }, { passive: true });
+  }
+
   // Optional explorable board (theme.hub): drawn objects on the theme's art jump to existing sections.
   function hub() {
     const h = theme.hub;
@@ -577,6 +590,7 @@
     $('#cover').hidden = true; $('#main').hidden = false;
     theme.decorate?.($('#main'), ev);
     if (theme.hias) hiasKit(theme.hias);
+    if (theme.tabur?.length && !reduce) tabur(theme.tabur);
     $('#main').focus({ preventScroll: true }); scrollTo(0, 0);
     music();
   }

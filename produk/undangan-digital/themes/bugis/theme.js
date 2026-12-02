@@ -108,6 +108,8 @@
     fonts: 'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Jost:wght@400;500;600&family=Noto+Sans+Buginese&display=swap',
     openLabel: 'Buka Undangan',
     pemutar: 'piringan',
+    // a tap scatters rose and peony heads and a peacock feather (engine: theme.tabur)
+    tabur: [...KEPALA.map((k) => `${H}kepala-${k}.webp`), { svg: BULU }],
     navBawah: true,
     // a sail: the portrait frame is the pinisi's mainsail (straight luff, curved leech)
     bingkai: 'M.08 1V.08Q.5 0 .92 .08Q.78 .5 .92 1Z',
@@ -175,17 +177,6 @@
       // a pair of peacocks faces the monogram at the end
       if (tutup && !tutup.querySelector('.bu-merak')) tutup.insertAdjacentHTML('afterbegin', MERAK);
       main.querySelectorAll('.bu-sudut,.bu-bosara,.bu-bosara-w,.bu-merak,.bu-sela,.bu-ekor').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
-      // a tap anywhere outside a control scatters a handful of blooms and a feather from the finger
-      if (!document.body.dataset.buTabur && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.body.dataset.buTabur = '1';
-        document.addEventListener('pointerdown', (e) => {
-          if (document.body.classList.contains('ad-diam') || e.target.closest('a,button,input,textarea,select,label,[role=button]')) return;
-          const w = document.createElement('div'); w.className = 'bu-tabur'; w.setAttribute('aria-hidden', 'true');
-          w.style.cssText = `left:${e.clientX}px;top:${e.clientY}px`;
-          w.innerHTML = KEPALA.concat(KEPALA).map((k, i) => `<img src="${H}kepala-${k}.webp" alt="" style="--a:${i * 45 + Math.random() * 30}deg;--d:${50 + Math.random() * 50}px">`).join('') + `<i style="--a:${Math.random() * 360}deg;--d:70px">${BULU}</i>`;
-          document.body.append(w); setTimeout(() => w.remove(), 1400);
-        }, { passive: true });
-      }
       // dividers turn in as they come into view
       main.querySelectorAll('.bu-garis').forEach((g) => (io ? io.observe(g) : g.classList.add('bu-tampak')));
     },

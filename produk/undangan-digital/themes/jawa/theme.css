@@ -302,3 +302,7 @@
 /* review: silhouettes were too faint to read as a background; stronger and larger, still behind the text */
 .jw-siluet{opacity:.2}
 .jw-siluet-gunungan{width:52%}.jw-siluet-rama{width:54%}.jw-siluet-sinta{width:56%}.jw-siluet-tepi{width:52%}.jw-siluet-rumah{width:100%}
+/* tiga kupu-kupu lagi: putih, emas tua, merah bata; jalurnya tetap di tepi layar */
+.jw-kupu-d{color:#FFF7E6;width:20px;animation:jw-kupu-b 26s ease-in-out -9s infinite}
+.jw-kupu-e{color:#C9973F;width:24px;animation:jw-kupu-a 23s ease-in-out -12s infinite}
+.jw-kupu-f{color:#B5523B;width:21px;animation:jw-kupu-c 30s ease-in-out -4s infinite}

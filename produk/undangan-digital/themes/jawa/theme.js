@@ -20,12 +20,14 @@
     + [[3, 13, 0, 22, 'ma'], [91, 16, 4, 20, 'tb'], [8, 19, 9, 18, 'tb'], [86, 15, 12, 20, 'mk'], [5, 22, 6, 16, 'mk'], [1, 14, 2, 22, 'ta'], [89, 17, 7, 20, 'ma'], [10, 15, 11, 18, 'ta'], [93, 18, 3, 20, 'mk'], [84, 14, 9, 18, 'ta'], [0, 20, 14, 20, 'ma']].map(([x, t, w, u, g]) => `<i class="jw-daun jw-daun-${g}" style="--x:${x}vw;--t:${t}s;--w:${w}s;--u:${u}px"></i>`).join('')
     // kunang-kunang emas: [kiri vw, atas vh, durasi s, jeda s]
     + [[8, 30, 7, 0], [92, 22, 9, 2], [14, 62, 8, 4], [86, 70, 10, 1], [4, 84, 7, 5], [95, 48, 8, 3], [20, 12, 9, 6], [78, 90, 7, 2.5]].map(([x, y, t, w]) => `<i class="jw-kunang" style="left:${x}vw;top:${y}vh;--t:${t}s;--w:${w}s"></i>`).join('')
-    + ['a', 'b', 'c'].map((k) => `<i class="jw-kupu jw-kupu-${k}">${KUPU}</i>`).join('')
+    + ['a', 'b', 'c', 'd', 'e', 'f'].map((k) => `<i class="jw-kupu jw-kupu-${k}">${KUPU}</i>`).join('')
     + JALUR.map(([x0, y0, x1, y1, t, w, b]) => `<i class="jw-walet" style="--x0:${x0}vw;--y0:${y0}vh;--x1:${x1}vw;--y1:${y1}vh;--t:${t}s;--w:${w}s;--b:${b};--arah:${x1 > x0 ? 1 : -1}">${WALET}</i>`).join('')
     + '</div>';
   window.UNDANGAN_THEME = {
     fonts: 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Vidaloka&family=Poppins:wght@400;500;600&display=swap',
     openLabel: 'Buka Undangan',
+    // ketuk layar: melati, kantil, cempaka, kenanga, mawar, dan telang bertaburan dari jari (engine: theme.tabur)
+    tabur: ['melati-1', 'kantil', 'mawar-a', 'telang-a', 'melati-2', 'cempaka', 'kenanga', 'telang-b'].map((n) => `../themes/jawa/hiasan/${n}.webp`),
     script: { family: 'Imperial Script', url: 'https://fonts.googleapis.com/css2?family=Imperial+Script&display=swap' }, // ev.huruf = 'script'
     // gunungan outline (0..1 box): frames every portrait and is drawn as a thin gold line
     bingkai: 'M.5 0C.6 .1.93 .22 1 .44V1H0V.44C.07 .22.4 .1.5 0Z',
