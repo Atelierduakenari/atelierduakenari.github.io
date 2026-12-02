@@ -58,6 +58,11 @@
       const hero = main.querySelector('.sec.hero'), q = main.querySelector('.sec.quote');
       const ayat = q && !q.hidden && q.querySelector('blockquote');
       if (hero && ayat) { hero.append(ayat); q.hidden = true; }
+      // a faint gold silhouette at the foot of every panel, a different one each time (gunungan, Rama, joglo roof, Sinta, palms)
+      const SILUET = ['gunungan', 'rama', 'rumah', 'sinta', 'tepi'];
+      [...main.querySelectorAll('.sec')].filter((s) => !s.hidden && !s.classList.contains('hero')).forEach((s, i) => {
+        if (!s.querySelector('.jw-siluet')) s.insertAdjacentHTML('afterbegin', `<i class="jw-siluet jw-siluet-${SILUET[i % SILUET.length]}" aria-hidden="true"></i>`);
+      });
       // buket mawar, melati, dan telang di sambungan antarbagian, bergantian kiri-kanan; mekar saat terlihat
       const io = 'IntersectionObserver' in window && new IntersectionObserver((l) => l.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('jw-buka'); io.unobserve(en.target); } }), { rootMargin: '0px 0px -10% 0px' });
       [...main.querySelectorAll('.sec')].filter((s) => !s.hidden).slice(1).forEach((s, i) => {
