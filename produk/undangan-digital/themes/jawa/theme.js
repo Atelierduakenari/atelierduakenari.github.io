@@ -167,8 +167,11 @@
       cover.insertAdjacentHTML('afterbegin', UKIR);
       if (!cover.querySelector('.jw-taman-s')) cover.insertAdjacentHTML('beforeend', SAMPUL());
       cover.querySelector('.cover-names')?.insertAdjacentHTML('afterend', JEJER);
-      // the joglo on the horizon behind the wayang, as a gold silhouette (audit 4 Des #1)
+      // the joglo behind the gunungan, centred on it so the scene stays symmetric (audit 4 Des #1)
       cover.querySelector('.jw-jejer')?.insertAdjacentHTML('afterbegin', `<i class="jw-joglo-sampul" style='--m:url("data:image/svg+xml,${encodeURIComponent(JOGLO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}")'></i>`);
+      // Sinta's figure is wider than Rama's, so the gunungan sits left of the middle: shift the row until the gunungan is centred, joglo on it
+      const tengah = () => { const r = cover.querySelector('.jw-jejer'), g = r?.querySelector('.jw-gunungan'), j = r?.querySelector('.jw-joglo-sampul'); if (!g || !j) return; const c = g.offsetLeft + g.offsetWidth / 2; j.style.left = `${c}px`; r.style.translate = `${Math.round(r.clientWidth / 2 - c)}px 0`; };
+      requestAnimationFrame(tengah); addEventListener('resize', tengah, { passive: true });
       // baris aksara Jawa di bawah tanggal (engine/adegan.js menambah tanggal setelah nama)
       requestAnimationFrame(() => { if (!cover.querySelector('.jw-aksara')) (cover.querySelector('.ad-tanggal') || cover.querySelector('.cover-names'))?.insertAdjacentHTML('afterend', AKSARA); });
     },
