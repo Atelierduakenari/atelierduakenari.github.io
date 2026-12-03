@@ -225,7 +225,6 @@ function jalanLirik(pos) {
     const el = li[Math.max(0, i)], kotak = $('#lirik');
     if (el) $('#lirik-baris').style.transform = `translateY(${kotak.clientHeight / 2 - el.offsetTop - el.offsetHeight / 2}px)`;
   }
-  if (i >= 0) { const a = lirik[i].t, b = lirik[i + 1]?.t ?? a + 4000; li[i]?.style.setProperty('--isi', `${Math.min(100, Math.max(0, ((pos - a) / Math.max(1, b - a)) * 100))}%`); }
 }
 function setKaraoke(on) {
   karaoke = on; localStorage.setItem('piringan-karaoke', on ? '1' : '0');

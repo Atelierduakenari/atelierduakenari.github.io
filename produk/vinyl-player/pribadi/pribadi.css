@@ -67,7 +67,7 @@
 .alat-btn[aria-pressed="true"] { background: var(--tema-aksen); border-color: var(--tema-aksen); color: var(--tema-bg); }
 .alat-btn:active { transform: scale(.96); }
 
-/* Karaoke: daftar baris bergulir, baris kini menyala dan terisi warna sesuai waktu. */
+/* Karaoke: daftar baris bergulir, baris kini terang dan sedikit membesar. */
 .lirik { position: relative; height: 232px; overflow: hidden; border-radius: 14px; background: var(--tema-kartu);
   mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
 .lirik-info { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; text-align: center; color: var(--redup); font-size: 14px; }
@@ -75,8 +75,7 @@
 .lirik ol { list-style: none; margin: 0; padding: 92px 18px; display: grid; gap: 10px; transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
 .lirik li { font: 400 20px/1.3 var(--tema-huruf-judul); color: color-mix(in srgb, var(--tema-fg) 38%, transparent); text-align: center; transition: color .3s, transform .3s; text-wrap: balance; }
 .lirik li.lewat { color: color-mix(in srgb, var(--tema-fg) 24%, transparent); }
-.lirik li.kini { transform: scale(1.06); color: transparent;
-  background: linear-gradient(90deg, var(--tema-aksen) var(--isi, 0%), var(--tema-fg) var(--isi, 0%)); -webkit-background-clip: text; background-clip: text; }
+.lirik li.kini { transform: scale(1.06); color: var(--tema-fg); }
 .lirik li.jeda::before { content: "♪ ♪ ♪"; letter-spacing: .3em; }
 
 /* Mode layar: iPad, proyektor, TV. Turntable kiri, judul + lirik besar kanan; rak lagu disembunyikan. */
