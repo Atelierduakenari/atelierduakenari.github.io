@@ -8,10 +8,10 @@
 <title>Piringan Pribadi</title>
 <link rel="stylesheet" href="../bersama/vinyl.css">
 <link rel="stylesheet" href="../tamu.css">
-<link rel="stylesheet" href="pribadi.css?v=7">
+<link rel="stylesheet" href="pribadi.css?v=8">
 <link rel="stylesheet" href="../bersama/interaksi.css">
 <script src="../../undangan-digital/config.js"></script>
-<script type="module" src="pribadi.js?v=7"></script>
+<script type="module" src="pribadi.js?v=8"></script>
 <link rel="stylesheet" href="../../bersama/sentuh.css">
 <script src="../../bersama/sentuh.js" defer></script>
 </head>
@@ -79,6 +79,31 @@
   </dialog>
   <footer class="kaki"><span id="contoh" class="contoh" hidden>Contoh</span><button type="button" class="keluar" id="keluar">Keluar</button></footer>
 </main>
+<section class="tv" id="tv" aria-label="Mode layar" hidden>
+  <div class="tv-latar" id="tv-latar" aria-hidden="true"></div>
+  <div class="tv-panggung">
+    <div class="tv-sampul">
+      <div class="tv-piring" id="tv-piring" aria-hidden="true"><span class="tv-label" id="tv-label"></span></div>
+      <div class="tv-cover" id="tv-cover"><span class="tv-cover-kosong">♪</span></div>
+    </div>
+    <div class="tv-info">
+      <p class="tv-eyebrow" id="tv-eyebrow">Piringan Pribadi</p>
+      <h1 class="tv-judul" id="tv-judul">&nbsp;</h1>
+      <p class="tv-artis" id="tv-artis"></p>
+      <div class="tv-garis"><span id="tv-bar"></span></div>
+      <p class="tv-waktu"><span id="tv-pos">0:00</span><span id="tv-dur">0:00</span></p>
+      <div class="tv-lirik-tempat" id="tv-lirik-tempat"></div>
+      <div class="tv-berikut" id="tv-berikut" hidden><span class="tv-berikut-cover" id="tv-berikut-cover"></span><span><small>Berikutnya</small><b id="tv-berikut-judul"></b></span></div>
+    </div>
+  </div>
+  <nav class="tv-kendali" aria-label="Kendali">
+    <button type="button" id="tv-sebelum" aria-label="Lagu sebelumnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6h2v12H7zM10 12l9-6v12z"/></svg></button>
+    <button type="button" class="tv-utama" id="tv-putar" aria-label="Putar"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ik-play" d="M8 5.5v13l11-6.5z"/><g class="ik-pause"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg></button>
+    <button type="button" id="tv-berikut-btn" aria-label="Lagu berikutnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6h2v12h-2zM14 12 5 18V6z"/></svg></button>
+    <button type="button" class="tv-teks" id="tv-karaoke" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-6 8a6 6 0 0 0 5 5.9V20H8v2h8v-2h-3v-3.1A6 6 0 0 0 18 11h-2a4 4 0 0 1-8 0Z"/></svg>Karaoke</button>
+    <button type="button" class="tv-teks" id="tv-rak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h3v14H4zm5 0h3v14H9zm5.2.6 2.9-.8 3.6 13.5-2.9.8z"/></svg>Rak lagu</button>
+  </nav>
+</section>
 <div class="gagal" id="gagal" hidden><h1 id="gagal-judul">Masuk dulu</h1><p id="gagal-pesan"></p><a class="masuk" id="masuk" href="../../pemilik/" hidden>Masuk di dasbor pemilik</a><button type="button" id="ulang">Coba lagi</button></div>
 </body>
 </html>

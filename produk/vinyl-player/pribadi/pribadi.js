@@ -133,11 +133,25 @@ async function tampilkan() {
   const cover = t?.cover ? await urlTanda(t.cover).catch(() => null) : null;
   tt.setLabel({ title: t ? t.title : 'Piringan Pribadi', sub: t?.artist || '', cover });
   tandaiDaftar();
+  isiTv(t, cover);
   if (t) sesiMedia({ title: t.title, artist: t.artist, album: 'Piringan Pribadi', cover, onPlay: () => mulai(), onPause: () => jeda(), onNext: () => geser(1), onPrev: () => geser(-1) });
 }
 function setMain(on) {
   berputar = on; tandaiDaftar(); $('#putar').classList.toggle('main', on); $('#putar').setAttribute('aria-label', on ? 'Jeda' : 'Putar');
   tt.setPlaying(on); if (on) $('#petunjuk').classList.add('hilang');
+  $('#tv').classList.toggle('main', on); $('#tv-putar').setAttribute('aria-label', on ? 'Jeda' : 'Putar');
+}
+// Mode layar: judul, sampul (juga jadi cahaya latar), dan lagu berikutnya di antrean.
+const bg = (el, url) => { el.style.backgroundImage = url ? `url("${url}")` : ''; };
+async function isiTv(t, cover) {
+  $('#tv-judul').textContent = t ? t.title : 'Belum ada lagu';
+  $('#tv-artis').textContent = t?.artist || '';
+  for (const el of [$('#tv-cover'), $('#tv-latar'), $('#tv-label')]) bg(el, cover);
+  $('#tv-cover').classList.toggle('ada', !!cover);
+  const daftar = antrean.length ? antrean : lagu.map((x) => x.path), i = daftar.indexOf(kini);
+  const nx = daftar.length > 1 ? laguDari(daftar[(i + 1) % daftar.length]) : null;
+  $('#tv-berikut').hidden = !nx;
+  if (nx) { $('#tv-berikut-judul').textContent = `${nx.title}${nx.artist ? ` · ${nx.artist}` : ''}`; bg($('#tv-berikut-cover'), nx.cover ? await urlTanda(nx.cover).catch(() => null) : null); }
 }
 const urlLagu = (t) => (t.contohUrl ? Promise.resolve(t.contohUrl) : urlTanda(t.path));
 
@@ -174,7 +188,8 @@ function detak() {
   if (t) {
     const ya = pemutar.kunci === t.path, pos = ya ? pemutar.posisiMs() : 0, dur = ya ? pemutar.durasiMs() : 0;
     tt.setProgress(dur ? pos / dur : 0, dur); $('#waktu').textContent = `${fmtWaktu(pos)} / ${dur ? fmtWaktu(dur) : '–:––'}`;
-    $('#bar-lagu').style.width = `${dur ? (pos / dur) * 100 : 0}%`;
+    $('#bar-lagu').style.width = $('#tv-bar').style.width = `${dur ? (pos / dur) * 100 : 0}%`;
+    $('#tv-pos').textContent = fmtWaktu(pos); $('#tv-dur').textContent = dur ? fmtWaktu(dur) : '–:––';
     if (karaoke) jalanLirik(pos);
   }
   requestAnimationFrame(detak);
@@ -228,14 +243,18 @@ function jalanLirik(pos) {
 }
 function setKaraoke(on) {
   karaoke = on; localStorage.setItem('piringan-karaoke', on ? '1' : '0');
-  $('#karaoke').setAttribute('aria-pressed', String(on)); $('#lirik').hidden = !on;
+  $('#karaoke').setAttribute('aria-pressed', String(on)); $('#tv-karaoke').setAttribute('aria-pressed', String(on)); $('#lirik').hidden = !on;
+  $('#tv').classList.toggle('karaoke', on);
   muatLirik();
 }
 
 // ---------- mode layar (iPad, proyektor, TV) ----------
 let tDiam;
 function setLayar(on, penuh = true) {
-  document.body.classList.toggle('layar', on);
+  document.body.classList.toggle('layar', on); $('#tv').hidden = !on;
+  // satu kotak lirik dipakai bersama: pindah ke layar TV dan kembali
+  if (on) $('#tv-lirik-tempat').append($('#lirik')); else $('#petunjuk').before($('#lirik'));
+  if (on) setTimeout(() => $('#tv-putar').focus(), 50);
   $('#layar').setAttribute('aria-pressed', String(on)); $('#layar-teks').textContent = on ? 'Keluar layar' : 'Mode layar';
   if (on) { jagaLayar(); if (penuh && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); bangun(); }
   else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
@@ -349,6 +368,11 @@ $('#file').addEventListener('change', (e) => { if (e.target.files.length) unggah
 $('#ulang').addEventListener('click', muat);
 $('#keluar').addEventListener('click', () => { jeda(); try { localStorage.removeItem('dk-owner-sesi'); } catch {} location.reload(); });
 $('#sebelum').addEventListener('click', () => geser(-1));
+$('#tv-sebelum').addEventListener('click', () => geser(-1));
+$('#tv-berikut-btn').addEventListener('click', () => geser(1));
+$('#tv-putar').addEventListener('click', toggle);
+$('#tv-karaoke').addEventListener('click', () => setKaraoke(!karaoke));
+$('#tv-rak').addEventListener('click', () => setLayar(false));
 $('#berikut').addEventListener('click', () => geser(1));
 $('#karaoke').addEventListener('click', () => setKaraoke(!karaoke));
 $('#layar').addEventListener('click', () => setLayar(!document.body.classList.contains('layar')));
@@ -357,7 +381,7 @@ for (const e of ['pointermove', 'pointerdown', 'keydown']) document.addEventList
 // Remote TV (D-pad) / keyboard. WebView Android tidak punya navigasi spasial, jadi fokus dipindah sendiri:
 // atas/bawah = pindah tombol; kiri/kanan = pindah dalam satu baris tombol, atau ganti lagu bila tidak ada tombol terpilih;
 // OK/Enter tanpa tombol terpilih = putar/jeda; spasi = putar/jeda; K = karaoke; L = mode layar.
-const BARIS = '.alat, .tab-rak, .lembar-tombol, .pilih-rak, .kelompok, .kepala-grup, .kepala-daftar, .daftar li';
+const BARIS = '.tv-kendali, .alat, .tab-rak, .lembar-tombol, .pilih-rak, .kelompok, .kepala-grup, .kepala-daftar, .daftar li';
 function pindahFokus(arah, wadah) {
   const ruang = $('#lembar').open ? $('#lembar') : document;
   const l = [...(wadah || ruang).querySelectorAll('button:not([disabled]), input:not([type=file]), a[href]')].filter((el) => el.offsetParent !== null);
@@ -387,7 +411,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'l') setLayar(!document.body.classList.contains('layar'));
 });
 window.addEventListener('resize', () => { barisKini = -2; });
-$('#karaoke').setAttribute('aria-pressed', String(karaoke)); $('#lirik').hidden = !karaoke;
+$('#karaoke').setAttribute('aria-pressed', String(karaoke)); $('#tv-karaoke').setAttribute('aria-pressed', String(karaoke)); $('#lirik').hidden = !karaoke; $('#tv').classList.toggle('karaoke', karaoke);
 if (qs.get('layar') === '1') setLayar(true, false); // buka langsung di mode layar (tanpa layar penuh: browser butuh ketukan)
 pemutar.onended = () => geser(1); // lanjut di antrean yang sama, kembali ke awal setelah lagu terakhir
 requestAnimationFrame(detak);
