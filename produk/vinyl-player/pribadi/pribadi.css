@@ -105,6 +105,7 @@ body.layar .sampul { display: none; }
               linear-gradient(to bottom, rgba(20, 15, 12, .10), rgba(20, 15, 12, .30) 55%, rgba(20, 15, 12, .85)); }
 .tv-panggung { position: relative; z-index: 1; flex: 1; display: flex; align-items: center; padding: 7vh 6vw 2vh; min-height: 0; }
 .tv-sampul { position: relative; flex: none; width: 62vh; height: 62vh; margin-right: 34vh; }
+@media (max-aspect-ratio: 16/10) { .tv-sampul { width: 34vw; height: 34vw; margin-right: 17vw; } }
 .tv-cover { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; border-radius: 1.4vh; background: #2a1f17 center / cover no-repeat;
   box-shadow: 0 4vh 9vh rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .07); display: flex; align-items: center; justify-content: center; }
 .tv-cover-kosong { font-size: 14vh; color: rgba(243, 233, 218, .25); }
@@ -125,6 +126,7 @@ body.layar .sampul { display: none; }
   text-shadow: 0 .4vh 3vh rgba(0, 0, 0, .45); }
 .tv-artis { margin: 1.4vh 0 0; font-size: 2.1vw; color: rgba(243, 233, 218, .78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tv-geser { height: 5vh; margin: 3.5vh 0 .6vh; }
+.tv-geser:focus-visible { outline: none; }
 .tv-geser::-webkit-slider-runnable-track { height: .8vh; border-radius: 1vh; }
 .tv-geser::-webkit-slider-thumb { width: 2.8vh; height: 2.8vh; margin-top: -1vh; transition: transform .15s; }
 .tv-geser:focus::-webkit-slider-thumb { transform: scale(1.5); box-shadow: 0 0 0 .5vh #E0A93B, 0 0 4vh rgba(224, 169, 59, .8); }
@@ -138,7 +140,7 @@ body.layar .sampul { display: none; }
 .tv .lirik ol { padding: 12vh 0; }
 .tv .lirik li { font-size: 2.6vw; text-align: left; transform-origin: left center; color: rgba(243, 233, 218, .38); }
 .tv .lirik li.lewat { color: rgba(243, 233, 218, .22); }
-.tv .lirik li.kini { color: #FBF3E6; }
+.tv .lirik li.kini { color: #FBF3E6; transform: none; }
 .tv .lirik-info { font-size: 1.4vw; }
 .tv.karaoke .tv-berikut { display: none; }
 .tv-kendali { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; padding: 1vh 0 6vh; transition: opacity .5s; }
