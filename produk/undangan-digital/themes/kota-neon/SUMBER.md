@@ -12,3 +12,5 @@ Semua hiasan tema ini digambar sendiri dengan kode (SVG dan CSS) di `theme.js` d
 | Foto contoh | Unsplash (lisensi Unsplash), diganti foto klien |
 
 Gaya ini terinspirasi suasana kota pantai tahun 80-an dan gim dunia terbuka secara umum. Tidak memakai logo, nama, tokoh, peta, huruf, atau gambar milik gim mana pun. Kalau klien ingin gambar milik pihak lain, klien mengirim sendiri dan menanggung izinnya (lihat aturan `gambar_tema`).
+
+Keputusan pemilik, 3 Des 2026: gambar buatan kode di tema ini dipertahankan (pengecualian dari aturan "tanpa ilustrasi buatan kode" di `brand/STANDAR-DESAIN.md`).

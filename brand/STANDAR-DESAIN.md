@@ -10,7 +10,7 @@ Sebuah layar, halaman, atau konten baru boleh disebut selesai kalau kelimanya te
 
 1. **Berdampingan dengan yang terbaik.** Ambil dua acuan terbaik di kelasnya, potret di ukuran yang sama (HP 375 px), dan taruh di sebelah hasil kita, satu gambar per bagian. Setara atau lebih baik berarti lolos. Laporan tanpa gambar berdampingan tidak diterima.
 2. **Uji HP lulus** di 360×640, 375×812, dan 412×915: tanpa error, tanpa melebar, tanpa bagian penting yang terpotong.
-3. **Bahannya asli dan sah.** Tanpa placeholder, tanpa ilustrasi buatan kode, tanpa gambar dari karya orang lain yang masih berhak cipta.
+3. **Bahannya asli dan sah.** Tanpa placeholder, tanpa ilustrasi buatan kode, tanpa gambar dari karya orang lain yang masih berhak cipta. Pengecualian dari pemilik (3 Des 2026): tema gaya gim (Kota Neon, Pixel) boleh memakai gambar SVG/CSS yang dibuat sendiri, karena gaya itu memang berbentuk grafis.
 4. **Terbaca.** Kontras teks minimal 4,5:1, teks isi minimal 17 px, tombol minimal 44 px.
 5. **Satu gagasan.** Gagasannya bisa disebut dalam satu kalimat dan terlihat di setiap layar.
 
