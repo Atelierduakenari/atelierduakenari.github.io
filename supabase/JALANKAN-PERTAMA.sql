@@ -2360,6 +2360,34 @@ grant execute on function public.vinyl_lock(text,boolean), public.vinyl_listen_k
 grant execute on function public.vinyl_boleh_lihat(text,text,text[]) to service_role;   -- untuk Edge Function r2-sign
 
 
+-- ===================== Piringan Pribadi pemilik (Storage privat) (supabase/pribadi.sql)
+-- Pemutar pribadi pemilik (produk/vinyl-player/pribadi/): lagu pribadi di Supabase Storage bucket "pribadi".
+-- PRIVAT: tidak ada link publik. Hanya akun pemilik (tabel pemilik) yang bisa melihat, mengunggah, dan menghapus,
+-- dan hanya di folder <user id>/ miliknya sendiri. Lagu diputar lewat signed URL 6 jam. Aman diulang.
+-- Batalkan: hapus semua file di bucket "pribadi", lalu: delete from storage.buckets where id = 'pribadi';
+do $$
+begin
+  if to_regclass('storage.buckets') is null then return; end if; -- local test database without Supabase Storage
+  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('pribadi', 'pribadi', false, 31457280, array['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'image/jpeg', 'image/png', 'image/webp'])
+  on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+  execute 'drop policy if exists pribadi_lihat on storage.objects';
+  execute $p$create policy pribadi_lihat on storage.objects for select to authenticated
+    using (bucket_id = 'pribadi' and (storage.foldername(name))[1] = auth.uid()::text and public.is_pemilik())$p$;
+  execute 'drop policy if exists pribadi_tulis on storage.objects';
+  execute $p$create policy pribadi_tulis on storage.objects for insert to authenticated
+    with check (bucket_id = 'pribadi' and (storage.foldername(name))[1] = auth.uid()::text and public.is_pemilik())$p$;
+  execute 'drop policy if exists pribadi_ubah on storage.objects';
+  execute $p$create policy pribadi_ubah on storage.objects for update to authenticated
+    using (bucket_id = 'pribadi' and (storage.foldername(name))[1] = auth.uid()::text and public.is_pemilik())
+    with check (bucket_id = 'pribadi' and (storage.foldername(name))[1] = auth.uid()::text and public.is_pemilik())$p$;
+  execute 'drop policy if exists pribadi_hapus on storage.objects';
+  execute $p$create policy pribadi_hapus on storage.objects for delete to authenticated
+    using (bucket_id = 'pribadi' and (storage.foldername(name))[1] = auth.uid()::text and public.is_pemilik())$p$;
+end $$;
+
+
 -- ===================== Acara CONTOH untuk uji coba (boleh dihapus kapan saja)
 insert into public.events(slug, style, config, status, owner) values ('contoh-banjar', 'banjar', '{"is_sample": true, "label": "Undangan Pernikahan", "names": ["Siti Rahmah", "Ahmad Fauzi"], "parents": "Putri dari Bapak Hadi Santoso & Ibu Ratna Wulandari\nPutra dari Bapak Suryo Pranoto & Ibu Endah Lestari", "date": "2027-04-24T09:00:00+08:00", "timezone": "Asia/Makassar", "tz_label": "WITA", "quote": {"text": "Bismillah. Dengan rahmat Allah, kami menyatukan dua keluarga.", "source": "Siti & Fauzi"}, "schedule": [{"title": "Akad Nikah", "start": "2027-04-24T09:00:00+08:00", "end": "2027-04-24T10:00:00+08:00", "place": "Masjid Al-Ikhlas, Samarinda", "maps_query": "Samarinda"}, {"title": "Bausung & Resepsi", "start": "2027-04-24T11:00:00+08:00", "end": "2027-04-24T15:00:00+08:00", "place": "Balai Pertemuan Melati, Samarinda", "maps_query": "Samarinda"}], "theme": {"bg": "#F6F1E7", "fg": "#21312A", "accent": "#1F5E4A", "card": "#ECE4D3", "font_display": "Prata", "font_body": "Jost", "motif": "banjar"}, "couple": [{"full_name": "Siti Rahmah", "parents": "Putri dari Bapak Hadi Santoso & Ibu Ratna Wulandari"}, {"full_name": "Ahmad Fauzi", "parents": "Putra dari Bapak Suryo Pranoto & Ibu Endah Lestari"}], "tanpa_foto": true, "paket": {"undangan-digital": {"pilihan": "personal"}, "telepon-pesan-suara": {"pilihan": "gagang", "tambahan": ["film-suara", "foto-penelepon", "pesan-jauh"]}, "ipadbooth-acara": {"pilihan": "keliling-stand", "jam": 3, "tambahan": ["video", "cetak"]}, "qr-digicam": {"pilihan": "album-tv"}, "buku-tamu-digital": {"pilihan": "polaroid"}, "serah-terima": {"pilihan": "standar"}}, "suka_ucapan": true, "konfirmasi_hadiah": true}'::jsonb, 'live', null) on conflict (slug) do update set style = excluded.style, config = excluded.config, status = 'live';
 insert into public.guests(event_id, code, name, grp, max_pax) select id, 'k7x2', 'Bapak Hasan & Keluarga', null, null from public.events where slug = 'contoh-banjar' on conflict (event_id, code) do update set name = excluded.name, grp = excluded.grp, max_pax = excluded.max_pax;
