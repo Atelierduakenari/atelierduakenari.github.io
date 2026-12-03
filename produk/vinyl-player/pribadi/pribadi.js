@@ -134,7 +134,9 @@ async function tampilkan() {
   tt.setLabel({ title: t ? t.title : 'Piringan Pribadi', sub: t?.artist || '', cover });
   tandaiDaftar();
   isiTv(t, cover);
-  if (t) sesiMedia({ title: t.title, artist: t.artist, album: 'Piringan Pribadi', cover, onPlay: () => mulai(), onPause: () => jeda(), onNext: () => geser(1), onPrev: () => geser(-1) });
+  if (t) sesiMedia({ title: t.title, artist: t.artist, album: 'Piringan Pribadi', cover,
+    // Android TV bisa mengirim "play" dari sesi media lama saat aplikasi dibuka; abaikan sebelum ada sentuhan/tombol dari orang
+    onPlay: () => { if (navigator.userActivation?.hasBeenActive === false) return; mulai(); }, onPause: () => jeda(), onNext: () => geser(1), onPrev: () => geser(-1) });
 }
 function setMain(on) {
   berputar = on; tandaiDaftar(); $('#putar').classList.toggle('main', on); $('#putar').setAttribute('aria-label', on ? 'Jeda' : 'Putar');
