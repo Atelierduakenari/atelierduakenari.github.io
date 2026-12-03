@@ -13,3 +13,45 @@
 .catatan { margin: 14px 0 0; font-size: 12.5px; color: var(--redup); text-wrap: pretty; }
 .keluar { min-height: 36px; padding: 0 14px; border: 1px solid var(--garis); border-radius: 99px; background: none; color: var(--redup); font: inherit; font-size: 13px; cursor: pointer; }
 .gagal .masuk { justify-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 99px; background: var(--tema-aksen); color: var(--tema-bg); font-weight: 600; text-decoration: none; }
+
+/* Rak lagu: cari, tab Semua/Artis/Jenis/Rak, kartu kelompok, lembar atur lagu. */
+.cari { width: 100%; min-height: 44px; margin: 4px 0 12px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--garis); background: var(--tema-kartu); color: var(--tema-fg); font: inherit; font-size: 15px; }
+.cari:focus-visible { outline: 2px solid var(--tema-aksen); outline-offset: 1px; }
+.tab-rak { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 99px; background: var(--tema-kartu); margin-bottom: 14px; }
+.tab-rak button { min-height: 38px; border: 0; border-radius: 99px; background: none; color: var(--redup); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s, color .2s; }
+.tab-rak button[aria-selected="true"] { background: var(--tema-aksen); color: var(--tema-bg); }
+.kepala-grup { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 6px; }
+.kepala-grup h3 { margin: 0; font: 400 20px/1.2 var(--tema-huruf-judul); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kepala-grup .jumlah { margin: 0; font-size: 12.5px; color: var(--redup); }
+.kembali { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--garis); background: none; color: var(--tema-fg); font-size: 24px; line-height: 1; cursor: pointer; }
+.putar-grup { min-height: 40px; padding: 0 16px; border-radius: 99px; border: 0; background: var(--tema-aksen); color: var(--tema-bg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.putar-grup:active, .kembali:active { transform: scale(.97); }
+.kelompok { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.kelompok button { width: 100%; min-height: 84px; display: grid; align-content: end; gap: 2px; padding: 14px; border-radius: 14px; border: 1px solid var(--garis); background: var(--tema-kartu); color: inherit; text-align: left; font: inherit; cursor: pointer; position: relative; overflow: hidden; }
+.kelompok button::before { content: ""; position: absolute; right: -18px; top: -18px; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle, var(--tema-aksen) 0 9%, #0d0d0d 10% 100%); opacity: .55; }
+.kelompok strong { font: 400 17px/1.25 var(--tema-huruf-judul); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kelompok small { font-size: 12.5px; color: var(--redup); }
+.kelompok .baru button { border-style: dashed; color: var(--tema-aksen); align-content: center; }
+.kelompok .baru button::before { display: none; }
+.daftar .atur { width: 44px; height: 44px; border: 0; background: none; color: var(--redup); font-size: 20px; line-height: 1; cursor: pointer; border-radius: 50%; }
+.daftar .atur:hover, .daftar .atur:focus-visible { color: var(--tema-fg); }
+.daftar .label-jenis { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--tema-aksen); }
+
+.lembar { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--garis); border-radius: 18px; background: var(--tema-kartu); color: var(--tema-fg); }
+.lembar::backdrop { background: rgb(0 0 0 / .6); }
+.lembar form { display: grid; gap: 14px; padding: 20px; }
+.lembar h3 { margin: 0; font: 400 22px/1.2 var(--tema-huruf-judul); overflow-wrap: anywhere; }
+.lembar-artis { margin: 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--tema-aksen); }
+.isian { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; font-size: 13px; color: var(--redup); }
+.isian legend { padding: 0; margin-bottom: 6px; }
+.isian input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--garis); background: var(--tema-bg); color: var(--tema-fg); font: inherit; font-size: 15px; }
+.pilih-rak { display: flex; flex-wrap: wrap; gap: 6px; }
+.pilih-rak label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--garis); color: var(--tema-fg); font-size: 14px; cursor: pointer; }
+.pilih-rak input { accent-color: var(--tema-aksen); }
+.pilih-rak label:has(input:checked) { border-color: var(--tema-aksen); }
+.lembar-tombol { display: flex; gap: 8px; align-items: center; }
+.lembar-tombol .hapus-lagu { margin-right: auto; min-height: 40px; padding: 0 4px; border: 0; background: none; color: #E0786E; font: inherit; font-size: 14px; cursor: pointer; }
+.lembar-tombol .batal, .lembar-tombol .simpan { min-height: 44px; padding: 0 18px; border-radius: 99px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.lembar-tombol .batal { border: 1px solid var(--garis); background: none; color: var(--tema-fg); }
+.lembar-tombol .simpan { border: 0; background: var(--tema-aksen); color: var(--tema-bg); }
+@media (prefers-reduced-motion: reduce) { .tab-rak button { transition: none; } }

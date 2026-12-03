@@ -4,7 +4,7 @@
 // Secrets: supabase secrets set R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... R2_BUCKET=dua-kenari-media
 //          R2_PUBLIC_BUCKET=dua-kenari-undangan R2_PUBLIC_URL=https://pub-....r2.dev   (isi undangan; tanpa ini dasbor tetap memakai Supabase Storage)
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
-import { gantiAlamat, kunciPribadi, kunciUndangan, objectKey, presign, TYPES, validate, validateDaftar, validateOwner, validatePribadi, validateUndangan, viewerCall } from './inti.ts';
+import { gantiAlamat, kunciPribadi, kunciUndangan, objectKey, presign, PRIBADI_TYPES, TYPES, validate, validateDaftar, validateOwner, validatePribadi, validateUndangan, viewerCall } from './inti.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const aws = new AwsClient({ accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY'), service: 's3', region: 'auto' });
@@ -61,7 +61,7 @@ async function pribadi(req: Request, body: any) {
     return json({ files });
   }
   if (p.op === 'put') {
-    const file = `${p.name}.${p.ext}`, headers = { 'content-type': TYPES[p.ext].mime, 'content-length': String(p.size) };
+    const file = `${p.name}.${p.ext}`, headers = { 'content-type': PRIBADI_TYPES[p.ext].mime, 'content-length': String(p.size) };
     return json({ file, url: await presign(aws, cfg, kunciPribadi(id, file), 'PUT', 600, headers), headers });
   }
   if (p.op === 'hapus') {

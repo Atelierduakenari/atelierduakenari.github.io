@@ -1,15 +1,19 @@
 // Piringan Pribadi: pemutar lagu pribadi pemilik. Lagu di Cloudflare R2 folder pribadi/<user id>/ lewat r2-sign (mode 'pribadi'),
 // login sama dengan dasbor pemilik. Tidak ada link publik; lagu diputar lewat URL bertanda tangan 6 jam.
 // Nama file di R2 = base64url("Artis - Judul") + ekstensi; gambar dengan nama sama jadi label piringan.
+// rak.json (di folder yang sama) = pengelompokan: { jenis: { <file>: "R&B" }, rak: [{ nama, lagu: [<file>] }] }.
 import { tokenPemilik, contoh, $, esc, fmtWaktu } from '../bersama/api.js';
 import { Turntable } from '../bersama/vinyl.js';
 import { Pemutar, sesiMedia } from '../bersama/audio.js';
 import { tanda, getar, goyang } from '../bersama/interaksi.js';
 
 const C = window.UNDANGAN_CONFIG || {};
-const AUDIO = /\.(mp3|m4a)$/i, GAMBAR = /\.(jpe?g|png|webp)$/i, MAKS = 30e6;
+const AUDIO = /\.(mp3|m4a)$/i, GAMBAR = /\.(jpe?g|png|webp)$/i, MAKS = 30e6, RAK = 'rak.json';
+const TANPA = 'Belum dikelompokkan';
 const pemutar = new Pemutar('saku');
-let token, lagu = [], idx = 0, tt, berputar = false, sibuk = false;
+let token, lagu = [], meta = { jenis: {}, rak: [] }, adaRak = false;
+let kini = null, antrean = [], tab = 'semua', grup = null, cari = '', diatur = null;
+let tt, berputar = false, sibuk = false;
 const urlCache = new Map();
 
 const PESAN = {
@@ -31,47 +35,103 @@ const dariB64 = (t) => { try { return new TextDecoder().decode(Uint8Array.from(a
 function namaLagu(file) {
   const dasar = file.replace(/\.[^.]+$/, '').replace(/\s*[([](official|lyric|audio|video|visualizer)[^)\]]*[)\]]/gi, '').trim();
   const [a, ...t] = dasar.split(' - ');
-  return t.length ? { artist: a, title: t.join(' - ') } : { artist: '', title: dasar };
+  return t.length ? { artist: a.trim(), title: t.join(' - ').trim() } : { artist: '', title: dasar };
 }
 
-// path = nama file di R2 (tanpa folder; folder ditentukan server dari login), name = nama tampilan + ekstensi.
+// ---------- data ----------
 async function daftarFile() {
-  if (contoh) return [{ path: 'contoh', name: 'Dua Kenari - Lagu Contoh.mp3', contohUrl: '../contoh/lagu-contoh.mp3' }];
+  if (contoh) return [{ path: 'contoh-1', name: 'Dua Kenari - Lagu Contoh.mp3', contohUrl: '../contoh/lagu-contoh.mp3' }, { path: 'contoh-2', name: 'Dua Kenari - Sore di Teras.mp3', contohUrl: '../contoh/lagu-contoh.mp3' }];
   const { files } = await r2p({ op: 'list' });
-  return files.map((f) => { const i = f.file.lastIndexOf('.'); return { path: f.file, name: `${dariB64(f.file.slice(0, i))}${f.file.slice(i)}` }; })
-    .sort((x, y) => x.name.localeCompare(y.name, 'id'));
+  adaRak = files.some((f) => f.file === RAK);
+  return files.filter((f) => f.file !== RAK).map((f) => { const i = f.file.lastIndexOf('.'); return { path: f.file, name: `${dariB64(f.file.slice(0, i))}${f.file.slice(i)}` }; });
 }
 async function urlTanda(path) {
   const c = urlCache.get(path); if (c && c.exp > Date.now()) return c.u;
   const { urls } = await r2p({ op: 'get', files: [path] });
   urlCache.set(path, { u: urls[path], exp: Date.now() + 5.5 * 3600e3 }); return urls[path];
 }
+async function muatMeta() {
+  let m = null;
+  if (contoh) { try { m = JSON.parse(localStorage.getItem('piringan-contoh-rak')); } catch {} }
+  else if (adaRak) { urlCache.delete(RAK); m = await fetch(await urlTanda(RAK), { cache: 'no-store' }).then((r) => r.json()).catch(() => null); }
+  meta = { jenis: m?.jenis && typeof m.jenis === 'object' ? m.jenis : {}, rak: Array.isArray(m?.rak) ? m.rak.filter((r) => r?.nama && Array.isArray(r.lagu)) : [] };
+}
+async function simpanMeta() {
+  const ada = new Set(lagu.map((t) => t.path)); // buang lagu yang sudah dihapus
+  meta.jenis = Object.fromEntries(Object.entries(meta.jenis).filter(([p, j]) => ada.has(p) && j));
+  meta.rak = meta.rak.map((r) => ({ nama: r.nama, lagu: r.lagu.filter((p) => ada.has(p)) }));
+  const isi = JSON.stringify(meta);
+  if (contoh) return localStorage.setItem('piringan-contoh-rak', isi);
+  const s = await r2p({ op: 'put', name: 'rak', ext: 'json', size: new Blob([isi]).size });
+  const r = await fetch(s.url, { method: 'PUT', headers: { 'Content-Type': s.headers['content-type'] }, body: isi }).catch(() => null);
+  if (!r?.ok) throw new Error('Pengelompokan belum tersimpan. Periksa koneksi.');
+  adaRak = true;
+}
 
-async function muatDaftar() {
+async function muatSemua() {
   const semua = await daftarFile();
   const sampul = new Map(semua.filter((f) => GAMBAR.test(f.name)).map((f) => [f.name.replace(/\.[^.]+$/, ''), f.path]));
-  const kini = lagu[idx]?.path;
-  lagu = semua.filter((f) => AUDIO.test(f.name)).map((f) => ({ ...f, ...namaLagu(f.name), cover: sampul.get(f.name.replace(/\.[^.]+$/, '')) || null }));
-  idx = Math.max(0, lagu.findIndex((t) => t.path === kini));
-  $('#daftar').innerHTML = lagu.length ? lagu.map((t, i) => `<li data-i="${i}"><button type="button" class="pilih"><span class="no">A${i + 1}</span>
-      <span class="t"><strong>${esc(t.title)}</strong><small>${esc(t.artist || '—')}</small></span><span class="d"></span></button>
-      <button type="button" class="hapus" data-hapus="${i}" aria-label="Hapus ${esc(t.title)}">×</button></li>`).join('')
-    : '<li class="kosong">Belum ada lagu. Ketuk "+ Tambah lagu".</li>';
+  lagu = semua.filter((f) => AUDIO.test(f.name)).map((f) => ({ ...f, ...namaLagu(f.name), cover: sampul.get(f.name.replace(/\.[^.]+$/, '')) || null }))
+    .sort((x, y) => x.title.localeCompare(y.title, 'id'));
+  await muatMeta();
+  if (!lagu.some((t) => t.path === kini)) kini = lagu[0]?.path || null;
   $('#putar').disabled = !lagu.length;
   $('#petunjuk').textContent = lagu.length ? 'Ketuk piringan untuk memutar' : '';
+  render();
   await tampilkan();
 }
 
-async function tampilkan() {
-  const t = lagu[idx];
-  $('#judul').textContent = t ? t.title : '—';
-  const cover = t?.cover ? await urlTanda(t.cover).catch(() => null) : null;
-  tt.setLabel({ title: t ? t.title : 'Piringan Pribadi', sub: t ? `A${idx + 1}` : '', cover });
+// ---------- kelompok ----------
+const laguDari = (path) => lagu.find((t) => t.path === path);
+const jenisDari = (t) => meta.jenis[t.path] || '';
+function kelompokan() {
+  const g = new Map(), tambah = (nama, t) => { if (!g.has(nama)) g.set(nama, []); g.get(nama).push(t); };
+  if (tab === 'artis') for (const t of lagu) tambah(t.artist || 'Tanpa nama artis', t);
+  if (tab === 'jenis') for (const t of lagu) tambah(jenisDari(t) || TANPA, t);
+  if (tab === 'rak') for (const r of meta.rak) g.set(r.nama, r.lagu.map(laguDari).filter(Boolean));
+  const urut = [...g.entries()].sort(([a], [b]) => (a === TANPA) - (b === TANPA) || a.localeCompare(b, 'id'));
+  return tab === 'rak' ? [...g.entries()] : urut; // rak mengikuti urutan dibuat
+}
+function laguTampil() {
+  let daftar = lagu;
+  if (tab !== 'semua' && grup !== null) daftar = (kelompokan().find(([n]) => n === grup)?.[1]) || [];
+  const q = cari.trim().toLocaleLowerCase('id');
+  return q ? daftar.filter((t) => `${t.title} ${t.artist} ${jenisDari(t)}`.toLocaleLowerCase('id').includes(q)) : daftar;
+}
+
+function render() {
+  for (const b of document.querySelectorAll('.tab-rak [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+  const diGrup = tab !== 'semua' && grup !== null, kartu = tab !== 'semua' && grup === null && !cari.trim();
+  $('#kepala-grup').hidden = !diGrup;
+  $('#kelompok').hidden = !kartu;
+  $('#daftar').hidden = kartu;
+  if (kartu) {
+    const g = kelompokan();
+    $('#kelompok').innerHTML = g.map(([nama, isi]) => `<li><button type="button" data-grup="${esc(nama)}"><strong>${esc(nama)}</strong><small>${isi.length} lagu</small></button></li>`).join('')
+      + (tab === 'rak' ? '<li class="baru"><button type="button" data-rak-baru><strong>+ Rak baru</strong><small>Kumpulkan lagu pilihan</small></button></li>' : '')
+      + (!g.length && tab !== 'rak' ? '<li class="kosong">Belum ada lagu.</li>' : '');
+    return;
+  }
+  const isi = laguTampil();
+  if (diGrup) { $('#nama-grup').textContent = grup; $('#jumlah-grup').textContent = `${isi.length} lagu`; $('#putar-grup').disabled = !isi.length; }
+  $('#daftar').innerHTML = isi.length ? isi.map((t, i) => `<li data-path="${esc(t.path)}"><button type="button" class="pilih"><span class="no">${i + 1}</span>
+      <span class="t"><strong>${esc(t.title)}</strong><small>${jenisDari(t) ? `<span class="label-jenis">${esc(jenisDari(t))}</span> · ` : ''}${esc(t.artist || '—')}</small></span><span class="d"></span></button>
+      <button type="button" class="atur" data-atur="${esc(t.path)}" aria-label="Atur ${esc(t.title)}">⋯</button></li>`).join('')
+    : `<li class="kosong">${!lagu.length ? 'Belum ada lagu. Ketuk "+ Tambah lagu".' : cari.trim() ? 'Tidak ada lagu yang cocok.' : tab === 'rak' ? 'Rak ini masih kosong. Ketuk ⋯ di lagu untuk memasukkannya.' : 'Belum ada lagu.'}</li>`;
   tandaiDaftar();
-  if (t) sesiMedia({ title: t.title, artist: t.artist, album: 'Piringan Pribadi', cover, onPlay: () => mulai(), onPause: () => jeda(), onNext: () => pilih(idx + 1), onPrev: () => pilih(idx - 1) });
 }
 function tandaiDaftar() {
-  for (const li of document.querySelectorAll('#daftar li[data-i]')) { const ya = Number(li.dataset.i) === idx; li.classList.toggle('aktif', ya); li.classList.toggle('berputar', ya && berputar); }
+  for (const li of document.querySelectorAll('#daftar li[data-path]')) { const ya = li.dataset.path === kini; li.classList.toggle('aktif', ya); li.classList.toggle('berputar', ya && berputar); }
+}
+
+// ---------- pemutar ----------
+async function tampilkan() {
+  const t = laguDari(kini);
+  $('#judul').textContent = t ? t.title : '—';
+  const cover = t?.cover ? await urlTanda(t.cover).catch(() => null) : null;
+  tt.setLabel({ title: t ? t.title : 'Piringan Pribadi', sub: t?.artist || '', cover });
+  tandaiDaftar();
+  if (t) sesiMedia({ title: t.title, artist: t.artist, album: 'Piringan Pribadi', cover, onPlay: () => mulai(), onPause: () => jeda(), onNext: () => geser(1), onPrev: () => geser(-1) });
 }
 function setMain(on) {
   berputar = on; tandaiDaftar(); $('#putar').classList.toggle('main', on); $('#putar').setAttribute('aria-label', on ? 'Jeda' : 'Putar');
@@ -81,11 +141,12 @@ const urlLagu = (t) => (t.contohUrl ? Promise.resolve(t.contohUrl) : urlTanda(t.
 
 // Dipanggil langsung dari ketukan, supaya iOS mengizinkan play().
 async function mulai() {
-  if (sibuk || !lagu.length) return;
+  const t = laguDari(kini);
+  if (sibuk || !t) return;
   sibuk = true;
+  if (!antrean.includes(kini)) antrean = lagu.map((x) => x.path);
   const tombol = $('#putar'), tunggu = setTimeout(() => tombol.classList.add('memuat'), 150);
   try {
-    const t = lagu[idx];
     if (pemutar.kunci === t.path) { const p = pemutar.lanjut(); tt.turunkan(); await p; }
     else { tt.turunkan(); await pemutar.putar({ kunci: t.path, url: await urlLagu(t) }); }
     setMain(true); tanda(tombol, 'berhasil');
@@ -97,18 +158,57 @@ async function mulai() {
 }
 function jeda() { pemutar.jeda(); setMain(false); }
 const toggle = () => (berputar ? jeda() : mulai());
-async function pilih(i) { if (!lagu.length) return; idx = (i + lagu.length) % lagu.length; await tampilkan(); pemutar.kunci = null; await mulai(); }
+// Putar satu lagu; antrean = daftar yang sedang terlihat (semua, satu artis, satu jenis, atau satu rak).
+async function putarDari(path, daftar) { antrean = daftar.map((t) => t.path); kini = path; pemutar.kunci = null; await tampilkan(); await mulai(); }
+async function geser(arah) {
+  if (!antrean.length) antrean = lagu.map((t) => t.path);
+  const i = antrean.indexOf(kini), n = antrean.length;
+  if (!n) return;
+  kini = antrean[((i < 0 ? 0 : i + arah) % n + n) % n]; pemutar.kunci = null; await tampilkan(); await mulai();
+}
 
 function detak() {
-  const t = lagu[idx];
+  const t = laguDari(kini);
   if (t) {
-    const pos = pemutar.kunci === t.path ? pemutar.posisiMs() : 0, dur = pemutar.kunci === t.path ? pemutar.durasiMs() : 0;
+    const ya = pemutar.kunci === t.path, pos = ya ? pemutar.posisiMs() : 0, dur = ya ? pemutar.durasiMs() : 0;
     tt.setProgress(dur ? pos / dur : 0, dur); $('#waktu').textContent = `${fmtWaktu(pos)} / ${dur ? fmtWaktu(dur) : '–:––'}`;
   }
   requestAnimationFrame(detak);
 }
 
-// Unggah ke R2: minta URL PUT 10 menit, lalu kirim file langsung dari perangkat. Nama sama = ditimpa.
+// ---------- atur lagu (jenis, rak, hapus) ----------
+function bukaLembar(path) {
+  const t = laguDari(path); if (!t) return;
+  diatur = path;
+  $('#lembar-artis').textContent = t.artist || 'Tanpa nama artis';
+  $('#lembar-judul').textContent = t.title;
+  $('#isi-jenis').value = jenisDari(t);
+  $('#daftar-jenis').innerHTML = [...new Set(['Pop', 'R&B', 'Jazz', 'Akustik', 'Indie', 'Dangdut', 'Klasik', ...Object.values(meta.jenis)])].map((j) => `<option value="${esc(j)}">`).join('');
+  $('#pilih-rak').innerHTML = meta.rak.map((r, i) => `<label><input type="checkbox" value="${i}" ${r.lagu.includes(path) ? 'checked' : ''}> ${esc(r.nama)}</label>`).join('') || '<span>Belum ada rak.</span>';
+  $('#rak-baru').value = '';
+  $('#hapus-lagu').hidden = contoh;
+  $('#lembar').showModal();
+}
+async function simpanLembar() {
+  const path = diatur, jenis = $('#isi-jenis').value.trim().slice(0, 40);
+  if (jenis) meta.jenis[path] = jenis; else delete meta.jenis[path];
+  const pilih = new Set([...document.querySelectorAll('#pilih-rak input:checked')].map((x) => Number(x.value)));
+  meta.rak.forEach((r, i) => { const ada = r.lagu.includes(path); if (pilih.has(i) && !ada) r.lagu.push(path); if (!pilih.has(i) && ada) r.lagu = r.lagu.filter((p) => p !== path); });
+  const baru = $('#rak-baru').value.trim().slice(0, 40);
+  if (baru) { const r = meta.rak.find((x) => x.nama.toLocaleLowerCase('id') === baru.toLocaleLowerCase('id')); if (r) { if (!r.lagu.includes(path)) r.lagu.push(path); } else meta.rak.push({ nama: baru, lagu: [path] }); }
+  render();
+  try { await simpanMeta(); $('#unggah-status').textContent = 'Pengelompokan tersimpan.'; }
+  catch (e) { $('#unggah-status').textContent = e.message; getar([20, 40, 20]); }
+}
+async function buatRak() {
+  const nama = prompt('Nama rak baru (misalnya Santai malam):')?.trim().slice(0, 40);
+  if (!nama) return;
+  if (!meta.rak.some((r) => r.nama.toLocaleLowerCase('id') === nama.toLocaleLowerCase('id'))) meta.rak.push({ nama, lagu: [] });
+  grup = nama; render();
+  try { await simpanMeta(); } catch (e) { $('#unggah-status').textContent = e.message; }
+}
+
+// ---------- unggah & hapus ----------
 async function unggah(files) {
   if (contoh) return void ($('#unggah-status').textContent = 'Mode contoh: unggah dimatikan.');
   const pilihan = [...files].filter((f) => AUDIO.test(f.name) || GAMBAR.test(f.name));
@@ -130,19 +230,21 @@ async function unggah(files) {
   label.removeAttribute('aria-disabled');
   $('#unggah-status').textContent = [ok ? `${ok} file masuk.` : '', ditolak ? `${ditolak} file dilewati (bukan MP3/M4A/gambar; video MP4 ubah dulu jadi M4A).` : '', gagal.length ? `Gagal: ${gagal.join(', ')}` : ''].filter(Boolean).join(' ');
   if (gagal.length || !ok) goyang(label); else tanda(label, 'berhasil');
-  await muatDaftar().catch((e) => ($('#unggah-status').textContent = e.message));
+  await muatSemua().catch((e) => ($('#unggah-status').textContent = e.message));
 }
-
-async function hapus(i) {
-  const t = lagu[i];
+async function hapus(path) {
+  const t = laguDari(path);
   if (!t || contoh || !confirm(`Hapus "${t.title}" dari piringan pribadi? File di cloud ikut terhapus.`)) return;
   try {
     if (pemutar.kunci === t.path) { jeda(); pemutar.kunci = null; }
     await r2p({ op: 'hapus', files: [t.path, ...(t.cover ? [t.cover] : [])] });
-    await muatDaftar();
+    lagu = lagu.filter((x) => x.path !== path);
+    await simpanMeta().catch(() => {});
+    await muatSemua();
   } catch (e) { $('#unggah-status').textContent = e.message; getar([20, 40, 20]); }
 }
 
+// ---------- awal ----------
 function gagalTampil(judul, pesan, masuk = false) {
   document.querySelector('.sampul').hidden = true; $('#gagal').hidden = false;
   $('#gagal-judul').textContent = judul; $('#gagal-pesan').textContent = pesan; $('#masuk').hidden = !masuk; $('#ulang').hidden = masuk;
@@ -154,20 +256,31 @@ async function muat() {
   try {
     $('#gagal').hidden = true; document.querySelector('.sampul').hidden = false;
     $('#contoh').hidden = !contoh;
-    await muatDaftar();
+    await muatSemua();
     document.querySelector('.sampul').removeAttribute('aria-busy');
   } catch (e) { gagalTampil('Lagu belum bisa dibuka', e.message, e.message === PESAN.LOGIN); }
 }
 
-tt = new Turntable($('#tt'), { style: 'walnut', onToggle: toggle, onSeek: (ms) => { if (pemutar.kunci === lagu[idx]?.path) pemutar.geser(ms); } });
+tt = new Turntable($('#tt'), { style: 'walnut', onToggle: toggle, onSeek: (ms) => { if (pemutar.kunci === kini) pemutar.geser(ms); } });
 $('#putar').addEventListener('click', toggle);
 $('#daftar').addEventListener('click', (e) => {
-  const h = e.target.closest('[data-hapus]'); if (h) return hapus(Number(h.dataset.hapus));
-  const li = e.target.closest('li[data-i]'); if (li) pilih(Number(li.dataset.i));
+  const a = e.target.closest('[data-atur]'); if (a) return bukaLembar(a.dataset.atur);
+  const li = e.target.closest('li[data-path]'); if (li) putarDari(li.dataset.path, laguTampil());
 });
+$('#kelompok').addEventListener('click', (e) => {
+  if (e.target.closest('[data-rak-baru]')) return buatRak();
+  const b = e.target.closest('[data-grup]'); if (b) { grup = b.dataset.grup; render(); }
+});
+document.querySelector('.tab-rak').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; grup = null; render(); } });
+$('#kembali').addEventListener('click', () => { grup = null; render(); });
+$('#putar-grup').addEventListener('click', () => { const isi = laguTampil(); if (isi.length) putarDari(isi[0].path, isi); });
+$('#cari').addEventListener('input', (e) => { cari = e.target.value; render(); });
+$('#form-lembar').addEventListener('submit', () => simpanLembar());
+$('#batal-lembar').addEventListener('click', () => $('#lembar').close());
+$('#hapus-lagu').addEventListener('click', () => { $('#lembar').close(); hapus(diatur); });
 $('#file').addEventListener('change', (e) => { if (e.target.files.length) unggah(e.target.files).finally(() => (e.target.value = '')); });
 $('#ulang').addEventListener('click', muat);
 $('#keluar').addEventListener('click', () => { jeda(); try { localStorage.removeItem('dk-owner-sesi'); } catch {} location.reload(); });
-pemutar.onended = () => pilih(idx + 1); // ulang dari awal setelah lagu terakhir
+pemutar.onended = () => geser(1); // lanjut di antrean yang sama, kembali ke awal setelah lagu terakhir
 requestAnimationFrame(detak);
 muat();

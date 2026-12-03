@@ -32,15 +32,43 @@
     </div>
     <p class="petunjuk" id="petunjuk">Ketuk piringan untuk memutar</p>
   </section>
-  <section class="liner" aria-labelledby="judul-sisi">
+  <section class="liner pustaka" aria-labelledby="judul-sisi">
     <div class="kepala-daftar">
-      <h2 id="judul-sisi">Sisi A</h2>
+      <h2 id="judul-sisi">Rak lagu</h2>
       <label class="tambah" id="tambah"><input type="file" id="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4,image/jpeg,image/png,image/webp" multiple hidden>+ Tambah lagu</label>
     </div>
     <p class="unggah-status" id="unggah-status" role="status"></p>
+    <input type="search" id="cari" class="cari" placeholder="Cari judul atau artis" autocomplete="off" aria-label="Cari lagu">
+    <div class="tab-rak" role="tablist" aria-label="Kelompokkan">
+      <button type="button" role="tab" data-tab="semua" aria-selected="true">Semua</button>
+      <button type="button" role="tab" data-tab="artis" aria-selected="false">Artis</button>
+      <button type="button" role="tab" data-tab="jenis" aria-selected="false">Jenis</button>
+      <button type="button" role="tab" data-tab="rak" aria-selected="false">Rak</button>
+    </div>
+    <div class="kepala-grup" id="kepala-grup" hidden>
+      <button type="button" class="kembali" id="kembali" aria-label="Kembali ke daftar kelompok">‹</button>
+      <div class="min0"><h3 id="nama-grup"></h3><p class="jumlah" id="jumlah-grup"></p></div>
+      <button type="button" class="putar-grup" id="putar-grup">▶ Putar semua</button>
+    </div>
+    <ul class="kelompok" id="kelompok" hidden></ul>
     <ol class="daftar" id="daftar"><li class="skeleton">Memuat lagu…</li></ol>
-    <p class="catatan">MP3 atau M4A, maks 30 MB. Nama file "Artis - Judul.m4a" jadi judul lagu. Gambar dengan nama sama jadi label piringan.</p>
+    <p class="catatan">MP3 atau M4A, maks 30 MB. Nama file "Artis - Judul.m4a" jadi judul lagu. Gambar dengan nama sama jadi label piringan. Ketuk ⋯ di lagu untuk mengatur jenis dan rak.</p>
   </section>
+  <dialog class="lembar" id="lembar" aria-labelledby="lembar-judul">
+    <form method="dialog" id="form-lembar">
+      <p class="lembar-artis" id="lembar-artis"></p>
+      <h3 id="lembar-judul"></h3>
+      <label class="isian"><span>Jenis lagu</span><input id="isi-jenis" list="daftar-jenis" maxlength="40" placeholder="misalnya R&amp;B, Pop, Jazz" autocomplete="off"></label>
+      <datalist id="daftar-jenis"></datalist>
+      <fieldset class="isian"><legend>Masuk rak</legend><div id="pilih-rak" class="pilih-rak"></div>
+        <input id="rak-baru" maxlength="40" placeholder="+ Rak baru, misalnya Santai malam" autocomplete="off"></fieldset>
+      <div class="lembar-tombol">
+        <button type="button" class="hapus-lagu" id="hapus-lagu">Hapus lagu</button>
+        <button type="button" class="batal" id="batal-lembar">Batal</button>
+        <button type="submit" class="simpan" id="simpan-lembar">Simpan</button>
+      </div>
+    </form>
+  </dialog>
   <footer class="kaki"><span id="contoh" class="contoh" hidden>Contoh</span><button type="button" class="keluar" id="keluar">Keluar</button></footer>
 </main>
 <div class="gagal" id="gagal" hidden><h1 id="gagal-judul">Masuk dulu</h1><p id="gagal-pesan"></p><a class="masuk" id="masuk" href="../../pemilik/" hidden>Masuk di dasbor pemilik</a><button type="button" id="ulang">Coba lagi</button></div>

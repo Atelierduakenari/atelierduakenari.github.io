@@ -70,21 +70,25 @@ export function validateOwner(b: any): OwnerReq {
 
 // Owner's personal music shelf (vinyl-player/pribadi): R2 folder pribadi/<owner user id>/, owner login only, never public.
 // File name = base64url of the display name ("Artis - Judul") + extension, so the key stays URL-safe.
-export const PRIBADI_EXT = ['mp3', 'm4a', 'jpg', 'png', 'webp'];
+// rak.json = the shelf's own grouping (genre per song, named shelves), so phone and laptop show the same groups.
+export const PRIBADI_TYPES: Record<string, { mime: string; max: number }> = {
+  mp3: TYPES.mp3, m4a: TYPES.m4a, jpg: TYPES.jpg, png: TYPES.png, webp: TYPES.webp, json: { mime: 'application/json', max: 5e5 },
+};
+export const PRIBADI_EXT = Object.keys(PRIBADI_TYPES);
 export type PribadiReq = { op: 'list' } | { op: 'put'; name: string; ext: string; size: number } | { op: 'get' | 'hapus'; files: string[] };
 export function validatePribadi(b: any): PribadiReq {
   const op = b?.op;
   if (op === 'list') return { op };
   if (op === 'put') {
-    const ext = String(b.ext || '').toLowerCase(), t = TYPES[ext];
-    if (!PRIBADI_EXT.includes(ext) || !t) throw new Error('BAD_TYPE');
+    const ext = String(b.ext || '').toLowerCase(), t = PRIBADI_TYPES[ext];
+    if (!t) throw new Error('BAD_TYPE');
     if (!Number.isInteger(b.size) || b.size <= 0 || b.size > t.max) throw new Error('BAD_SIZE');
     if (typeof b.name !== 'string' || !/^[A-Za-z0-9_-]{1,160}$/.test(b.name)) throw new Error('BAD_NAME');
     return { op, name: b.name, ext, size: b.size };
   }
   if (op === 'get' || op === 'hapus') {
     const files = Array.isArray(b.files) ? b.files.slice(0, 200) : [];
-    if (!files.length || files.some((f: unknown) => typeof f !== 'string' || !/^[A-Za-z0-9_-]{1,160}\.(mp3|m4a|jpg|png|webp)$/.test(f))) throw new Error('BAD_FILES');
+    if (!files.length || files.some((f: unknown) => typeof f !== 'string' || !/^[A-Za-z0-9_-]{1,160}\.(mp3|m4a|jpg|png|webp|json)$/.test(f))) throw new Error('BAD_FILES');
     return { op, files };
   }
   throw new Error('BAD_MODE');
