@@ -61,6 +61,8 @@ const FILTER={
     css:"grayscale(1) contrast(1.28)"},
   kabut:{nama:"Kabut Cahaya",br:1.04,c:0.86,s:0.85,hitam:24,putih:250,sorot:[10,6,0],bayang:[4,2,0],glow:0.4,grain:0.03,
     css:"contrast(0.86) saturate(0.84) brightness(1.08) sepia(0.08)"},
+  kaca:{nama:"Kaca Beralur",br:1.03,c:0.92,s:0.8,hitam:14,putih:250,sorot:[4,4,6],beralur:0.045,grain:0.02,
+    css:"contrast(0.92) saturate(0.8) blur(1.5px) brightness(1.03)"},
   film:{nama:"Film Krem",c:0.95,s:0.8,hitam:24,putih:238,bayang:[-5,4,9],sorot:[12,6,-5],merah:1.05,hijau:0.85,vinyet:0.22,grain:0.1,
     css:"contrast(0.94) saturate(0.8) sepia(0.2) brightness(1.03)"},
   hangat:{nama:"Hangat",r:1.07,b:0.9,s:1.05,css:"sepia(0.15) saturate(1.1)"},
@@ -70,8 +72,8 @@ const FILTER={
   pudar:{nama:"Pudar",c:0.86,s:0.82,lift:22,css:"contrast(0.86) saturate(0.82) brightness(1.06)"},
   cerah:{nama:"Cerah",br:1.07,c:1.08,s:1.15,css:"brightness(1.07) contrast(1.08) saturate(1.15)"}
 };
-const FILTER_URUT=["galeri","marun","galerimono","kabut","film","asli","hangat","sejuk","mono","sepia","pudar","cerah"];
-const FILTER_GALERI=["galeri","marun","galerimono","kabut","film","asli"]; // yang ditawarkan di layar booth
+const FILTER_URUT=["galeri","marun","galerimono","kabut","film","kaca","asli","hangat","sejuk","mono","sepia","pudar","cerah"];
+const FILTER_GALERI=["galeri","marun","galerimono","kabut","film","kaca","asli"]; // yang ditawarkan di layar booth
 const jepit=v=>v<0?0:v>255?255:v;
 
 /* data: Uint8ClampedArray RGBA. atur: {filter, brightness, contrast, saturation} dengan 1 = netral (0.5..1.5). */
@@ -115,6 +117,18 @@ function filterPiksel(data,atur){
    Tanpa ctx.filter (Safari): blur dibuat dengan mengecilkan lalu membesarkan gambar. acak = fungsi 0..1 (tes bisa memberi seed). */
 function efekKanvas(ctx,w,h,nama,buatKanvas,acak){
   const f=FILTER[nama]||{};acak=acak||Math.random;
+  if(f.beralur){ // kaca beralur: tiap alur memampatkan irisan lebih lebar di belakangnya + kilap tepi
+    const salin=buatKanvas(w,h),sx=salin.getContext("2d");sx.drawImage(ctx.canvas,0,0,w,h,0,0,w,h);
+    const kecil=buatKanvas(Math.max(8,w>>3),Math.max(8,h>>3));kecil.getContext("2d").drawImage(salin,0,0,kecil.width,kecil.height);
+    sx.globalAlpha=0.55;sx.drawImage(kecil,0,0,w,h);sx.globalAlpha=1; // sedikit buram
+    const a=Math.max(6,Math.round(w*f.beralur)),ambil=a*1.9;
+    const kilap=ctx.createLinearGradient(0,0,a,0);
+    kilap.addColorStop(0,"rgba(255,255,255,0)");kilap.addColorStop(0.78,"rgba(255,255,255,0.16)");
+    kilap.addColorStop(0.9,"rgba(0,0,0,0.12)");kilap.addColorStop(1,"rgba(255,255,255,0)");
+    for(let x0=0;x0<w;x0+=a){const lb=Math.min(a,w-x0),s0=Math.max(0,Math.min(w-ambil,x0+lb/2-ambil/2));
+      ctx.drawImage(salin,s0,0,ambil,h,x0,0,lb,h);
+      ctx.save();ctx.translate(x0,0);ctx.fillStyle=kilap;ctx.fillRect(0,0,lb,h);ctx.restore()}
+  }
   if(f.glow){
     const k=buatKanvas(Math.max(8,Math.round(w/24)),Math.max(8,Math.round(h/24))),kx=k.getContext("2d");
     kx.drawImage(ctx.canvas,0,0,w,h,0,0,k.width,k.height);
