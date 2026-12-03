@@ -149,7 +149,7 @@ async function isiTv(t, cover) {
   for (const el of [$('#tv-cover'), $('#tv-latar'), $('#tv-label')]) bg(el, cover);
   $('#tv-cover').classList.toggle('ada', !!cover);
   const daftar = antrean.length ? antrean : lagu.map((x) => x.path), i = daftar.indexOf(kini);
-  const nx = daftar.length > 1 ? laguDari(daftar[(i + 1) % daftar.length]) : null;
+  const nx = !acak && daftar.length > 1 ? laguDari(daftar[(i + 1) % daftar.length]) : null;
   $('#tv-berikut').hidden = !nx;
   if (nx) { $('#tv-berikut-judul').textContent = `${nx.title}${nx.artist ? ` · ${nx.artist}` : ''}`; bg($('#tv-berikut-cover'), nx.cover ? await urlTanda(nx.cover).catch(() => null) : null); }
 }
@@ -175,12 +175,33 @@ async function mulai() {
 function jeda() { pemutar.jeda(); setMain(false); }
 const toggle = () => (berputar ? jeda() : mulai());
 // Putar satu lagu; antrean = daftar yang sedang terlihat (semua, satu artis, satu jenis, atau satu rak).
-async function putarDari(path, daftar) { antrean = daftar.map((t) => t.path); kini = path; pemutar.kunci = null; await tampilkan(); await mulai(); }
+async function putarDari(path, daftar) { antrean = daftar.map((t) => t.path); kini = path; putaranKe = 1; tandaAcakUlang(); pemutar.kunci = null; await tampilkan(); await mulai(); }
 async function geser(arah) {
   if (!antrean.length) antrean = lagu.map((t) => t.path);
   const i = antrean.indexOf(kini), n = antrean.length;
   if (!n) return;
-  kini = antrean[((i < 0 ? 0 : i + arah) % n + n) % n]; pemutar.kunci = null; await tampilkan(); await mulai();
+  if (acak && n > 1) { // acak di dalam kelompok yang sedang diputar; "sebelumnya" kembali ke lagu yang tadi
+    if (arah < 0 && riwayat.length) kini = riwayat.pop();
+    else { if (kini) riwayat.push(kini); riwayat.splice(0, riwayat.length - 50); const lain = antrean.filter((p) => p !== kini); kini = lain[Math.floor(Math.random() * lain.length)]; }
+  } else kini = antrean[((i < 0 ? 0 : i + arah) % n + n) % n];
+  putaranKe = 1; tandaAcakUlang(); pemutar.kunci = null; await tampilkan(); await mulai();
+}
+
+// ---------- acak & ulang lagu ini (diingat di perangkat) ----------
+const ULANG = [1, 2, 3, Infinity]; // 1 = tidak diulang
+let acak = localStorage.getItem('piringan-acak') === '1', ulang = Number(localStorage.getItem('piringan-ulang')) || 1, putaranKe = 1;
+const riwayat = [];
+if (!ULANG.includes(ulang)) ulang = 1;
+function tandaAcakUlang() {
+  for (const b of [$('#acak'), $('#tv-acak')]) b.setAttribute('aria-pressed', String(acak));
+  const teks = ulang === 1 ? 'Ulang' : ulang === Infinity ? 'Ulang ∞' : `Ulang ${putaranKe}/${ulang}`;
+  for (const b of [$('#ulang'), $('#tv-ulang')]) { b.setAttribute('aria-pressed', String(ulang !== 1)); b.querySelector('.ulang-teks').textContent = teks; }
+}
+function setAcak() { acak = !acak; localStorage.setItem('piringan-acak', acak ? '1' : '0'); riwayat.length = 0; tandaAcakUlang(); tampilkan(); }
+function setUlang() { ulang = ULANG[(ULANG.indexOf(ulang) + 1) % ULANG.length]; putaranKe = 1; localStorage.setItem('piringan-ulang', String(ulang)); tandaAcakUlang(); }
+function laguSelesai() { // ulang lagu ini sesuai pilihan, lalu lanjut di antrean
+  if (putaranKe < ulang) { putaranKe++; tandaAcakUlang(); barisKini = -2; pemutar.geser(0); pemutar.lanjut().catch(() => geser(1)); }
+  else geser(1);
 }
 
 function detak() {
@@ -241,6 +262,7 @@ async function muatLirik() {
   const t = laguDari(kini);
   barisKini = -1; lirik = null; $('#lirik-baris').innerHTML = ''; $('#lirik-baris').style.transform = '';
   if (!karaoke || !t) return;
+  tampilOffset();
   $('#lirik-info').textContent = 'Mencari lirik…';
   const baris = await cariLirik(t);
   if (laguDari(kini) !== t) return; // lagu sudah berganti
@@ -250,7 +272,8 @@ async function muatLirik() {
 }
 function jalanLirik(pos) {
   if (!lirik?.length) return;
-  let i = -1; while (i + 1 < lirik.length && lirik[i + 1].t <= pos + 150) i++;
+  const p = pos + MAJU_LIRIK + (offsetLirik[kini] || 0);
+  let i = -1; while (i + 1 < lirik.length && lirik[i + 1].t <= p) i++;
   const li = $('#lirik-baris').children;
   if (i !== barisKini) {
     barisKini = i;
@@ -258,10 +281,31 @@ function jalanLirik(pos) {
     const el = li[Math.max(0, i)], kotak = $('#lirik');
     if (el) $('#lirik-baris').style.transform = `translateY(${kotak.clientHeight / 2 - el.offsetTop - el.offsetHeight / 2}px)`;
   }
+  // Sapuan emas kata demi kata. LRC hanya punya waktu per baris, jadi lama nyanyi diperkirakan dari panjang teks
+  // (± 70 ms per huruf), dibatasi oleh awal baris berikutnya.
+  if (i >= 0 && li[i]) {
+    const a = lirik[i].t, b = lirik[i + 1]?.t ?? a + 6000, lama = Math.min(b - a, Math.max(1200, lirik[i].teks.length * 70));
+    li[i].style.setProperty('--isi', `${Math.min(100, Math.max(0, ((p - a) / lama) * 100))}%`);
+  }
+}
+// Pengatur waktu lirik per lagu (diingat): + = lirik muncul lebih cepat. MAJU_LIRIK = baris tampil sedikit sebelum dinyanyikan.
+const MAJU_LIRIK = 300;
+let offsetLirik = {};
+try { offsetLirik = JSON.parse(localStorage.getItem('piringan-offset-lirik')) || {}; } catch {}
+function tampilOffset() {
+  const o = offsetLirik[kini] || 0;
+  $('#lirik-offset').textContent = o ? `Lirik ${o > 0 ? '+' : '−'}${(Math.abs(o) / 1000).toLocaleString('id-ID', { minimumFractionDigits: 1 })} dtk` : 'Waktu lirik pas';
+}
+function geserLirik(ms) {
+  if (!kini) return;
+  offsetLirik[kini] = Math.max(-5000, Math.min(5000, (offsetLirik[kini] || 0) + ms));
+  if (!offsetLirik[kini]) delete offsetLirik[kini];
+  try { localStorage.setItem('piringan-offset-lirik', JSON.stringify(offsetLirik)); } catch {}
+  barisKini = -2; tampilOffset();
 }
 function setKaraoke(on) {
   karaoke = on; localStorage.setItem('piringan-karaoke', on ? '1' : '0');
-  $('#karaoke').setAttribute('aria-pressed', String(on)); $('#tv-karaoke').setAttribute('aria-pressed', String(on)); $('#lirik').hidden = !on;
+  $('#karaoke').setAttribute('aria-pressed', String(on)); $('#tv-karaoke').setAttribute('aria-pressed', String(on)); $('#lirik-blok').hidden = !on; tampilOffset();
   $('#tv').classList.toggle('karaoke', on);
   muatLirik();
 }
@@ -271,7 +315,7 @@ let tDiam;
 function setLayar(on, penuh = true) {
   document.body.classList.toggle('layar', on); $('#tv').hidden = !on;
   // satu kotak lirik dipakai bersama: pindah ke layar TV dan kembali
-  if (on) $('#tv-lirik-tempat').append($('#lirik')); else $('#petunjuk').before($('#lirik'));
+  if (on) $('#tv-lirik-tempat').append($('#lirik-blok')); else $('#petunjuk').before($('#lirik-blok'));
   if (on) setTimeout(() => $('#tv-putar').focus(), 50);
   $('#layar').setAttribute('aria-pressed', String(on)); $('#layar-teks').textContent = on ? 'Keluar layar' : 'Mode layar';
   if (on) { jagaLayar(); if (penuh && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); bangun(); }
@@ -444,8 +488,13 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'l') setLayar(!document.body.classList.contains('layar'));
 });
 window.addEventListener('resize', () => { barisKini = -2; });
-$('#karaoke').setAttribute('aria-pressed', String(karaoke)); $('#tv-karaoke').setAttribute('aria-pressed', String(karaoke)); $('#lirik').hidden = !karaoke; $('#tv').classList.toggle('karaoke', karaoke);
+$('#karaoke').setAttribute('aria-pressed', String(karaoke)); $('#tv-karaoke').setAttribute('aria-pressed', String(karaoke)); $('#lirik-blok').hidden = !karaoke; $('#tv').classList.toggle('karaoke', karaoke);
 if (qs.get('layar') === '1') setLayar(true, false); // buka langsung di mode layar (tanpa layar penuh: browser butuh ketukan)
-pemutar.onended = () => geser(1); // lanjut di antrean yang sama, kembali ke awal setelah lagu terakhir
+pemutar.onended = laguSelesai; // ulang sesuai pilihan, lalu lanjut di antrean yang sama (kembali ke awal setelah lagu terakhir)
+for (const b of [$('#acak'), $('#tv-acak')]) b.addEventListener('click', setAcak);
+for (const b of [$('#ulang'), $('#tv-ulang')]) b.addEventListener('click', setUlang);
+$('#lirik-cepat').addEventListener('click', () => geserLirik(500));
+$('#lirik-lambat').addEventListener('click', () => geserLirik(-500));
+tandaAcakUlang();
 requestAnimationFrame(detak);
 muat();
