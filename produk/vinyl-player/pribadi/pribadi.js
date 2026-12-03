@@ -396,16 +396,27 @@ $('#karaoke').addEventListener('click', () => setKaraoke(!karaoke));
 $('#layar').addEventListener('click', () => setLayar(!document.body.classList.contains('layar')));
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('layar')) setLayar(false); });
 for (const e of ['pointermove', 'pointerdown', 'keydown']) document.addEventListener(e, bangun, { passive: true });
-// Remote TV (D-pad) / keyboard. WebView Android tidak punya navigasi spasial, jadi fokus dipindah sendiri:
-// atas/bawah = pindah tombol; kiri/kanan = pindah dalam satu baris tombol, atau ganti lagu bila tidak ada tombol terpilih;
-// OK/Enter tanpa tombol terpilih = putar/jeda; spasi = putar/jeda; K = karaoke; L = mode layar.
-const BARIS = '.tv-kendali, .alat, .tab-rak, .lembar-tombol, .pilih-rak, .kelompok, .kepala-grup, .kepala-daftar, .daftar li';
-function pindahFokus(arah, wadah) {
-  const ruang = $('#lembar').open ? $('#lembar') : document;
-  const l = [...(wadah || ruang).querySelectorAll('button:not([disabled]), input:not([type=file]), a[href]')].filter((el) => el.offsetParent !== null);
-  if (!l.length) return;
-  const i = l.indexOf(document.activeElement), el = l[i < 0 ? (arah > 0 ? 0 : l.length - 1) : (i + arah + l.length) % l.length];
-  el.focus(); el.scrollIntoView?.({ block: 'nearest' });
+// Remote TV (D-pad) / keyboard. WebView Android tidak punya navigasi spasial, jadi fokus dipindah sendiri MENURUT POSISI
+// DI LAYAR: panah = elemen terdekat ke arah itu (kolom/baris yang lurus diutamakan). Kiri/kanan tanpa tombol terpilih =
+// ganti lagu; OK/Enter tanpa tombol terpilih = putar/jeda; spasi = putar/jeda; K = karaoke; L = mode layar.
+const BISA_FOKUS = 'button:not([disabled]), input:not([type=file]), a[href]';
+function pindahArah(arah) { // 'kiri' | 'kanan' | 'atas' | 'bawah'
+  const ruang = $('#lembar').open ? $('#lembar') : document.body.classList.contains('layar') ? $('#tv') : document;
+  const l = [...ruang.querySelectorAll(BISA_FOKUS)].filter((x) => x.getClientRects().length);
+  const kini = document.activeElement;
+  if (!l.includes(kini)) { (l.find((x) => x.id === 'tv-putar' || x.id === 'putar') || l[0])?.focus(); return; }
+  const a = kini.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let terbaik = null, skor = Infinity;
+  for (const x of l) {
+    if (x === kini) continue;
+    const b = x.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
+    const s = arah === 'bawah' ? (by > a.bottom - 2 ? by - ay + Math.abs(bx - ax) * 2 : Infinity)
+      : arah === 'atas' ? (by < a.top + 2 ? ay - by + Math.abs(bx - ax) * 2 : Infinity)
+      : arah === 'kanan' ? (bx > a.right - 2 ? bx - ax + Math.abs(by - ay) * 3 : Infinity)
+      : (bx < a.left + 2 ? ax - bx + Math.abs(by - ay) * 3 : Infinity);
+    if (s < skor) { skor = s; terbaik = x; }
+  }
+  if (terbaik) { terbaik.focus(); terbaik.scrollIntoView?.({ block: 'nearest' }); }
 }
 // Tombol Back/Escape: tutup lembar atur, lalu keluar mode layar, lalu kembali dari satu kelompok. true = sudah ditangani;
 // false = tidak ada yang ditutup (pembungkus TV boleh menutup aplikasi). Dipanggil juga oleh pembungkus WebView.
@@ -423,13 +434,11 @@ document.addEventListener('keydown', (e) => {
   if (e.target.classList?.contains('geser') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return; // ditangani bilah waktu
   const k = e.key.toLowerCase(), el = document.activeElement, adaFokus = el && el !== document.body;
   const ketik = e.target.closest?.('input:not([type=checkbox]), textarea');
-  if (document.body.classList.contains('layar') && (k === 'arrowup' || k === 'arrowdown')) { // TV: atas = bilah waktu, bawah = tombol Putar
-    e.preventDefault(); return (k === 'arrowup' ? $('#tv-geser') : $('#tv-putar')).focus();
-  }
-  if (k === 'arrowdown' || k === 'arrowup') { e.preventDefault(); return pindahFokus(k === 'arrowdown' ? 1 : -1); }
-  if (ketik || $('#lembar').open) return; // di kolom isian dan lembar atur, kiri/kanan/huruf tetap untuk mengetik
-  const baris = adaFokus && el.closest(BARIS);
-  if (k === 'arrowright' || k === 'arrowleft') { e.preventDefault(); return baris ? pindahFokus(k === 'arrowright' ? 1 : -1, baris) : geser(k === 'arrowright' ? 1 : -1); }
+  if (k === 'arrowdown' && el?.id === 'tv-geser') { e.preventDefault(); return $('#tv-putar').focus(); } // TV: turun dari bilah waktu = Putar
+  if (k === 'arrowdown' || k === 'arrowup') { e.preventDefault(); return pindahArah(k === 'arrowdown' ? 'bawah' : 'atas'); }
+  if (ketik) return; // di kolom isian, kiri/kanan/huruf tetap untuk mengetik
+  if (k === 'arrowright' || k === 'arrowleft') { e.preventDefault(); return adaFokus || $('#lembar').open ? pindahArah(k === 'arrowright' ? 'kanan' : 'kiri') : geser(k === 'arrowright' ? 1 : -1); }
+  if ($('#lembar').open) return;
   if ((k === 'enter' && !adaFokus) || (k === ' ' && el?.tagName !== 'BUTTON') || k === 'mediaplaypause') { e.preventDefault(); toggle(); }
   else if (k === 'k') setKaraoke(!karaoke);
   else if (k === 'l') setLayar(!document.body.classList.contains('layar'));
