@@ -1,6 +1,7 @@
 // Tab "Isi undangan" di dasbor pemilik: semua isi undangan diatur dari HP, tanpa mengedit file.
 // Kunci config sama dengan yang dibaca engine undangan (lihat produk/undangan-digital/README.md, "Bagian opsional").
-// Foto dan musik diunggah ke Supabase Storage bucket publik "undangan/<slug>/" (lihat supabase/penyimpanan.sql);
+// Foto dan musik diunggah ke bucket R2 publik "undangan/<slug>/" lewat r2-sign mode 'undangan'. Selama R2 publik belum
+// disiapkan (r2-sign menjawab BELUM_SIAP atau versi lama), unggahan masuk ke Supabase Storage bucket "undangan" (supabase/penyimpanan.sql);
 // foto diperkecil dulu di HP (maks. 1600 px, JPEG) supaya undangan tetap ringan.
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -23,11 +24,27 @@
     const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.82));
     return { blob, w: c.width, h: c.height };
   }
+  const r2 = async (body) => {
+    const { C, token } = D();
+    return fetch(`${C.SUPABASE_URL}/functions/v1/r2-sign`, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'undangan', slug, ...body }) });
+  };
+  // Upload to the public R2 bucket; null = R2 not set up yet (or r2-sign not redeployed), so the caller uses Supabase Storage.
+  async function keR2(blob, jenis, ext) {
+    const r = await r2({ op: 'put', jenis, ext, size: blob.size });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 404 || d.error === 'BELUM_SIAP' || d.error === 'BAD_MODE' || d.error === 'BAD_PRODUCT') return null;
+    if (!r.ok) throw new Error(d.error === 'NOT_OWNER' ? 'Akun ini bukan pemilik acara ini.' : d.error === 'BAD_SIZE' ? 'File terlalu besar.' : d.error === 'BAD_TYPE' ? 'Jenis file tidak didukung.' : `Gagal menyiapkan unggahan (${d.error || r.status}).`);
+    const up = await fetch(d.url, { method: 'PUT', headers: { 'Content-Type': d.headers['content-type'] }, body: blob });
+    if (!up.ok) throw new Error(`Gagal mengunggah (HTTP ${up.status}).`);
+    return d.src;
+  }
   async function unggah(file, jenis = 'foto') {
     const { C, token } = D();
     const { blob, w, h } = jenis === 'foto' ? await kecilkan(file) : { blob: file, w: 0, h: 0 };
     if (blob.size > 8 * 1024 * 1024) throw new Error('File lebih dari 8 MB.');
     const ext = jenis === 'foto' ? 'jpg' : (file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const src = await keR2(blob, jenis, ext);
+    if (src) return { src, w, h };
     const path = `${slug}/${jenis}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
     const r = await fetch(`${C.SUPABASE_URL}/storage/v1/object/undangan/${path}`, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${await token()}`, 'Content-Type': blob.type || file.type, 'x-upsert': 'false' }, body: blob });
     if (!r.ok) throw new Error(r.status === 400 || r.status === 404 ? 'Penyimpanan foto belum disiapkan: jalankan PERBARUI.sql dulu.' : `Gagal mengunggah (HTTP ${r.status}).`);
@@ -104,6 +121,26 @@
     });
     if (!lagu.length) return undefined;
     return { lagu, pertama, volume: Math.min(1, Math.max(0.05, +m.volume || 0.7)), otomatis: m.otomatis !== false };
+  }
+
+  // Old files still in Supabase Storage: one button copies them to R2 and points the invitation at the copies.
+  function pindahR2(c) {
+    if (!JSON.stringify(c).includes('/storage/v1/object/public/undangan/')) return '';
+    const status = el('p', { className: 'catatan', role: 'status' });
+    const tombol = el('button', { type: 'button', className: 'tombol kecil', textContent: 'Pindahkan ke R2' });
+    tombol.onclick = async () => {
+      tombol.disabled = true; status.textContent = 'Memindahkan…';
+      try {
+        const r = await r2({ op: 'pindah' }), d = await r.json().catch(() => ({}));
+        if (d.error === 'BELUM_SIAP' || d.error === 'BAD_PRODUCT') throw new Error('R2 publik belum disiapkan. Ikuti langkah di produk/bersama/supabase/R2-UNDANGAN.md.');
+        if (!r.ok) throw new Error(d.error === 'SALIN' ? `Gagal menyalin ${d.file}. Undangan tidak diubah; coba lagi.` : `Gagal (${d.error || r.status}).`);
+        status.textContent = `Selesai: ${d.disalin} file disalin, ${d.diganti} alamat diganti. Halaman dimuat ulang…`;
+        setTimeout(() => location.reload(), 1500);
+      } catch (err) { status.textContent = err.message; tombol.disabled = false; }
+    };
+    return bagian('Penyimpanan',
+      el('p', { className: 'catatan', textContent: 'Foto dan musik acara ini masih di penyimpanan lama (Supabase, gratis 1 GB). Pindahkan ke R2 (gratis 10 GB). File lama tidak dihapus.' }),
+      tombol, status);
   }
 
   function muat(a) {
@@ -287,7 +324,7 @@
       } catch (err) { pesan.textContent = `Gagal menyimpan: ${err.message}`; } finally { simpanTombol.disabled = false; }
     };
     $('#isi-undangan').replaceChildren(el('div', { className: 'baris-judul' }, el('h2', { textContent: 'Isi undangan' }),
-      el('a', { className: 'tombol kecil', href: new URL(`../undangan-digital/u/?e=${encodeURIComponent(slug)}`, location.href).href, target: '_blank', rel: 'noopener', textContent: 'Lihat undangan' })), form);
+      el('a', { className: 'tombol kecil', href: new URL(`../undangan-digital/u/?e=${encodeURIComponent(slug)}`, location.href).href, target: '_blank', rel: 'noopener', textContent: 'Lihat undangan' })), form, pindahR2(c));
   }
   window.DK_ISI = { muat };
 })();

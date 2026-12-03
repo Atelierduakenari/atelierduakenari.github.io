@@ -95,3 +95,20 @@ test('pribadi: hanya nama file aman, folder tidak bisa dipilih pemanggil', async
   assert.equal(salah({ op: 'buang' }), 'BAD_MODE')
   assert.equal(kunciPribadi('u-1', `${nama}.m4a`), `pribadi/u-1/${nama}.m4a`)
 })
+
+test('isi undangan: foto/musik ke bucket publik, slug & jenis diperiksa, alamat lama diganti', async () => {
+  const { validateUndangan, kunciUndangan, gantiAlamat } = await import('../functions/r2-sign/inti.ts')
+  const no = (b) => { try { validateUndangan(b); return 'NO_ERROR' } catch (e) { return e.message } }
+  assert.equal(validateUndangan({ op: 'put', slug: 'laras-bima', jenis: 'foto', ext: 'JPG', size: 5e5 }).ext, 'jpg')
+  assert.equal(no({ op: 'put', slug: 'laras-bima', jenis: 'foto', ext: 'mp3', size: 5e5 }), 'BAD_TYPE', 'musik bukan foto')
+  assert.equal(no({ op: 'put', slug: 'laras-bima', jenis: 'musik', ext: 'exe', size: 5e5 }), 'BAD_TYPE')
+  assert.equal(no({ op: 'put', slug: '../x', jenis: 'foto', ext: 'jpg', size: 5e5 }), 'BAD_SLUG')
+  assert.equal(no({ op: 'put', slug: 'laras-bima', jenis: 'foto', ext: 'jpg', size: 50e6 }), 'BAD_SIZE')
+  assert.equal(no({ op: 'hapus', slug: 'laras-bima' }), 'BAD_MODE')
+  assert.equal(kunciUndangan('laras-bima', 'foto-a.jpg'), 'undangan/laras-bima/foto-a.jpg')
+  const lama = 'https://x.supabase.co/storage/v1/object/public/undangan/laras-bima/'
+  const g = gantiAlamat({ photos: { hero: { src: lama + 'foto-1.jpg' } }, musik: { lagu: [{ src: lama + 'musik-2.mp3' }] }, lain: 'https://x.supabase.co/storage/v1/object/public/undangan/acara-lain/f.jpg' }, lama, 'https://pub-1.r2.dev/undangan/laras-bima/')
+  assert.equal(g.jumlah, 2)
+  assert.equal(g.config.photos.hero.src, 'https://pub-1.r2.dev/undangan/laras-bima/foto-1.jpg')
+  assert.match(g.config.lain, /acara-lain/, 'acara lain tidak disentuh')
+})

@@ -2,12 +2,14 @@
 // Membuat presigned URL Cloudflare R2 yang berlaku beberapa menit. Kunci R2 hanya ada di secrets fungsi ini.
 // Deploy: supabase functions deploy r2-sign --no-verify-jwt   (perangkat acara tidak login; keamanan = kode perangkat/moderasi)
 // Secrets: supabase secrets set R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... R2_BUCKET=dua-kenari-media
+//          R2_PUBLIC_BUCKET=dua-kenari-undangan R2_PUBLIC_URL=https://pub-....r2.dev   (isi undangan; tanpa ini dasbor tetap memakai Supabase Storage)
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
-import { kunciPribadi, objectKey, presign, TYPES, validate, validateDaftar, validateOwner, validatePribadi, viewerCall } from './inti.ts';
+import { gantiAlamat, kunciPribadi, kunciUndangan, objectKey, presign, TYPES, validate, validateDaftar, validateOwner, validatePribadi, validateUndangan, viewerCall } from './inti.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const aws = new AwsClient({ accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY'), service: 's3', region: 'auto' });
 const cfg = { account: env('R2_ACCOUNT_ID'), bucket: env('R2_BUCKET') || 'dua-kenari-media' };
+const pub = { account: env('R2_ACCOUNT_ID'), bucket: env('R2_PUBLIC_BUCKET'), url: env('R2_PUBLIC_URL').replace(/\/+$/, '') };
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
@@ -71,6 +73,43 @@ async function pribadi(req: Request, body: any) {
   return json({ urls });
 }
 
+// Invitation photos & music in the public R2 bucket: only the logged-in owner of that event (same rule as the old Storage policy).
+async function undangan(req: Request, body: any) {
+  const u = validateUndangan(body);
+  if (!pub.bucket || !/^https:\/\/[^/]+$/.test(pub.url)) return json({ error: 'BELUM_SIAP' }, 503);
+  const who = await fetch(`${env('SUPABASE_URL')}/auth/v1/user`, { headers: { apikey: req.headers.get('apikey') || '', Authorization: req.headers.get('authorization') || '' } });
+  if (!who.ok) return json({ error: 'LOGIN' }, 401);
+  const { id } = await who.json();
+  if (!/^[0-9a-f-]{36}$/.test(id || '')) return json({ error: 'LOGIN' }, 401);
+  const ev = await (await rest(`/rest/v1/events?slug=eq.${u.slug}&owner=eq.${id}&select=id,config`)).json();
+  if (!Array.isArray(ev) || !ev.length) return json({ error: 'NOT_OWNER' }, 403);
+  if (u.op === 'put') {
+    const key = kunciUndangan(u.slug, `${u.jenis}-${crypto.randomUUID().slice(0, 8)}.${u.ext}`);
+    const headers = { 'content-type': TYPES[u.ext].mime, 'content-length': String(u.size) };
+    return json({ url: await presign(aws, pub, key, 'PUT', 600, headers), headers, src: `${pub.url}/${key}` });
+  }
+  // pindah: copy every old file of this event, then point the config at the copies. Old files stay (the owner deletes them later).
+  const lama = `${env('SUPABASE_URL')}/storage/v1/object/public/undangan/${u.slug}/`;
+  const daftar = await (await rest('/storage/v1/object/list/undangan', { method: 'POST', body: JSON.stringify({ prefix: u.slug, limit: 1000 }) })).json();
+  if (!Array.isArray(daftar)) return json({ error: 'SERVER' }, 500);
+  let disalin = 0;
+  for (const f of daftar.filter((x: any) => x?.id && /^[\w.-]+$/.test(x.name || ''))) {
+    const asal = await fetch(lama + f.name);
+    if (!asal.ok) return json({ error: 'SALIN', file: f.name, disalin }, 502);
+    const isi = await asal.arrayBuffer();
+    const r = await aws.fetch(`https://${pub.account}.r2.cloudflarestorage.com/${pub.bucket}/${kunciUndangan(u.slug, f.name)}`,
+      { method: 'PUT', body: isi, headers: { 'content-type': asal.headers.get('content-type') || 'application/octet-stream' } });
+    if (!r.ok) return json({ error: 'SALIN', file: f.name, disalin }, 502);
+    disalin++;
+  }
+  const g = gantiAlamat(ev[0].config, lama, `${pub.url}/undangan/${u.slug}/`);
+  if (g.jumlah) {
+    const w = await rest(`/rest/v1/events?id=eq.${ev[0].id}`, { method: 'PATCH', body: JSON.stringify({ config: g.config }) });
+    if (!w.ok) return json({ error: 'SERVER', disalin }, 500);
+  }
+  return json({ disalin, diganti: g.jumlah });
+}
+
 // First owner account without e-mail confirmation; refused once any owner exists (pemilik_pertama makes this user the owner).
 async function firstOwner(body: unknown) {
   const d = validateDaftar(body);
@@ -91,6 +130,7 @@ Deno.serve(async (req) => {
     if (body?.mode === 'pemilik') return await ownerFiles(req, body);
     if (body?.mode === 'daftar-pemilik') return await firstOwner(body);
     if (body?.mode === 'pribadi') return await pribadi(req, body);
+    if (body?.mode === 'undangan') return await undangan(req, body);
   } catch (e) {
     const m = (e as Error).message;
     return /^BAD_/.test(m) ? json({ error: m }, 400) : json({ error: 'SERVER' }, 500);

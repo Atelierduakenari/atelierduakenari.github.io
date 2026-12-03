@@ -92,6 +92,28 @@ export function validatePribadi(b: any): PribadiReq {
 // files are bare names; the folder always comes from the verified login, so one owner can never reach another's folder.
 export const kunciPribadi = (uid: string, file: string) => `pribadi/${uid}/${file}`;
 
+// Invitation photos and music: a SEPARATE public R2 bucket (guests and WhatsApp previews open the files without a login),
+// folder undangan/<slug>/. Only the logged-in owner of the event uploads (checked in index.ts).
+// op 'pindah' copies that event's old files from the Supabase Storage bucket "undangan" and rewrites events.config.
+export const UNDANGAN_EXT = ['jpg', 'png', 'webp', 'mp3', 'm4a'];
+export type UndanganReq = { op: 'put'; slug: string; jenis: 'foto' | 'musik'; ext: string; size: number } | { op: 'pindah'; slug: string };
+export function validateUndangan(b: any): UndanganReq {
+  if (!b || !SLUG.test(b.slug || '')) throw new Error('BAD_SLUG');
+  if (b.op === 'pindah') return { op: 'pindah', slug: b.slug };
+  if (b.op !== 'put') throw new Error('BAD_MODE');
+  if (b.jenis !== 'foto' && b.jenis !== 'musik') throw new Error('BAD_TYPE');
+  const ext = String(b.ext || '').toLowerCase();
+  if (!UNDANGAN_EXT.includes(ext) || (b.jenis === 'foto') !== TYPES[ext].mime.startsWith('image/')) throw new Error('BAD_TYPE');
+  if (!Number.isInteger(b.size) || b.size <= 0 || b.size > TYPES[ext].max) throw new Error('BAD_SIZE');
+  return { op: 'put', slug: b.slug, jenis: b.jenis, ext, size: b.size };
+}
+export const kunciUndangan = (slug: string, file: string) => `undangan/${slug}/${file}`;
+// Rewrites every file address of one event inside its config (photos, gallery, music, theme pictures) to the new base.
+export function gantiAlamat(config: unknown, lama: string, baru: string): { config: unknown; jumlah: number } {
+  const s = JSON.stringify(config ?? {}), jumlah = s.split(lama).length - 1;
+  return { config: jumlah ? JSON.parse(s.split(lama).join(baru)) : config, jumlah };
+}
+
 // First owner sign-up without e-mail (only while no owner exists; checked in index.ts).
 export function validateDaftar(b: any): { email: string; password: string } {
   const email = String(b?.email || '').trim().toLowerCase();
