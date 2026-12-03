@@ -160,12 +160,15 @@
     // Pembuka 'lapis' (adegan lukis hidup). Tambah nama file ke lapisan bila menambah gambar di adegan/.
     adegan: { pembuka: 'lapis', tutup: 900, gerbang, gerak: true, lambang: '<i class="jw-gunungan"></i>', lapisan: ['latar', 'acara', 'penutup', 'bawah'] },
     // Sampul mode adegan: ukiran emas di keempat pojok + mahkota, lalu jejer wayang di bawah nama.
+    layar: 'belah', // laptop: pinned couple photo on the left, invitation scrolls on the right (audit 4 Des #5)
     sampulKlien: true, // gambar_tema.sampul (sampul Canva khusus pasangan) menggantikan sampul ini; lihat engine sampulKlien()
     cover(cover) {
       if (!document.body.classList.contains('ad-aktif')) return;
       cover.insertAdjacentHTML('afterbegin', UKIR);
       if (!cover.querySelector('.jw-taman-s')) cover.insertAdjacentHTML('beforeend', SAMPUL());
       cover.querySelector('.cover-names')?.insertAdjacentHTML('afterend', JEJER);
+      // the joglo on the horizon behind the wayang, as a gold silhouette (audit 4 Des #1)
+      cover.querySelector('.jw-jejer')?.insertAdjacentHTML('afterbegin', `<i class="jw-joglo-sampul" style='--m:url("data:image/svg+xml,${encodeURIComponent(JOGLO.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}")'></i>`);
       // baris aksara Jawa di bawah tanggal (engine/adegan.js menambah tanggal setelah nama)
       requestAnimationFrame(() => { if (!cover.querySelector('.jw-aksara')) (cover.querySelector('.ad-tanggal') || cover.querySelector('.cover-names'))?.insertAdjacentHTML('afterend', AKSARA); });
     },

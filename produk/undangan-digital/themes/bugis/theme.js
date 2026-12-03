@@ -167,6 +167,7 @@
     // The chart is the scene: cover (parallax), the schedule panel and the closing panel. The opening is the theme's own.
     adegan: { pembuka: false, gerak: true, partikel: 'kelopak', lapisan: ['latar', 'acara', 'penutup'] },
     hias: { kertas: true, ronce: '../themes/jawa/hiasan/ronce-kiri.webp', buket: '../hiasan/antik-mawar-merah.webp', siluet: [] },
+    layar: 'belah', // laptop: pinned couple photo on the left, invitation scrolls on the right (audit 4 Des #5)
     sampulKlien: true, // gambar_tema.sampul (sampul Canva khusus pasangan) menggantikan sampul ini; lihat engine sampulKlien()
     cover(cover) {
       cover.querySelector('.cover-foto')?.remove();
@@ -177,7 +178,7 @@
       const kicker = cover.querySelector('.cover-kicker'); if (kicker) kicker.hidden = false;
       // engine/adegan.js adds the date line after the names; the Lontara row goes under it once it exists
       requestAnimationFrame(() => (cover.querySelector('.ad-tanggal') || cover.querySelector('.cover-names'))?.insertAdjacentHTML('afterend', LONTARA));
-      cover.insertAdjacentHTML('beforeend', TAMAN + MERAK_SAMPUL + PINISI + kilau() + `<div class="bu-langit" aria-hidden="true">${camar(LINTAS.slice(0, 3))}</div>`);
+      cover.insertAdjacentHTML('beforeend', `<div class="bu-rumah-sampul" aria-hidden="true">${RUMAH}</div>` + TAMAN + MERAK_SAMPUL + PINISI + kilau() + `<div class="bu-langit" aria-hidden="true">${camar(LINTAS.slice(0, 3))}</div>`);
       if (!document.querySelector('.bu-hujan')) document.body.insertAdjacentHTML('beforeend', hujan() + kupu());
       requestAnimationFrame(() => cover.classList.add('bu-hidup'));
     },

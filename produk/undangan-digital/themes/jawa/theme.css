@@ -450,3 +450,13 @@ body.theme-jawa #main .sec>.jw-tutup-merak,body.theme-jawa #main .sec>.jw-tutup-
 body.theme-jawa #main .sec.closing{padding-top:130px;padding-bottom:250px}
 /* tap: gold dust spreading like prada (gold leaf) */
 .theme-jawa .sentuh-riak{background:radial-gradient(circle,rgba(243,217,160,.95) 0 18%,rgba(227,185,91,.55) 40%,transparent 68%)}
+/* drifting butterflies and petals stay in the side margins: they fade out over the centre column where the text is */
+.jw-hias,.theme-jawa .ad-partikel{--sisi:min(280px,38vw);-webkit-mask:linear-gradient(90deg,#000 calc(50% - var(--sisi) - 24px),transparent calc(50% - var(--sisi)) calc(50% + var(--sisi)),#000 calc(50% + var(--sisi) + 24px));mask:linear-gradient(90deg,#000 calc(50% - var(--sisi) - 24px),transparent calc(50% - var(--sisi)) calc(50% + var(--sisi)),#000 calc(50% + var(--sisi) + 24px))}
+.jw-jejer{position:relative}
+.jw-jejer .jw-joglo-sampul{position:absolute;left:50%;bottom:4%;width:min(118%,440px);aspect-ratio:400/280;translate:-50% 0;z-index:-1;pointer-events:none;
+  background:var(--accent);opacity:.4;-webkit-mask:var(--m) center bottom/contain no-repeat;mask:var(--m) center bottom/contain no-repeat}
+/* calmer panels (audit 4 Des #3): the manuscript texture and the wayang silhouettes stay as a hint, the text reads clean */
+.jw-naskah{opacity:.05}
+.jw-siluet{opacity:.1}
+/* laptop split screen: the text column is on the right, so the drifting decorations keep clear of it instead of the middle */
+@media (min-width:1024px){.layar-belah :is(.jw-hias,.ad-partikel){-webkit-mask:linear-gradient(90deg,#000 calc(100% - var(--kanan)),transparent calc(100% - var(--kanan) + 32px) calc(100% - 36px),#000 100%);mask:linear-gradient(90deg,#000 calc(100% - var(--kanan)),transparent calc(100% - var(--kanan) + 32px) calc(100% - 36px),#000 100%)}}

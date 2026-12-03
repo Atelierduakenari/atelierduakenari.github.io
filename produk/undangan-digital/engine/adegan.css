@@ -39,13 +39,11 @@ body:has(.ad-partikel) main{position:relative;z-index:1}
 /* with the labelled bottom bar the floating pill would sit on top of it; dress code stays in its own section */
 body.ada-nav-bawah .ad-dress{display:none}
 
-/* pause control for the decorations that keep moving (petals, birds, swaying flowers); sits above the music button */
-.ad-gerak{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;width:44px;height:44px;border-radius:50%;
+/* pause control for the decorations that keep moving (petals, birds, swaying flowers): top-left corner, so the bottom-right
+   keeps only the music button and the two never stack over the text */
+.ad-gerak{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));z-index:20;width:44px;height:44px;border-radius:50%;
   border:1.5px solid var(--accent);background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:var(--accent);cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.2);
   transition:transform .15s ease,background-color .15s ease}
-body:has(#music:not([hidden])) .ad-gerak{bottom:calc(72px + env(safe-area-inset-bottom))}
-/* the last lines of the page can always scroll clear of the round buttons */
-body:has(.ad-gerak) .credit{padding-bottom:calc(128px + env(safe-area-inset-bottom))}
 .ad-gerak:hover{background:color-mix(in srgb,var(--accent) 12%,var(--bg))}
 .ad-gerak:active{transform:scale(.94)}
 .ad-gerak:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
