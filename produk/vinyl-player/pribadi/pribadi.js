@@ -145,7 +145,9 @@ function setMain(on) {
 async function warnaLatar(url) {
   let w = [74, 47, 26];
   if (url) try {
-    const img = new Image(); img.crossOrigin = 'anonymous'; img.src = url; await img.decode();
+    // ambil ulang tanpa cache: gambar yang sama sudah dimuat sebagai latar CSS tanpa CORS, dan salinan itu membuat canvas "tercemar"
+    const blob = await (await fetch(url, { mode: 'cors', cache: 'no-store' })).blob();
+    const img = new Image(), src = URL.createObjectURL(blob); img.src = src; await img.decode(); URL.revokeObjectURL(src);
     const c = document.createElement('canvas'); c.width = c.height = 12; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 12, 12);
     const d = g.getImageData(0, 0, 12, 12).data; let r = 0, gg = 0, b = 0;
     for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }

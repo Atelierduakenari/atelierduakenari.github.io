@@ -195,8 +195,11 @@ input.geser:focus-visible { outline: none; } /* fokus bilah waktu ditandai cahay
 
 /* Karaoke TV: piringan besar redup berputar pelan di belakang lirik (hanya transform, aman untuk WebView 101). */
 .tv-lirik-besar { overflow: hidden; }
-.tv-piring-besar { display: none; position: absolute; top: 50%; left: 50%; width: 85vh; height: 85vh; margin: -42.5vh 0 0 -42.5vh; border-radius: 50%; opacity: .22; pointer-events: none;
-  background: radial-gradient(circle, #0c0c0c 0 17%, rgba(0,0,0,0) 17.5%), repeating-radial-gradient(circle, #1c1c1c 0 .3vh, #080808 .3vh .7vh); }
+.tv-piring-besar { display: none; position: absolute; top: 50%; left: 50%; width: 85vh; height: 85vh; margin: -42.5vh 0 0 -42.5vh; border-radius: 50%; opacity: .5; pointer-events: none;
+  background: radial-gradient(circle, #0a0a0a 0 17%, rgba(0,0,0,0) 17.5%), repeating-radial-gradient(circle, rgba(255, 240, 220, .16) 0 .12vh, rgba(0, 0, 0, 0) .12vh .7vh), #0b0908;
+  box-shadow: 0 0 0 .3vh rgba(255, 240, 220, .12); }
+.tv-piring-besar::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 50%;
+  background: conic-gradient(from 30deg, rgba(255,255,255,0), rgba(255,255,255,.14) 10%, rgba(255,255,255,0) 22%, rgba(255,255,255,0) 50%, rgba(255,255,255,.10) 60%, rgba(255,255,255,0) 72%); }
 .tv-piring-besar .tv-label { top: 32%; left: 32%; width: 36%; height: 36%; }
 .tv.karaoke .tv-piring-besar { display: block; }
 .tv.karaoke.main .tv-piring-besar { animation: tv-putar 7s linear infinite; }
