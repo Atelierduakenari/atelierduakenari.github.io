@@ -13,6 +13,7 @@
     ['Markus 10:9', 'Karena itu, apa yang telah dipersatukan Allah, tidak boleh diceraikan manusia.'],
   ];
   let isi = {}, slug = '';
+  const R2_DOMAIN_SENDIRI = false;
 
   // ---------- upload ----------
   async function kecilkan(file, maks = 1600) {
@@ -33,6 +34,7 @@
     const r = await r2({ op: 'put', jenis, ext, size: blob.size });
     const d = await r.json().catch(() => ({}));
     if (r.status === 404 || d.error === 'BELUM_SIAP' || d.error === 'BAD_MODE' || d.error === 'BAD_PRODUCT') return null;
+    if (/\.r2\.dev\//.test(d.src || '')) return null; // r2.dev is blocked by Indonesian ISPs: guests would not see it; wait for a custom domain
     if (!r.ok) throw new Error(d.error === 'NOT_OWNER' ? 'Akun ini bukan pemilik acara ini.' : d.error === 'BAD_SIZE' ? 'File terlalu besar.' : d.error === 'BAD_TYPE' ? 'Jenis file tidak didukung.' : `Gagal menyiapkan unggahan (${d.error || r.status}).`);
     const up = await fetch(d.url, { method: 'PUT', headers: { 'Content-Type': d.headers['content-type'] }, body: blob });
     if (!up.ok) throw new Error(`Gagal mengunggah (HTTP ${up.status}).`);
@@ -125,7 +127,8 @@
 
   // Old files still in Supabase Storage: one button copies them to R2 and points the invitation at the copies.
   function pindahR2(c) {
-    if (!JSON.stringify(c).includes('/storage/v1/object/public/undangan/')) return '';
+    // shortcut: hidden while R2 only has an r2.dev address (blocked in Indonesia); show again once a custom domain is set
+    if (!R2_DOMAIN_SENDIRI || !JSON.stringify(c).includes('/storage/v1/object/public/undangan/')) return '';
     const status = el('p', { className: 'catatan', role: 'status' });
     const tombol = el('button', { type: 'button', className: 'tombol kecil', textContent: 'Pindahkan ke R2' });
     tombol.onclick = async () => {

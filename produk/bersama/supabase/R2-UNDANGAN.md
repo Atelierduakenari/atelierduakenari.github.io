@@ -26,7 +26,7 @@ Di bucket itu, buka **Settings**, lalu **Public access**, lalu **R2.dev subdomai
 
 Salin alamat yang muncul, misalnya `https://pub-xxxx.r2.dev`.
 
-Kalau nanti punya domain sendiri di Cloudflare, ganti dengan **Custom domain**, misalnya `media.domainmu.com`. Alamat r2.dev dibatasi kecepatannya, jadi cocok untuk mulai saja.
+**Penting (dicek 4 Des 2026):** alamat `*.r2.dev` diblokir provider internet di Indonesia, jadi tamu tidak bisa melihat fotonya. Wajib pakai **Custom domain** (domain sendiri yang dikelola di Cloudflare), misalnya `media.domainmu.com`. Selama itu belum ada, dasbor sengaja tetap mengunggah ke Supabase dan tombol pindah disembunyikan (`R2_DOMAIN_SENDIRI` di `produk/pemilik/isi.js`).
 
 ### 3. Atur CORS
 
