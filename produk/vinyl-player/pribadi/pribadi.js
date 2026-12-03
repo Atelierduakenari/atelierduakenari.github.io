@@ -486,6 +486,11 @@ window.piringanKembali = () => {
   if (tab !== 'semua' && grup !== null) { grup = null; render(); return true; }
   return false;
 };
+// Tombol OK yang dipakai membuka aplikasi TV (atau OK yang ditahan) jangan sampai langsung memutar lagu.
+const dimuat = performance.now();
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && (e.repeat || performance.now() - dimuat < 1500)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') { if (window.piringanKembali()) e.preventDefault(); return; }
