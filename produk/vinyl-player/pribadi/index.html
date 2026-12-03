@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#17120F">
+<title>Piringan Pribadi</title>
+<link rel="stylesheet" href="../bersama/vinyl.css">
+<link rel="stylesheet" href="../tamu.css">
+<link rel="stylesheet" href="pribadi.css">
+<link rel="stylesheet" href="../bersama/interaksi.css">
+<script src="../../undangan-digital/config.js"></script>
+<script type="module" src="pribadi.js"></script>
+<link rel="stylesheet" href="../../bersama/sentuh.css">
+<script src="../../bersama/sentuh.js" defer></script>
+</head>
+<body>
+<main class="sampul" aria-busy="true" hidden>
+  <header class="kepala">
+    <p class="fase">Koleksi pribadi</p>
+    <h1>Piringan Pribadi</h1>
+    <p class="pesan">Lagu pilihan sendiri. Hanya akun Anda yang bisa membukanya.</p>
+  </header>
+  <section class="dek" aria-label="Pemutar piringan">
+    <div id="tt"></div>
+    <div class="kendali">
+      <button class="tombol-putar" id="putar" type="button" aria-label="Putar" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ik-play" d="M8 5.5v13l11-6.5z"/><g class="ik-pause"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg>
+      </button>
+      <div class="sekarang"><p class="judul" id="judul">&nbsp;</p><p class="waktu mono" id="waktu">0:00 / 0:00</p></div>
+    </div>
+    <p class="petunjuk" id="petunjuk">Ketuk piringan untuk memutar</p>
+  </section>
+  <section class="liner" aria-labelledby="judul-sisi">
+    <div class="kepala-daftar">
+      <h2 id="judul-sisi">Sisi A</h2>
+      <label class="tambah" id="tambah"><input type="file" id="file" accept=".mp3,.m4a,.aac,audio/mpeg,audio/mp4,audio/aac,image/jpeg,image/png,image/webp" multiple hidden>+ Tambah lagu</label>
+    </div>
+    <p class="unggah-status" id="unggah-status" role="status"></p>
+    <ol class="daftar" id="daftar"><li class="skeleton">Memuat lagu…</li></ol>
+    <p class="catatan">MP3 atau M4A, maks 30 MB. Nama file "Artis - Judul.m4a" jadi judul lagu. Gambar dengan nama sama jadi label piringan.</p>
+  </section>
+  <footer class="kaki"><span id="contoh" class="contoh" hidden>Contoh</span><button type="button" class="keluar" id="keluar">Keluar</button></footer>
+</main>
+<div class="gagal" id="gagal" hidden><h1 id="gagal-judul">Masuk dulu</h1><p id="gagal-pesan"></p><a class="masuk" id="masuk" href="../../pemilik/" hidden>Masuk di dasbor pemilik</a><button type="button" id="ulang">Coba lagi</button></div>
+</body>
+</html>

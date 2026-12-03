@@ -1,0 +1,15 @@
+/* Piringan Pribadi: tamu.css + tombol tambah lagu dan hapus. */
+.kepala-daftar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.kepala-daftar h2 { margin: 0; }
+.tambah { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--tema-aksen); color: var(--tema-aksen); font-size: 14px; font-weight: 600; cursor: pointer; position: relative; overflow: hidden; }
+.tambah:active { transform: scale(.97); }
+.tambah[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+.unggah-status { margin: 0; font-size: 13px; color: var(--redup); min-height: 0; }
+.unggah-status:empty { display: none; }
+.daftar li { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; }
+.daftar li.skeleton, .daftar li.kosong { display: block; }
+.hapus { width: 44px; height: 44px; border: 0; background: none; color: var(--redup); font-size: 20px; line-height: 1; cursor: pointer; border-radius: 50%; }
+.hapus:hover, .hapus:focus-visible { color: var(--tema-fg); }
+.catatan { margin: 14px 0 0; font-size: 12.5px; color: var(--redup); text-wrap: pretty; }
+.keluar { min-height: 36px; padding: 0 14px; border: 1px solid var(--garis); border-radius: 99px; background: none; color: var(--redup); font: inherit; font-size: 13px; cursor: pointer; }
+.gagal .masuk { justify-self: center; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 99px; background: var(--tema-aksen); color: var(--tema-bg); font-weight: 600; text-decoration: none; }
