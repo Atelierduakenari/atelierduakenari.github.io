@@ -171,3 +171,4 @@ body.layar.diam { cursor: none; }
   .tv-kendali .tv-teks { padding: 0 2vh; font-size: 1.8vh; }
 }
 @media (prefers-reduced-motion: reduce) { .tv.main .tv-label, .tv.main .tv-piring::after { animation: none; } .tv-piring { transition: none; } }
+input.geser:focus-visible { outline: none; } /* fokus bilah waktu ditandai cahaya pada bulatannya */
