@@ -109,3 +109,11 @@ body.layar .alat { transition: opacity .2s; }
   body.layar .lirik li { text-align: center; transform-origin: center; }
 }
 @media (prefers-reduced-motion: reduce) { .lirik ol, .lirik li { transition: none; } }
+
+/* Fokus terlihat untuk remote TV (D-pad) dan keyboard. */
+:is(button, a, input, .pilih-rak label):focus-visible { outline: 3px solid var(--tema-aksen); outline-offset: 3px; }
+.pilih-rak label:has(input:focus-visible) { outline: 3px solid var(--tema-aksen); outline-offset: 2px; }
+.daftar .pilih:focus-visible { outline-offset: -3px; border-radius: 8px; }
+body.layar :is(button, a):focus-visible { outline-width: 4px; outline-offset: 5px; }
+body.layar.diam .alat:focus-within { opacity: 1; }
+body.layar .lirik-info { font-size: clamp(15px, 1.5vw, 28px); }

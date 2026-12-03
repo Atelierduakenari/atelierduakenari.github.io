@@ -354,13 +354,26 @@ $('#karaoke').addEventListener('click', () => setKaraoke(!karaoke));
 $('#layar').addEventListener('click', () => setLayar(!document.body.classList.contains('layar')));
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('layar')) setLayar(false); });
 for (const e of ['pointermove', 'pointerdown', 'keydown']) document.addEventListener(e, bangun, { passive: true });
-// Keyboard / remote TV: spasi = putar/jeda, panah = lagu, K = karaoke, L = mode layar.
+// Remote TV (D-pad) / keyboard. WebView Android tidak punya navigasi spasial, jadi fokus dipindah sendiri:
+// atas/bawah = pindah tombol; kiri/kanan = pindah dalam satu baris tombol, atau ganti lagu bila tidak ada tombol terpilih;
+// OK/Enter tanpa tombol terpilih = putar/jeda; spasi = putar/jeda; K = karaoke; L = mode layar.
+const BARIS = '.alat, .tab-rak, .lembar-tombol, .pilih-rak, .kelompok, .kepala-grup, .kepala-daftar, .daftar li';
+function pindahFokus(arah, wadah) {
+  const ruang = $('#lembar').open ? $('#lembar') : document;
+  const l = [...(wadah || ruang).querySelectorAll('button:not([disabled]), input:not([type=file]), a[href]')].filter((el) => el.offsetParent !== null);
+  if (!l.length) return;
+  const i = l.indexOf(document.activeElement), el = l[i < 0 ? (arah > 0 ? 0 : l.length - 1) : (i + arah + l.length) % l.length];
+  el.focus(); el.scrollIntoView?.({ block: 'nearest' });
+}
 document.addEventListener('keydown', (e) => {
-  if (e.target.closest?.('input, textarea, dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase();
-  if (k === ' ' || k === 'mediaplaypause') { e.preventDefault(); toggle(); }
-  else if (k === 'arrowright') geser(1);
-  else if (k === 'arrowleft') geser(-1);
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), el = document.activeElement, adaFokus = el && el !== document.body;
+  const ketik = e.target.closest?.('input:not([type=checkbox]), textarea');
+  if (k === 'arrowdown' || k === 'arrowup') { e.preventDefault(); return pindahFokus(k === 'arrowdown' ? 1 : -1); }
+  if (ketik || $('#lembar').open) return; // di kolom isian dan lembar atur, kiri/kanan/huruf tetap untuk mengetik
+  const baris = adaFokus && el.closest(BARIS);
+  if (k === 'arrowright' || k === 'arrowleft') { e.preventDefault(); return baris ? pindahFokus(k === 'arrowright' ? 1 : -1, baris) : geser(k === 'arrowright' ? 1 : -1); }
+  if ((k === 'enter' && !adaFokus) || (k === ' ' && el?.tagName !== 'BUTTON') || k === 'mediaplaypause') { e.preventDefault(); toggle(); }
   else if (k === 'k') setKaraoke(!karaoke);
   else if (k === 'l') setLayar(!document.body.classList.contains('layar'));
 });
