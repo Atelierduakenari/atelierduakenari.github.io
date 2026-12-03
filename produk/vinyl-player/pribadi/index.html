@@ -8,10 +8,10 @@
 <title>Piringan Pribadi</title>
 <link rel="stylesheet" href="../bersama/vinyl.css">
 <link rel="stylesheet" href="../tamu.css">
-<link rel="stylesheet" href="pribadi.css">
+<link rel="stylesheet" href="pribadi.css?v=4">
 <link rel="stylesheet" href="../bersama/interaksi.css">
 <script src="../../undangan-digital/config.js"></script>
-<script type="module" src="pribadi.js"></script>
+<script type="module" src="pribadi.js?v=4"></script>
 <link rel="stylesheet" href="../../bersama/sentuh.css">
 <script src="../../bersama/sentuh.js" defer></script>
 </head>
@@ -28,8 +28,16 @@
       <button class="tombol-putar" id="putar" type="button" aria-label="Putar" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ik-play" d="M8 5.5v13l11-6.5z"/><g class="ik-pause"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></g></svg>
       </button>
-      <div class="sekarang"><p class="judul" id="judul">&nbsp;</p><p class="waktu mono" id="waktu">0:00 / 0:00</p></div>
+      <div class="sekarang"><p class="judul" id="judul">&nbsp;</p><p class="artis-kini" id="artis-kini"></p><p class="waktu mono" id="waktu">0:00 / 0:00</p></div>
     </div>
+    <div class="garis-lagu" aria-hidden="true"><span id="bar-lagu"></span></div>
+    <div class="alat">
+      <button type="button" class="alat-btn" id="sebelum" aria-label="Lagu sebelumnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6h2v12H7zM10 12l9-6v12z"/></svg></button>
+      <button type="button" class="alat-btn" id="berikut" aria-label="Lagu berikutnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6h2v12h-2zM14 12 5 18V6z"/></svg></button>
+      <button type="button" class="alat-btn teks" id="karaoke" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-6 8a6 6 0 0 0 5 5.9V20H8v2h8v-2h-3v-3.1A6 6 0 0 0 18 11h-2a4 4 0 0 1-8 0Z"/></svg>Karaoke</button>
+      <button type="button" class="alat-btn teks" id="layar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zm2 2v8h14V7zM8 19h8v2H8z"/></svg><span id="layar-teks">Mode layar</span></button>
+    </div>
+    <div class="lirik" id="lirik" hidden aria-live="off"><p class="lirik-info" id="lirik-info">Mencari lirik…</p><ol id="lirik-baris"></ol></div>
     <p class="petunjuk" id="petunjuk">Ketuk piringan untuk memutar</p>
   </section>
   <section class="liner pustaka" aria-labelledby="judul-sisi">

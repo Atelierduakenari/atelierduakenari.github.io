@@ -55,3 +55,58 @@
 .lembar-tombol .batal { border: 1px solid var(--garis); background: none; color: var(--tema-fg); }
 .lembar-tombol .simpan { border: 0; background: var(--tema-aksen); color: var(--tema-bg); }
 @media (prefers-reduced-motion: reduce) { .tab-rak button { transition: none; } }
+
+/* Baris alat (sebelum, berikut, karaoke, mode layar) + garis waktu. */
+.artis-kini { margin: 0; font-size: 14px; color: var(--redup); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.artis-kini:empty { display: none; }
+.garis-lagu { height: 3px; border-radius: 3px; background: var(--garis); overflow: hidden; }
+.garis-lagu span { display: block; height: 100%; width: 0; background: var(--tema-aksen); }
+.alat { display: flex; flex-wrap: wrap; gap: 8px; }
+.alat-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--garis); background: none; color: var(--tema-fg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.alat-btn svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.alat-btn[aria-pressed="true"] { background: var(--tema-aksen); border-color: var(--tema-aksen); color: var(--tema-bg); }
+.alat-btn:active { transform: scale(.96); }
+
+/* Karaoke: daftar baris bergulir, baris kini menyala dan terisi warna sesuai waktu. */
+.lirik { position: relative; height: 232px; overflow: hidden; border-radius: 14px; background: var(--tema-kartu);
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+.lirik-info { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; text-align: center; color: var(--redup); font-size: 14px; }
+.lirik-info:empty { display: none; }
+.lirik ol { list-style: none; margin: 0; padding: 92px 18px; display: grid; gap: 10px; transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
+.lirik li { font: 400 20px/1.3 var(--tema-huruf-judul); color: color-mix(in srgb, var(--tema-fg) 38%, transparent); text-align: center; transition: color .3s, transform .3s; text-wrap: balance; }
+.lirik li.lewat { color: color-mix(in srgb, var(--tema-fg) 24%, transparent); }
+.lirik li.kini { transform: scale(1.06); color: transparent;
+  background: linear-gradient(90deg, var(--tema-aksen) var(--isi, 0%), var(--tema-fg) var(--isi, 0%)); -webkit-background-clip: text; background-clip: text; }
+.lirik li.jeda::before { content: "♪ ♪ ♪"; letter-spacing: .3em; }
+
+/* Mode layar: iPad, proyektor, TV. Turntable kiri, judul + lirik besar kanan; rak lagu disembunyikan. */
+body.layar { overflow: hidden; }
+body.layar .kepala, body.layar .liner, body.layar .kaki, body.layar .petunjuk { display: none; }
+body.layar .sampul { max-width: none; height: 100dvh; padding: 4vh 5vw; display: grid; align-items: center; grid-template-columns: none; }
+body.layar .dek { grid-template-columns: min(44vw, 84vh) minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 5vw; row-gap: 2.4vh; align-content: center; }
+body.layar #tt { grid-column: 1; grid-row: 1 / span 4; align-self: center; }
+body.layar .dek > :not(#tt) { grid-column: 2; }
+body.layar .kendali { grid-template-columns: clamp(56px, 6vw, 104px) minmax(0, 1fr); gap: 2vw; }
+body.layar .tombol-putar { width: clamp(56px, 6vw, 104px); height: clamp(56px, 6vw, 104px); }
+body.layar .tombol-putar svg { width: 44%; height: 44%; }
+body.layar .judul { font-size: clamp(30px, 4.4vw, 84px); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+body.layar .artis-kini { font-size: clamp(16px, 1.8vw, 34px); }
+body.layar .waktu { font-size: clamp(14px, 1.3vw, 24px); }
+body.layar .garis-lagu { height: clamp(3px, .5vh, 6px); }
+body.layar .alat-btn { min-height: clamp(44px, 5vh, 64px); font-size: clamp(14px, 1.2vw, 20px); padding: 0 1.2vw; }
+body.layar .lirik { height: 44vh; background: none; }
+body.layar .lirik ol { padding: 18vh 0; gap: 2vh; }
+body.layar .lirik li { font-size: clamp(22px, 3vw, 58px); text-align: left; transform-origin: left center; }
+body.layar.diam { cursor: none; }
+body.layar.diam .alat { opacity: 0; transition: opacity .6s; }
+body.layar .alat { transition: opacity .2s; }
+/* iPad tegak / layar sempit: bertumpuk. */
+@media (orientation: portrait), (max-width: 700px) {
+  body.layar .sampul { overflow: auto; align-items: start; }
+  body.layar .dek { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+  body.layar #tt { grid-row: auto; justify-self: center; width: min(78vw, 46vh); }
+  body.layar .dek > :not(#tt) { grid-column: 1; }
+  body.layar .lirik { height: 30vh; }
+  body.layar .lirik li { text-align: center; transform-origin: center; }
+}
+@media (prefers-reduced-motion: reduce) { .lirik ol, .lirik li { transition: none; } }

@@ -2,7 +2,7 @@
 // login sama dengan dasbor pemilik. Tidak ada link publik; lagu diputar lewat URL bertanda tangan 6 jam.
 // Nama file di R2 = base64url("Artis - Judul") + ekstensi; gambar dengan nama sama jadi label piringan.
 // rak.json (di folder yang sama) = pengelompokan: { jenis: { <file>: "R&B" }, rak: [{ nama, lagu: [<file>] }] }.
-import { tokenPemilik, contoh, $, esc, fmtWaktu } from '../bersama/api.js';
+import { tokenPemilik, contoh, qs, $, esc, fmtWaktu, jagaLayar } from '../bersama/api.js';
 import { Turntable } from '../bersama/vinyl.js';
 import { Pemutar, sesiMedia } from '../bersama/audio.js';
 import { tanda, getar, goyang } from '../bersama/interaksi.js';
@@ -13,7 +13,7 @@ const TANPA = 'Belum dikelompokkan';
 const pemutar = new Pemutar('saku');
 let token, lagu = [], meta = { jenis: {}, rak: [] }, adaRak = false;
 let kini = null, antrean = [], tab = 'semua', grup = null, cari = '', diatur = null;
-let tt, berputar = false, sibuk = false;
+let tt, berputar = false, sibuk = false, lirikUntuk;
 const urlCache = new Map();
 
 const PESAN = {
@@ -128,6 +128,8 @@ function tandaiDaftar() {
 async function tampilkan() {
   const t = laguDari(kini);
   $('#judul').textContent = t ? t.title : '—';
+  $('#artis-kini').textContent = t?.artist || '';
+  if (t?.path !== lirikUntuk) { lirikUntuk = t?.path; muatLirik(); }
   const cover = t?.cover ? await urlTanda(t.cover).catch(() => null) : null;
   tt.setLabel({ title: t ? t.title : 'Piringan Pribadi', sub: t?.artist || '', cover });
   tandaiDaftar();
@@ -172,9 +174,75 @@ function detak() {
   if (t) {
     const ya = pemutar.kunci === t.path, pos = ya ? pemutar.posisiMs() : 0, dur = ya ? pemutar.durasiMs() : 0;
     tt.setProgress(dur ? pos / dur : 0, dur); $('#waktu').textContent = `${fmtWaktu(pos)} / ${dur ? fmtWaktu(dur) : '–:––'}`;
+    $('#bar-lagu').style.width = `${dur ? (pos / dur) * 100 : 0}%`;
+    if (karaoke) jalanLirik(pos);
   }
   requestAnimationFrame(detak);
 }
+
+// ---------- karaoke ----------
+// Lirik bertanda waktu dari LRCLIB (lrclib.net, layanan lirik terbuka), dicari dari artis + judul; tidak disimpan di server kita.
+let karaoke = localStorage.getItem('piringan-karaoke') === '1', lirik = null, barisKini = -1;
+const cacheLirik = new Map();
+function uraiLrc(teks) {
+  const baris = [];
+  for (const l of String(teks || '').split(/\r?\n/)) {
+    const cap = [...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)], isi = l.replace(/\[[^\]]*\]/g, '').trim();
+    for (const c of cap) baris.push({ t: (Number(c[1]) * 60 + Number(c[2])) * 1000, teks: isi });
+  }
+  return baris.sort((a, b) => a.t - b.t);
+}
+async function cariLirik(t) {
+  if (cacheLirik.has(t.path)) return cacheLirik.get(t.path);
+  const p = new URLSearchParams({ artist_name: t.artist, track_name: t.title });
+  let j = t.artist ? await fetch(`https://lrclib.net/api/get?${p}`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null;
+  if (!j?.syncedLyrics) {
+    const hasil = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(`${t.artist} ${t.title}`.trim())}`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    j = (Array.isArray(hasil) ? hasil : []).find((x) => x.syncedLyrics) || j;
+  }
+  const baris = j?.syncedLyrics ? uraiLrc(j.syncedLyrics) : [];
+  if (j) cacheLirik.set(t.path, baris);
+  return baris;
+}
+async function muatLirik() {
+  const t = laguDari(kini);
+  barisKini = -1; lirik = null; $('#lirik-baris').innerHTML = ''; $('#lirik-baris').style.transform = '';
+  if (!karaoke || !t) return;
+  $('#lirik-info').textContent = 'Mencari lirik…';
+  const baris = await cariLirik(t);
+  if (laguDari(kini) !== t) return; // lagu sudah berganti
+  lirik = baris;
+  $('#lirik-info').textContent = baris.length ? '' : 'Lirik bertanda waktu untuk lagu ini belum ditemukan. Pastikan nama file "Artis - Judul" sudah benar.';
+  $('#lirik-baris').innerHTML = baris.map((b) => `<li class="${b.teks ? '' : 'jeda'}">${esc(b.teks)}</li>`).join('');
+}
+function jalanLirik(pos) {
+  if (!lirik?.length) return;
+  let i = -1; while (i + 1 < lirik.length && lirik[i + 1].t <= pos + 150) i++;
+  const li = $('#lirik-baris').children;
+  if (i !== barisKini) {
+    barisKini = i;
+    for (let k = 0; k < li.length; k++) { li[k].classList.toggle('kini', k === i); li[k].classList.toggle('lewat', k < i); }
+    const el = li[Math.max(0, i)], kotak = $('#lirik');
+    if (el) $('#lirik-baris').style.transform = `translateY(${kotak.clientHeight / 2 - el.offsetTop - el.offsetHeight / 2}px)`;
+  }
+  if (i >= 0) { const a = lirik[i].t, b = lirik[i + 1]?.t ?? a + 4000; li[i]?.style.setProperty('--isi', `${Math.min(100, Math.max(0, ((pos - a) / Math.max(1, b - a)) * 100))}%`); }
+}
+function setKaraoke(on) {
+  karaoke = on; localStorage.setItem('piringan-karaoke', on ? '1' : '0');
+  $('#karaoke').setAttribute('aria-pressed', String(on)); $('#lirik').hidden = !on;
+  muatLirik();
+}
+
+// ---------- mode layar (iPad, proyektor, TV) ----------
+let tDiam;
+function setLayar(on, penuh = true) {
+  document.body.classList.toggle('layar', on);
+  $('#layar').setAttribute('aria-pressed', String(on)); $('#layar-teks').textContent = on ? 'Keluar layar' : 'Mode layar';
+  if (on) { jagaLayar(); if (penuh && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); bangun(); }
+  else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  if (karaoke) requestAnimationFrame(() => { barisKini = -2; }); // hitung ulang posisi lirik di ukuran baru
+}
+function bangun() { document.body.classList.remove('diam'); clearTimeout(tDiam); if (document.body.classList.contains('layar')) tDiam = setTimeout(() => document.body.classList.add('diam'), 3000); }
 
 // ---------- atur lagu (jenis, rak, hapus) ----------
 function bukaLembar(path) {
@@ -281,6 +349,25 @@ $('#hapus-lagu').addEventListener('click', () => { $('#lembar').close(); hapus(d
 $('#file').addEventListener('change', (e) => { if (e.target.files.length) unggah(e.target.files).finally(() => (e.target.value = '')); });
 $('#ulang').addEventListener('click', muat);
 $('#keluar').addEventListener('click', () => { jeda(); try { localStorage.removeItem('dk-owner-sesi'); } catch {} location.reload(); });
+$('#sebelum').addEventListener('click', () => geser(-1));
+$('#berikut').addEventListener('click', () => geser(1));
+$('#karaoke').addEventListener('click', () => setKaraoke(!karaoke));
+$('#layar').addEventListener('click', () => setLayar(!document.body.classList.contains('layar')));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('layar')) setLayar(false); });
+for (const e of ['pointermove', 'pointerdown', 'keydown']) document.addEventListener(e, bangun, { passive: true });
+// Keyboard / remote TV: spasi = putar/jeda, panah = lagu, K = karaoke, L = mode layar.
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, textarea, dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ' || k === 'mediaplaypause') { e.preventDefault(); toggle(); }
+  else if (k === 'arrowright') geser(1);
+  else if (k === 'arrowleft') geser(-1);
+  else if (k === 'k') setKaraoke(!karaoke);
+  else if (k === 'l') setLayar(!document.body.classList.contains('layar'));
+});
+window.addEventListener('resize', () => { barisKini = -2; });
+$('#karaoke').setAttribute('aria-pressed', String(karaoke)); $('#lirik').hidden = !karaoke;
+if (qs.get('layar') === '1') setLayar(true, false); // buka langsung di mode layar (tanpa layar penuh: browser butuh ketukan)
 pemutar.onended = () => geser(1); // lanjut di antrean yang sama, kembali ke awal setelah lagu terakhir
 requestAnimationFrame(detak);
 muat();
