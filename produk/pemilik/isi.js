@@ -111,6 +111,7 @@
     const c = a.config || {};
     isi = {
       tanpa_foto: c.tanpa_foto === true,
+      gambar_tema: { ...(c.gambar_tema || {}) },
       photos: { ...(c.photos || {}) },
       couple: [0, 1].map((i) => ({ full_name: '', parents: '', instagram: '', ...(c.couple?.[i] || {}) })),
       quote: { text: '', source: '', ...(c.quote || {}) },
@@ -130,6 +131,12 @@
       musik: { pertama: 0, volume: 0.7, otomatis: true, ...(c.musik || {}), lagu: (c.musik?.lagu || (c.music ? [{ src: c.music }] : [])).slice(0, 3).map((g) => ({ src: '', judul: '', penyanyi: '', mulai: '', ...g })) },
     };
     const nama = c.names || [];
+    // Sampul khusus klien (skill 4A): satu gambar utuh dari Canva, hanya untuk tema yang mendukungnya.
+    const tema = a.style || c.theme?.style || '';
+    const sampulKhusus = ['jawa', 'bugis', 'komik'].includes(tema) ? bagian('Sampul khusus pasangan',
+      el('p', { className: 'catatan', textContent: 'Desain sampul dari Canva yang dibuat khusus untuk pasangan ini. Ekspor sebagai satu gambar utuh (PNG atau JPG, tegak 9:16). Kosongkan untuk memakai lukisan bawaan tema.' }),
+      slotFoto('Gambar sampul', () => (isi.gambar_tema.sampul ? { src: isi.gambar_tema.sampul } : null), (v) => { isi.gambar_tema.sampul = v?.src || undefined; }, `Sampul ${nama.join(' & ')}`),
+      el('label', { className: 'centang' }, el('input', { type: 'checkbox', checked: isi.gambar_tema.sampul_ada_nama === true, onchange: (e) => { isi.gambar_tema.sampul_ada_nama = e.target.checked || undefined; } }), 'Nama pasangan sudah tertulis di gambar (nama tidak ditulis ulang di atasnya)')) : '';
     const tanpaFoto = el('input', { type: 'checkbox', checked: isi.tanpa_foto, onchange: (e) => { isi.tanpa_foto = e.target.checked; } });
     const kutipanPilih = el('select', {}, new Option('Pilih kutipan siap pakai…', ''), ...KUTIPAN.map(([s]) => new Option(s, s)));
     const kutipanTeks = el('textarea', { value: isi.quote.text, rows: 4, oninput: (e) => { isi.quote.text = e.target.value; } });
@@ -211,6 +218,7 @@
         el('label', { className: 'centang' }, tanpaFoto, 'Undangan tanpa foto (ornamen dan monogram menggantikan foto)'),
         slotFoto('Foto sampul', () => isi.photos.cover, (v) => { isi.photos.cover = v || undefined; }, `Foto ${nama.join(' & ')}`),
         slotFoto('Foto pasangan (di halaman dalam)', () => isi.photos.hero, (v) => { isi.photos.hero = v || undefined; }, `Foto ${nama.join(' & ')}`)),
+      sampulKhusus,
       bagian('Mempelai', ...isi.couple.map((m, i) => el('div', { className: 'mempelai' },
         el('p', { className: 'label', textContent: nama[i] ? `Mempelai: ${nama[i]}` : `Mempelai ${i + 1}` }),
         kolomTeks('Nama lengkap (boleh dengan gelar)', () => m.full_name, (v) => { m.full_name = v; }),
@@ -256,6 +264,7 @@
         await D().simpanIsi({
           tanpa_foto: isi.tanpa_foto,
           photos: bersih(isi.photos),
+          gambar_tema: Object.keys(bersih(isi.gambar_tema)).length ? bersih(isi.gambar_tema) : undefined,
           couple: isi.couple.map((m) => bersih(m)).filter((m) => m.full_name),
           quote: isi.quote.text ? bersih(isi.quote) : undefined,
           schedule: isi.schedule.filter((s) => s.title || s.start).map(bersih),

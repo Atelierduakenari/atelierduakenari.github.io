@@ -167,6 +167,7 @@
     // The chart is the scene: cover (parallax), the schedule panel and the closing panel. The opening is the theme's own.
     adegan: { pembuka: false, gerak: true, partikel: 'kelopak', lapisan: ['latar', 'acara', 'penutup'] },
     hias: { kertas: true, ronce: '../themes/jawa/hiasan/ronce-kiri.webp', buket: '../hiasan/antik-mawar-merah.webp', siluet: [] },
+    sampulKlien: true, // gambar_tema.sampul (sampul Canva khusus pasangan) menggantikan sampul ini; lihat engine sampulKlien()
     cover(cover) {
       cover.querySelector('.cover-foto')?.remove();
       cover.classList.remove('ber-foto', 'sampul-setengah', 'sampul-atas');

@@ -727,6 +727,19 @@
   }
   // Long names never run off the screen: the font shrinks until the longest word fits its line (cover, hero, closing).
   // Runs when each screen becomes visible and again after a rotation or a text-size change.
+  // Client layer (skill 4A): a cover designed for this couple alone (one whole picture exported from Canva, stored in the
+  // event's own storage) replaces the theme's cover art. Only themes with sampulKlien: true; empty = the theme's own painting.
+  // gambar_tema.sampul_ada_nama: true when the picture already shows the names (they stay for screen readers only).
+  function sampulKlien() {
+    const g = ev.gambar_tema || {}, url = typeof g.sampul === 'string' && /^(https?:\/\/|\.\.?\/|\/)[^"'<>\s]+$/.test(g.sampul) ? g.sampul : '';
+    if (!theme.sampulKlien || !url) return;
+    const c = $('#cover'); c.classList.add('sampul-klien'); c.classList.toggle('sampul-ada-nama', g.sampul_ada_nama === true);
+    const img = Object.assign(document.createElement('img'), { className: 'sampul-klien-img', src: url, alt: '', decoding: 'async' });
+    img.setAttribute('aria-hidden', 'true');
+    // a picture that fails to load must not leave an empty cover: the theme's own art comes back
+    img.onerror = () => { img.remove(); c.classList.remove('sampul-klien', 'sampul-ada-nama'); };
+    c.prepend(img);
+  }
   function pasNama() {
     document.querySelectorAll('.cover-names, #h-names, .closing-names, .ad-buka-nama, .sec.ad-pembuka h2').forEach((el) => {
       if (!el.offsetParent) return;
@@ -777,6 +790,7 @@
       bind(); photos(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub();
       if (theme.openLabel) $('#open').textContent = theme.openLabel;
       theme.cover?.($('#cover'), ev);
+      sampulKlien();
       if (theme.layar === 'belah') belah();
       if (theme.navBawah) navBawah();
       siaran();

@@ -160,6 +160,7 @@
     // Pembuka 'lapis' (adegan lukis hidup). Tambah nama file ke lapisan bila menambah gambar di adegan/.
     adegan: { pembuka: 'lapis', tutup: 900, gerbang, gerak: true, lambang: '<i class="jw-gunungan"></i>', lapisan: ['latar', 'acara', 'penutup', 'bawah'] },
     // Sampul mode adegan: ukiran emas di keempat pojok + mahkota, lalu jejer wayang di bawah nama.
+    sampulKlien: true, // gambar_tema.sampul (sampul Canva khusus pasangan) menggantikan sampul ini; lihat engine sampulKlien()
     cover(cover) {
       if (!document.body.classList.contains('ad-aktif')) return;
       cover.insertAdjacentHTML('afterbegin', UKIR);
