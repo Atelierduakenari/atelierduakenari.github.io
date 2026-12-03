@@ -9,7 +9,8 @@
   if (window.DK_SENTUH) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SASARAN = 'button, .btn, .tombol, .chip, [role="tab"], [role="button"], .nav-bawah a, .nav a, .tab a, .gal-open, .suka, a.kartu, label.choice';
-  const getar = (p) => { try { navigator.vibrate?.(p); } catch {} };
+  // buzz only after the person has touched the page (browsers block it before that and log a warning)
+  const getar = (p) => { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p); } catch {} };
   let terakhir = null, waktu = 0;
 
   function riak(el, x, y) {
@@ -81,7 +82,58 @@
   // a field the browser rejects (required, type=email) shakes
   document.addEventListener('invalid', (e) => goyang(e.target), true);
   // status lines already on the page ("Memuat…") spin from the start
-  const awal = () => document.querySelectorAll('[role="status"]').forEach(cekStatus);
+  const awal = () => { document.querySelectorAll('[role="status"]').forEach(cekStatus); skema(); draf(); };
+
+  // ---------- tahan banting (the nine ways apps break), for every page that loads this file ----------
+  // 5. sent twice: a tap on a busy button, or a second tap within 0.4 s on the same send button, does nothing.
+  let ketukTerakhir = null, ketukWaktu = 0;
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button,[role="button"],input[type=submit]'); if (!b || b.hasAttribute('data-ulang')) return;
+    // only sending buttons count as a double tap (a keypad or a game pad may be tapped fast on purpose)
+    const kirim = b.matches('[type=submit], form button:not([type=button]):not([type=reset])');
+    const kembar = kirim && b === ketukTerakhir && e.timeStamp - ketukWaktu < 400;
+    if (b.classList.contains('sentuh-muat') || b.getAttribute('aria-busy') === 'true' || kembar) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    ketukTerakhir = b; ketukWaktu = e.timeStamp;
+  }, true);
+  // 1. bad signal: calls to our server (Supabase REST, RPC, auth, functions) give up after 20 s instead of hanging,
+  //    and fail at once when the phone says it is offline. Uploads to storage keep their own timing.
+  if (window.fetch && !window.fetch.dkTahan) {
+    const asli = window.fetch.bind(window);
+    const tahan = (input, opt = {}) => {
+      const url = typeof input === 'string' ? input : input?.url || '';
+      if (!/\/(rest|auth|functions)\/v1\//.test(url)) return asli(input, opt);
+      if (navigator.onLine === false) return Promise.reject(new TypeError('Tidak ada sinyal'));
+      if (opt.signal) return asli(input, opt);
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 20000);
+      return asli(input, { ...opt, signal: c.signal }).finally(() => clearTimeout(t));
+    };
+    tahan.dkTahan = true; window.fetch = tahan;
+  }
+  // 4. forced dark mode: the page's own colours decide (a light page is locked light so the browser never inverts it)
+  function skema() {
+    const html = document.documentElement; if (html.style.colorScheme || document.querySelector('meta[name="color-scheme"]')) return;
+    const warna = [getComputedStyle(document.body).backgroundColor, getComputedStyle(html).backgroundColor].find((c) => c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) || 'rgb(255,255,255)';
+    const [r, g, b] = (warna.match(/\d+(\.\d+)?/g) || [255, 255, 255]).map(Number);
+    const gelap = 0.299 * r + 0.587 * g + 0.114 * b < 110;
+    html.style.colorScheme = gelap ? 'dark' : 'only light';
+    document.head.append(Object.assign(document.createElement('meta'), { name: 'color-scheme', content: gelap ? 'dark' : 'only light' }));
+  }
+  // 3. lost input: what a person types in a text field or text box is kept for this tab (survives a reload or a phone call)
+  //    and removed once the page has sent it (the page empties the field after sending). Passwords and codes are never kept.
+  function draf() {
+    const kunci = (el) => `dk-draf:${location.pathname}:${el.id || el.name}`;
+    const boleh = (el) => (el.id || el.name) && el.matches('textarea, input:not([type]), input[type=text], input[type=search], input[type=email], input[type=tel], input[type=number]')
+      && !el.closest('[data-tanpa-draf]') && el.autocomplete !== 'off' && el.type !== 'password';
+    document.querySelectorAll('input, textarea').forEach((el) => {
+      if (!boleh(el)) return;
+      try { const v = sessionStorage.getItem(kunci(el)); if (v && !el.value) el.value = v; } catch {}
+    });
+    document.addEventListener('input', (e) => { const el = e.target; if (!boleh(el)) return; try { el.value ? sessionStorage.setItem(kunci(el), el.value.slice(0, 2000)) : sessionStorage.removeItem(kunci(el)); } catch {} });
+    document.addEventListener('submit', (e) => {
+      const isian = [...e.target.querySelectorAll('input, textarea')].filter(boleh);
+      setTimeout(() => isian.forEach((el) => { if (!el.value) try { sessionStorage.removeItem(kunci(el)); } catch {} }), 4000);
+    }, true);
+  }
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', awal) : awal();
 
   window.DK_SENTUH = { muat, sukses, goyang, riak, getar };

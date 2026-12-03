@@ -13,3 +13,5 @@
 .sentuh-ok::before{content:"";display:inline-block;width:.38em;height:.72em;margin:0 .6em 0 .15em;border:solid currentColor;border-width:0 .15em .15em 0;
   transform:rotate(45deg) translate(-.1em,-.12em);vertical-align:.05em}
 @media (prefers-reduced-motion:reduce){.sentuh-putar,.sentuh-muat-teks::before{animation-duration:2s}}
+/* big text / narrow screens: form fields never force the page wider than the screen (their built-in width is about 20 letters) */
+input,select,textarea{max-width:100%;min-width:0}
