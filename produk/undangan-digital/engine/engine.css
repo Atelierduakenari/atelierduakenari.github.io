@@ -513,3 +513,5 @@ body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(
 #cover.sampul-klien .cover-to::before{top:-30px;left:-30px;width:58px}
 #cover.sampul-klien .cover-kicker,#cover.sampul-klien .cover-names,#cover.sampul-klien .ad-tanggal{color:var(--fg)!important;text-shadow:none!important}
 .cover.sampul-ada-nama .cover-names,.cover.sampul-ada-nama .cover-kicker{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Wax seal (produk/bersama/gerak.css) in this event's own colours and display font */
+.dg-segel{--dg-aksen:var(--accent);--dg-kertas:var(--on-accent);--tema-huruf-judul:var(--font-display);--tema-huruf-teks:var(--font-body)}

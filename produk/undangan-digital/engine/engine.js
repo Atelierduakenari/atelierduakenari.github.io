@@ -274,7 +274,7 @@
       try {
         await api.rsvp({ name, attend: f.attend.value, count: f.attend.value === 'yes' ? +f.count.value : 0, answers });
         ok.textContent = f.attend.value === 'yes' ? 'Terima kasih! Kami tunggu kehadiran Anda.' : 'Terima kasih sudah memberi kabar.';
-        ok.hidden = false; btn.textContent = 'Ubah konfirmasi'; draf.set('rsvp');
+        ok.hidden = false; btn.textContent = 'Ubah konfirmasi'; draf.set('rsvp'); segel('terkirim');
       } catch { err.textContent = 'Gagal terkirim. Periksa sinyal lalu coba lagi.'; err.hidden = false; btn.textContent = 'Kirim konfirmasi'; }
       btn.disabled = false;
     }));
@@ -479,7 +479,7 @@
         await api.wish({ name, text, anon: $('#wish-anon').checked, trap: $('#wish-web').value });
         ta.value = ''; $('#wish-left').textContent = 280; draf.set('wish-text');
         render(await api.wishes().catch(() => []));
-        window.DK_SENTUH?.sukses(list.firstElementChild);
+        window.DK_SENTUH?.sukses(list.firstElementChild); segel('terkirim');
       } catch { err.textContent = 'Gagal terkirim. Tulisan Anda masih tersimpan, periksa sinyal lalu coba lagi.'; err.hidden = false; }
       btn.disabled = false; btn.textContent = 'Kirim ucapan';
     }));
@@ -730,6 +730,12 @@
   // Client layer (skill 4A): a cover designed for this couple alone (one whole picture exported from Canva, stored in the
   // event's own storage) replaces the theme's cover art. Only themes with sampulKlien: true; empty = the theme's own painting.
   // gambar_tema.sampul_ada_nama: true when the picture already shows the names (they stay for screen readers only).
+  // Wax seal with the couple's initials when an RSVP or a wish is sent: the same seal the photo booth stamps
+  // (produk/bersama/gerak.js), so one event feels like one brand from the invitation to the booth.
+  function segel(teks) {
+    const ini = (ev.names || []).map((n) => [...String(n).trim()][0] || '').filter(Boolean).map((c) => c.toLocaleUpperCase('id')).join('&');
+    window.DKGerak?.segel(ini || 'dk', teks);
+  }
   function sampulKlien() {
     const g = ev.gambar_tema || {}, url = typeof g.sampul === 'string' && /^(https?:\/\/|\.\.?\/|\/)[^"'<>\s]+$/.test(g.sampul) ? g.sampul : '';
     if (!theme.sampulKlien || !url) return;

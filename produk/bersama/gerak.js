@@ -77,7 +77,9 @@
     var k = kotak; clearTimeout(jam); jam = setTimeout(function () { k.remove(); if (kotak === k) kotak = null; }, 3200);
   }
   // Ketukan: riak emas + getar 10 ms untuk semua yang bisa diketuk (tombol nonaktif tidak bereaksi).
+  // Halaman yang sudah memakai sentuh.js (riak di dalam tombol) memasang <html data-riak="sentuh">: riak emas ini tidak ikut.
   doc.addEventListener("pointerdown", function (e) {
+    if (doc.documentElement.getAttribute("data-riak") === "sentuh") return;
     var t = e.target && e.target.closest && e.target.closest("button,a[href],[role=button],[role=radio],summary,label.video-sakelar,.cermin");
     if (!t || t.disabled || t.getAttribute("aria-disabled") === "true") return;
     getar("ketuk");
