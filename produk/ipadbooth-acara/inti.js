@@ -53,13 +53,13 @@ function potongCover(sw,sh,dw,dh){
    glow/grain/vinyet = efek kanvas (lihat efekKanvas), css = pratinjau kira-kira di layar kamera. */
 const FILTER={
   asli:{nama:"Asli",css:"none"},
-  galeri:{nama:"Hangat Galeri",c:1.08,s:0.9,hitam:14,putih:244,bayang:[10,3,-6],sorot:[10,4,-10],merah:1.18,hijau:0.72,vinyet:0.28,grain:0.035,
+  galeri:{nama:"Hangat Galeri",c:1.08,s:0.88,hitam:24,putih:236,bayang:[8,2,-6],sorot:[18,1,-19],merah:1.18,hijau:0.72,vinyet:0.28,grain:0.035,
     css:"contrast(1.06) saturate(0.92) sepia(0.14) brightness(1.01)"},
-  marun:{nama:"Marun Malam",br:0.93,c:1.2,s:0.85,hitam:6,putih:246,bayang:[12,-3,2],sorot:[8,3,-8],merah:1.4,hijau:0.55,vinyet:0.5,grain:0.05,
+  marun:{nama:"Marun Malam",br:0.92,c:1.22,s:0.9,hitam:6,putih:222,bayang:[12,-3,2],sorot:[25,-7,-18],merah:1.4,hijau:0.55,vinyet:0.5,grain:0.05,
     css:"contrast(1.18) saturate(0.95) sepia(0.12) brightness(0.92)"},
   galerimono:{nama:"Hitam Putih",s:0,c:1.28,br:1.02,hitam:10,putih:248,sorot:[5,3,0],vinyet:0.3,grain:0.08,
     css:"grayscale(1) contrast(1.28)"},
-  kabut:{nama:"Kabut Cahaya",br:1.04,c:0.86,s:0.85,hitam:24,putih:250,sorot:[10,6,0],bayang:[4,2,0],glow:0.4,grain:0.03,
+  kabut:{nama:"Kabut Cahaya",br:1.04,c:0.88,s:0.8,hitam:24,putih:249,sorot:[10,0,-10],bayang:[4,2,0],glow:0.4,grain:0.03,
     css:"contrast(0.86) saturate(0.84) brightness(1.08) sepia(0.08)"},
   kaca:{nama:"Kaca Beralur",br:1.03,c:0.92,s:0.8,hitam:14,putih:250,sorot:[4,4,6],beralur:0.045,grain:0.02,
     css:"contrast(0.92) saturate(0.8) blur(1.5px) brightness(1.03)"},
