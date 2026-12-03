@@ -65,6 +65,20 @@ Setiap tema wajib punya:
 - Huruf dan garis hanya dua warna tema; lukisan dan foto boleh berwarna penuh. Warna merek atelier (marun, emas, krem) tidak diubah.
 - Tulisan dalam bahasa Indonesia yang wajar. Tanpa em dash, tanpa kata promosi kosong, tanpa statistik atau testimoni palsu.
 
+## 4A. Lisensi gambar dan lapisan custom klien (keputusan 3 Des 2026)
+
+Tiap undangan dibuat dari dua lapisan:
+
+| Lapisan | Isi | Sumber yang boleh |
+|---|---|---|
+| **Dasar tema** (dipakai ulang semua klien) | Elemen bergerak, bingkai, hiasan, layar adat | Karya domain publik/CC0, buatan sendiri, atau elemen **Free** Canva yang labelnya bukan Branded, Education, atau Non-Commercial. **Elemen Pro Canva tidak boleh** (lisensi satu desain, dilarang dipakai terpisah atau bisa diambil sebagai file). |
+| **Custom klien** (1 acara saja) | Sampul atau latar adegan diam yang disusun khusus untuk pasangan itu | Desain Canva baru per klien, diekspor sebagai **satu gambar utuh** (tidak dipecah per elemen). Pro boleh kalau akun sudah Premium. Klien menyetujui secara tertulis bahwa desain hanya untuk acaranya. Gambar disimpan di penyimpanan acara klien, tidak di repo. |
+
+- Elemen yang bergerak sendiri-sendiri (bunga jatuh, hewan berjalan, kupu-kupu) selalu dari lapisan dasar, tidak pernah dari Pro.
+- Fitur AI Canva tidak dipakai. Elemen di logo atau merek tidak boleh berasal dari Canva.
+- Jalur teknis lapisan custom: `events.config.gambar_tema`. Kunci ini sudah ada untuk Komik; tema adat memakai kunci yang sama (`sampul`, lalu kunci khusus tema) dan jatuh ke lukisan bawaan kalau kosong.
+- Ringkasan lisensi lengkap: memori `reference-lisensi-canva` di chat pusat. Batas "gambar utuh vs elemen lepas" adalah tafsiran; tanyakan ke Canva sebelum dijual massal.
+
 ## 5. Daftar periksa sebelum tema disebut selesai
 
 Jalankan semuanya. Laporan tanpa bukti tidak diterima.
