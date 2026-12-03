@@ -365,8 +365,17 @@ function pindahFokus(arah, wadah) {
   const i = l.indexOf(document.activeElement), el = l[i < 0 ? (arah > 0 ? 0 : l.length - 1) : (i + arah + l.length) % l.length];
   el.focus(); el.scrollIntoView?.({ block: 'nearest' });
 }
+// Tombol Back/Escape: tutup lembar atur, lalu keluar mode layar, lalu kembali dari satu kelompok. true = sudah ditangani;
+// false = tidak ada yang ditutup (pembungkus TV boleh menutup aplikasi). Dipanggil juga oleh pembungkus WebView.
+window.piringanKembali = () => {
+  if ($('#lembar').open) { $('#lembar').close(); return true; }
+  if (document.body.classList.contains('layar')) { setLayar(false); return true; }
+  if (tab !== 'semua' && grup !== null) { grup = null; render(); return true; }
+  return false;
+};
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') { if (window.piringanKembali()) e.preventDefault(); return; }
   const k = e.key.toLowerCase(), el = document.activeElement, adaFokus = el && el !== document.body;
   const ketik = e.target.closest?.('input:not([type=checkbox]), textarea');
   if (k === 'arrowdown' || k === 'arrowup') { e.preventDefault(); return pindahFokus(k === 'arrowdown' ? 1 : -1); }
