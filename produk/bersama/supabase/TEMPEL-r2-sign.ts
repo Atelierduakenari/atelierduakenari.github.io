@@ -76,6 +76,30 @@ function validateOwner(b: any): OwnerReq {
   return { mode: 'pemilik', slug: b.slug, files };
 }
 
+// Owner's personal music shelf (vinyl-player/pribadi): R2 folder pribadi/<owner user id>/, owner login only, never public.
+// File name = base64url of the display name ("Artis - Judul") + extension, so the key stays URL-safe.
+const PRIBADI_EXT = ['mp3', 'm4a', 'jpg', 'png', 'webp'];
+type PribadiReq = { op: 'list' } | { op: 'put'; name: string; ext: string; size: number } | { op: 'get' | 'hapus'; files: string[] };
+function validatePribadi(b: any): PribadiReq {
+  const op = b?.op;
+  if (op === 'list') return { op };
+  if (op === 'put') {
+    const ext = String(b.ext || '').toLowerCase(), t = TYPES[ext];
+    if (!PRIBADI_EXT.includes(ext) || !t) throw new Error('BAD_TYPE');
+    if (!Number.isInteger(b.size) || b.size <= 0 || b.size > t.max) throw new Error('BAD_SIZE');
+    if (typeof b.name !== 'string' || !/^[A-Za-z0-9_-]{1,160}$/.test(b.name)) throw new Error('BAD_NAME');
+    return { op, name: b.name, ext, size: b.size };
+  }
+  if (op === 'get' || op === 'hapus') {
+    const files = Array.isArray(b.files) ? b.files.slice(0, 200) : [];
+    if (!files.length || files.some((f: unknown) => typeof f !== 'string' || !/^[A-Za-z0-9_-]{1,160}\.(mp3|m4a|jpg|png|webp)$/.test(f))) throw new Error('BAD_FILES');
+    return { op, files };
+  }
+  throw new Error('BAD_MODE');
+}
+// files are bare names; the folder always comes from the verified login, so one owner can never reach another's folder.
+const kunciPribadi = (uid: string, file: string) => `pribadi/${uid}/${file}`;
+
 // First owner sign-up without e-mail (only while no owner exists; checked in index.ts).
 function validateDaftar(b: any): { email: string; password: string } {
   const email = String(b?.email || '').trim().toLowerCase();
@@ -135,6 +159,37 @@ async function ownerFiles(req: Request, body: unknown) {
   return json({ urls });
 }
 
+// Owner's personal music shelf: logged-in user who is in the pemilik table, folder pribadi/<their id>/ only.
+async function pribadi(req: Request, body: any) {
+  const p = validatePribadi(body);
+  const who = await fetch(`${env('SUPABASE_URL')}/auth/v1/user`, { headers: { apikey: req.headers.get('apikey') || '', Authorization: req.headers.get('authorization') || '' } });
+  if (!who.ok) return json({ error: 'LOGIN' }, 401);
+  const { id } = await who.json();
+  if (!/^[0-9a-f-]{36}$/.test(id || '')) return json({ error: 'LOGIN' }, 401);
+  const pem = await (await rest(`/rest/v1/pemilik?user_id=eq.${id}&select=user_id`)).json();
+  if (!Array.isArray(pem) || !pem.length) return json({ error: 'NOT_OWNER' }, 403);
+  const dasar = `https://${cfg.account}.r2.cloudflarestorage.com/${cfg.bucket}`;
+  if (p.op === 'list') {
+    const r = await aws.fetch(`${dasar}?list-type=2&max-keys=1000&prefix=${encodeURIComponent(kunciPribadi(id, ''))}`);
+    if (!r.ok) return json({ error: 'SERVER' }, 500);
+    const xml = await r.text();
+    const files = [...xml.matchAll(/<Contents>[\s\S]*?<Key>([^<]+)<\/Key>[\s\S]*?<Size>(\d+)<\/Size>[\s\S]*?<\/Contents>/g)]
+      .map((m) => ({ file: m[1].split('/').pop(), size: Number(m[2]) }));
+    return json({ files });
+  }
+  if (p.op === 'put') {
+    const file = `${p.name}.${p.ext}`, headers = { 'content-type': TYPES[p.ext].mime, 'content-length': String(p.size) };
+    return json({ file, url: await presign(aws, cfg, kunciPribadi(id, file), 'PUT', 600, headers), headers });
+  }
+  if (p.op === 'hapus') {
+    for (const f of p.files) await aws.fetch(`${dasar}/${kunciPribadi(id, f)}`, { method: 'DELETE' });
+    return json({ ok: true });
+  }
+  const urls: Record<string, string> = {};
+  for (const f of p.files) urls[f] = await presign(aws, cfg, kunciPribadi(id, f), 'GET', 6 * 3600);
+  return json({ urls });
+}
+
 // First owner account without e-mail confirmation; refused once any owner exists (pemilik_pertama makes this user the owner).
 async function firstOwner(body: unknown) {
   const d = validateDaftar(body);
@@ -154,6 +209,7 @@ Deno.serve(async (req) => {
   try {
     if (body?.mode === 'pemilik') return await ownerFiles(req, body);
     if (body?.mode === 'daftar-pemilik') return await firstOwner(body);
+    if (body?.mode === 'pribadi') return await pribadi(req, body);
   } catch (e) {
     const m = (e as Error).message;
     return /^BAD_/.test(m) ? json({ error: m }, 400) : json({ error: 'SERVER' }, 500);

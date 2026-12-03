@@ -3,7 +3,7 @@
 // Deploy: supabase functions deploy r2-sign --no-verify-jwt   (perangkat acara tidak login; keamanan = kode perangkat/moderasi)
 // Secrets: supabase secrets set R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... R2_BUCKET=dua-kenari-media
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
-import { objectKey, presign, TYPES, validate, validateDaftar, validateOwner, viewerCall } from './inti.ts';
+import { kunciPribadi, objectKey, presign, TYPES, validate, validateDaftar, validateOwner, validatePribadi, viewerCall } from './inti.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const aws = new AwsClient({ accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY'), service: 's3', region: 'auto' });
@@ -40,6 +40,37 @@ async function ownerFiles(req: Request, body: unknown) {
   return json({ urls });
 }
 
+// Owner's personal music shelf: logged-in user who is in the pemilik table, folder pribadi/<their id>/ only.
+async function pribadi(req: Request, body: any) {
+  const p = validatePribadi(body);
+  const who = await fetch(`${env('SUPABASE_URL')}/auth/v1/user`, { headers: { apikey: req.headers.get('apikey') || '', Authorization: req.headers.get('authorization') || '' } });
+  if (!who.ok) return json({ error: 'LOGIN' }, 401);
+  const { id } = await who.json();
+  if (!/^[0-9a-f-]{36}$/.test(id || '')) return json({ error: 'LOGIN' }, 401);
+  const pem = await (await rest(`/rest/v1/pemilik?user_id=eq.${id}&select=user_id`)).json();
+  if (!Array.isArray(pem) || !pem.length) return json({ error: 'NOT_OWNER' }, 403);
+  const dasar = `https://${cfg.account}.r2.cloudflarestorage.com/${cfg.bucket}`;
+  if (p.op === 'list') {
+    const r = await aws.fetch(`${dasar}?list-type=2&max-keys=1000&prefix=${encodeURIComponent(kunciPribadi(id, ''))}`);
+    if (!r.ok) return json({ error: 'SERVER' }, 500);
+    const xml = await r.text();
+    const files = [...xml.matchAll(/<Contents>[\s\S]*?<Key>([^<]+)<\/Key>[\s\S]*?<Size>(\d+)<\/Size>[\s\S]*?<\/Contents>/g)]
+      .map((m) => ({ file: m[1].split('/').pop(), size: Number(m[2]) }));
+    return json({ files });
+  }
+  if (p.op === 'put') {
+    const file = `${p.name}.${p.ext}`, headers = { 'content-type': TYPES[p.ext].mime, 'content-length': String(p.size) };
+    return json({ file, url: await presign(aws, cfg, kunciPribadi(id, file), 'PUT', 600, headers), headers });
+  }
+  if (p.op === 'hapus') {
+    for (const f of p.files) await aws.fetch(`${dasar}/${kunciPribadi(id, f)}`, { method: 'DELETE' });
+    return json({ ok: true });
+  }
+  const urls: Record<string, string> = {};
+  for (const f of p.files) urls[f] = await presign(aws, cfg, kunciPribadi(id, f), 'GET', 6 * 3600);
+  return json({ urls });
+}
+
 // First owner account without e-mail confirmation; refused once any owner exists (pemilik_pertama makes this user the owner).
 async function firstOwner(body: unknown) {
   const d = validateDaftar(body);
@@ -59,6 +90,7 @@ Deno.serve(async (req) => {
   try {
     if (body?.mode === 'pemilik') return await ownerFiles(req, body);
     if (body?.mode === 'daftar-pemilik') return await firstOwner(body);
+    if (body?.mode === 'pribadi') return await pribadi(req, body);
   } catch (e) {
     const m = (e as Error).message;
     return /^BAD_/.test(m) ? json({ error: m }, 400) : json({ error: 'SERVER' }, 500);

@@ -80,3 +80,18 @@ test('pesan suara dari jauh: kode tamu hanya untuk Telepon, weba/m4a, maks 10 MB
   assert.equal(bad({ ...g, guest: 'K7X2!' }), 'BAD_CODE')
   assert.equal(bad({ mode: 'put', slug: 'laras-bima', product: 'telepon-pesan-suara', ext: 'weba', size: 1e6 }), 'BAD_CODE', 'tanpa kode perangkat maupun kode tamu')
 })
+
+test('pribadi: hanya nama file aman, folder tidak bisa dipilih pemanggil', async () => {
+  const { validatePribadi, kunciPribadi } = await import('../functions/r2-sign/inti.ts')
+  const nama = Buffer.from('Daniel Caesar - Superpowers').toString('base64url')
+  assert.deepEqual(validatePribadi({ op: 'put', name: nama, ext: 'M4A', size: 2.8e6 }), { op: 'put', name: nama, ext: 'm4a', size: 2.8e6 })
+  const salah = (b) => { try { validatePribadi(b); return 'NO_ERROR' } catch (e) { return e.message } }
+  assert.equal(salah({ op: 'put', name: '../x', ext: 'mp3', size: 10 }), 'BAD_NAME')
+  assert.equal(salah({ op: 'put', name: nama, ext: 'mp4', size: 10 }), 'BAD_TYPE')
+  assert.equal(salah({ op: 'put', name: nama, ext: 'mp3', size: 31e6 }), 'BAD_SIZE')
+  assert.equal(salah({ op: 'get', files: ['../orang-lain/a.mp3'] }), 'BAD_FILES')
+  assert.equal(salah({ op: 'get', files: ['pribadi/uid/a.mp3'] }), 'BAD_FILES')
+  assert.equal(salah({ op: 'hapus', files: [] }), 'BAD_FILES')
+  assert.equal(salah({ op: 'buang' }), 'BAD_MODE')
+  assert.equal(kunciPribadi('u-1', `${nama}.m4a`), `pribadi/u-1/${nama}.m4a`)
+})
