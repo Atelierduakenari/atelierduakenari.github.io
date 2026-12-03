@@ -141,12 +141,26 @@ function setMain(on) {
   tt.setPlaying(on); if (on) $('#petunjuk').classList.add('hilang');
   $('#tv').classList.toggle('main', on); $('#tv-putar').setAttribute('aria-label', on ? 'Jeda' : 'Putar');
 }
-// Mode layar: judul, sampul (juga jadi cahaya latar), dan lagu berikutnya di antrean.
+// Latar Mode TV: satu gradasi rata dari warna rata-rata sampul ke gelap (tanpa gambar buram yang belang).
+async function warnaLatar(url) {
+  let w = [74, 47, 26];
+  if (url) try {
+    const img = new Image(); img.crossOrigin = 'anonymous'; img.src = url; await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = 12; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 12, 12);
+    const d = g.getImageData(0, 0, 12, 12).data; let r = 0, gg = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+    const n = d.length / 4, k = 150 / Math.max(1, Math.max(r, gg, b) / n); // samakan terangnya supaya teks tetap terbaca
+    w = [r, gg, b].map((v) => Math.round(Math.min(255, (v / n) * Math.min(k, 1.6))));
+  } catch {} // sampul tanpa izin CORS: pakai cokelat hangat
+  $('#tv').style.setProperty('--warna', `rgb(${w.join(',')})`);
+}
+// Mode layar: judul, sampul, dan lagu berikutnya di antrean.
 const bg = (el, url) => { el.style.backgroundImage = url ? `url("${url}")` : ''; };
 async function isiTv(t, cover) {
   $('#tv-judul').textContent = t ? t.title : 'Belum ada lagu';
   $('#tv-artis').textContent = t?.artist || '';
-  for (const el of [$('#tv-cover'), $('#tv-latar'), $('#tv-label')]) bg(el, cover);
+  for (const el of [$('#tv-cover'), $('#tv-label'), $('#tv-label-besar')]) bg(el, cover);
+  warnaLatar(cover);
   $('#tv-cover').classList.toggle('ada', !!cover);
   const daftar = antrean.length ? antrean : lagu.map((x) => x.path), i = daftar.indexOf(kini);
   const nx = !acak && daftar.length > 1 ? laguDari(daftar[(i + 1) % daftar.length]) : null;
