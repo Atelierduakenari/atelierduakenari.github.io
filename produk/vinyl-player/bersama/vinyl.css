@@ -44,7 +44,7 @@
 .tt-arm { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .tt-arm .arm { transform-box: view-box; transform-origin: 104px 16px; transition: transform .7s cubic-bezier(.3,0,.2,1); }
 .tt-arm .arm.no-tween { transition: none; }
-.tt-arm .grip { pointer-events: auto; cursor: grab; }
+.tt-arm .grip { pointer-events: auto; cursor: grab; touch-action: none; }
 .tt-arm .grip:active { cursor: grabbing; }
 .tt-arm .grip:focus-visible { outline: none; }
 .tt-arm .grip:focus-visible ~ .ring, .tt-arm .grip:focus-visible + .ring { stroke: var(--led); }
@@ -57,7 +57,7 @@
 .tt-deco.speed { left: calc(94 / 122 * 100%); bottom: 7%; }
 .tt-led { position: absolute; left: calc(94 / 122 * 100%); bottom: 12%; width: 1.4cqw; aspect-ratio: 1; border-radius: 50%; background: #3a3a3a; transition: background .4s, box-shadow .4s; }
 .tt.is-on .tt-led { background: var(--led); box-shadow: 0 0 1.6cqw var(--led); }
-.tt-scrub { position: absolute; left: 0; top: 0; translate: -50% -140%; padding: .6cqw 1.2cqw; border-radius: 99px; font: 600 2cqw/1 var(--tt-mono, ui-monospace, monospace);
+.tt-scrub { position: absolute; left: 0; top: 0; translate: -50% -140%; padding: max(6px, .8cqw) max(12px, 1.6cqw); border-radius: 99px; font: 600 max(15px, 3cqw)/1 var(--tt-mono, ui-monospace, monospace);
   background: rgba(0,0,0,.78); color: #fff; pointer-events: none; opacity: 0; transition: opacity .15s; font-variant-numeric: tabular-nums; }
 .tt-scrub.on { opacity: 1; }
 

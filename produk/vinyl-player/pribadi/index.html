@@ -8,10 +8,10 @@
 <title>Piringan Pribadi</title>
 <link rel="stylesheet" href="../bersama/vinyl.css">
 <link rel="stylesheet" href="../tamu.css">
-<link rel="stylesheet" href="pribadi.css?v=8">
+<link rel="stylesheet" href="pribadi.css?v=9">
 <link rel="stylesheet" href="../bersama/interaksi.css">
 <script src="../../undangan-digital/config.js"></script>
-<script type="module" src="pribadi.js?v=8"></script>
+<script type="module" src="pribadi.js?v=9"></script>
 <link rel="stylesheet" href="../../bersama/sentuh.css">
 <script src="../../bersama/sentuh.js" defer></script>
 </head>
@@ -30,7 +30,7 @@
       </button>
       <div class="sekarang"><p class="judul" id="judul">&nbsp;</p><p class="artis-kini" id="artis-kini"></p><p class="waktu mono" id="waktu">0:00 / 0:00</p></div>
     </div>
-    <div class="garis-lagu" aria-hidden="true"><span id="bar-lagu"></span></div>
+    <input type="range" class="geser" id="geser" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu">
     <div class="alat">
       <button type="button" class="alat-btn" id="sebelum" aria-label="Lagu sebelumnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6h2v12H7zM10 12l9-6v12z"/></svg></button>
       <button type="button" class="alat-btn" id="berikut" aria-label="Lagu berikutnya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6h2v12h-2zM14 12 5 18V6z"/></svg></button>
@@ -90,7 +90,7 @@
       <p class="tv-eyebrow" id="tv-eyebrow">Piringan Pribadi</p>
       <h1 class="tv-judul" id="tv-judul">&nbsp;</h1>
       <p class="tv-artis" id="tv-artis"></p>
-      <div class="tv-garis"><span id="tv-bar"></span></div>
+      <input type="range" class="geser tv-geser" id="tv-geser" min="0" max="1000" value="0" step="1" aria-label="Posisi lagu (kiri/kanan 10 detik)">
       <p class="tv-waktu"><span id="tv-pos">0:00</span><span id="tv-dur">0:00</span></p>
       <div class="tv-lirik-tempat" id="tv-lirik-tempat"></div>
       <div class="tv-berikut" id="tv-berikut" hidden><span class="tv-berikut-cover" id="tv-berikut-cover"></span><span><small>Berikutnya</small><b id="tv-berikut-judul"></b></span></div>

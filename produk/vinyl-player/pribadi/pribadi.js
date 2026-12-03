@@ -187,12 +187,30 @@ function detak() {
   const t = laguDari(kini);
   if (t) {
     const ya = pemutar.kunci === t.path, pos = ya ? pemutar.posisiMs() : 0, dur = ya ? pemutar.durasiMs() : 0;
-    tt.setProgress(dur ? pos / dur : 0, dur); $('#waktu').textContent = `${fmtWaktu(pos)} / ${dur ? fmtWaktu(dur) : '–:––'}`;
-    $('#bar-lagu').style.width = $('#tv-bar').style.width = `${dur ? (pos / dur) * 100 : 0}%`;
-    $('#tv-pos').textContent = fmtWaktu(pos); $('#tv-dur').textContent = dur ? fmtWaktu(dur) : '–:––';
+    tt.setProgress(dur ? pos / dur : 0, dur); if (!menggeser) $('#waktu').textContent = `${fmtWaktu(pos)} / ${dur ? fmtWaktu(dur) : '–:––'}`;
+    for (const g of [$('#geser'), $('#tv-geser')]) if (g !== menggeser) { g.value = dur ? Math.round((pos / dur) * 1000) : 0; g.style.setProperty('--isi', `${g.value / 10}%`); }
+    if (!menggeser) $('#tv-pos').textContent = fmtWaktu(pos);
+    $('#tv-dur').textContent = dur ? fmtWaktu(dur) : '–:––';
     if (karaoke) jalanLirik(pos);
   }
   requestAnimationFrame(detak);
+}
+
+// ---------- bilah waktu & lompat ----------
+let menggeser = null; // bilah yang sedang diseret (jangan ditimpa oleh detak)
+function lompat(ms) { // maju/mundur relatif, untuk remote dan keyboard
+  const t = laguDari(kini); if (!t || pemutar.kunci !== t.path) return;
+  pemutar.geser(Math.min(Math.max(0, pemutar.durasiMs() - 500), Math.max(0, pemutar.posisiMs() + ms)));
+}
+for (const g of [$('#geser'), $('#tv-geser')]) {
+  g.addEventListener('input', () => { // pratinjau waktu selama menyeret
+    menggeser = g; const dur = pemutar.durasiMs(), ms = (g.value / 1000) * dur;
+    g.style.setProperty('--isi', `${g.value / 10}%`);
+    $('#waktu').textContent = `${fmtWaktu(ms)} / ${dur ? fmtWaktu(dur) : '–:––'}`; $('#tv-pos').textContent = fmtWaktu(ms);
+  });
+  g.addEventListener('change', () => { const t = laguDari(kini); if (t && pemutar.kunci === t.path) pemutar.geser((g.value / 1000) * pemutar.durasiMs()); menggeser = null; });
+  g.addEventListener('pointerup', () => setTimeout(() => { if (menggeser === g) menggeser = null; }, 0)); // seret tanpa perubahan
+  g.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); lompat(e.key === 'ArrowRight' ? 10000 : -10000); } });
 }
 
 // ---------- karaoke ----------
@@ -400,8 +418,14 @@ window.piringanKembali = () => {
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') { if (window.piringanKembali()) e.preventDefault(); return; }
+  const media = { MediaRewind: () => lompat(-10000), MediaFastForward: () => lompat(10000), MediaTrackNext: () => geser(1), MediaTrackPrevious: () => geser(-1) }[e.key];
+  if (media) { e.preventDefault(); return media(); }
+  if (e.target.classList?.contains('geser') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return; // ditangani bilah waktu
   const k = e.key.toLowerCase(), el = document.activeElement, adaFokus = el && el !== document.body;
   const ketik = e.target.closest?.('input:not([type=checkbox]), textarea');
+  if (document.body.classList.contains('layar') && (k === 'arrowup' || k === 'arrowdown')) { // TV: atas = bilah waktu, bawah = tombol Putar
+    e.preventDefault(); return (k === 'arrowup' ? $('#tv-geser') : $('#tv-putar')).focus();
+  }
   if (k === 'arrowdown' || k === 'arrowup') { e.preventDefault(); return pindahFokus(k === 'arrowdown' ? 1 : -1); }
   if (ketik || $('#lembar').open) return; // di kolom isian dan lembar atur, kiri/kanan/huruf tetap untuk mengetik
   const baris = adaFokus && el.closest(BARIS);

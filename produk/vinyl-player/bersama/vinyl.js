@@ -29,7 +29,7 @@ const ARM_SVG = `<svg class="tt-arm" viewBox="0 0 122 100" aria-hidden="false">
     <rect class="metal" x="95.2" y="70.4" width="7" height="5" rx=".9" transform="rotate(-30 98.7 72.9)"/>
     <rect class="metal-dark" x="98.5" y="74.6" width="1" height="2.2"/>
     <g class="grip" tabindex="0" role="slider" aria-label="Posisi jarum">
-      <circle cx="98.5" cy="73" r="7" fill="transparent"/>
+      <circle cx="98.5" cy="73" r="13" fill="transparent"/>
     </g>
   </g>
 </svg>`;
@@ -112,7 +112,7 @@ export class Turntable {
     let p = 0;
     this.grip.addEventListener('pointerdown', (e) => {
       if (this.armState !== 'on' || !this.onSeek) return;
-      this.dragging = true; this.grip.setPointerCapture(e.pointerId); e.preventDefault();
+      this.dragging = true; p = this.progress; this.grip.setPointerCapture(e.pointerId); e.preventDefault();
     });
     this.grip.addEventListener('pointermove', (e) => {
       if (!this.dragging) return;

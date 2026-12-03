@@ -59,8 +59,14 @@
 /* Baris alat (sebelum, berikut, karaoke, mode layar) + garis waktu. */
 .artis-kini { margin: 0; font-size: 14px; color: var(--redup); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .artis-kini:empty { display: none; }
-.garis-lagu { height: 3px; border-radius: 3px; background: var(--garis); overflow: hidden; }
-.garis-lagu span { display: block; height: 100%; width: 0; background: var(--tema-aksen); }
+/* Bilah waktu: geser dengan jari/mouse, atau kiri/kanan (10 detik) dengan keyboard/remote. --isi diisi dari JS. */
+.geser { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: none; cursor: pointer; touch-action: none; }
+.geser::-webkit-slider-runnable-track { height: 5px; border-radius: 5px; background: linear-gradient(90deg, #E0A93B var(--isi, 0%), rgba(255,255,255,.16) var(--isi, 0%)); }
+.geser::-moz-range-track { height: 5px; border-radius: 5px; background: linear-gradient(90deg, #E0A93B var(--isi, 0%), rgba(255,255,255,.16) var(--isi, 0%)); }
+.geser::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6.5px; border-radius: 50%; background: #FBF3E6; box-shadow: 0 1px 6px rgba(0,0,0,.5); }
+.geser::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #FBF3E6; }
+.geser:focus { outline: none; }
+.geser:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px #E0A93B; }
 .alat { display: flex; flex-wrap: wrap; gap: 8px; }
 .alat-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--garis); background: none; color: var(--tema-fg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .alat-btn svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
@@ -118,8 +124,10 @@ body.layar .sampul { display: none; }
 .tv-judul { margin: 0; font: 400 5vw/1.06 var(--tema-huruf-judul); color: #FBF3E6; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   text-shadow: 0 .4vh 3vh rgba(0, 0, 0, .45); }
 .tv-artis { margin: 1.4vh 0 0; font-size: 2.1vw; color: rgba(243, 233, 218, .78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tv-garis { height: .7vh; margin: 4.5vh 0 1.4vh; border-radius: 1vh; background: rgba(255, 255, 255, .16); overflow: hidden; }
-.tv-garis span { display: block; height: 100%; width: 0; background: #E0A93B; border-radius: 1vh; }
+.tv-geser { height: 5vh; margin: 3.5vh 0 .6vh; }
+.tv-geser::-webkit-slider-runnable-track { height: .8vh; border-radius: 1vh; }
+.tv-geser::-webkit-slider-thumb { width: 2.8vh; height: 2.8vh; margin-top: -1vh; transition: transform .15s; }
+.tv-geser:focus::-webkit-slider-thumb { transform: scale(1.5); box-shadow: 0 0 0 .5vh #E0A93B, 0 0 4vh rgba(224, 169, 59, .8); }
 .tv-waktu { margin: 0; display: flex; justify-content: space-between; font-size: 1.35vw; color: rgba(243, 233, 218, .7); font-variant-numeric: tabular-nums; }
 .tv-berikut { display: flex; align-items: center; margin-top: 5vh; padding: 1.4vh; padding-right: 3vh; border-radius: 1.6vh; background: rgba(0, 0, 0, .28); max-width: 100%; }
 .tv-berikut[hidden] { display: none; }
@@ -155,7 +163,7 @@ body.layar.diam { cursor: none; }
   .tv-eyebrow { font-size: 1.6vh; } .tv-judul { font-size: 4.4vh; } .tv-artis { font-size: 2.4vh; } .tv-waktu { font-size: 1.8vh; }
   .tv .lirik { height: 22vh; margin-top: 2vh; } .tv .lirik ol { padding: 8vh 0; }
   .tv .lirik li { font-size: 2.8vh; text-align: center; transform-origin: center; }
-  .tv-garis { margin-top: 3vh; } .tv-berikut { margin-top: 3vh; }
+  .tv-geser { margin-top: 2.4vh; } .tv-berikut { margin-top: 3vh; }
   .tv-berikut { display: inline-flex; text-align: left; }
   .tv-kendali button { margin: 0 .8vw; width: 7vh; height: 7vh; } .tv-kendali .tv-utama { width: 9vh; height: 9vh; }
   .tv-kendali .tv-teks { padding: 0 2vh; font-size: 1.8vh; }
