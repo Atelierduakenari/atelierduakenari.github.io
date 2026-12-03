@@ -172,3 +172,5 @@ body.layar.diam { cursor: none; }
 }
 @media (prefers-reduced-motion: reduce) { .tv.main .tv-label, .tv.main .tv-piring::after { animation: none; } .tv-piring { transition: none; } }
 input.geser:focus-visible { outline: none; } /* fokus bilah waktu ditandai cahaya pada bulatannya */
+.ke-dasbor { justify-self: start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid rgba(243, 233, 218, .22); color: #F3E9DA; font-size: 14px; font-weight: 600; text-decoration: none; }
+.ke-dasbor:hover { border-color: #E0A93B; color: #E0A93B; }

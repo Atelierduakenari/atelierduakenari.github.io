@@ -23,7 +23,7 @@ main:focus { outline: none; }
 .merek { display: flex; gap: .6rem; align-items: center; font-family: 'DM Serif Display', serif; color: var(--marun); font-size: 1.1rem; text-decoration: none; min-height: 44px; }
 .merek em { font-style: italic; color: var(--emas-tua); }
 .dk { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--marun); color: var(--krem); font-size: 1rem; }
-.nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border-top: 1px solid var(--garis); padding-bottom: env(safe-area-inset-bottom); }
+.nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid var(--garis); padding-bottom: env(safe-area-inset-bottom); }
 .nav[hidden] { display: none; }
 .nav a { display: grid; justify-items: center; gap: 2px; min-height: var(--nav-h); padding: .55rem .25rem .45rem; font-size: .78rem; font-weight: 500; color: var(--pudar); text-decoration: none; }
 .nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -186,3 +186,11 @@ details.kartu > summary { min-height: 44px; display: flex; align-items: center; 
 @media (min-width: 900px) { .kaki { padding-bottom: 2rem; } }
 @media (max-width: 560px) { .dua, .layanan { grid-template-columns: 1fr; } .warna { grid-template-columns: 1fr 1fr; } h1 { font-size: 1.65rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } .acara:hover, .galeri button:hover img { transform: none; } }
+
+/* Jalan ke Piringan Pribadi (vinyl-player/pribadi) dari Beranda. */
+.kartu-piringan { display: flex; align-items: center; gap: .9rem; margin: .4rem 0 1.2rem; padding: .9rem 1rem; border-radius: 14px; background: #1c1410; color: #F3E9DA; text-decoration: none; }
+.kartu-piringan svg { flex: none; width: 34px; height: 34px; fill: none; stroke: var(--emas); stroke-width: 1.6; }
+.kartu-piringan span { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.kartu-piringan small { color: rgba(243, 233, 218, .72); font-size: .85rem; }
+.kartu-piringan .panah { flex: none; font-size: 1.6rem; color: var(--emas); }
+.kartu-piringan:hover, .kartu-piringan:focus-visible { outline: 3px solid var(--emas); outline-offset: 2px; }
