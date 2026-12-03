@@ -20,7 +20,6 @@ PARTS = [  # order matters: core tables first, shared devices next, then product
     ('Telepon Pesan Suara', 'produk/telepon-pesan-suara/supabase/audio.sql'),
     ('QR Digicam', 'produk/qr-digicam/supabase/digicam.sql'),
     ('Lagu Acara (Virtual Vinyl Player)', 'produk/vinyl-player/supabase/vinyl.sql'),
-    ('Piringan Pribadi pemilik (Storage privat)', 'supabase/pribadi.sql'),
 ]
 out = ['-- ATELIER DUA KENARI · jalankan di SQL Editor project Supabase "dua-kenari". Aman diulang.',
        '-- File ini DIBUAT OTOMATIS oleh supabase/gabung.py dari SQL tiap produk. Jangan diedit langsung.', '']
