@@ -1,6 +1,20 @@
 // Umpan balik bersama: getar 10 ms + riak di setiap tekanan, dan pembantu untuk aksi yang menunggu jaringan.
 const diam = matchMedia('(prefers-reduced-motion: reduce)');
-export const getar = (pola = 10) => { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(pola); } catch {} }; // browser menolak getar sebelum ada sentuhan nyata
+// Getar: Android memakai navigator.vibrate. iPhone tidak punya vibrate; sejak iOS 18 menekan sakelar
+// <input type=checkbox switch> lewat label memberi ketukan haptik, jadi sakelar tersembunyi itu yang "diketuk".
+let saklar = null;
+function ketukIOS() {
+  if (!saklar) {
+    saklar = document.createElement('label'); saklar.setAttribute('aria-hidden', 'true');
+    saklar.style.cssText = 'position:fixed;left:-9px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+    const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.className = 'haptik';
+    saklar.append(i); document.body.append(saklar);
+  }
+  saklar.click();
+}
+export const getar = (pola = 10) => { // browser menolak getar sebelum ada sentuhan nyata
+  try { if (navigator.userActivation?.hasBeenActive === false) return; if (navigator.vibrate) navigator.vibrate(pola); else ketukIOS(); } catch {}
+};
 
 document.addEventListener('pointerdown', (e) => {
   const el = e.target.closest('button, .btn, [role="button"], .seret, .opsi');
@@ -14,7 +28,7 @@ document.addEventListener('pointerdown', (e) => {
   el.append(k);
   k.addEventListener('animationend', () => k.remove());
 }, { passive: true });
-document.addEventListener('change', (e) => { if (e.target.matches('input[type=checkbox], input[type=range], input[type=radio], select')) getar(10); });
+document.addEventListener('change', (e) => { if (!e.target.matches('.haptik') && e.target.matches('input[type=checkbox], input[type=range], input[type=radio], select')) getar(10); });
 
 // Ulang kelas animasi walau masih menempel dari ketukan sebelumnya.
 export function tanda(el, kelas, ms = 800) {

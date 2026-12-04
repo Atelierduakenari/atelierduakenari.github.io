@@ -270,3 +270,17 @@ input.geser:focus-visible { outline: none; } /* fokus bilah waktu ditandai cahay
   .dek #tt { grid-column: 1; grid-row: 1 / span 6; }
   .dek > :not(#tt) { grid-column: 2; }
 }
+/* Ukuran sentuh minimal 44 px (HP), tombol bunyi efek, safe-area bawah (HP berponi/garis gestur). */
+.sampul { padding-bottom: max(32px, env(safe-area-inset-bottom, 0px)); }
+.kepala-pribadi .ke-dasbor, .tab-rak button, .lirik-atur button, .tambah, .keluar, .putar-grup { min-height: 44px; }
+.bunyi { margin-left: auto; flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgba(243, 233, 218, .2); border-radius: 50%; background: none; color: #F3E9DA; cursor: pointer; }
+.bunyi svg { width: 22px; height: 22px; fill: currentColor; }
+.bunyi .silang, .bunyi[aria-pressed="false"] .gelombang { display: none; }
+.bunyi[aria-pressed="false"] .silang { display: inline; }
+.bunyi[aria-pressed="false"] { color: rgba(243, 233, 218, .55); }
+@media (max-width: 360px) { .t-btn { width: 44px; height: 44px; } .transport .tombol-putar { width: 56px; height: 56px; } }
+@media (max-width: 240px) { .t-btn { width: 30px; height: 30px; } .transport .tombol-putar { width: 46px; height: 46px; } .bunyi { width: 36px; height: 36px; } } /* hanya untuk teks 200% (setara 188 px) */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 900px) { /* HP besar mendatar: pemutar dua kolom, rak lagu di bawahnya (bukan kolom ketiga) */
+  .sampul { grid-template-columns: minmax(0, 1fr); }
+  .liner { border-left: 0; padding-left: 0; border-top: 1px solid var(--garis); padding-top: 18px; }
+}
