@@ -104,7 +104,7 @@ $$;
 -- Perangkat (kode perangkat bersama) + paket aktif → id acara.
 create or replace function public.vinyl__event(p_slug text, p_code text) returns uuid
 language sql stable security definer set search_path = public, extensions as $$
-  select e.id from events e where e.id = device_event(p_slug, p_code) and vinyl__aktif(e.config)
+  select e.id from events e where e.id = device_event(p_slug, p_code, 'vinyl-player') and vinyl__aktif(e.config)
 $$;
 
 create or replace function public.vinyl__posisi(s public.vinyl_room_state) returns int language sql stable as $$
@@ -180,6 +180,7 @@ begin
   v_event := vinyl__event(p_slug, p_code);
   if v_event is null then raise exception 'Kode perangkat salah atau Lagu Acara belum aktif'; end if;
   if p_attest is not true then raise exception 'Centang pernyataan hak lagu dulu'; end if;
+  perform pg_advisory_xact_lock(hashtext('vinyl-lagu:' || v_event::text));  -- KEAMANAN: kuota 40 lagu tidak tembus lewat kiriman paralel
   if not vinyl__key_ok(p_slug, p_r2_key, 'mp3|m4a') then raise exception 'Alamat file tidak sah'; end if;
   if p_cover_key is not null and not vinyl__key_ok(p_slug, p_cover_key, 'webp|jpg|png') then raise exception 'Alamat sampul tidak sah'; end if;
   select * into t from vinyl_tracks where event_id = v_event and sha256 = lower(p_sha256);

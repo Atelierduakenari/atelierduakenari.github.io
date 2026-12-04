@@ -117,7 +117,7 @@ returns jsonb language sql stable security definer set search_path = public as $
     'hidden', coalesce((select jsonb_agg(w.id) from (select w.id from wishes w join ev on ev.id = w.event_id where w.hidden limit 2000) w), '[]'),
     'arrivals', coalesce((select jsonb_agg(a order by a.at) from (
       select c.id, g.name, c.at from guestbook_checkins c join ev on ev.id = c.event_id join guests g on g.id = c.guest_id
-      where c.at > coalesce(p_since, now() - interval '2 minutes') order by c.at limit 50) a), '[]')
+      where c.at > greatest(coalesce(p_since, now() - interval '2 minutes'), now() - interval '10 minutes') order by c.at limit 50) a), '[]')
   ) end;
 $$;
 
@@ -194,7 +194,7 @@ grant execute on function public.guestbook_new_key(text) to authenticated;
 -- Tablet polaroid: simpan catatan foto yang sudah diunggah ke R2 lewat Edge Function r2-sign.
 create or replace function public.gb_entry_add(p_slug text, p_device text, p_guest text, p_r2_key text)
 returns uuid language plpgsql volatile security definer set search_path = public as $$
-declare v_event uuid := device_event(p_slug, p_device); v_id uuid;
+declare v_event uuid := device_event(p_slug, p_device, 'buku-tamu-digital'); v_id uuid;
 begin
   if v_event is null then raise exception 'Kode perangkat salah'; end if;
   if not exists (select 1 from events where id = v_event and config #>> '{paket,buku-tamu-digital,pilihan}' = 'polaroid') then raise exception 'Tidak termasuk paket'; end if;
@@ -231,6 +231,8 @@ begin
   select count(*) into v_recent from time_capsule
    where event_id = v_event and lower(guest) = lower(v_name) and created_at > now() - interval '10 minutes';
   if v_recent >= 3 then raise exception 'Terlalu banyak pesan, coba lagi nanti'; end if;
+  -- KEAMANAN: batas per ACARA (ganti nama tidak bisa melewati batas per nama).
+  if (select count(*) from time_capsule where event_id = v_event and created_at > now() - interval '1 minute') >= 30 then raise exception 'Terlalu banyak pesan, coba lagi nanti'; end if;
   insert into time_capsule(event_id, guest, pesan, kirim_pada) values (v_event, v_name, btrim(p_text), v_date);
   return v_date;
 end $$;
@@ -268,7 +270,7 @@ end $$;
 -- Check-in: tablet kru memindai QR/kode undangan tamu. Avatar pixel tamu lalu muncul di TV.
 create or replace function public.gb_checkin(p_slug text, p_device text, p_code text)
 returns jsonb language plpgsql volatile security definer set search_path = public as $$
-declare v_event uuid := device_event(p_slug, p_device); v_guest uuid; v_name text; v_new boolean;
+declare v_event uuid := device_event(p_slug, p_device, 'buku-tamu-digital'); v_guest uuid; v_name text; v_new boolean;
 begin
   if v_event is null then raise exception 'Kode perangkat salah'; end if;
   if not exists (select 1 from events where id = v_event and config #> '{paket,buku-tamu-digital,tambahan}' ? 'checkin') then raise exception 'Tidak termasuk paket'; end if;
@@ -290,7 +292,7 @@ grant execute on function public.gb_event_by_key(text,text) to service_role;   -
 -- Check-in tanpa QR: penerima tamu mengetik sebagian nama tamu undangan (maks 10 hasil).
 create or replace function public.gb_guest_search(p_slug text, p_device text, p_q text)
 returns table(code text, name text, checked_in boolean) language plpgsql stable security definer set search_path = public as $$
-declare v_event uuid := device_event(p_slug, p_device);
+declare v_event uuid := device_event(p_slug, p_device, 'buku-tamu-digital');
 begin
   if v_event is null then raise exception 'Kode perangkat salah'; end if;
   if not exists (select 1 from events where id = v_event and config #> '{paket,buku-tamu-digital,tambahan}' ? 'checkin') then raise exception 'Tidak termasuk paket'; end if;
@@ -381,7 +383,7 @@ returns jsonb language sql stable security definer set search_path = public as $
     'hidden', coalesce((select jsonb_agg(w.id) from (select w.id from wishes w join ev on ev.id = w.event_id where w.hidden limit 2000) w), '[]'),
     'arrivals', coalesce((select jsonb_agg(a order by a.at) from (
       select c.id, g.name, c.at from guestbook_checkins c join ev on ev.id = c.event_id join guests g on g.id = c.guest_id
-      where c.at > coalesce(p_since, now() - interval '2 minutes') order by c.at limit 50) a), '[]'),
+      where c.at > greatest(coalesce(p_since, now() - interval '2 minutes'), now() - interval '10 minutes') order by c.at limit 50) a), '[]'),
     'hadir', (select count(*) from guestbook_checkins c join ev on ev.id = c.event_id)
   ) end;
 $$;
@@ -458,6 +460,8 @@ begin
   if char_length(v_name) not between 1 and 60 then raise exception 'Nama tidak valid'; end if;
   if (select count(*) from guestbook_delete_requests where event_id = v_event and lower(name) = lower(v_name) and created_at > now() - interval '10 minutes') >= 3
     then raise exception 'Terlalu banyak permintaan, coba lagi nanti'; end if;
+  -- KEAMANAN: batas per ACARA (ganti nama tidak bisa melewati batas per nama).
+  if (select count(*) from guestbook_delete_requests where event_id = v_event and created_at > now() - interval '10 minutes') >= 20 then raise exception 'Terlalu banyak permintaan, coba lagi nanti'; end if;
   insert into guestbook_delete_requests(event_id, name, what, note) values (v_event, v_name, p_what, nullif(left(btrim(coalesce(p_note, '')), 300), ''));
 end $$;
 create or replace function public.gb_mod_request_done(p_slug text, p_key text, p_id uuid)
@@ -506,7 +510,7 @@ exception when duplicate_object then null; end $$;
 drop function if exists public.gb_entry_add(text,text,text,text);
 create or replace function public.gb_entry_add(p_slug text, p_device text, p_guest text, p_r2_key text, p_kind text default 'polaroid')
 returns uuid language plpgsql volatile security definer set search_path = public as $$
-declare v_event uuid := device_event(p_slug, p_device); v_id uuid;
+declare v_event uuid := device_event(p_slug, p_device, 'buku-tamu-digital'); v_id uuid;
 begin
   if v_event is null then raise exception 'Kode perangkat salah'; end if;
   if not exists (select 1 from events where id = v_event and config #>> '{paket,buku-tamu-digital,pilihan}' = 'polaroid') then raise exception 'Tidak termasuk paket'; end if;
@@ -570,6 +574,7 @@ language plpgsql stable security definer set search_path = public, extensions as
 begin
   select e.id, d.id into v_event, v_device from events e join event_devices d on d.event_id = e.id
   where e.slug = p_slug and e.status = 'live' and not d.revoked
+    and (d.produk is null or d.produk = 'buku-tamu-digital')
     and char_length(coalesce(p_device, '')) between 6 and 40 and d.code_hash = crypt(lower(p_device), d.code_hash)
   limit 1;
   if v_event is null then raise exception 'Kode perangkat salah'; end if;
@@ -579,7 +584,7 @@ end $$;
 -- Cari nama tamu undangan: kini juga untuk meja-tamu (selain tambahan "checkin").
 create or replace function public.gb_guest_search(p_slug text, p_device text, p_q text)
 returns table(code text, name text, checked_in boolean) language plpgsql stable security definer set search_path = public as $$
-declare v_event uuid := device_event(p_slug, p_device);
+declare v_event uuid := device_event(p_slug, p_device, 'buku-tamu-digital');
 begin
   if v_event is null then raise exception 'Kode perangkat salah'; end if;
   if not exists (select 1 from events where id = v_event and (config #> '{paket,buku-tamu-digital,tambahan}' ? 'checkin'

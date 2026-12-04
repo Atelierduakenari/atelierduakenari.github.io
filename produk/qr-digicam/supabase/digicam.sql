@@ -106,7 +106,7 @@ create or replace function public.register_photo(p_slug text, p_code text, p_ses
   p_table text default null, p_mission text default null)
 returns jsonb language plpgsql volatile security definer set search_path = public, extensions as $$
 declare
-  v_event uuid := device_event(p_slug, p_code);
+  v_event uuid := device_event(p_slug, p_code, 'qr-digicam');
   v_cfg jsonb; v_shots int; v_approval boolean; v_sess text; v_used int; v_total int; v_id uuid;
 begin
   if v_event is null then raise exception 'QR acara tidak dikenali'; end if;
@@ -167,7 +167,7 @@ $$;
 -- permanen dari R2 oleh pemilik. Mengembalikan jumlah foto yang terkena.
 create or replace function public.digicam_minta_hapus(p_slug text, p_code text, p_session text)
 returns int language plpgsql volatile security definer set search_path = public, extensions as $$
-declare v_event uuid := device_event(p_slug, p_code); v_n int;
+declare v_event uuid := device_event(p_slug, p_code, 'qr-digicam'); v_n int;
 begin
   if v_event is null then raise exception 'QR acara tidak dikenali'; end if;
   if coalesce(p_session, '') !~ '^[A-Za-z0-9-]{16,64}$' then raise exception 'Sesi tamu tidak valid'; end if;
@@ -245,7 +245,7 @@ end $$;
 -- Dipakai slideshow TV dan album acara. Hanya service_role.
 create or replace function public.digicam_boleh_lihat(p_slug text, p_key text, p_files text[])
 returns boolean language sql stable security definer set search_path = public, extensions as $$
-  with ev as (select e.id from events e where e.id = device_event(p_slug, p_key) and digicam__paket(e.config) is not null),
+  with ev as (select e.id from events e where e.id = device_event(p_slug, p_key, 'qr-digicam') and digicam__paket(e.config) is not null),
        md as (select digicam__event_by_key(p_slug, p_key) as id)       -- kode moderasi: boleh melihat semua foto acara
   select ((select id from ev) is not null or (select id from md) is not null)
      and coalesce(cardinality(p_files), 0) between 1 and 200
