@@ -206,3 +206,67 @@ input.geser:focus-visible { outline: none; } /* fokus bilah waktu ditandai cahay
 .tv.karaoke .tv-lirik-besar { overflow: visible; }
 @media (prefers-reduced-motion: reduce) { .tv.karaoke.main .tv-piring-besar { animation: none; } }
 .tv-panggung { z-index: 2; } /* judul di atas piringan besar */
+
+/* ===== Polesan HP (4 Des): header ringkas, deret kendali pemutar musik, sampul di daftar, karaoke tanpa kotak. ===== */
+.kepala-pribadi { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.kepala-pribadi h1 { margin: 0; font: 400 22px/1.2 var(--tema-huruf-judul); color: #FBF3E6; }
+.kepala-pribadi .ke-dasbor { flex: none; min-height: 36px; padding: 0 12px; font-size: 13px; }
+@media (min-width: 900px) { .kepala-pribadi { grid-column: 1 / -1; } }
+.sampul { gap: 22px; padding-top: max(20px, env(safe-area-inset-top, 0px)); }
+.dek { gap: 14px; }
+.dek .sekarang { text-align: center; min-width: 0; }
+.dek .judul { font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dek .artis-kini { margin-top: 2px; font-size: 15px; }
+.garis-waktu .geser { height: 24px; }
+.garis-waktu .waktu { margin: 0; text-align: right; font-size: 12.5px; }
+/* deret kendali: Acak · ⏮ · ▶ · ⏭ · Ulang */
+.transport { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+.t-btn { position: relative; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #F3E9DA; cursor: pointer; }
+.t-btn svg { width: 26px; height: 26px; fill: currentColor; }
+.t-btn:active { background: rgba(243, 233, 218, .08); }
+.t-btn[aria-pressed="true"] { color: #F2B544; }
+.t-btn .ulang-teks { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* teks untuk pembaca layar */
+.t-btn[data-angka]:not([data-angka=""])::after { content: attr(data-angka); position: absolute; top: 4px; right: 0; min-width: 18px; padding: 1px 4px; border-radius: 8px;
+  background: #F2B544; color: #17120F; font: 700 10px/1.2 var(--tema-huruf-teks); text-align: center; }
+.transport .tombol-putar { width: 68px; height: 68px; }
+.transport .tombol-putar svg { width: 30px; height: 30px; }
+.alat { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.alat .alat-btn { width: 100%; }
+/* karaoke HP: lirik langsung di atas latar, tanpa kotak; pengatur ringkas satu baris */
+.lirik { background: none; height: 210px; }
+.lirik-atur { flex-wrap: nowrap; }
+.lirik-atur button { min-height: 34px; padding: 0 10px; font-size: 12.5px; white-space: nowrap; }
+.lirik-atur span { min-width: 0; padding: 0 6px; font-size: 12px; white-space: nowrap; }
+/* daftar: sampul kecil menggantikan nomor; lagu yang diputar diberi cincin emas + piringan mini berputar */
+.daftar button.pilih { grid-template-columns: 46px minmax(0, 1fr) auto; }
+.daftar .sampul-kecil { position: relative; width: 46px; height: 46px; border-radius: 6px; display: grid; place-items: center; overflow: visible;
+  background: #2a1f17 center / cover no-repeat; color: rgba(243, 233, 218, .35); font-size: 18px; letter-spacing: 0; }
+.daftar li.aktif .sampul-kecil { box-shadow: 0 0 0 2px #F2B544; }
+.daftar .sampul-kecil::after, .daftar li.aktif .sampul-kecil::after { content: none; }
+.daftar li.berputar .sampul-kecil { font-size: 18px; }
+.daftar li.berputar .sampul-kecil::after { content: ""; position: absolute; right: -5px; bottom: -5px; width: 16px; height: 16px; border-radius: 50%;
+  background: radial-gradient(circle, #F2B544 0 26%, #121212 30% 100%); box-shadow: 0 0 0 2px #17120F; animation: fb-putar 1.8s linear infinite; }
+.daftar .t small .label-jenis { letter-spacing: .08em; }
+.catatan { font-size: 12px; line-height: 1.55; }
+@media (prefers-reduced-motion: reduce) { .daftar li.berputar .sampul-kecil::after { animation: none; } }
+/* layar sempit / teks 200% (setara 188 px): tombol boleh menyusut dan teks boleh turun baris */
+.alat { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.alat .alat-btn { min-width: 0; padding: 0 8px; white-space: normal; text-align: center; line-height: 1.15; }
+.kepala-pribadi h1 { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 360px) {
+  .lirik-atur { flex-wrap: wrap; } .lirik-atur span { width: 100%; text-align: center; order: -1; }
+  .t-btn { width: 40px; height: 40px; } .transport .tombol-putar { width: 58px; height: 58px; }
+}
+@media (max-width: 240px) {
+  .sampul { padding-left: 10px; padding-right: 10px; }
+  .t-btn { width: 30px; height: 30px; } .t-btn svg { width: 20px; height: 20px; }
+  .transport .tombol-putar { width: 46px; height: 46px; } .transport .tombol-putar svg { width: 22px; height: 22px; }
+  .kepala-pribadi { flex-wrap: wrap; }
+}
+/* HP diputar mendatar: turntable kiri setinggi layar, kendali kanan (rak lagu tetap di bawah) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .sampul { max-width: 900px; }
+  .dek { grid-template-columns: min(44vw, 82vh) minmax(0, 1fr); column-gap: 24px; row-gap: 10px; align-items: center; }
+  .dek #tt { grid-column: 1; grid-row: 1 / span 6; }
+  .dek > :not(#tt) { grid-column: 2; }
+}

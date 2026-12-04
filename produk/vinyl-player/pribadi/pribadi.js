@@ -74,6 +74,9 @@ async function muatSemua() {
   lagu = semua.filter((f) => AUDIO.test(f.name)).map((f) => ({ ...f, ...namaLagu(f.name), cover: sampul.get(f.name.replace(/\.[^.]+$/, '')) || null }))
     .sort((x, y) => x.title.localeCompare(y.title, 'id'));
   await muatMeta();
+  // sampul kecil di daftar: satu permintaan tanda tangan untuk semua sampul sekaligus
+  const perlu = lagu.map((t) => t.cover).filter((c) => c && !(urlCache.get(c)?.exp > Date.now())).slice(0, 200);
+  if (perlu.length) try { const { urls } = await r2p({ op: 'get', files: perlu }); for (const [f, u] of Object.entries(urls)) urlCache.set(f, { u, exp: Date.now() + 5.5 * 3600e3 }); } catch {}
   if (!lagu.some((t) => t.path === kini)) kini = lagu[0]?.path || null;
   $('#putar').disabled = !lagu.length;
   $('#petunjuk').textContent = lagu.length ? 'Ketuk piringan untuk memutar' : '';
@@ -114,7 +117,7 @@ function render() {
   }
   const isi = laguTampil();
   if (diGrup) { $('#nama-grup').textContent = grup; $('#jumlah-grup').textContent = `${isi.length} lagu`; $('#putar-grup').disabled = !isi.length; }
-  $('#daftar').innerHTML = isi.length ? isi.map((t, i) => `<li data-path="${esc(t.path)}"><button type="button" class="pilih"><span class="no">${i + 1}</span>
+  $('#daftar').innerHTML = isi.length ? isi.map((t, i) => `<li data-path="${esc(t.path)}"><button type="button" class="pilih"><span class="no sampul-kecil"${t.cover && urlCache.get(t.cover) ? ` style="background-image:url(&quot;${esc(urlCache.get(t.cover).u)}&quot;)"` : ''}>${t.cover && urlCache.get(t.cover) ? '' : '♪'}</span>
       <span class="t"><strong>${esc(t.title)}</strong><small>${jenisDari(t) ? `<span class="label-jenis">${esc(jenisDari(t))}</span> · ` : ''}${esc(t.artist || '—')}</small></span><span class="d"></span></button>
       <button type="button" class="atur" data-atur="${esc(t.path)}" aria-label="Atur ${esc(t.title)}">⋯</button></li>`).join('')
     : `<li class="kosong">${!lagu.length ? 'Belum ada lagu. Ketuk "+ Tambah lagu".' : cari.trim() ? 'Tidak ada lagu yang cocok.' : tab === 'rak' ? 'Rak ini masih kosong. Ketuk ⋯ di lagu untuk memasukkannya.' : 'Belum ada lagu.'}</li>`;
@@ -213,7 +216,7 @@ if (!ULANG.includes(ulang)) ulang = 1;
 function tandaAcakUlang() {
   for (const b of [$('#acak'), $('#tv-acak')]) b.setAttribute('aria-pressed', String(acak));
   const teks = ulang === 1 ? 'Ulang' : ulang === Infinity ? 'Ulang ∞' : `Ulang ${putaranKe}/${ulang}`;
-  for (const b of [$('#ulang'), $('#tv-ulang')]) { b.setAttribute('aria-pressed', String(ulang !== 1)); b.querySelector('.ulang-teks').textContent = teks; }
+  for (const b of [$('#ulang'), $('#tv-ulang')]) { b.setAttribute('aria-pressed', String(ulang !== 1)); b.querySelector('.ulang-teks').textContent = teks; b.dataset.angka = ulang === 1 ? '' : ulang === Infinity ? '∞' : `${putaranKe}/${ulang}`; b.setAttribute('aria-label', teks === 'Ulang' ? 'Ulang lagu ini: mati' : teks); }
 }
 function setAcak() { acak = !acak; localStorage.setItem('piringan-acak', acak ? '1' : '0'); riwayat.length = 0; tandaAcakUlang(); tampilkan(); }
 function setUlang() { ulang = ULANG[(ULANG.indexOf(ulang) + 1) % ULANG.length]; putaranKe = 1; localStorage.setItem('piringan-ulang', String(ulang)); tandaAcakUlang(); }
