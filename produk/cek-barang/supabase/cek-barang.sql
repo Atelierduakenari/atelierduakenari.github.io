@@ -2,7 +2,7 @@
 -- Kru mengecek isi tiap tas/kotak alat (Ada / Rusak / Hilang) lalu memotret isinya; pemilik membandingkan dengan foto patokan.
 -- Jalankan SETELAH produk/undangan-digital/supabase/schema.sql (butuh events + is_pemilik).
 -- Supabase > SQL Editor > tempel > Run. Aman diulang. Tidak menghapus tabel atau data. Batalkan: BATAL-cek-barang.sql.
--- Aturan: tidak ada daftar barang contoh. Pemilik sendiri mengisi tas & barangnya di produk/cek-barang/pemilik.html.
+-- Daftar barang awal diisi sebagai DRAF (lihat bagian Draf di bawah); pemilik mengoreksinya di produk/cek-barang/pemilik.html.
 -- Kru TIDAK punya akun: pemilik membuat kode kru (satu per orang). Nama kru disimpan di database, bukan di kode.
 
 create extension if not exists pgcrypto with schema extensions;
@@ -81,6 +81,26 @@ create index if not exists cb_cek_baris_barang on public.cb_cek_baris (barang_id
 insert into public.cb_jadwal (nama, harian, urut)
 select v.nama, false, v.urut from (values ('Sebelum berangkat', 1), ('Setelah pulang acara', 2)) v(nama, urut)
 where not exists (select 1 from public.cb_jadwal);
+
+-- ---------- Draf daftar barang awal (Atelier Dua Kenari, dari FITUR-200-TAHAP-2 #88 dan alat iPadBooth / Buku Tamu / Telepon) ----------
+-- Aturan pemilik (4 Des 2026, lewat chat PUSAT): Claude mengisi draf supaya pemilik tinggal mengoreksi di layar Atur.
+-- Semua tas bertanda "(draf)" dan barangnya "draf, cek ulang". Hanya diisi kalau belum ada tas sama sekali.
+-- Foto patokan sengaja kosong sampai ada foto asli. Yang salah: ubah atau Arsipkan di layar Atur.
+do $$
+declare t uuid;
+begin
+  if exists (select 1 from public.cb_tas) then return; end if;
+    insert into public.cb_tas (nama, tempat, urut) values ('(draf) Tas iPadBooth', '', 0) returning id into t;
+    insert into public.cb_barang (tas_id, nama, jumlah, catatan, urut) select t, v.n, v.j, v.c, row_number() over () from (values ('iPad',1,'draf, cek ulang'),('Charger iPad',1,'draf, cek ulang'),('Tripod / stand iPad',1,'draf, cek ulang'),('Ring light',1,'draf, cek ulang'),('Powerbank',1,'draf, cek ulang'),('Kabel roll panjang',1,'draf, cek ulang')) v(n, j, c);
+    insert into public.cb_tas (nama, tempat, urut) values ('(draf) Kotak printer foto', '', 1) returning id into t;
+    insert into public.cb_barang (tas_id, nama, jumlah, catatan, urut) select t, v.n, v.j, v.c, row_number() over () from (values ('Printer foto',1,'draf, cek ulang'),('Kertas foto (pak)',1,'draf, cek ulang'),('Tinta / ribbon',1,'draf, cek ulang'),('Kabel daya printer',1,'draf, cek ulang')) v(n, j, c);
+    insert into public.cb_tas (nama, tempat, urut) values ('(draf) Tas layar TV', '', 2) returning id into t;
+    insert into public.cb_barang (tas_id, nama, jumlah, catatan, urut) select t, v.n, v.j, v.c, row_number() over () from (values ('TV layar galeri',1,'draf, cek ulang'),('Kabel HDMI',1,'draf, cek ulang'),('Stand TV',1,'draf, cek ulang'),('Remote TV',1,'draf, cek ulang')) v(n, j, c);
+    insert into public.cb_tas (nama, tempat, urut) values ('(draf) Kotak Telepon Pesan Suara', '', 3) returning id into t;
+    insert into public.cb_barang (tas_id, nama, jumlah, catatan, urut) select t, v.n, v.j, v.c, row_number() over () from (values ('Gagang telepon',1,'draf, cek ulang'),('Kabel / charger telepon',1,'draf, cek ulang')) v(n, j, c);
+    insert into public.cb_tas (nama, tempat, urut) values ('(draf) Kotak Buku Tamu & Digicam', '', 4) returning id into t;
+    insert into public.cb_barang (tas_id, nama, jumlah, catatan, urut) select t, v.n, v.j, v.c, row_number() over () from (values ('Tablet meja tamu',1,'draf, cek ulang'),('Stand tablet',1,'draf, cek ulang'),('Papan QR meja',1,'draf, cek ulang'),('Lampu',1,'draf, cek ulang')) v(n, j, c);
+end $$;
 
 -- ---------- Hak akses ----------
 alter table public.cb_tas enable row level security;

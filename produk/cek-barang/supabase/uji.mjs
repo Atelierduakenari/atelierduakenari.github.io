@@ -26,9 +26,11 @@ const sebagai = async (role, uid, q, p) => { await db.exec(`set role ${role}; se
 const pem = (q, p) => sebagai('authenticated', P, q, p), lain = (q, p) => sebagai('authenticated', L, q, p), anon = (q, p) => sebagai('anon', null, q, p);
 const satu = async (f, q, p) => Object.values((await f(q, p))[0])[0];
 
-// jadwal bawaan sekali saja, tanpa barang contoh
+// jadwal bawaan sekali saja; draf daftar barang hanya sekali, semuanya bertanda draf
 assert.equal(await satu(pem, `select count(*)::int from cb_jadwal`), 2);
-assert.equal(await satu(pem, `select count(*)::int from cb_tas`), 0);
+assert.equal(await satu(pem, `select count(*)::int from cb_tas where nama like '(draf)%'`), 5);
+assert.equal(await satu(pem, `select count(*)::int from cb_barang where catatan not like 'draf%'`), 0);
+await pem(`update cb_tas set arsip = true`); // uji di bawah memakai tas baru
 
 // pemilik mengatur tas & barang; akun lain dan anon tidak bisa
 const tas = await satu(pem, `insert into cb_tas(nama, tempat) values ('Tas iPad 1','Lemari A') returning id`);
