@@ -15,7 +15,7 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .skip{position:absolute;left:-999px;top:8px;background:var(--fg);color:var(--bg);padding:10px 14px;z-index:50;border-radius:8px}
 .skip:focus{left:12px}
-.state{min-height:100svh;display:grid;place-items:center;align-content:center;gap:16px;text-align:center;padding:24px;color:var(--muted)}
+.state{min-height:100vh;min-height:100svh;display:grid;place-items:center;align-content:center;gap:16px;text-align:center;padding:24px;color:var(--muted)}
 .state>*{max-width:min(100%,34ch);min-width:0;margin:0}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:999px;
@@ -28,7 +28,7 @@ a{color:inherit}
 .btn-primary:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
 
 /* cover */
-.cover{min-height:100svh;display:grid;place-items:center;padding:48px 24px;text-align:center;position:relative;overflow:hidden}
+.cover{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:48px 24px;text-align:center;position:relative;overflow:hidden}
 .cover-inner{display:grid;gap:18px;justify-items:center;width:100%;max-width:420px;position:relative;z-index:1;min-width:0}
 .cover-kicker,.kicker{margin:0;font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent)}
 .cover-names{margin:0;font:400 var(--display-size)/1 var(--font-display);text-wrap:balance}
@@ -219,7 +219,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .gal figure:nth-child(3n+1) img{aspect-ratio:3/2}
 .gal img{height:auto}
 .gal-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:var(--radius)}
-.lightbox{width:100vw;height:100svh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0C0907}
+.lightbox{width:100vw;height:100vh;height:100svh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0C0907}
 .lightbox::backdrop{background:#0C0907}
 .lb-track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior:contain}
 .lb-track img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
@@ -349,7 +349,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .cover.sampul-setengah .cover-to{color:var(--muted)}.cover.sampul-setengah .cover-to b{color:var(--fg)}
 .cover.sampul-atas{align-items:start;padding-top:calc(72px + env(safe-area-inset-top))}
 .cover.sampul-atas::after{background:linear-gradient(rgba(12,8,4,.78) 8%,transparent 46%,transparent 70%,rgba(12,8,4,.6))}
-.cover.sampul-atas .cover-inner{min-height:calc(100svh - 150px);align-content:space-between}
+.cover.sampul-atas .cover-inner{min-height:calc(100vh - 150px);min-height:calc(100svh - 150px);align-content:space-between}
 /* sampul lengkung selalu di atas warna gelap: teks memakai warna kertas gaya */
 .cover.sampul-lengkung{color:var(--bg)}
 .cover.sampul-lengkung .cover-names,.cover.sampul-lengkung .cover-to b{color:var(--bg)!important}
@@ -506,7 +506,7 @@ body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(
 .sampul-klien-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .cover.sampul-klien{background:var(--bg)}
 #cover.sampul-klien .cover-inner{position:absolute!important;display:flex;flex-direction:column;align-items:center;gap:4px;width:auto;outline:0;z-index:1;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));top:auto;margin:0 auto;max-width:440px;
-  transform:none!important;padding:18px 16px 20px!important;border-radius:14px;background:color-mix(in srgb,var(--bg) 92%,transparent)!important;
+  transform:none!important;padding:18px 16px 20px!important;border-radius:14px;background:var(--bg)!important;background:color-mix(in srgb,var(--bg) 92%,transparent)!important;
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 8px 30px rgba(0,0,0,.28);border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
 #cover.sampul-klien .cover-to{margin-top:10px}
 #cover.sampul-klien .cover-to::before{top:-30px;left:-30px;width:58px}
@@ -517,3 +517,11 @@ body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(
 /* small phones (320 px and less): the four countdown boxes and the Instagram pill always fit their column */
 .cd>div{min-width:0}
 @media (max-width:359px){.cd{gap:6px}.cd div>span{font-size:12px}.mempelai .ig{padding:0 10px;font-size:12.5px;white-space:nowrap;max-width:100%}}
+/* sound on/off (bersama/bunyi.js: soft tick on taps, chime on RSVP/wish sent, low tone on errors; remembered per phone).
+   Top-left, only once the invitation is open; the motion pause button, when the theme has one, sits right of it. */
+.bunyi-u{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));z-index:20;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  border:1.5px solid var(--accent);background:var(--bg);color:var(--accent);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:transform .15s ease}
+.bunyi-u:active{transform:scale(.94)}
+.bunyi-u:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#main[hidden]~.bunyi-u{display:none}
+.bunyi-u~.ad-gerak{left:calc(max(12px,env(safe-area-inset-left)) + 52px)}
