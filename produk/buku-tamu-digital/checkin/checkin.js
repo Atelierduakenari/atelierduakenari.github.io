@@ -81,6 +81,7 @@
           // QR berisi link undangan (…?e=slug&u=kode) atau kode saja.
           let code = hit.rawValue.trim();
           try { code = new URL(code).searchParams.get('u') || code; } catch {}
+          window.BT_RASA?.getar(15); window.BT_RASA?.ding();   // QR terbaca: getar + ding seketika
           stop(); go(code);
         }, 400);
       } catch { stop(); fail('Kamera belum bisa dibuka. Cari dengan nama atau ketik kodenya.'); }

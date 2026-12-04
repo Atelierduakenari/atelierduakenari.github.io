@@ -2,7 +2,10 @@
 .mj{max-width:980px;margin:0 auto;padding:20px 20px 40px;display:grid;gap:18px}
 .mj-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
 /* Lencana CONTOH (pojok kanan atas) tidak menutupi angka tamu/orang/hadiah. */
-body:has(#contoh:not([hidden])) .mj-top{padding-right:88px}
+@media (min-width:600px){body:has(#contoh:not([hidden])) .mj-top{padding-right:88px}}
+.mj{grid-template-columns:minmax(0,1fr)}
+@media (max-width:599px){body:has(#contoh:not([hidden])) .mj{padding-top:52px}}
+@media (max-width:420px){.mj-stat{width:100%}.mj-stat div{flex:1;min-width:0;padding:8px 6px}}
 /* Nama panjang: nama memakai lebar penuh, label "x orang · y hadiah" turun ke bawah bila tidak muat. */
 .mj-hasil button,.mj-baru button{flex-wrap:wrap}
 .mj-hasil button>span:first-child,.mj-baru button>span:first-child{flex:1 1 14em;min-width:0;overflow-wrap:break-word}

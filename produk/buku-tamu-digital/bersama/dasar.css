@@ -1,6 +1,6 @@
 /* Tambahan Buku Tamu di atas undangan-digital/engine/engine.css + theme.css (dimuat oleh BT.look). */
 [hidden]{display:none!important}
-.bt-page{min-height:100svh}
+.bt-page{min-height:100dvh}
 .tulis{padding-top:48px;display:grid;gap:14px}
 .tulis .form{margin-top:10px}
 /* Tombol utama selebar layar HP: target sentuh besar dan jelas langkah terakhirnya. */
@@ -90,3 +90,22 @@ html[data-motif] body{--bg:var(--tema-bg);--fg:var(--tema-fg);--accent:var(--tem
   .rasa-kartu{display:none}
   .done-mark,.done-mark::after,:is(.done,.mj-ok,.welcome) :is(h2,p,.btn){animation:none}
 }
+
+/* Tombol bisu tablet acara (bersama/rasa.js): pojok kiri bawah, aman dari poni/garis gestur. Antrean foto bergeser ke kanannya. */
+.bt-bisu{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));z-index:70;
+  width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;
+  background:var(--card);color:var(--fg);border:1.5px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.bt-bisu[aria-pressed="true"]{color:var(--muted)}
+body.ada-bisu :is(.pol-queue,#queue){left:calc(72px + env(safe-area-inset-left))!important}
+body.ada-bisu .mj-simpan{padding-left:76px}
+body.ada-bisu .credit{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+/* Layar dengan poni/kamera di samping saat HP mendatar: isi tidak masuk ke bawahnya. */
+.bt-page{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.contoh{top:calc(10px + env(safe-area-inset-top))!important;right:calc(10px + env(safe-area-inset-right))!important}
+
+/* Gerak pegas (spring) untuk momen sukses: tamu check-in, tamu tercatat di meja. Hanya transform/opacity. */
+.welcome canvas{animation:rasa-pegas .7s cubic-bezier(.34,1.56,.64,1) both}
+.welcome h2,.mj-ok h2{animation:rasa-nama .75s .12s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes rasa-pegas{0%{transform:translateY(24px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+@keyframes rasa-nama{0%{transform:translateY(18px) scale(.94);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.welcome canvas,.welcome h2,.mj-ok h2{animation:none}}

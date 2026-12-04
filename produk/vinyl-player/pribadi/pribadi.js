@@ -130,6 +130,7 @@ function tandaiDaftar() {
 // ---------- pemutar ----------
 async function tampilkan() {
   const t = laguDari(kini);
+  if (t?.path !== judulAnim) { judulAnim = t?.path; masuk([$('.dek .sekarang'), $('.tv-info'), $('#tv-cover')]); }
   $('#judul').textContent = t ? t.title : '—';
   $('#artis-kini').textContent = t?.artist || '';
   if (t?.path !== lirikUntuk) { lirikUntuk = t?.path; muatLirik(); }
@@ -185,7 +186,7 @@ async function mulai() {
   const tombol = $('#putar'), tunggu = setTimeout(() => tombol.classList.add('memuat'), 150);
   try {
     if (pemutar.kunci === t.path) { const p = pemutar.lanjut(); tt.turunkan(); await p; }
-    else { tt.turunkan(); await pemutar.putar({ kunci: t.path, url: await urlLagu(t) }); }
+    else { tt.turunkan(); setTimeout(() => { krek(); getar(15); }, kurangGerak.matches ? 0 : 600); await pemutar.putar({ kunci: t.path, url: await urlLagu(t) }); }
     setMain(true); tanda(tombol, 'berhasil');
   } catch {
     tanda(tombol, 'gagal', 500); getar([20, 40, 20]);
@@ -238,6 +239,29 @@ function detak() {
   requestAnimationFrame(detak);
 }
 
+// ---------- rasa nyata: bunyi krek jarum (sangat pelan, bisa dibisukan) + animasi ganti lagu ----------
+const kurangGerak = matchMedia('(prefers-reduced-motion: reduce)');
+let sfx = localStorage.getItem('piringan-sfx') !== '0', ctxSfx = null, judulAnim;
+function krek(kuat = 1) { // derau pendek tersaring (jarum menyentuh alur) + dentum rendah; total < 0,2 detik, volume sekitar 3%
+  if (!sfx) return;
+  try {
+    ctxSfx = ctxSfx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctxSfx.state !== 'running') ctxSfx.resume();
+    const c = ctxSfx, t = c.currentTime, n = Math.floor(c.sampleRate * 0.16), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3) * (Math.random() < 0.04 ? 3 : 1);
+    const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.8; g.gain.value = 0.035 * kuat;
+    src.buffer = buf; src.connect(bp).connect(g).connect(c.destination); src.start(t);
+    const o = c.createOscillator(), og = c.createGain(); o.frequency.value = 70; og.gain.setValueAtTime(0.05 * kuat, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(og).connect(c.destination); o.start(t); o.stop(t + 0.1);
+  } catch {}
+}
+function tandaBunyi() { $('#bunyi').setAttribute('aria-pressed', String(sfx)); $('#bunyi').setAttribute('aria-label', sfx ? 'Bunyi efek jarum: nyala' : 'Bunyi efek jarum: bisu'); }
+function masuk(els) { // judul & sampul masuk halus saat lagu berganti (hanya opacity + transform)
+  if (kurangGerak.matches) return;
+  for (const el of els) el?.animate?.([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
 // ---------- bilah waktu & lompat ----------
 let menggeser = null; // bilah yang sedang diseret (jangan ditimpa oleh detak)
 function lompat(ms) { // maju/mundur relatif, untuk remote dan keyboard
@@ -250,7 +274,7 @@ for (const g of [$('#geser'), $('#tv-geser')]) {
     g.style.setProperty('--isi', `${g.value / 10}%`);
     $('#waktu').textContent = `${fmtWaktu(ms)} / ${dur ? fmtWaktu(dur) : '–:––'}`; $('#tv-pos').textContent = fmtWaktu(ms);
   });
-  g.addEventListener('change', () => { const t = laguDari(kini); if (t && pemutar.kunci === t.path) pemutar.geser((g.value / 1000) * pemutar.durasiMs()); menggeser = null; });
+  g.addEventListener('change', () => { const t = laguDari(kini); getar(12); krek(0.5); if (t && pemutar.kunci === t.path) pemutar.geser((g.value / 1000) * pemutar.durasiMs()); menggeser = null; });
   g.addEventListener('pointerup', () => setTimeout(() => { if (menggeser === g) menggeser = null; }, 0)); // seret tanpa perubahan
   g.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); lompat(e.key === 'ArrowRight' ? 10000 : -10000); } });
 }
@@ -416,7 +440,7 @@ async function hapus(path) {
 // ---------- awal ----------
 function gagalTampil(judul, pesan, masuk = false) {
   document.querySelector('.sampul').hidden = true; $('#gagal').hidden = false;
-  $('#gagal-judul').textContent = judul; $('#gagal-pesan').textContent = pesan; $('#masuk').hidden = !masuk; $('#ulang').hidden = masuk;
+  $('#gagal-judul').textContent = judul; $('#gagal-pesan').textContent = pesan; $('#masuk').hidden = !masuk; $('#coba-lagi').hidden = masuk;
 }
 async function muat() {
   if (!contoh && !C.SUPABASE_URL) return gagalTampil('Belum tersambung', 'Layanan belum tersambung.');
@@ -430,7 +454,7 @@ async function muat() {
   } catch (e) { gagalTampil('Lagu belum bisa dibuka', e.message, e.message === PESAN.LOGIN); }
 }
 
-tt = new Turntable($('#tt'), { style: 'walnut', onToggle: toggle, onSeek: (ms) => { if (pemutar.kunci === kini) pemutar.geser(ms); } });
+tt = new Turntable($('#tt'), { style: 'walnut', onToggle: toggle, onSeek: (ms) => { getar(12); krek(0.5); if (pemutar.kunci === kini) pemutar.geser(ms); } });
 $('#putar').addEventListener('click', toggle);
 $('#daftar').addEventListener('click', (e) => {
   const a = e.target.closest('[data-atur]'); if (a) return bukaLembar(a.dataset.atur);
@@ -448,7 +472,7 @@ $('#form-lembar').addEventListener('submit', () => simpanLembar());
 $('#batal-lembar').addEventListener('click', () => $('#lembar').close());
 $('#hapus-lagu').addEventListener('click', () => { $('#lembar').close(); hapus(diatur); });
 $('#file').addEventListener('change', (e) => { if (e.target.files.length) unggah(e.target.files).finally(() => (e.target.value = '')); });
-$('#ulang').addEventListener('click', muat);
+$('#coba-lagi').addEventListener('click', muat);
 $('#keluar').addEventListener('click', () => { jeda(); try { localStorage.removeItem('dk-owner-sesi'); } catch {} location.reload(); });
 $('#sebelum').addEventListener('click', () => geser(-1));
 $('#tv-sebelum').addEventListener('click', () => geser(-1));
@@ -464,7 +488,7 @@ for (const e of ['pointermove', 'pointerdown', 'keydown']) document.addEventList
 // Remote TV (D-pad) / keyboard. WebView Android tidak punya navigasi spasial, jadi fokus dipindah sendiri MENURUT POSISI
 // DI LAYAR: panah = elemen terdekat ke arah itu (kolom/baris yang lurus diutamakan). Kiri/kanan tanpa tombol terpilih =
 // ganti lagu; OK/Enter tanpa tombol terpilih = putar/jeda; spasi = putar/jeda; K = karaoke; L = mode layar.
-const BISA_FOKUS = 'button:not([disabled]), input:not([type=file]), a[href]';
+const BISA_FOKUS = 'button:not([disabled]), input:not([type=file]):not(.haptik), a[href]';
 function pindahArah(arah) { // 'kiri' | 'kanan' | 'atas' | 'bawah'
   const ruang = $('#lembar').open ? $('#lembar') : document.body.classList.contains('layar') ? $('#tv') : document;
   const l = [...ruang.querySelectorAll(BISA_FOKUS)].filter((x) => x.getClientRects().length);
@@ -521,6 +545,7 @@ for (const b of [$('#acak'), $('#tv-acak')]) b.addEventListener('click', setAcak
 for (const b of [$('#ulang'), $('#tv-ulang')]) b.addEventListener('click', setUlang);
 $('#lirik-cepat').addEventListener('click', () => geserLirik(500));
 $('#lirik-lambat').addEventListener('click', () => geserLirik(-500));
-tandaAcakUlang();
+tandaAcakUlang(); tandaBunyi();
+$('#bunyi').addEventListener('click', () => { sfx = !sfx; localStorage.setItem('piringan-sfx', sfx ? '1' : '0'); tandaBunyi(); if (sfx) krek(); });
 requestAnimationFrame(detak);
 muat();

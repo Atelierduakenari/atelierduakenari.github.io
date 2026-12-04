@@ -514,3 +514,6 @@ body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(
 .cover.sampul-ada-nama .cover-names,.cover.sampul-ada-nama .cover-kicker{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Wax seal (produk/bersama/gerak.css) in this event's own colours and display font */
 .dg-segel{--dg-aksen:var(--accent);--dg-kertas:var(--on-accent);--tema-huruf-judul:var(--font-display);--tema-huruf-teks:var(--font-body)}
+/* small phones (320 px and less): the four countdown boxes and the Instagram pill always fit their column */
+.cd>div{min-width:0}
+@media (max-width:359px){.cd{gap:6px}.cd div>span{font-size:12px}.mempelai .ig{padding:0 10px;font-size:12.5px;white-space:nowrap;max-width:100%}}
