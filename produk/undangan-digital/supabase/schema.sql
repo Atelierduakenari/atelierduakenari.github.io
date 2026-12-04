@@ -153,6 +153,12 @@ begin
     insert into rsvps(event_id, guest_id, name, attend, people) values (v_event, v_guest, v_name, p_attend = 'yes', greatest(0, least(coalesce(p_count,0), v_max)))
     on conflict (event_id, guest_id) where guest_id is not null do update set attend = excluded.attend, people = excluded.people, updated_at = now();
   else
+    -- KEAMANAN: RSVP tanpa kode dibatasi per acara (nama baru), supaya skrip tidak bisa membanjiri jumlah tamu.
+    if not exists (select 1 from rsvps where event_id = v_event and guest_id is null and lower(name) = lower(v_name))
+       and ((select count(*) from rsvps where event_id = v_event and guest_id is null) >= 3000
+         or (select count(*) from rsvps where event_id = v_event and updated_at > now() - interval '1 minute') >= 60) then
+      raise exception 'Terlalu banyak RSVP, coba lagi nanti';
+    end if;
     insert into rsvps(event_id, name, attend, people) values (v_event, v_name, p_attend = 'yes', greatest(0, least(coalesce(p_count,0), 10)))
     on conflict (event_id, (lower(name))) where guest_id is null do update set attend = excluded.attend, people = excluded.people, updated_at = now();
   end if;
@@ -197,6 +203,8 @@ begin
    where event_id = v_event and created_at > now() - interval '10 minutes'
      and (guest_id = v_guest or (v_guest is null and lower(name) = lower(v_name)));
   if v_recent >= 3 then raise exception 'Terlalu banyak ucapan, coba lagi nanti'; end if;
+  -- KEAMANAN: batas per ACARA (ganti nama tidak bisa melewati batas per nama).
+  if (select count(*) from wishes where event_id = v_event and created_at > now() - interval '1 minute') >= 30 then raise exception 'Terlalu banyak ucapan, coba lagi nanti'; end if;
   insert into wishes(event_id, guest_id, name, body, anon) values (v_event, v_guest, v_name, btrim(p_text), coalesce(p_anon, false));
 end $$;
 
@@ -276,6 +284,8 @@ begin
    where event_id = v_event and created_at > now() - interval '10 minutes'
      and (guest_id = v_guest or (v_guest is null and lower(name) = lower(v_name)));
   if v_recent >= 3 then raise exception 'Terlalu banyak konfirmasi, coba lagi nanti'; end if;
+  -- KEAMANAN: batas per ACARA (ganti nama tidak bisa melewati batas per nama).
+  if (select count(*) from gift_confirms where event_id = v_event and created_at > now() - interval '1 minute') >= 30 then raise exception 'Terlalu banyak konfirmasi, coba lagi nanti'; end if;
   insert into gift_confirms(event_id, guest_id, name, via, note) values (v_event, v_guest, v_name, p_via, nullif(left(btrim(coalesce(p_note, '')), 120), ''));
 end $$;
 

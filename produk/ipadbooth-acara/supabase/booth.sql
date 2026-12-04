@@ -48,6 +48,7 @@ create or replace function public.booth__device(p_slug text, p_code text)
 returns table(device_id uuid, event_id uuid) language sql stable security definer set search_path = public, extensions as $$
   select d.id, e.id from events e join event_devices d on d.event_id = e.id
   where e.slug = p_slug and e.status = 'live' and not d.revoked
+    and (d.produk is null or d.produk = 'ipadbooth-acara')
     and char_length(coalesce(p_code, '')) between 6 and 40 and d.code_hash = crypt(lower(p_code), d.code_hash)
   limit 1;
 $$;

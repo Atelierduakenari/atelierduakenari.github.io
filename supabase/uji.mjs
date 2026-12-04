@@ -96,3 +96,21 @@ assert.equal(await priv('public.events', 'SELECT'), true);
 assert.equal(await priv('public.audio_messages', 'UPDATE'), true);
 assert.equal(await priv('public.audio_messages', 'DELETE'), false);
 console.log('OK: schema runs twice; get_event, rsvp upsert, wishes, anon flag, honeypot, rate limit, table lockout, grants order');
+
+// KEAMANAN: a code made for the digicam table QR (shown to guests) only works for digicam, never for the guestbook desk.
+const evId = (await db.query(`select id from events where slug = 'contoh-pixel'`)).rows[0].id;
+await db.query(`insert into event_devices(event_id, label, code_hash, produk) values ($1, 'QR meja', extensions.crypt('qrmeja01', extensions.gen_salt('bf')), 'qr-digicam'),
+  ($1, 'Tablet', extensions.crypt('tablet01', extensions.gen_salt('bf')), null)`, [evId]);
+const dev = async (code, produk) => (await db.query(`select public.device_event('contoh-pixel', $1, $2) id`, [code, produk])).rows[0].id;
+assert.equal(await dev('qrmeja01', 'qr-digicam'), evId);
+assert.equal(await dev('qrmeja01', 'buku-tamu-digital'), null);
+assert.equal(await dev('qrmeja01', 'vinyl-player'), null);
+assert.equal(await dev('tablet01', 'buku-tamu-digital'), evId); // general device code keeps working everywhere
+assert.equal(await dev('qrmeja01', null), evId); // old r2-sign (no product) still accepted until redeployed
+await assert.rejects(anon(`select public.gb_guest_search('contoh-pixel', 'qrmeja01', 'ib')`));
+// Per-event wish cap: changing the name cannot get past 30 wishes a minute.
+await db.query(`update events set status = 'live' where slug = 'contoh-pixel'`);
+await db.query(`delete from wishes`);
+for (let i = 0; i < 30; i++) await anon(`select public.submit_wish('contoh-pixel', null, $1, 'Selamat ya', false, '')`, [`Tamu ${i}`]);
+await assert.rejects(anon(`select public.submit_wish('contoh-pixel', null, 'Tamu baru', 'Selamat ya', false, '')`), /Terlalu banyak/);
+console.log('OK: digicam QR code scoped to digicam; per-event wish cap');
