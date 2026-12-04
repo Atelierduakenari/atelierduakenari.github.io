@@ -1,8 +1,11 @@
 /* Tambahan Buku Tamu di atas undangan-digital/engine/engine.css + theme.css (dimuat oleh BT.look). */
 [hidden]{display:none!important}
-.bt-page{min-height:100svh}
+.bt-page{min-height:100dvh}
 .tulis{padding-top:48px;display:grid;gap:14px}
 .tulis .form{margin-top:10px}
+/* Tombol utama selebar layar HP: target sentuh besar dan jelas langkah terakhirnya. */
+.tulis .form .btn-primary{width:100%;justify-content:center}
+.seg-tabs button{white-space:nowrap}
 .tulis-names{margin:0;font:400 clamp(34px,10vw,48px)/1.05 var(--font-display);text-wrap:balance}
 .hint.low{color:#B3261E;font-weight:600}
 .done{display:grid;justify-items:center;gap:8px;padding:28px 8px;outline:none}
@@ -70,21 +73,8 @@ html[data-motif] body{--bg:var(--tema-bg);--fg:var(--tema-fg);--accent:var(--tem
 .lang-pick button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .kiosk-exit{position:fixed;left:0;top:0;width:64px;height:64px;z-index:70;touch-action:none}
 
-/* ===== Rasa sentuh (bersama/rasa.js): tekan, riak tinta, pemintal, goyang, cap stempel, kartu terbang =====
-   Hanya transform & opacity. Gerak khas Buku Tamu: tanda sukses dicap seperti stempel di buku tamu kertas,
-   dan kartu ucapan berlabel bergaris ganda terbang dari tombol ke "layar". */
-:is(button,.btn,[role="button"],[role="radio"],a.card,a.b,label.mj-foto,.switch){transition:transform .14s cubic-bezier(.2,.8,.3,1),opacity .14s;-webkit-tap-highlight-color:transparent}
-:is(button,.btn,[role="button"],[role="radio"],a.card,a.b,label.mj-foto,.switch):active:not(:disabled){transform:scale(.96)}
-.rasa-wadah{position:relative;overflow:hidden;isolation:isolate}
-.rasa-riak{position:absolute;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);pointer-events:none;z-index:-1;
-  animation:rasa-riak .55s cubic-bezier(.2,.7,.3,1) forwards}
-@keyframes rasa-riak{to{transform:scale(1);opacity:0}}
-.rasa-sibuk{opacity:.8;cursor:progress}
-.rasa-sibuk::before{content:"";display:inline-block;width:1em;height:1em;margin-right:.55em;vertical-align:-.15em;border-radius:50%;
-  border:2.5px solid currentColor;border-right-color:transparent;animation:rasa-putar .7s linear infinite}
-@keyframes rasa-putar{to{transform:rotate(1turn)}}
-.rasa-goyang{animation:rasa-goyang .42s cubic-bezier(.36,.07,.19,.97)}
-@keyframes rasa-goyang{15%,85%{transform:translateX(-2px)}30%,70%{transform:translateX(5px)}45%,60%{transform:translateX(-6px)}}
+/* ===== Gerak khas Buku Tamu (bersama/rasa.js). Riak/getar/pemintal/goyang tombol datang dari produk/bersama/sentuh.js.
+   Tanda sukses dicap seperti stempel di buku tamu kertas; kartu ucapan berlabel bergaris ganda terbang ke "layar". */
 .done-mark{animation:rasa-cap .62s cubic-bezier(.2,.9,.25,1.15) both;position:relative}
 .done-mark::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:rasa-tinta .9s .18s ease-out}
 @keyframes rasa-cap{0%{transform:scale(1.9) rotate(-14deg);opacity:0}55%{transform:scale(.9) rotate(3deg);opacity:1}100%{transform:none;opacity:1}}
@@ -97,8 +87,25 @@ html[data-motif] body{--bg:var(--tema-bg);--fg:var(--tema-fg);--accent:var(--tem
 @keyframes rasa-terbang{0%{transform:translateY(0) rotate(0) scale(1);opacity:0}12%{opacity:1}
   60%{transform:translate(28px,-38vh) rotate(-10deg) scale(.8);opacity:1}100%{transform:translate(10px,-70vh) rotate(6deg) scale(.45);opacity:0}}
 @media (prefers-reduced-motion:reduce){
-  :is(button,.btn,[role="button"],[role="radio"],a.card,a.b,label.mj-foto,.switch):active:not(:disabled){transform:none}
-  .rasa-riak,.rasa-kartu{display:none}
-  .rasa-goyang,.done-mark,.done-mark::after,:is(.done,.mj-ok,.welcome) :is(h2,p,.btn){animation:none}
-  .rasa-sibuk::before{animation:none;border-right-color:currentColor;opacity:.5}
+  .rasa-kartu{display:none}
+  .done-mark,.done-mark::after,:is(.done,.mj-ok,.welcome) :is(h2,p,.btn){animation:none}
 }
+
+/* Tombol bisu tablet acara (bersama/rasa.js): pojok kiri bawah, aman dari poni/garis gestur. Antrean foto bergeser ke kanannya. */
+.bt-bisu{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));z-index:70;
+  width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;
+  background:var(--card);color:var(--fg);border:1.5px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.bt-bisu[aria-pressed="true"]{color:var(--muted)}
+body.ada-bisu :is(.pol-queue,#queue){left:calc(72px + env(safe-area-inset-left))!important}
+body.ada-bisu .mj-simpan{padding-left:76px}
+body.ada-bisu .credit{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+/* Layar dengan poni/kamera di samping saat HP mendatar: isi tidak masuk ke bawahnya. */
+.bt-page{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.contoh{top:calc(10px + env(safe-area-inset-top))!important;right:calc(10px + env(safe-area-inset-right))!important}
+
+/* Gerak pegas (spring) untuk momen sukses: tamu check-in, tamu tercatat di meja. Hanya transform/opacity. */
+.welcome canvas{animation:rasa-pegas .7s cubic-bezier(.34,1.56,.64,1) both}
+.welcome h2,.mj-ok h2{animation:rasa-nama .75s .12s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes rasa-pegas{0%{transform:translateY(24px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+@keyframes rasa-nama{0%{transform:translateY(18px) scale(.94);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.welcome canvas,.welcome h2,.mj-ok h2{animation:none}}

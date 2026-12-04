@@ -83,7 +83,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; } legend { font-weight: 6
 .chip-baris { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
 .chip { min-height: 44px; padding: .35rem .9rem; border-radius: 999px; border: 1px solid var(--garis); background: #fff; color: var(--tinta); font: inherit; font-size: .9rem; }
 .chip[aria-pressed="true"] { background: var(--marun); border-color: var(--marun); color: var(--krem); }
-.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
 .acara { display: block; color: var(--tinta); text-decoration: none; border-left: 8px solid var(--aksen, var(--marun)); margin-top: 0; transition: transform .15s; }
 .acara:hover { transform: translateY(-2px); }
 .acara h2 { font-size: 1.25rem; margin: .35rem 0 0; }
@@ -194,3 +194,75 @@ details.kartu > summary { min-height: 44px; display: flex; align-items: center; 
 .kartu-piringan small { color: rgba(243, 233, 218, .72); font-size: .85rem; }
 .kartu-piringan .panah { flex: none; font-size: 1.6rem; color: var(--emas); }
 .kartu-piringan:hover, .kartu-piringan:focus-visible { outline: 3px solid var(--emas); outline-offset: 2px; }
+
+/* ---------- polish 4 Des 2026 ---------- */
+/* tab row: no scrollbar, a soft fade at the right edge says "more tabs this way" */
+.tab { scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 28px), transparent); scroll-padding-inline: 24px; }
+.tab::-webkit-scrollbar { display: none; }
+/* event counts: small tiles, number first and large, two per row on phones */
+#pantau-angka { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: .5rem; }
+#pantau-angka span { display: flex; flex-direction: column; gap: .1rem; border-radius: 12px; padding: .6rem .8rem; font-size: .85rem; color: var(--pudar); line-height: 1.3; }
+#pantau-angka span b { font: 400 1.6rem/1.1 'DM Serif Display', Georgia, serif; color: var(--marun); }
+/* code buttons: one full-width column, text left, so long labels never wrap into uneven pills */
+#alat .tombol-baris { display: grid; gap: .5rem; }
+#alat .tombol-baris .tombol { justify-content: flex-start; text-align: left; }
+
+/* ---------- poles Des 2026: semua layar, poni/lekuk layar, gerak masuk, bisu ---------- */
+body { min-height: 100vh; min-height: 100dvh; }
+.top { padding-top: max(.75rem, env(safe-area-inset-top)); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); position: sticky; top: 0; z-index: 15; }
+main, .kaki { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.nav { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); box-shadow: 0 -6px 20px rgba(42, 26, 28, .06); }
+/* tombol bisu di kanan header (di HP menu ada di bawah, jadi header hanya merek + bisu) */
+.bunyi { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--garis); border-radius: 12px; background: #fff; color: var(--marun); --sentuh-riak: var(--emas); }
+.bunyi.bunyi-bisu { color: var(--pudar); background: var(--kertas); }
+.bunyi:focus-visible { outline: 3px solid var(--emas); outline-offset: 2px; }
+@media (min-width: 900px) { .top .nav { margin-left: auto; } }
+/* riak tap: emas di tombol marun, marun di tombol putih */
+.tombol, .chip, .nav a, .tab a { --sentuh-riak: var(--marun); }
+.tombol.utama, .chip[aria-pressed="true"] { --sentuh-riak: var(--emas); }
+/* menu bawah: garis emas penanda halaman tumbuh dari tengah */
+.nav a { position: relative; }
+.nav a[aria-current="page"] { box-shadow: none; }
+.nav a::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--emas); transform: scaleX(0); transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+.nav a[aria-current="page"]::before { transform: scaleX(1); }
+.nav a[aria-current="page"] svg { transform: translateY(-1px); }
+.nav svg { transition: transform .2s; }
+@media (min-width: 900px) { .nav a::before { display: none; } }
+/* ganti halaman: isi naik pelan; daftar acara masuk berurutan (hanya transform + opacity) */
+@keyframes dk-naik { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+main > section:not([hidden]) { animation: dk-naik .32s cubic-bezier(.2, .8, .2, 1) both; }
+.daftar-acara > li, .grid > *, .ringkas > * { animation: dk-naik .36s cubic-bezier(.2, .8, .2, 1) both; }
+.daftar-acara > li:nth-child(2), .grid > :nth-child(2), .ringkas > :nth-child(2) { animation-delay: .04s; }
+.daftar-acara > li:nth-child(3), .grid > :nth-child(3), .ringkas > :nth-child(3) { animation-delay: .08s; }
+.daftar-acara > li:nth-child(4), .grid > :nth-child(4), .ringkas > :nth-child(4) { animation-delay: .12s; }
+.daftar-acara > li:nth-child(n+5), .grid > :nth-child(n+5), .ringkas > :nth-child(n+5) { animation-delay: .16s; }
+/* kartu: angkat sedikit saat disentuh/ditunjuk */
+.daftar-acara a, .kartu-piringan { transition: transform .18s, background .15s; }
+.daftar-acara a:hover, .kartu-piringan:hover { transform: translateY(-2px); }
+.kartu-piringan .panah { transition: transform .2s; }
+.kartu-piringan:hover .panah { transform: translateX(3px); }
+/* "Hari ini": garis emas tipis di atas judul, satu titik fokus */
+.sorot { position: relative; overflow: hidden; }
+.sorot::after { content: ""; position: absolute; left: 1.25rem; right: 1.25rem; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--emas); }
+/* layar penuh foto: buka dengan pudar */
+.layar[open] { animation: dk-pudar .2s ease both; }
+.layar-isi img, .layar-isi video { animation: dk-naik .25s ease both; }
+@keyframes dk-pudar { from { opacity: 0; } }
+/* HP lipat tertutup (≤300 px) */
+@media (max-width: 300px) {
+  .merek { font-size: 1rem; gap: .45rem; } .dk { width: 32px; height: 32px; }
+  .nav a { font-size: .7rem; padding-inline: 0; }
+  .nav svg { width: 22px; height: 22px; }
+  .kartu { padding: 1rem .85rem; }
+  .tombol-baris > .tombol { flex: 1 1 100%; }
+}
+/* HP diputar (layar pendek): menu bawah lebih pendek supaya isi tetap lega */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 899px) {
+  :root { --nav-h: 52px; }
+  .nav a { grid-auto-flow: column; align-items: center; gap: .35rem; padding: .35rem; }
+  .nav svg { width: 20px; height: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main > section:not([hidden]), .daftar-acara > li, .grid > *, .ringkas > *, .layar[open], .layar-isi img, .layar-isi video { animation: none; }
+  .daftar-acara a:hover, .kartu-piringan:hover, .kartu-piringan:hover .panah { transform: none; }
+}

@@ -12,6 +12,8 @@
   // buzz only after the person has touched the page (browsers block it before that and log a warning)
   const getar = (p) => { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p); } catch {} };
   let terakhir = null, waktu = 0;
+  // bunyi.js (sound + iPhone haptic) listens to this; nothing happens when it is not on the page
+  const umpan = (j) => document.dispatchEvent(new CustomEvent('dk-umpan', { detail: j }));
 
   function riak(el, x, y) {
     if (reduce) return;
@@ -32,7 +34,7 @@
     const el = e.target.closest(SASARAN);
     if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
     terakhir = el; waktu = Date.now();
-    el.classList.add('sentuh-ditekan'); tekan(el, true); riak(el, e.clientX, e.clientY); getar(10);
+    el.classList.add('sentuh-ditekan'); tekan(el, true); riak(el, e.clientX, e.clientY); getar(10); umpan('ketuk');
     const lepas = () => { el.classList.remove('sentuh-ditekan'); tekan(el, false); removeEventListener('pointerup', lepas); removeEventListener('pointercancel', lepas); };
     addEventListener('pointerup', lepas); addEventListener('pointercancel', lepas);
   }, { passive: true });
@@ -52,11 +54,13 @@
   function sukses(el) {
     if (!el) return;
     el.classList.add('sentuh-ok');
+    umpan('sukses');
     if (!reduce) el.animate([{ transform: 'translateY(6px) scale(.96)', opacity: 0 }, { transform: 'translateY(-2px) scale(1.02)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' });
   }
   function goyang(el) {
     if (!el) return;
     getar([20, 40, 20]);
+    umpan('galat');
     if (!reduce) el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(0)' }], { duration: 380, easing: 'ease-out' });
   }
 

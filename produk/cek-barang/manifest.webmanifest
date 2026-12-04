@@ -1,0 +1,2 @@
+{ "name": "Cek Barang · Dua Kenari", "short_name": "Cek Barang", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#F4F0E2", "theme_color": "#5E1C26", "lang": "id",
+  "icons": [{ "src": "../ipadbooth-acara/ikon-dk-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "../ipadbooth-acara/ikon-dk.svg", "sizes": "any", "type": "image/svg+xml" }] }

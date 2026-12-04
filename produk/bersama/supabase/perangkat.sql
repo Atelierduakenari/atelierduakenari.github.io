@@ -20,27 +20,36 @@ create policy owner_event_devices on public.event_devices for all to authenticat
   using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()))
   with check (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
 
+-- KEAMANAN: kode boleh dibatasi ke satu produk (kolom produk). Kode QR meja digicam dibagikan ke tamu, jadi kode itu
+-- tidak boleh membuka buku tamu, telepon, booth, atau pemutar lagu. produk kosong = kode tablet/perangkat umum (seperti dulu).
+alter table public.event_devices add column if not exists produk text
+  check (produk is null or produk in ('buku-tamu-digital', 'ipadbooth-acara', 'qr-digicam', 'telepon-pesan-suara', 'vinyl-player'));
+
 -- Pemilik: buat kode perangkat baru untuk satu acara. Kode hanya tampil sekali (yang disimpan hanya hash).
-create or replace function public.device_new(p_slug text, p_label text default 'Perangkat acara')
+drop function if exists public.device_new(text, text);
+create or replace function public.device_new(p_slug text, p_label text default 'Perangkat acara', p_produk text default null)
 returns text language plpgsql volatile security definer set search_path = public, extensions as $$
 declare v_event uuid; v_code text;
 begin
   select id into v_event from events where slug = p_slug and owner = auth.uid();
   if v_event is null then raise exception 'Acara tidak ditemukan'; end if;
   v_code := lower(substr(translate(encode(gen_random_bytes(12), 'base64'), '+/=01lIoO', ''), 1, 8));
-  insert into event_devices(event_id, label, code_hash) values (v_event, coalesce(nullif(btrim(p_label), ''), 'Perangkat acara'), crypt(v_code, gen_salt('bf')));
+  insert into event_devices(event_id, label, code_hash, produk) values (v_event, coalesce(nullif(btrim(p_label), ''), 'Perangkat acara'), crypt(v_code, gen_salt('bf')), p_produk);
   return v_code;
 end $$;
 
 -- Dipakai fungsi produk lain dan Edge Function r2-sign: id acara bila kode perangkat cocok & acara live.
-create or replace function public.device_event(p_slug text, p_code text)
+-- p_produk = produk yang bertanya; kode yang dibatasi ke produk lain ditolak. Tanpa p_produk (r2-sign versi lama) semua kode diterima.
+drop function if exists public.device_event(text, text);
+create or replace function public.device_event(p_slug text, p_code text, p_produk text default null)
 returns uuid language sql stable security definer set search_path = public, extensions as $$
   select e.id from events e join event_devices d on d.event_id = e.id
   where e.slug = p_slug and e.status = 'live' and not d.revoked
+    and (p_produk is null or d.produk is null or d.produk = p_produk)
     and char_length(coalesce(p_code, '')) between 6 and 40 and d.code_hash = crypt(lower(p_code), d.code_hash)
   limit 1;
 $$;
 
-revoke all on function public.device_new(text,text), public.device_event(text,text) from public, anon, authenticated;
-grant execute on function public.device_new(text,text) to authenticated;
-grant execute on function public.device_event(text,text) to service_role;   -- untuk Edge Function r2-sign
+revoke all on function public.device_new(text,text,text), public.device_event(text,text,text) from public, anon, authenticated;
+grant execute on function public.device_new(text,text,text) to authenticated;
+grant execute on function public.device_event(text,text,text) to service_role;   -- untuk Edge Function r2-sign

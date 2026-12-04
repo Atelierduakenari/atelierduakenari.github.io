@@ -453,7 +453,7 @@ body.theme-jawa #main .sec.closing{padding-top:130px;padding-bottom:250px}
 /* drifting butterflies and petals stay in the side margins: they fade out over the centre column where the text is */
 .jw-hias,.theme-jawa .ad-partikel{--sisi:min(280px,38vw);-webkit-mask:linear-gradient(90deg,#000 calc(50% - var(--sisi) - 24px),transparent calc(50% - var(--sisi)) calc(50% + var(--sisi)),#000 calc(50% + var(--sisi) + 24px));mask:linear-gradient(90deg,#000 calc(50% - var(--sisi) - 24px),transparent calc(50% - var(--sisi)) calc(50% + var(--sisi)),#000 calc(50% + var(--sisi) + 24px))}
 .jw-jejer{position:relative}
-.jw-jejer .jw-joglo-sampul{position:absolute;left:50%;bottom:6%;width:min(118%,440px);aspect-ratio:400/280;translate:-50% 0;z-index:-1;pointer-events:none;
+.jw-jejer .jw-joglo-sampul{position:absolute;left:50%;bottom:6%;width:min(118%,440px);aspect-ratio:400/280;transform:translateX(-50%);z-index:-1;pointer-events:none;
   background:var(--accent);opacity:.4;-webkit-mask:var(--m) center bottom/contain no-repeat;mask:var(--m) center bottom/contain no-repeat}
 /* calmer panels (audit 4 Des #3): the manuscript texture and the wayang silhouettes stay as a hint, the text reads clean */
 .jw-naskah{opacity:.05}

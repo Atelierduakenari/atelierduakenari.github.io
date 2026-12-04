@@ -287,7 +287,7 @@ Deno.serve(async (req) => {
       // A guest code gets a one-file "ticket" (Telepon SQL checks the add-on, the guest, and the limits); a device needs its code.
       const ok = r.guest
         ? await rpc('audio_jauh_tiket_baru', { p_slug: r.slug, p_guest_code: r.guest, p_r2_key: key })
-        : await rpc('device_event', { p_slug: r.slug, p_code: r.code });
+        : await rpc('device_event', { p_slug: r.slug, p_code: r.code, p_produk: r.product });  // kode QR digicam hanya untuk digicam
       if (!ok) return json({ error: 'BAD_CODE' }, 403);
       const headers = { 'content-type': TYPES[r.ext].mime, 'content-length': String(r.size) };
       return json({ key, url: await presign(aws, cfg, key, 'PUT', 300, headers), headers });

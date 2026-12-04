@@ -131,7 +131,7 @@ create trigger audio_messages_log after insert or update or delete on public.aud
 -- Cek kode perangkat saat kru memasang tablet (supaya salah ketik ketahuan sebelum tamu merekam).
 create or replace function public.audio_device_ok(p_slug text, p_device_code text)
 returns boolean language sql stable security definer set search_path = public, extensions as $$
-  select device_event(p_slug, p_device_code) is not null;
+  select device_event(p_slug, p_device_code, 'telepon-pesan-suara') is not null;
 $$;
 
 -- Catat pesan. Boleh dipanggil dua kali oleh antrean offline:
@@ -146,7 +146,7 @@ create or replace function public.register_audio(
 returns text language plpgsql security definer set search_path = public, extensions as $$
 declare v_event uuid; v_guest uuid; v_gname text; v_name text; v_status text;
 begin
-  v_event := device_event(p_slug, p_device_code);
+  v_event := device_event(p_slug, p_device_code, 'telepon-pesan-suara');
   if v_event is null then raise exception 'Kode perangkat salah atau acara belum live'; end if;
   if char_length(coalesce(p_token, '')) not between 16 and 40 then raise exception 'Token dengar ulang tidak valid'; end if;
   if p_r2_key is not null and not audio__key_ok(p_slug, p_r2_key) then raise exception 'Lokasi file tidak valid'; end if;
@@ -157,6 +157,7 @@ begin
 
   -- Batas kiriman (FITUR-200 no. 16): satu telepon wajar ≤ 1 pesan/menit (nada sambung + sapaan + rekam).
   -- Dihitung per menit REKAMAN, bukan per menit kirim, supaya antrean yang tertahan offline boleh dikirim sekaligus.
+  perform pg_advisory_xact_lock(hashtext('audio:' || v_event::text));  -- KEAMANAN: permintaan paralel tidak melewati batas
   if not exists (select 1 from audio_messages where id = p_id) then
     if (select count(*) from audio_messages where event_id = v_event
           and date_trunc('minute', recorded_at) = date_trunc('minute', least(coalesce(p_recorded_at, now()), now()))) >= 10
@@ -184,7 +185,7 @@ end $$;
 -- yang tokennya cocok. Sekali terisi tidak bisa ditimpa (kirim ulang antrean aman).
 create or replace function public.register_audio_photo(p_slug text, p_device_code text, p_id uuid, p_token text, p_photo_r2_key text)
 returns boolean language plpgsql security definer set search_path = public, extensions as $$
-declare v_event uuid := device_event(p_slug, p_device_code);
+declare v_event uuid := device_event(p_slug, p_device_code, 'telepon-pesan-suara');
 begin
   if v_event is null then raise exception 'Kode perangkat salah atau acara belum live'; end if;
   if not coalesce(audio__photo_key_ok(p_slug, p_photo_r2_key), false) then raise exception 'Lokasi foto tidak valid'; end if;
@@ -211,6 +212,7 @@ declare v_guest uuid := audio__jauh_ok(p_slug, p_guest_code); v_event uuid;
 begin
   if v_guest is null or not coalesce(audio__key_ok(p_slug, p_r2_key), false) then return false; end if;
   select event_id into v_event from guests where id = v_guest;
+  perform pg_advisory_xact_lock(hashtext('audio-jauh:' || v_event::text));  -- KEAMANAN: permintaan paralel tidak melewati batas
   if (select count(*) from audio_jauh_tiket where guest_id = v_guest) >= 6
      or (select count(*) from audio_jauh_tiket where guest_id = v_guest and at > now() - interval '10 minutes') >= 3
      or (select count(*) from audio_jauh_tiket where event_id = v_event) >= 1000 then
@@ -236,6 +238,7 @@ begin
   if char_length(coalesce(p_token, '')) not between 16 and 40 then raise exception 'Token dengar ulang tidak valid'; end if;
   if not exists (select 1 from audio_jauh_tiket where r2_key = p_r2_key and guest_id = v_guest) then raise exception 'Lokasi file tidak valid'; end if;
   if coalesce(p_duration, 0) <= 0 or p_duration > v_max + 3 then raise exception 'Durasi pesan tidak valid'; end if;
+  perform pg_advisory_xact_lock(hashtext('audio-jauh:' || v_event::text));  -- KEAMANAN: permintaan paralel tidak melewati batas
   if not exists (select 1 from audio_messages where id = p_id) then
     if (select count(*) from audio_messages where guest_id = v_guest and sumber = 'jauh') >= 2 then raise exception 'Batas pesan untuk undangan ini sudah tercapai'; end if;
     if (select count(*) from audio_messages where event_id = v_event and sumber = 'jauh') >= 500 then raise exception 'Terlalu banyak pesan'; end if;
