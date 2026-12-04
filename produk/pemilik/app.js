@@ -325,7 +325,7 @@ select email || ' sekarang pemilik' as hasil from auth.users where id = '${id}';
     ].sort((p, r) => new Date(r.t) - new Date(p.t)).slice(0, 160).map((f) => ({ ...f, baru: new Date(f.t).getTime() > lihatLalu && lihatLalu > 0 }));
     const orang = (tamu || []).reduce((s, x) => s + (x.pax || 1), 0);
     $('#pantau-angka').replaceChildren(...[[foto.length, 'foto & video'], [(suara || []).length, 'pesan suara'], [(tamu || []).length, `tamu hadir (${orang} orang)`], [(hadiah || []).length, 'hadiah'], [(rsvp || []).filter((r) => r.attend).length, 'RSVP hadir'], [(ucapan || []).length, 'ucapan']]
-      .map(([v, n]) => el('span', { textContent: `${v} ${n}` })));
+      .map(([v, n]) => el('span', {}, el('b', { textContent: v }), ` ${n}`)));
     isiDaftar('tamu', tamu, (x) => el('li', {}, el('b', { textContent: x.guests?.name || x.nama || 'Tamu' }),
       ` · ${x.pax || 1} orang${x.guest_id === null ? ' · tanpa undangan' : ''}${x.asal ? ` · ${x.asal}` : ''} `, el('span', { className: 'waktu', textContent: jam(x.at) })));
     isiDaftar('rsvp', rsvp, (x) => el('li', {}, el('b', { textContent: x.name }), ` · ${x.attend ? `hadir, ${x.people} orang` : 'tidak hadir'} `, el('span', { className: 'waktu', textContent: jam(x.updated_at) })));
@@ -431,6 +431,7 @@ select email || ' sekarang pemilik' as hasil from auth.users where id = '${id}';
       const on = t === id;
       $(`#t-${t}`).setAttribute('aria-selected', String(on));
       $(p).hidden = !on;
+      if (on) $(`#t-${t}`).scrollIntoView({ block: 'nearest', inline: 'center' }); // small phones: the chosen tab never hides off the edge
     }
     $('#remah-nama').textContent = sedang ? `${nama(sedang)} › ${{ pantau: 'Pantau', tamu: 'Tamu', isi: 'Isi undangan', atur: 'Atur acara', alat: 'Kode & link' }[id]}` : 'Acara baru';
     clearInterval(ulang);
