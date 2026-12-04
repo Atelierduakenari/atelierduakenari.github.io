@@ -157,3 +157,44 @@ button, a.btn-primary { font: inherit; }
 .lcd { width: min(100%, calc(50dvh * 3 / 4)); margin-inline: auto; }
 .strip-items { height: 40px; }
 #cam { gap: 10px; }
+
+/* ---------- poles Des 2026: TV lama, poni layar, HP diputar, gerak, bisu ---------- */
+@supports not (color: color-mix(in srgb, red, blue)) { .c-accent-dark { fill: var(--accent); filter: brightness(.7); } }
+.screen { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.ev-mini { flex: 1; min-width: 0; }
+.bunyi { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--dark-2); color: var(--on-dark); cursor: pointer; --sentuh-riak: var(--on-dark); }
+.bunyi.bunyi-bisu { color: #8d8178; }
+.round, .btn-back, .films button, .misi, .strip { --sentuh-riak: var(--on-dark); }
+.btn-primary { --sentuh-riak: var(--on-accent); }
+/* layar persetujuan: kamera turun berayun, teks naik berurutan */
+@keyframes dg-kamera { from { opacity: 0; transform: translateY(-28px) rotate(-16deg); } 60% { opacity: 1; transform: translateY(4px) rotate(-4deg); } to { opacity: 1; transform: rotate(-6deg); } }
+@keyframes dg-naik { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+#consent:not([hidden]) .disposable { animation: dg-kamera .9s cubic-bezier(.2, .7, .2, 1) both; }
+#consent:not([hidden]) .intro > * { animation: dg-naik .6s cubic-bezier(.2, .7, .2, 1) both; }
+#consent:not([hidden]) .intro > :nth-child(2) { animation-delay: .25s; } #consent:not([hidden]) .intro > :nth-child(3) { animation-delay: .32s; }
+#consent:not([hidden]) .intro > :nth-child(4) { animation-delay: .39s; } #consent:not([hidden]) .intro > :nth-child(n+5) { animation-delay: .46s; }
+#cam:not([hidden]), #album:not([hidden]) { animation: dg-naik .35s ease both; }
+/* rol film: jepretan terbaru meluncur masuk dari kiri */
+@keyframes dg-rol { from { opacity: 0; transform: translateX(-24px) scale(.9); } to { opacity: 1; transform: none; } }
+.strip-items img:first-child { animation: dg-rol .45s cubic-bezier(.2, .8, .2, 1) both; }
+/* tombol jepret: cincin luar ikut menekan */
+.shutter { transition: transform .12s; }
+.shutter:active:not(:disabled) { transform: scale(.94); }
+.grid button { transition: transform .18s; } .grid button:active { transform: scale(.97); }
+/* layar sempit (HP lipat tertutup) */
+@media (max-width: 300px) {
+  .screen { padding-left: 10px; padding-right: 10px; }
+  .round { width: 52px; height: 52px; } .shutter { width: 72px; height: 72px; }
+  .intro h1 { font-size: 28px; }
+}
+/* HP diputar: bidik di kiri, tombol di kanan, semua terlihat tanpa menggulir */
+@media (max-height: 500px) and (orientation: landscape) {
+  #cam:not([hidden]) { max-width: 900px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto; align-content: center; column-gap: 18px; row-gap: 8px; }
+  #cam .lcd { grid-column: 1; grid-row: 1 / span 7; width: auto; height: calc(100dvh - 32px); max-height: 360px; aspect-ratio: 3 / 4; }
+  #cam > :not(.lcd) { grid-column: 2; }
+  #consent .hero { padding: 0; } .disposable { width: min(46%, 240px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .disposable, .intro > *, #cam, #album, .strip-items img:first-child { animation: none !important; }
+  .shutter, .grid button { transition: none; }
+}

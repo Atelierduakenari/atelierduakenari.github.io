@@ -203,3 +203,61 @@ p{margin:0}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* ---------- poles Des 2026: semua layar 280–1440, sentuhan, gerak masuk ---------- */
+/* TV/Chromium lama tanpa color-mix: header tetap krem */
+@supports not (color:color-mix(in srgb,red,blue)){.top{background:rgba(251,246,236,.94)}}
+/* layar berponi (iPhone miring): isi tidak masuk ke balik poni */
+.wrap{width:min(1120px,100% - 32px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+.narrow{width:min(720px,100% - 32px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+/* harga paket panjang tidak mendorong kartu keluar layar di HP lipat (280 px) */
+.pk{grid-template-columns:minmax(0,1fr)}
+.pr{overflow-wrap:anywhere}
+.pc{min-width:0}
+/* tombol bisu */
+.bunyi{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:none;color:var(--m);cursor:pointer;flex:none}
+.bunyi:hover{background:var(--c)}
+.bunyi.bunyi-bisu{color:var(--mut)}
+/* ikon gulir kecil: area sentuh 44 px tanpa mengubah gambarnya */
+.scroll::after{content:"";position:absolute;inset:-9px -9px}
+/* riak sentuh: emas di atas marun, marun di atas krem */
+.btn,.nav a{--sentuh-riak:var(--g)}
+.btn.gold{--sentuh-riak:#fff}
+.bunyi,.menu{--sentuh-riak:var(--m)}
+/* gerak masuk beranda: teks naik berurutan, HP contoh muncul pelan */
+@keyframes dk-naik{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes dk-muncul{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+.hero-txt>*{animation:dk-naik .8s cubic-bezier(.2,.7,.2,1) both}
+.hero-txt>:nth-child(2){animation-delay:.08s}.hero-txt>:nth-child(3){animation-delay:.18s}.hero-txt>:nth-child(4){animation-delay:.28s}
+.hero-art{animation:dk-muncul 1s cubic-bezier(.2,.7,.2,1) .25s both}
+/* kartu di daftar muncul berurutan */
+.js-rv .svc .rv:nth-child(2),.js-rv .inv .rv:nth-child(2),.js-rv .pk .rv:nth-child(2),.js-rv .moods .rv:nth-child(2){transition-delay:.08s}
+.js-rv .svc .rv:nth-child(3),.js-rv .inv .rv:nth-child(3),.js-rv .pk .rv:nth-child(3),.js-rv .moods .rv:nth-child(3){transition-delay:.16s}
+/* tanya jawab: jawaban turun lembut */
+.faq details[open] p{animation:dk-naik .35s ease both}
+.faq details{transition:transform .2s}
+.faq summary:active{transform:scale(.99)}
+@media (max-width:859px){
+  .top{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .bunyi{margin-left:auto}
+  .nav{max-height:calc(100dvh - var(--hh));overflow-y:auto;padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}
+  /* menu HP: tautan masuk berurutan */
+  .buka .nav>*{animation:dk-naik .35s cubic-bezier(.2,.7,.2,1) both}
+  .buka .nav>:nth-child(2){animation-delay:.04s}.buka .nav>:nth-child(3){animation-delay:.08s}.buka .nav>:nth-child(4){animation-delay:.12s}.buka .nav>:nth-child(5){animation-delay:.16s}
+}
+/* HP lipat tertutup (≤300 px): huruf dan jarak menyesuaikan */
+@media (max-width:300px){
+  .wm .it{font-size:12px}.wm .ds{font-size:16px}.tile{width:36px;height:36px}.brand{gap:8px}.top{gap:6px}
+  .hero h1{font-size:40px}.lead{font-size:16px}
+  .btn{padding:14px 18px}
+  .pc{padding:24px 18px}
+  .steps li{padding:18px 16px 18px 66px}.steps li::before{left:14px}
+}
+/* layar pendek miring (HP diputar): beranda tidak setinggi layar, HP contoh lebih kecil */
+@media (max-height:500px) and (orientation:landscape){
+  .hero-in{min-height:0;padding:40px 0 64px;grid-template-columns:1.3fr 1fr}
+  .hero-art{height:300px}
+  .hero h1{font-size:clamp(36px,6vw,56px)}
+  .scroll{display:none}
+}
+@media (prefers-reduced-motion:reduce){.hero-txt>*,.hero-art{opacity:1;transform:none}}

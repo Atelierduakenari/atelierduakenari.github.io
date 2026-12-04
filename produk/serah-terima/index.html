@@ -10,14 +10,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=DM+Serif+Display&family=Cormorant+Garamond:ital,wght@1,500&display=swap">
-<link rel="stylesheet" href="app.css?v=9">
+<link rel="stylesheet" href="app.css?v=10">
 <link rel="stylesheet" href="../bersama/sentuh.css">
 <script src="../bersama/sentuh.js" defer></script>
+<script src="../bersama/bunyi.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#isi">Langsung ke isi</a>
 
 <div id="sample" class="sample" hidden>CONTOH · data dan file di halaman ini hanya contoh</div>
+<button class="bunyi" type="button" data-bunyi></button>
 
 <!-- memuat / gagal -->
 <div id="state" class="state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><p>Menyiapkan kenangan kalian…</p></div>
@@ -29,7 +31,7 @@
     <p class="gate-lead">Semua kenangan dari hari bahagia kalian sudah kami rangkai di sini.</p>
     <form id="pin-form" class="pin-form" autocomplete="off" novalidate>
       <label for="pin">Masukkan PIN 6 angka</label>
-      <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required aria-describedby="pin-msg">
+      <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="••••••" required aria-describedby="pin-msg">
       <button class="btn btn-primary" type="submit">Buka kenangan</button>
       <p id="pin-msg" class="pin-msg" role="alert"></p>
     </form>
@@ -181,6 +183,6 @@
 
 <script src="../undangan-digital/config.js"></script>
 <script src="../bersama/tema.js"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

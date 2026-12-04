@@ -444,3 +444,10 @@
     }
   })();
 })();
+// Sections rise in as they scroll into view (transform + opacity only). No IntersectionObserver or reduced motion = shown at once.
+(() => {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('js-muncul');
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('muncul'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
+  document.querySelectorAll('main .sec').forEach((s) => io.observe(s));
+})();

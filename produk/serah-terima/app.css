@@ -196,3 +196,56 @@ dialog img{width:100%;height:calc(100svh - 84px);object-fit:contain;display:bloc
 .star-row input:focus-visible+label{outline:3px solid var(--accent);border-radius:8px}
 .izin label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
 .izin input{width:20px;height:20px;accent-color:var(--accent)}
+
+/* ---------- poles Des 2026: TV lama, layar sempit/miring, gerak masuk, tombol bisu ---------- */
+/* Chromium lama (TV) tanpa color-mix: garis dan teks pudar tetap terlihat */
+@supports not (color:color-mix(in srgb,red,blue)){
+  html{--muted:var(--fg);--line:rgba(128,128,128,.28);--soft:var(--bg)}
+  .muted,.gate-lead,.hero-lead,.hero-date,.stats,.voice-meta,.pin-form label,.gate-help,.made-by{opacity:.75}
+  .gate::before{border-color:var(--accent);opacity:.45}
+}
+body{min-height:100vh;min-height:100dvh}
+.gate,.state{min-height:100vh;min-height:100dvh}
+/* tombol bisu: pojok kanan atas, ikut tergulir */
+.bunyi{position:absolute;z-index:45;top:calc(env(safe-area-inset-top) + 22px);right:calc(env(safe-area-inset-right) + 22px);width:44px;height:44px;display:grid;place-items:center;
+  border:0;border-radius:50%;background:transparent;color:var(--accent);cursor:pointer;--sentuh-riak:var(--accent)}
+.sample:not([hidden])~.bunyi{top:calc(env(safe-area-inset-top) + 48px)}
+.bunyi.bunyi-bisu{opacity:.6}
+/* PIN: titik penanda saat kosong */
+.pin-form input::placeholder{color:var(--fg);opacity:.22;letter-spacing:.35em}
+.btn-primary{--sentuh-riak:var(--on-accent,#fff)}
+.btn,.chips a,.icon-btn,.play{--sentuh-riak:var(--accent)}
+/* gerak masuk: nama, kalimat, PIN naik berurutan */
+@keyframes st-naik{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.gate-inner>*,.hero>*{animation:st-naik .8s cubic-bezier(.2,.7,.2,1) both}
+.gate-inner>:nth-child(2),.hero>:nth-child(3){animation-delay:.1s}
+.gate-inner>:nth-child(3),.hero>:nth-child(4){animation-delay:.2s}
+.gate-inner>:nth-child(4),.hero>:nth-child(n+5){animation-delay:.3s}
+.hero-photo{animation:none}
+/* bagian naik saat tergulir (js-muncul dipasang app.js) */
+.js-muncul main .sec{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.js-muncul main .sec.muncul{opacity:1;transform:none}
+/* album & suara: angkat halus */
+.voice{transition:transform .2s}
+.voice:hover{transform:translateY(-2px)}
+.chips a{transition:transform .15s,background-color .2s}
+.chips a:hover{transform:translateY(-1px)}
+dialog[open]{animation:st-pudar .2s ease both}
+@keyframes st-pudar{from{opacity:0}}
+/* HP lipat tertutup (≤300 px) */
+@media (max-width:300px){
+  .gate{padding:24px 14px 16px}.gate::before{inset:8px}
+  .gate-names{font-size:40px}.hero-names{font-size:44px}
+  .pin-form input{font-size:24px;letter-spacing:.35em}
+  .sec{padding:52px 14px}.book{margin-inline:-14px}
+  .voice{grid-template-columns:44px 1fr;padding:10px}.voice-dl{grid-column:2}.play{width:44px;height:44px}
+  .voice-bar{grid-column:1/-1}
+}
+/* HP diputar: layar PIN dan sampul tidak setinggi layar */
+@media (max-height:500px) and (orientation:landscape){
+  .gate{min-height:0;padding-block:40px 18px}.gate-names{font-size:44px}
+  .hero{min-height:0;padding-top:36px}
+  dialog img{height:calc(100dvh - 84px)}
+}
+@media (min-width:1200px){.sec{max-width:760px}}
+@media (prefers-reduced-motion:reduce){.js-muncul main .sec{opacity:1;transform:none}}
