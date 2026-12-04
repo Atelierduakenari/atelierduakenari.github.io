@@ -11,9 +11,10 @@
 <link rel="apple-touch-icon" href="ikon-dk-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Jost:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=2">
 <link rel="stylesheet" href="../bersama/sentuh.css">
 <script src="../bersama/sentuh.js" defer></script>
+<script src="../bersama/bunyi.js" defer></script>
 </head>
 <body>
 <main class="booth">
@@ -117,7 +118,7 @@
       </section>
 
       <!-- 4. Nada sambung + sapaan -->
-      <section class="screen" data-screen="ringing" hidden>
+      <section class="screen" data-screen="ringing" data-bunyi-diam hidden>
         <div class="dial dialing" aria-hidden="true"></div>
         <h1 id="ring-title">Tuut… tuut…</h1>
         <p class="lead" id="ring-step">Menyambungkan…</p>
@@ -125,7 +126,7 @@
       </section>
 
       <!-- 5. Merekam -->
-      <section class="screen" data-screen="record" hidden>
+      <section class="screen" data-screen="record" data-bunyi-diam hidden>
         <p class="status rec"><span class="rec-dot"></span> <span data-t>Sedang merekam</span></p>
         <div class="meter">
           <p class="timer" id="timer" aria-live="off">0:00</p>
@@ -138,7 +139,7 @@
       </section>
 
       <!-- 6. Tinjau: dengar dulu, rekam ulang, atau kirim -->
-      <section class="screen" data-screen="review" hidden>
+      <section class="screen" data-screen="review" data-bunyi-diam hidden>
         <h1 data-t>Sudah pas pesannya?</h1>
         <canvas id="review-wave" width="1000" height="200" aria-hidden="true"></canvas>
         <p class="lead" id="review-warn" hidden></p>
@@ -185,6 +186,7 @@
     <button class="queue" id="queue-btn" aria-haspopup="dialog" aria-label="Status kirim dan menu kru">
       <span class="queue-dot"></span><span id="queue-label">0 pesan di tablet</span>
     </button>
+    <button class="bunyi" type="button" data-bunyi></button>
     <span class="sample-tag" id="sample-tag" hidden>CONTOH</span>
     <span class="maker"><i class="dk">dk</i> dibuat oleh dua kenari</span>
   </footer>

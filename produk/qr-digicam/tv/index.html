@@ -32,7 +32,7 @@
   .start { position: fixed; left: 50%; bottom: 4vh; transform: translateX(-50%); min-height: 48px; padding: 12px 24px; border: 0; border-radius: 999px;
     background: var(--accent); color: var(--bg); font: 600 16px var(--teks); cursor: pointer; }
   .status { position: fixed; left: 2vw; bottom: 1.6vh; font-size: 13px; opacity: .6; margin: 0; }
-  @media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: 1fr; grid-template-rows: 1fr auto; } .frame { height: 62vh; } .side { text-align: center; } }
+  @media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } .names { overflow-wrap: anywhere; font-size: clamp(28px, 9vw, 84px); } .frame { height: 62vh; } .side { text-align: center; } }
   @media (prefers-reduced-motion: reduce) { .print { transition: none; transform: none; } .print.on { transform: none; } }
 </style>
 </head>

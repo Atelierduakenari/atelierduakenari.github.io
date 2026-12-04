@@ -83,7 +83,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.25rem; } legend { font-weight: 6
 .chip-baris { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
 .chip { min-height: 44px; padding: .35rem .9rem; border-radius: 999px; border: 1px solid var(--garis); background: #fff; color: var(--tinta); font: inherit; font-size: .9rem; }
 .chip[aria-pressed="true"] { background: var(--marun); border-color: var(--marun); color: var(--krem); }
-.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
 .acara { display: block; color: var(--tinta); text-decoration: none; border-left: 8px solid var(--aksen, var(--marun)); margin-top: 0; transition: transform .15s; }
 .acara:hover { transform: translateY(-2px); }
 .acara h2 { font-size: 1.25rem; margin: .35rem 0 0; }

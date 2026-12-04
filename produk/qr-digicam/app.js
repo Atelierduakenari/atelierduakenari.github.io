@@ -135,6 +135,7 @@
     const selfie = facing === 'user' && !TEST;
     try {
       if (selfie) { $('#flash').hidden = false; await new Promise((r) => setTimeout(r, 180)); } // flash layar menerangi wajah
+      window.DK_BUNYI?.main('jepret'); // shutter sound + 20 ms buzz (muted with the speaker button)
       const canvas = render(framed, new Date());
       $('#flash').hidden = true;
       // kedip hitam seperti rana menutup
@@ -160,6 +161,8 @@
   }
 
   function updateCounter() {
+    if ($('#counter').textContent !== `${used} / ${shots}` && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      $('#counter').parentElement.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.3,1.6,.5,1)' });
     $('#counter').textContent = `${used} / ${shots}`;
     $('#counter').parentElement.classList.toggle('low', shots - used <= 3);
     $('#shutter').disabled = used >= shots;
@@ -322,7 +325,7 @@
     $('#contoh').hidden = !ev.is_sample || TEST;
     $('#ev-names').textContent = $('#svg-names').textContent = $('#ev-mini').textContent = eventTitle();
     const sn = $('#svg-names'); // nama panjang dipadatkan supaya tidak menabrak lensa
-    const fit = () => { if (sn.getComputedTextLength() > 135) { sn.setAttribute('textLength', 135); sn.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } };
+    const fit = () => { if (sn.getComputedTextLength() > 124) { sn.setAttribute('textLength', 124); sn.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } };
     fit(); document.fonts?.ready.then(fit);
     $('#ev-date').textContent = ['Kamera acara', eventDate()].filter(Boolean).join(' · ');
     $('#ev-shots').textContent = $('#svg-shots').textContent = shots;

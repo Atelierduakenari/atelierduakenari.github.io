@@ -296,3 +296,45 @@ dialog h3 { margin: 22px 0 8px; font: 600 15px var(--tema-huruf-teks); letter-sp
 .level { flex: 1; min-width: 120px; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--tema-fg) 14%, transparent); overflow: hidden; }
 .level i { display: block; height: 100%; width: 0; background: var(--tema-aksen); transition: width .08s; }
 @media (prefers-reduced-motion: reduce) { .level i { transition: none; } }
+
+/* ---------- poles Des 2026: HP sempit (280–360), poni layar, TV lama, tombol bisu ---------- */
+.booth { grid-template-columns: minmax(0, 1fr); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.phone, .plate, .screen, .foot { min-width: 0; }
+.key { max-width: 100%; }
+.key-big { min-width: min(300px, 100%); }
+/* Chromium lama (TV/tablet lama) tanpa color-mix: garis dan kotak isian tetap terlihat */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  #guest-name, .field, .select { border-color: rgb(128 128 128 / .45); background: rgb(128 128 128 / .08); }
+  .steps { border-top-color: rgb(128 128 128 / .35); }
+  .bar, .level, #list li { background: rgb(128 128 128 / .16); }
+}
+/* tombol bisu di kaki, sebelah status antrean (tidak berbunyi saat berdering, merekam, atau memutar ulang) */
+.bunyi { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 2px solid rgb(255 255 255 / .5);
+  background: rgb(0 0 0 / .2); color: var(--tema-bg); cursor: pointer; --sentuh-riak: var(--tema-bg); }
+.bunyi.bunyi-bisu { opacity: .65; }
+.foot { justify-content: flex-start; }
+.foot .maker { margin-left: auto; }
+.key { --sentuh-riak: var(--tema-bg); }
+.key-ghost, .help { --sentuh-riak: var(--tema-fg); }
+/* layar ganti: naik + pudar memakai transform (bukan translate) supaya mulus di tablet lama */
+@media (prefers-reduced-motion: no-preference) {
+  .screen:not([hidden]) { animation: tl-naik .38s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes tl-naik { from { opacity: 0; transform: translateY(12px); } }
+  .wcard { animation: tl-kartu .7s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes tl-kartu { from { opacity: 0; transform: translateY(18px) rotate(2deg) scale(.96); } }
+}
+/* HP sempit: pelat & papan nama lebih ramping */
+@media (max-width: 360px) {
+  .booth { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+  .plate { padding: 24px 14px; box-shadow: 0 0 0 4px #cfd0ca, 0 0 0 6px #6e6f6b, 0 18px 40px rgb(0 0 0 / .4); }
+  .nameplate { gap: 8px; padding: 8px 10px; } .np-top { letter-spacing: .18em; font-size: 11px; }
+  .key { padding-inline: 20px; } .key-big { min-height: 76px; }
+  .help { width: 48px; height: 48px; top: 8px; right: 8px; font-size: 24px; }
+  .foot { gap: 8px; font-size: 13px; } .queue { font-size: 15px; padding-inline: 12px; white-space: normal; }
+}
+/* HP/tablet diputar dengan layar pendek: pelat tidak dipaksa setinggi layar */
+@media (max-height: 500px) and (orientation: landscape) {
+  .plate { min-height: 0; padding-block: 20px; }
+  .dial, .handset { width: clamp(120px, 30vh, 180px); }
+  h1 { font-size: clamp(28px, 5vw, 44px); }
+}

@@ -37,9 +37,11 @@
   .maker { position: absolute; bottom: 16mm; left: 0; right: 0; margin: 0; font-size: 3.6mm; opacity: .7; }
   @media print { html, body { background: none; } .tools { display: none; } .sheet { margin: 0; } }
   @media screen and (max-width: 840px) { .sheet { zoom: .45; } }
+  @media screen and (max-width: 400px) { .sheet { zoom: .32; } .tools { flex-wrap: wrap; } }
 </style>
 <link rel="stylesheet" href="../../bersama/sentuh.css">
 <script src="../../bersama/sentuh.js" defer></script>
+<script src="../../bersama/bunyi.js" defer></script>
 </head>
 <body>
 <div class="tools"><button onclick="print()">Cetak / simpan PDF (A4)</button></div>
