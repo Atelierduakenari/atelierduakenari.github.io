@@ -96,6 +96,7 @@
           if (!hit) return;
           let code = hit.rawValue.trim();   // QR undangan berisi link (…?e=slug&u=kode) atau kode saja
           try { code = new URL(code).searchParams.get('u') || code; } catch {}
+          window.BT_RASA?.getar(15); window.BT_RASA?.ding();   // QR terbaca: getar + ding seketika
           stop(); dariKode(code);
         }, 400);
       } catch { stop(); fail('#err', 'Kamera belum bisa dibuka. Cari dengan nama atau ketik kodenya.'); }

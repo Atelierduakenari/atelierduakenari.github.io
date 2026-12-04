@@ -1,6 +1,6 @@
 /* Halaman berukuran tetap A5 dalam mm: tampilan layar hanya diperkecil (transform), jadi isi tiap halaman sama dengan hasil cetak. */
 @page{size:148mm 210mm;margin:0}
-body.buku{background:color-mix(in srgb,var(--fg) 12%,var(--bg));min-height:100svh}
+body.buku{background:color-mix(in srgb,var(--fg) 12%,var(--bg));min-height:100dvh}
 .toolbar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
   padding:10px 16px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
 .toolbar p{margin:0;min-width:96px;text-align:center;font-variant-numeric:tabular-nums}

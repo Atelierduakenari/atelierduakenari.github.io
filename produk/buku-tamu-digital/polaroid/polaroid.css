@@ -1,6 +1,6 @@
 /* Tablet polaroid: tombol besar, satu tugas per layar. */
 .pol{overscroll-behavior:none}
-#app{min-height:100svh;display:grid;align-content:center;padding:24px 20px 16px}
+#app{min-height:100dvh;display:grid;align-content:center;padding:24px 20px 16px}
 .scr{max-width:720px;width:100%;margin:0 auto;display:grid;gap:18px;justify-items:center;text-align:center}
 .scr h1{margin:0;font:400 clamp(40px,8vw,64px)/1.05 var(--font-display);text-wrap:balance}
 .scr h2{margin:0;font:400 clamp(28px,5vw,40px)/1.15 var(--font-display)}
