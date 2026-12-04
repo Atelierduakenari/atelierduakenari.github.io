@@ -1,6 +1,12 @@
 /* Meja Penerima Tamu: tablet di meja depan (iPad/Android, sering mendatar). Sentuhan besar, satu tugas per layar. */
 .mj{max-width:980px;margin:0 auto;padding:20px 20px 40px;display:grid;gap:18px}
 .mj-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
+/* Lencana CONTOH (pojok kanan atas) tidak menutupi angka tamu/orang/hadiah. */
+body:has(#contoh:not([hidden])) .mj-top{padding-right:88px}
+/* Nama panjang: nama memakai lebar penuh, label "x orang · y hadiah" turun ke bawah bila tidak muat. */
+.mj-hasil button,.mj-baru button{flex-wrap:wrap}
+.mj-hasil button>span:first-child,.mj-baru button>span:first-child{flex:1 1 14em;min-width:0;overflow-wrap:break-word}
+.mj-hasil .tag,.mj-baru .tag{margin-left:auto}
 .mj-top h1{margin:0;font:400 clamp(28px,5vw,40px)/1.1 var(--font-display)}
 .mj-stat{display:flex;gap:8px;margin:0}
 .mj-stat div{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:8px 14px;min-width:76px;text-align:center}

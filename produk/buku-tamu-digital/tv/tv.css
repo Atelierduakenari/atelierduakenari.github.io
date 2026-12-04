@@ -7,9 +7,11 @@ body.tv.idle{cursor:none}
 
 .tv-head{position:fixed;top:4vh;left:4vw;margin:0;z-index:2;text-shadow:0 .2vh 1vh color-mix(in srgb,var(--bg) 70%,transparent)}
 .tv-kicker{margin:0;font:600 1.9vh/1.2 var(--font-body);letter-spacing:.25em;text-transform:uppercase;color:var(--accent)}
-.tv-names{margin:.4vh 0 0;font:400 5.4vh/1.05 var(--font-display);color:var(--fg)}
+.tv-names{margin:.4vh 0 0;font:400 5.4vh/1.05 var(--font-display);color:var(--fg);max-width:46vw;text-wrap:balance}
+/* Nama pengantin panjang: tetap di kolom kiri (tidak menabrak kartu ucapan), dua baris seimbang, huruf sedikit mengecil. */
+.tv-names.panjang{font-size:4.2vh}
 
-.tv-card{position:fixed;z-index:3;top:50%;width:min(44vw,1100px);transform:translateY(-50%);
+.tv-card{position:fixed;z-index:3;top:46%;width:min(44vw,1100px);transform:translateY(-50%);
   background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--fg);border-radius:max(var(--radius),.6vh);
   padding:4.2vh 4.4vh 3.6vh;box-shadow:0 2vh 6vh rgba(0,0,0,.28);
   transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}

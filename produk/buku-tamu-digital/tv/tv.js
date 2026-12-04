@@ -31,6 +31,7 @@
 
   document.title = `Layar Ucapan · ${BT.names()}`;
   $('#names').textContent = BT.names();
+  $('#names').classList.toggle('panjang', BT.names().length > 28);
   if (BT.bahasa()[0] === 'en') BT.setLang('en');
   BT.translate();
   $('#card').classList.add(M.cardSide || 'left');
