@@ -129,3 +129,4 @@ body.bt-page .bt-foto .btn,.bt-foto .btn{justify-self:center;margin-bottom:16px;
 @media (prefers-reduced-motion:reduce){.mod-lipat>summary::after{transition:none}}
 /* CONTOH badge (demo events) sits top-right: on phones push rekap and the book toolbar below it */
 @media (max-width:599px){body.bt-page:has(#contoh:not([hidden])) .rk,body.buku:has(#contoh:not([hidden])) .toolbar{margin-top:44px}}
+body.bt-page{margin:0}
