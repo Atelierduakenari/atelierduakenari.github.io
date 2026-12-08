@@ -53,11 +53,11 @@ function potongCover(sw,sh,dw,dh){
    glow/grain/vinyet = efek kanvas (lihat efekKanvas), css = pratinjau kira-kira di layar kamera. */
 const FILTER={
   asli:{nama:"Asli",css:"none"},
-  galeri:{nama:"Hangat Galeri",c:1.08,s:0.88,hitam:24,putih:236,bayang:[8,2,-6],sorot:[18,1,-19],merah:1.18,hijau:0.72,vinyet:0.28,grain:0.035,
+  galeri:{nama:"Hangat Galeri",c:1.04,s:0.94,hitam:12,putih:244,bayang:[4,1,-3],sorot:[9,0,-10],merah:1.08,hijau:0.86,vinyet:0.12,grain:0.015,
     css:"contrast(1.06) saturate(0.92) sepia(0.14) brightness(1.01)"},
   marun:{nama:"Marun Malam",br:0.92,c:1.22,s:0.9,hitam:6,putih:222,bayang:[12,-3,2],sorot:[25,-7,-18],merah:1.4,hijau:0.55,vinyet:0.5,grain:0.05,
     css:"contrast(1.18) saturate(0.95) sepia(0.12) brightness(0.92)"},
-  galerimono:{nama:"Hitam Putih",s:0,c:1.28,br:1.02,hitam:10,putih:248,sorot:[5,3,0],vinyet:0.3,grain:0.08,
+  galerimono:{nama:"Hitam Putih",s:0,c:1.18,br:1.02,hitam:6,putih:250,sorot:[3,2,0],vinyet:0.15,grain:0.03,
     css:"grayscale(1) contrast(1.28)"},
   kabut:{nama:"Kabut Cahaya",br:1.04,c:0.88,s:0.8,hitam:24,putih:249,sorot:[10,0,-10],bayang:[4,2,0],glow:0.4,grain:0.03,
     css:"contrast(0.86) saturate(0.84) brightness(1.08) sepia(0.08)"},
@@ -73,7 +73,7 @@ const FILTER={
   cerah:{nama:"Cerah",br:1.07,c:1.08,s:1.15,css:"brightness(1.07) contrast(1.08) saturate(1.15)"}
 };
 const FILTER_URUT=["galeri","marun","galerimono","kabut","film","kaca","asli","hangat","sejuk","mono","sepia","pudar","cerah"];
-const FILTER_GALERI=["galeri","marun","galerimono","film","asli"]; // yang ditawarkan di layar booth
+const FILTER_GALERI=["asli","galeri","galerimono"]; // pemilik 9 Des 2026: filter dikurangi, intinya rapi-tajam-cerah (rapikan); marun/film tetap ada untuk kru
 const jepit=v=>v<0?0:v>255?255:v;
 
 /* data: Uint8ClampedArray RGBA. atur: {filter, brightness, contrast, saturation} dengan 1 = netral (0.5..1.5). */
@@ -125,8 +125,8 @@ function rapikan(ctx,w,h,buatKanvas,kekuatan){
   for(let i=0;i<p.length;i+=4)hist[(p[i]*77+p[i+1]*150+p[i+2]*29)>>8]++;
   let lo=0,hi=255,c=0;while(lo<128&&(c+=hist[lo])<n*0.005)lo++;c=0;while(hi>128&&(c+=hist[hi])<n*0.002)hi--;
   hi=Math.max(hi,lo+60);const sk=Math.min(1.2,255/(hi-lo));
-  let m=0;for(let v=0;v<256;v++)m+=hist[v]*Math.min(255,Math.max(0,(v-lo)*sk));m/=n;
-  const gam=Math.min(1,Math.max(0.85,Math.log(0.4)/Math.log(Math.max(0.05,m/255)))); // gelap -> diangkat
+  let m=0,m0=0;for(let v=0;v<256;v++){m+=hist[v]*Math.min(255,Math.max(0,(v-lo)*sk));m0+=hist[v]*v}m/=n;m0/=n;
+  const gam=Math.min(1,Math.max(0.82,Math.log(Math.max(0.45,m0/255))/Math.log(Math.max(0.05,m/255)))); // gelap -> diangkat
   const lut=new Uint8ClampedArray(256);
   for(let v=0;v<256;v++){const a=Math.min(1,Math.max(0,(v-lo)*sk/255)),b=255*Math.pow(a,gam);lut[v]=v+(b-v)*kk}
   const kabur=f=>{const k=buatKanvas(Math.max(4,Math.round(w/f)),Math.max(4,Math.round(h/f)));
@@ -136,7 +136,7 @@ function rapikan(ctx,w,h,buatKanvas,kekuatan){
   for(let i=0;i<p.length;i+=4){
     const r=p[i],g=p[i+1],b=p[i+2];
     let kulit=(r>g&&g>b&&r>60&&r-b>15&&r-g<90)?Math.min(1,(r-b-15)/40):0; // rona kulit kira-kira
-    const ah=0.8*kulit*kk,at=0.6*(1-kulit)*kk;
+    const ah=0.8*kulit*kk,at=0.85*(1-kulit)*kk;
     for(let j=0;j<3;j++){const v=p[i+j];let x=v+(halus[i+j]-v)*ah;x+= (v-tajam[i+j])*at;p[i+j]=lut[x<0?0:x>255?255:x|0]}
   }
   ctx.putImageData(d,0,0);

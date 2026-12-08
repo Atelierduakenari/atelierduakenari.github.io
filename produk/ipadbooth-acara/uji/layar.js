@@ -88,7 +88,7 @@ function terapkanPaket(semua){
 const kunciWarna=()=>"dk.booth.warna."+S.acara;
 function warnaAktif(){
   if(!S.warna){let w=null;try{w=localStorage.getItem(kunciWarna())}catch(e){}
-    S.warna=I.FILTER[w]?w:(I.FILTER[S.tema.config.filter]?S.tema.config.filter:"galeri")}
+    S.warna=I.FILTER[w]?w:(I.FILTER[S.tema.config.filter]?S.tema.config.filter:"asli")}
   return S.warna;
 }
 function isiWarna(id,saatPilih){
