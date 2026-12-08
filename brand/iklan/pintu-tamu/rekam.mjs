@@ -20,6 +20,7 @@ const ev = async (x) => (await send('Runtime.evaluate', { expression: x, returnB
 await send('Runtime.enable'); await send('Page.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 540, height: 960, deviceScaleFactor: 2, mobile: false });
 await send('Page.navigate', { url: URL_ }); await sleep(2500); await ev('IKLAN.siap.then(()=>1)'); await sleep(500);
+if (errs.length || !(await ev('!!window.IKLAN'))) { console.log('halaman error, tidak direkam:', errs.join(' | ')); chrome.kill(); process.exit(1); }
 const ambil = async () => Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 92 })).data, 'base64');
 if (foto) {
   mkdirSync('foto', { recursive: true });

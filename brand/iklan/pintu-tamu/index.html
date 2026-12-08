@@ -243,7 +243,7 @@
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out', duration: .6 } });
   const tampil = (id, t) => tl.set(id, { visibility: 'visible' }, t);
   const sembunyi = (id, t) => tl.set(id, { visibility: 'hidden' }, t);
-  const garis = (sel, t, d = .7) => { const p = document.querySelector(sel), L = p.getTotalLength(); gsap.set(p, { strokeDasharray: L + 30, strokeDashoffset: L + 30 }); // +30: the round cap stays hidden before the stroke starts tl.to(p, { strokeDashoffset: 0, duration: d, ease: 'power2.inOut' }, t); };
+  const garis = (sel, t, d = .7) => { const p = document.querySelector(sel), L = p.getTotalLength(); gsap.set(p, { strokeDasharray: L, strokeDashoffset: L, opacity: 0 }); /* hidden until drawn: a round cap would show as a dot */ tl.set(p, { opacity: 1 }, t); tl.to(p, { strokeDashoffset: 0, duration: d, ease: 'power2.inOut' }, t); };
   const naik = (sel, t, o = {}) => tl.from(sel, { yPercent: 110, duration: .7, ...o }, t);
 
   // 1 · 0–5 s
