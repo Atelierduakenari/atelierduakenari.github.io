@@ -229,8 +229,7 @@ body{min-height:100vh;min-height:100dvh}
 .voice:hover{transform:translateY(-2px)}
 .chips a{transition:transform .15s,background-color .2s}
 .chips a:hover{transform:translateY(-1px)}
-dialog[open]{animation:st-pudar .2s ease both}
-@keyframes st-pudar{from{opacity:0}}
+/* lightbox: buka/tutup pegas dari foto kecil lewat bersama/pegas.js (data-pegas="foto") */
 /* HP lipat tertutup (≤300 px) */
 @media (max-width:300px){
   .gate{padding:24px 14px 16px}.gate::before{inset:8px}
