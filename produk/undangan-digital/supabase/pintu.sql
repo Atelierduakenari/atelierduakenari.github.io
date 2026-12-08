@@ -59,7 +59,7 @@ returns text language sql immutable set search_path = public as $$
   from (select regexp_replace(coalesce(p, ''), '[^0-9]', '', 'g') as d) x;
 $$;
 
--- Kode bersama + nama -> kode tamu pribadi (tamu yang sama dengan nama yang sama mendapat kode yang sama).
+-- Kode bersama + nama -> kode tamu pribadi (tamu yang sama dengan nama yang sama mendapat kode yang sama); kode salah -> null.
 -- KEAMANAN: maks. 20 tebakan salah per acara per 10 menit, maks. 60 tamu baru lewat kode bersama per jam.
 create or replace function public.pintu_masuk(p_slug text, p_kode text, p_nama text)
 returns text language plpgsql security definer set search_path = public as $$
@@ -73,7 +73,7 @@ begin
   end if;
   if upper(btrim(coalesce(p_kode, ''))) <> upper(btrim(v_cfg->'pintu'->>'kode')) then
     insert into pintu_coba(event_id) values (v_event);
-    raise exception 'Kode undangan salah';
+    return null;  -- wrong code: no exception, so the attempt above stays recorded for the guess limit
   end if;
   if char_length(v_nama) not between 2 and 60 then raise exception 'Tulis nama Anda (2–60 huruf)'; end if;
   select code into v_code from guests where event_id = v_event and grp = 'Kode bersama' and lower(name) = lower(v_nama) limit 1;

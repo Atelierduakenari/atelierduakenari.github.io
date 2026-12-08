@@ -117,6 +117,7 @@ console.log('OK: digicam QR code scoped to digicam; per-event wish cap');
 
 // Pintu Tamu: a locked invitation shows only its cover to strangers, the shared code becomes a personal guest code,
 // requests wait for the owner, and RSVP/wish/gift without a guest code are refused while the door is on.
+await db.exec(`delete from wishes; delete from gift_confirms`); // earlier caps must not hide the door's own errors
 await db.query(`update events set config = config || '{"pintu":{"aktif":true,"kode":"Mawar25","wa":"0812-3456-7890"}}' where slug = 'contoh-pixel'`);
 const kunci = (await anon(`select public.get_event('contoh-pixel', null) as e`)).rows[0].e;
 assert.equal(kunci.pintu_terkunci, true); assert.equal(kunci.pintu_bersama, true); assert.equal(kunci.pintu_wa, '081234567890');
@@ -128,13 +129,13 @@ await assert.rejects(anon(`select public.submit_rsvp('contoh-pixel',null,'Orang 
 await assert.rejects(anon(`select public.submit_wish('contoh-pixel',null,'Orang Asing','Halo semua',false,'')`), /hanya untuk tamu yang diundang/);
 await assert.rejects(anon(`select public.submit_gift('contoh-pixel',null,'Orang Asing','transfer','', '')`), /hanya untuk tamu yang diundang/);
 await anon(`select public.submit_rsvp('contoh-pixel','k7x2','x','yes',1)`); // invited guest: fine
-await assert.rejects(anon(`select public.pintu_masuk('contoh-pixel','salah','Tante Rina')`), /Kode undangan salah/);
+assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','salah','Tante Rina') k`)).rows[0].k, null, 'wrong code');
 const kodeRina = (await anon(`select public.pintu_masuk('contoh-pixel',' mawar25 ','Tante Rina') k`)).rows[0].k;
 assert.match(kodeRina, /^[a-f0-9]{8}$/);
 assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','tante rina') k`)).rows[0].k, kodeRina, 'same name, same code');
 assert.equal((await anon(`select public.get_event('contoh-pixel', $1) as e`, [kodeRina])).rows[0].e.guest_name, 'Tante Rina');
 await anon(`select public.submit_rsvp('contoh-pixel',$1,'x','yes',2)`, [kodeRina]);
-for (let i = 0; i < 19; i++) await assert.rejects(anon(`select public.pintu_masuk('contoh-pixel','tebak${i}','X Y')`), /salah/);
+for (let i = 0; i < 18; i++) assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','tebak${i}','X Y') k`)).rows[0].k, null);
 await assert.rejects(anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','Orang Lain')`), /Terlalu banyak percobaan/);
 // asking the couple
 await anon(`select public.pintu_minta_izin('contoh-pixel','Om Budi','0813 1111 2222','Teman kantor Bima','')`);
