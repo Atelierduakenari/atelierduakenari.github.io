@@ -70,19 +70,23 @@ begin
   select id, config into v_event, v_cfg from events where slug = p_slug and status = 'live';
   if v_event is null then raise exception 'Undangan tidak ditemukan'; end if;
   if coalesce(v_cfg->'pintu'->>'aktif', 'false') <> 'true' or coalesce(v_cfg->'pintu'->>'kode', '') = '' then raise exception 'Undangan ini tidak memakai kode bersama'; end if;
-  if (select count(*) from pintu_coba where event_id = v_event and created_at > now() - interval '10 minutes') >= 20 then
-    raise exception 'Terlalu banyak percobaan. Coba lagi 10 menit lagi, atau minta izin ke pengantin.';
-  end if;
+  -- KEAMANAN: the right code is checked first, so a flood of wrong guesses cannot lock invited guests out;
+  -- only wrong guesses count toward the cap (100 per 10 minutes per event).
   if upper(btrim(coalesce(p_kode, ''))) <> upper(btrim(v_cfg->'pintu'->>'kode')) then
+    if (select count(*) from pintu_coba where event_id = v_event and created_at > now() - interval '10 minutes') >= 100 then
+      raise exception 'Terlalu banyak percobaan. Coba lagi 10 menit lagi, atau minta izin ke pengantin.';
+    end if;
     insert into pintu_coba(event_id) values (v_event);
     return null;  -- wrong code: no exception, so the attempt above stays recorded for the guess limit
   end if;
   if char_length(v_nama) not between 2 and 60 then raise exception 'Tulis nama Anda (2–60 huruf)'; end if;
-  select code into v_code from guests where event_id = v_event and grp = 'Kode bersama' and lower(name) = lower(v_nama) limit 1;
-  if v_code is not null then return v_code; end if;
+  -- KEAMANAN: never hand back another guest's personal code just because the name matches
+  if exists (select 1 from guests where event_id = v_event and lower(name) = lower(v_nama)) then
+    raise exception 'Nama ini sudah terdaftar. Buka link pribadi Anda, atau minta izin ke pengantin.';
+  end if;
   if (select count(*) from guests where event_id = v_event and grp = 'Kode bersama') >= 2000 then raise exception 'Kuota tamu kode bersama penuh, minta izin ke pengantin'; end if;
   loop
-    v_code := substr(md5(gen_random_uuid()::text), 1, 8);
+    v_code := substr(md5(gen_random_uuid()::text), 1, 12);
     exit when not exists (select 1 from guests where event_id = v_event and code = v_code);
   end loop;
   insert into guests(event_id, code, name, grp) values (v_event, v_code, v_nama, 'Kode bersama');
@@ -117,7 +121,7 @@ begin
   if r.guest_id is not null then select code into v_code from guests where id = r.guest_id; end if;
   if v_code is null then
     loop
-      v_code := substr(md5(gen_random_uuid()::text), 1, 8);
+      v_code := substr(md5(gen_random_uuid()::text), 1, 12);
       exit when not exists (select 1 from guests where event_id = r.event_id and code = v_code);
     end loop;
     insert into guests(event_id, code, name, grp, phone) values (r.event_id, v_code, r.name, 'Minta izin', r.phone) returning id into r.guest_id;

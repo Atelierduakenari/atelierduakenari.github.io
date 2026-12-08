@@ -6,7 +6,7 @@
   const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e[k] = v; e.append(...kids.filter((k) => k !== '' && k != null)); return e; };
   const D = () => window.DK_DASBOR;
   const HURUF = 'abcdefghjkmnpqrstuvwxyz23456789'; // no 0/o, 1/l/i: easy to read aloud and type
-  const kodeBaru = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => HURUF[b % HURUF.length]).join('');
+  const kodeBaru = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => HURUF[b % HURUF.length]).join('');
   const nomorWa = (v) => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('0')) d = `62${d.slice(1)}`; return /^[0-9]{8,15}$/.test(d) ? d : null; };
   const PESAN = 'Kepada Yth. {nama},\n\nDengan penuh rasa syukur, kami mengundang Anda ke acara {acara} {pengantin} pada {tanggal}.\n\nUndangan pribadi Anda:\n{link}\n\nMohon konfirmasi kehadiran melalui link tersebut. Terima kasih.';
   let a = null, tamu = [], rsvp = {}, datang = {}, cari = '';

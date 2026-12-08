@@ -40,7 +40,8 @@
       return rpc('submit_rsvp', a);
     },
     wish: (b) => rpc('submit_wish', { p_slug: slug, p_code: code || null, p_name: b.name, p_text: b.text, p_anon: b.anon, p_trap: b.trap }),
-    wishes: () => rpc('get_wishes', { p_slug: slug }),
+    // p_code lets an invited guest read wishes behind Pintu Tamu; a database not yet updated only knows p_slug
+    wishes: () => rpc('get_wishes', { p_slug: slug, p_code: code || null }).catch((e) => { if (/get_wishes/.test(e.message)) return rpc('get_wishes', { p_slug: slug }); throw e; }),
     like: (id) => rpc('like_wish', { p_slug: slug, p_wish: id }),
     giftConfirm: (b) => rpc('submit_gift', { p_slug: slug, p_code: code || null, p_name: b.name, p_via: b.via, p_note: b.note, p_trap: b.trap }),
     pintuMasuk: (kode, nama) => rpc('pintu_masuk', { p_slug: slug, p_kode: kode, p_nama: nama }),

@@ -132,12 +132,15 @@ await assert.rejects(anon(`select public.submit_gift('contoh-pixel',null,'Orang 
 await anon(`select public.submit_rsvp('contoh-pixel','k7x2','x','yes',1)`); // invited guest: fine
 assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','salah','Tante Rina') k`)).rows[0].k, null, 'wrong code');
 const kodeRina = (await anon(`select public.pintu_masuk('contoh-pixel',' mawar25 ','Tante Rina') k`)).rows[0].k;
-assert.match(kodeRina, /^[a-f0-9]{8}$/);
-assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','tante rina') k`)).rows[0].k, kodeRina, 'same name, same code');
+assert.match(kodeRina, /^[a-f0-9]{12}$/, 'personal codes are long enough not to be guessed');
+// KEAMANAN: someone holding the shared code cannot fetch another guest's personal code by typing their name
+await assert.rejects(anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','tante rina')`), /sudah terdaftar/);
 assert.equal((await anon(`select public.get_event('contoh-pixel', $1) as e`, [kodeRina])).rows[0].e.guest_name, 'Tante Rina');
 await anon(`select public.submit_rsvp('contoh-pixel',$1,'x','yes',2)`, [kodeRina]);
-for (let i = 0; i < 19; i++) assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','tebak${i}','X Y') k`)).rows[0].k, null);
-await assert.rejects(anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','Orang Lain')`), /Terlalu banyak percobaan/);
+for (let i = 0; i < 99; i++) assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','tebak${i}','X Y') k`)).rows[0].k, null);
+await assert.rejects(anon(`select public.pintu_masuk('contoh-pixel','tebak-lagi','X Y')`), /Terlalu banyak percobaan/, 'guessing is capped');
+// KEAMANAN: a flood of wrong guesses must not lock out guests who hold the right code
+assert.match((await anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','Orang Lain') k`)).rows[0].k, /^[a-f0-9]{12}$/);
 // asking the couple
 await anon(`select public.pintu_minta_izin('contoh-pixel','Om Budi','0813 1111 2222','Teman kantor Bima','')`);
 await anon(`select public.pintu_minta_izin('contoh-pixel','Bot','0813 9999 9999','', 'http://spam')`); // honeypot
@@ -150,8 +153,18 @@ const kodeBudi = (await sebagai('11111111-1111-1111-1111-111111111111', `select 
 assert.equal((await sebagai('11111111-1111-1111-1111-111111111111', `select public.pintu_setujui($1) k`, [minta[0].id])).rows[0].k, kodeBudi, 'approving twice keeps one guest');
 assert.equal((await db.query(`select name, grp, phone from guests where code = $1`, [kodeBudi])).rows[0].grp, 'Minta izin');
 await anon(`select public.submit_wish('contoh-pixel',$1,'x','Selamat, Bima!',false,'')`, [kodeBudi]);
+// KEAMANAN: wishes (guest names, attendance) stay behind the door; a guest with a code still sees them
+assert.equal((await anon(`select count(*)::int n from public.get_wishes('contoh-pixel')`)).rows[0].n, 0, 'stranger sees no wishes');
+assert.equal((await anon(`select count(*)::int n from public.get_wishes('contoh-pixel', 'nope')`)).rows[0].n, 0, 'wrong code sees no wishes');
+assert.ok((await anon(`select count(*)::int n from public.get_wishes('contoh-pixel', $1)`, [kodeBudi])).rows[0].n > 0, 'invited guest sees wishes');
 // door off again: everything as before
 await db.query(`update events set config = config - 'pintu' where slug = 'contoh-pixel'`);
 assert.equal((await anon(`select public.get_event('contoh-pixel', null) as e`)).rows[0].e.pintu_terkunci, undefined);
 await anon(`select public.submit_rsvp('contoh-pixel',null,'Tamu Tanpa Kode','yes',1)`);
+assert.ok((await anon(`select count(*)::int n from public.get_wishes('contoh-pixel')`)).rows[0].n > 0, 'door off: wishes public again');
+// KEAMANAN: an RSVP without a code cannot be overwritten later by someone typing the same name
+await anon(`select public.submit_rsvp('contoh-pixel',null,'tamu tanpa kode','yes',1)`); // same person tapping twice: fine
+await db.query(`update rsvps set updated_at = now() - interval '1 hour' where lower(name) = 'tamu tanpa kode'`);
+await assert.rejects(anon(`select public.submit_rsvp('contoh-pixel',null,'TAMU TANPA KODE','no',0)`), /sudah mengisi/);
+assert.equal((await db.query(`select attend from rsvps where lower(name) = 'tamu tanpa kode'`)).rows[0].attend, true, 'original answer kept');
 console.log('OK: Pintu Tamu (sampul saja, kode bersama, minta izin, RSVP/ucapan/hadiah terkunci)');

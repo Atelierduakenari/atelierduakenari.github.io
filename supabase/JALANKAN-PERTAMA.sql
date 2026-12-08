@@ -170,8 +170,12 @@ begin
          or (select count(*) from rsvps where event_id = v_event and updated_at > now() - interval '1 minute') >= 60) then
       raise exception 'Terlalu banyak RSVP, coba lagi nanti';
     end if;
+    -- KEAMANAN: tanpa kode, nama yang sama hanya boleh mengubah jawaban dalam 2 menit (ketuk ganda / salah pilih);
+    -- sesudah itu orang lain yang mengetik nama yang sama tidak bisa menimpa jawaban aslinya.
     insert into rsvps(event_id, name, attend, people) values (v_event, v_name, p_attend = 'yes', greatest(0, least(coalesce(p_count,0), 10)))
-    on conflict (event_id, (lower(name))) where guest_id is null do update set attend = excluded.attend, people = excluded.people, updated_at = now();
+    on conflict (event_id, (lower(name))) where guest_id is null do update set attend = excluded.attend, people = excluded.people, updated_at = now()
+      where rsvps.updated_at > now() - interval '2 minutes';
+    if not found then raise exception 'Nama ini sudah mengisi RSVP. Untuk mengubah jawaban, hubungi yang mengundang.'; end if;
   end if;
 end $$;
 
@@ -227,7 +231,9 @@ alter table public.wishes add column if not exists likes int not null default 0;
 -- Daftar ucapan yang tidak disembunyikan; nama dikosongkan bila tamu memilih anonim.
 -- attend = jawaban RSVP penulisnya ('yes'/'no'; null kalau belum menjawab), dicocokkan lewat kode tamu atau nama.
 drop function if exists public.get_wishes(text);  -- the returned columns changed; drop first so it can be re-created
-create function public.get_wishes(p_slug text)
+drop function if exists public.get_wishes(text, text);
+-- KEAMANAN: undangan dengan Pintu Tamu menyembunyikan ucapan (nama tamu, hadir/tidak) dari yang tidak punya kode tamu.
+create function public.get_wishes(p_slug text, p_code text default null)
 returns table("id" uuid, "name" text, "text" text, "at" timestamptz, "attend" text, "reply" text, "reply_at" timestamptz, "likes" int)
 language sql stable security definer set search_path = public as $$
   select w.id, case when w.anon then null else w.name end, w.body, w.created_at,
@@ -237,6 +243,8 @@ language sql stable security definer set search_path = public as $$
          w.reply, w.reply_at, w.likes
   from wishes w join events e on e.id = w.event_id
   where e.slug = p_slug and e.status = 'live' and not w.hidden
+    and (coalesce(e.config->'pintu'->>'aktif', 'false') <> 'true'
+      or exists (select 1 from guests g where g.event_id = e.id and g.code = lower(p_code)))
   order by w.created_at desc limit 200;
 $$;
 
@@ -301,10 +309,10 @@ begin
 end $$;
 
 revoke all on function public.get_event(text,text), public.submit_rsvp(text,text,text,text,int), public.submit_rsvp_v2(text,text,text,text,int,jsonb),
-  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text), public.like_wish(text,uuid),
+  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text,text), public.like_wish(text,uuid),
   public.submit_gift(text,text,text,text,text,text), public.reply_wish(uuid,text) from public;
 grant execute on function public.get_event(text,text), public.submit_rsvp(text,text,text,text,int), public.submit_rsvp_v2(text,text,text,text,int,jsonb),
-  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text), public.like_wish(text,uuid),
+  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text,text), public.like_wish(text,uuid),
   public.submit_gift(text,text,text,text,text,text) to anon, authenticated;
 revoke all on function public.reply_wish(uuid,text) from anon;  -- Supabase grants new functions to anon directly, not only via public
 grant execute on function public.reply_wish(uuid,text) to authenticated;
@@ -383,19 +391,23 @@ begin
   select id, config into v_event, v_cfg from events where slug = p_slug and status = 'live';
   if v_event is null then raise exception 'Undangan tidak ditemukan'; end if;
   if coalesce(v_cfg->'pintu'->>'aktif', 'false') <> 'true' or coalesce(v_cfg->'pintu'->>'kode', '') = '' then raise exception 'Undangan ini tidak memakai kode bersama'; end if;
-  if (select count(*) from pintu_coba where event_id = v_event and created_at > now() - interval '10 minutes') >= 20 then
-    raise exception 'Terlalu banyak percobaan. Coba lagi 10 menit lagi, atau minta izin ke pengantin.';
-  end if;
+  -- KEAMANAN: the right code is checked first, so a flood of wrong guesses cannot lock invited guests out;
+  -- only wrong guesses count toward the cap (100 per 10 minutes per event).
   if upper(btrim(coalesce(p_kode, ''))) <> upper(btrim(v_cfg->'pintu'->>'kode')) then
+    if (select count(*) from pintu_coba where event_id = v_event and created_at > now() - interval '10 minutes') >= 100 then
+      raise exception 'Terlalu banyak percobaan. Coba lagi 10 menit lagi, atau minta izin ke pengantin.';
+    end if;
     insert into pintu_coba(event_id) values (v_event);
     return null;  -- wrong code: no exception, so the attempt above stays recorded for the guess limit
   end if;
   if char_length(v_nama) not between 2 and 60 then raise exception 'Tulis nama Anda (2–60 huruf)'; end if;
-  select code into v_code from guests where event_id = v_event and grp = 'Kode bersama' and lower(name) = lower(v_nama) limit 1;
-  if v_code is not null then return v_code; end if;
+  -- KEAMANAN: never hand back another guest's personal code just because the name matches
+  if exists (select 1 from guests where event_id = v_event and lower(name) = lower(v_nama)) then
+    raise exception 'Nama ini sudah terdaftar. Buka link pribadi Anda, atau minta izin ke pengantin.';
+  end if;
   if (select count(*) from guests where event_id = v_event and grp = 'Kode bersama') >= 2000 then raise exception 'Kuota tamu kode bersama penuh, minta izin ke pengantin'; end if;
   loop
-    v_code := substr(md5(gen_random_uuid()::text), 1, 8);
+    v_code := substr(md5(gen_random_uuid()::text), 1, 12);
     exit when not exists (select 1 from guests where event_id = v_event and code = v_code);
   end loop;
   insert into guests(event_id, code, name, grp) values (v_event, v_code, v_nama, 'Kode bersama');
@@ -430,7 +442,7 @@ begin
   if r.guest_id is not null then select code into v_code from guests where id = r.guest_id; end if;
   if v_code is null then
     loop
-      v_code := substr(md5(gen_random_uuid()::text), 1, 8);
+      v_code := substr(md5(gen_random_uuid()::text), 1, 12);
       exit when not exists (select 1 from guests where event_id = r.event_id and code = v_code);
     end loop;
     insert into guests(event_id, code, name, grp, phone) values (r.event_id, v_code, r.name, 'Minta izin', r.phone) returning id into r.guest_id;
