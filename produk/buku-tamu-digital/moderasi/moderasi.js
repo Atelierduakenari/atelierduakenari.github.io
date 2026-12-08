@@ -83,7 +83,7 @@
     $('#list').innerHTML = list.map((p) => `
       <li class="mod-item${p.hidden ? ' is-hidden' : ''}" data-photo="${BT.esc(p.id)}">
         <header><b>${BT.esc(p.name)}</b><span class="tag">${p.kind === 'gambar' ? 'gambar' : 'polaroid'}</span>${p.hidden ? '<span class="tag warn">disembunyikan</span>' : ''}<small class="muted">${BT.fmt(p.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></header>
-        ${p.url ? `<img src="${BT.esc(p.url)}" alt="Polaroid ${BT.esc(p.name)}" style="width:min(100%,280px);border-radius:6px" loading="lazy">` : '<p class="muted">Foto belum bisa dimuat.</p>'}
+        ${p.url ? `<button type="button" class="bt-foto-kecil" data-foto="${BT.esc(p.url)}" aria-label="Perbesar foto"><img src="${BT.esc(p.url)}" alt="Polaroid ${BT.esc(p.name)}" style="width:min(100%,280px);border-radius:6px;display:block" loading="lazy"></button>` : '<p class="muted">Foto belum bisa dimuat.</p>'}
         <div class="acts">${p.hidden ? '<button type="button" class="btn" data-pa="show">Tampilkan lagi</button>' : '<button type="button" class="btn" data-pa="hide">Sembunyikan</button>'}</div>
       </li>`).join('');
     $('#empty').hidden = !!list.length;
