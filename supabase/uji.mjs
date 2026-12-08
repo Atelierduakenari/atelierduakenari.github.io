@@ -134,7 +134,9 @@ assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','salah','Tant
 const kodeRina = (await anon(`select public.pintu_masuk('contoh-pixel',' mawar25 ','Tante Rina') k`)).rows[0].k;
 assert.match(kodeRina, /^[a-f0-9]{12}$/, 'personal codes are long enough not to be guessed');
 // KEAMANAN: someone holding the shared code cannot fetch another guest's personal code by typing their name
-await assert.rejects(anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','tante rina')`), /sudah terdaftar/);
+const kodeRina2 = (await anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','tante rina') k`)).rows[0].k;
+assert.notEqual(kodeRina2, kodeRina, 'same name gets a new code, never the existing one');
+assert.match((await anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','Ibu Sari & Keluarga') k`)).rows[0].k, /^[a-f0-9]{12}$/, 'a name already on the list is not stuck');
 assert.equal((await anon(`select public.get_event('contoh-pixel', $1) as e`, [kodeRina])).rows[0].e.guest_name, 'Tante Rina');
 await anon(`select public.submit_rsvp('contoh-pixel',$1,'x','yes',2)`, [kodeRina]);
 for (let i = 0; i < 99; i++) assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','tebak${i}','X Y') k`)).rows[0].k, null);
