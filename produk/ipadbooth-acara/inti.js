@@ -126,7 +126,7 @@ function rapikan(ctx,w,h,buatKanvas,kekuatan){
   let lo=0,hi=255,c=0;while(lo<128&&(c+=hist[lo])<n*0.005)lo++;c=0;while(hi>128&&(c+=hist[hi])<n*0.002)hi--;
   hi=Math.max(hi,lo+60);const sk=Math.min(1.2,255/(hi-lo));
   let m=0;for(let v=0;v<256;v++)m+=hist[v]*Math.min(255,Math.max(0,(v-lo)*sk));m/=n;
-  const gam=Math.min(1.1,Math.max(0.85,Math.log(0.4)/Math.log(Math.max(0.05,m/255)))); // gelap -> diangkat
+  const gam=Math.min(1,Math.max(0.85,Math.log(0.4)/Math.log(Math.max(0.05,m/255)))); // gelap -> diangkat
   const lut=new Uint8ClampedArray(256);
   for(let v=0;v<256;v++){const a=Math.min(1,Math.max(0,(v-lo)*sk/255)),b=255*Math.pow(a,gam);lut[v]=v+(b-v)*kk}
   const kabur=f=>{const k=buatKanvas(Math.max(4,Math.round(w/f)),Math.max(4,Math.round(h/f)));
