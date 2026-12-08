@@ -18,7 +18,7 @@
 <script src="../../bersama/sentuh.js" defer></script>
 </head>
 <body class="bt-page">
-<div id="loading" class="state" role="status">Memuat…</div>
+<div id="loading" class="state" role="status"><span class="dk-kuncup besar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p>Memuat…</p></div>
 <div id="failed" class="state" role="alert" hidden>
   <p>Acara tidak ditemukan atau sinyal sedang putus.</p>
   <button type="button" class="btn" onclick="location.reload()">Coba lagi</button>
@@ -28,7 +28,7 @@
   <div class="lang-pick" id="lang" role="group" aria-label="Bahasa" hidden><button type="button" data-l="id">ID</button><button type="button" data-l="en">EN</button></div>
   <p class="kicker" data-t>Buku Tamu</p>
   <h1 class="tulis-names" id="names"></h1>
-  <p class="muted" id="lead" data-t>Tulis ucapan dan doa. Ucapanmu akan muncul di layar acara.</p>
+  <p class="muted" id="lead" data-t>Tulis ucapan dan doa. Ucapan Anda akan tampil di layar acara.</p>
 
   <div class="seg-tabs" role="group" aria-label="Jenis pesan">
     <button type="button" data-kind="wish" aria-pressed="true" data-t>Ucapan</button>
@@ -55,7 +55,7 @@
   <section id="done" class="done" hidden tabindex="-1" aria-live="polite">
     <p class="done-mark" aria-hidden="true">✓</p>
     <h2 id="done-title" data-t>Terima kasih!</h2>
-    <p id="done-msg">Ucapanmu sedang terbang ke layar.</p>
+    <p id="done-msg">Ucapan Anda sedang terbang ke layar.</p>
     <button type="button" class="btn" id="again" data-t>Tulis ucapan lagi</button>
     <a class="minta-hapus" id="minta-hapus" data-t>Minta hapus data saya</a>
   </section>

@@ -31,7 +31,7 @@
   $('#names').textContent = BT.names();
 
   const mode = $('#tv-mode');
-  mode.value = ev.guestbook.mode || 'kenari';
+  mode.value = ev.guestbook.mode || (/pixel|neon/.test(ev.style || '') ? 'kenari' : 'lampion'); // same default as tv.js
   const links = () => {
     $('#open-tv').href = BT.url('tv', { mode: mode.value });
     $('#open-form').href = BT.url('tulis');

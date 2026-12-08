@@ -50,7 +50,7 @@
       $('#video').srcObject = stream; $('#snap').hidden = false; $('#file-wrap').hidden = true;
     } catch {
       // Tanpa izin kamera / kamera dipakai aplikasi lain: tetap bisa memilih foto dari kamera bawaan tablet.
-      $('#cam-err').textContent = 'Kamera belum bisa dibuka. Izinkan kamera di pengaturan browser, atau pilih foto.';
+      $('#cam-err').textContent = 'Kamera belum menyala. Minta bantuan kru, atau pilih foto.';
       $('#cam-err').hidden = false; $('#snap').hidden = true; $('#file-wrap').hidden = false;
     }
   }
