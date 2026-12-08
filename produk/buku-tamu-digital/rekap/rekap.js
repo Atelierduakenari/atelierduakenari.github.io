@@ -63,7 +63,7 @@
 
   // ---------- CSV: satu baris per hadiah (tamu tanpa hadiah tetap satu baris) ----------
   $('#csv').onclick = () => {
-    const sel = (v) => { const s = String(v ?? ''); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    const sel = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; /* Excel runs a name typed as =FORMULA(...) */ return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     const kepala = ['Nama', 'Undangan', 'Asal/Grup', 'Jumlah orang', 'Jam datang', 'Jenis hadiah', 'Catatan', ...(data.catat_nominal ? ['Nominal'] : []), 'Perangkat'];
     const baris = T.flatMap((t) => (t.hadiah.length ? t.hadiah : [null]).map((h) => [t.nama, t.undangan ? 'ya' : 'tidak', ASAL[t.asal] || t.grup || '', t.pax || 1,
       BT.fmt(t.at, { dateStyle: 'short', timeStyle: 'short' }), h ? JENIS[h.jenis] : '', h?.catatan || '', ...(data.catat_nominal ? [h?.nominal ?? ''] : []), t.perangkat || '']));

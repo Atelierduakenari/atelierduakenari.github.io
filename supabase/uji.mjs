@@ -134,7 +134,9 @@ assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','salah','Tant
 const kodeRina = (await anon(`select public.pintu_masuk('contoh-pixel',' mawar25 ','Tante Rina') k`)).rows[0].k;
 assert.match(kodeRina, /^[a-f0-9]{12}$/, 'personal codes are long enough not to be guessed');
 // KEAMANAN: someone holding the shared code cannot fetch another guest's personal code by typing their name
-await assert.rejects(anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','tante rina')`), /sudah terdaftar/);
+const kodeRina2 = (await anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','tante rina') k`)).rows[0].k;
+assert.notEqual(kodeRina2, kodeRina, 'same name gets a new code, never the existing one');
+assert.match((await anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','Ibu Sari & Keluarga') k`)).rows[0].k, /^[a-f0-9]{12}$/, 'a name already on the list is not stuck');
 assert.equal((await anon(`select public.get_event('contoh-pixel', $1) as e`, [kodeRina])).rows[0].e.guest_name, 'Tante Rina');
 await anon(`select public.submit_rsvp('contoh-pixel',$1,'x','yes',2)`, [kodeRina]);
 for (let i = 0; i < 99; i++) assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','tebak${i}','X Y') k`)).rows[0].k, null);
@@ -167,4 +169,8 @@ await anon(`select public.submit_rsvp('contoh-pixel',null,'tamu tanpa kode','yes
 await db.query(`update rsvps set updated_at = now() - interval '1 hour' where lower(name) = 'tamu tanpa kode'`);
 await assert.rejects(anon(`select public.submit_rsvp('contoh-pixel',null,'TAMU TANPA KODE','no',0)`), /sudah mengisi/);
 assert.equal((await db.query(`select attend from rsvps where lower(name) = 'tamu tanpa kode'`)).rows[0].attend, true, 'original answer kept');
-console.log('OK: Pintu Tamu (sampul saja, kode bersama, minta izin, RSVP/ucapan/hadiah terkunci)');
+// KEAMANAN: the Telepon listen key kept for the guest book (guestbook.kunci_suara / link_suara) never reaches a guest
+await db.query(`update events set config = jsonb_set(config, '{guestbook}', coalesce(config->'guestbook','{}') || '{"kunci_suara":"rahasia","link_suara":"https://x/?k=rahasia","catat_nominal":true}') where slug = 'contoh-pixel'`);
+const gb = (await anon(`select public.get_event('contoh-pixel', null) as e`)).rows[0].e.guestbook;
+assert.equal(gb.kunci_suara, undefined); assert.equal(gb.link_suara, undefined); assert.equal(gb.catat_nominal, true, 'other guestbook settings stay');
+console.log('OK: Pintu Tamu (sampul saja, kode bersama, minta izin, RSVP/ucapan/hadiah terkunci); kunci suara tidak bocor');

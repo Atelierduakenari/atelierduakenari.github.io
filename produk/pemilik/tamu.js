@@ -143,8 +143,9 @@
           try {
             const code = await rpc('pintu_setujui', { p_id: x.id });
             const g = { name: x.name, code };
-            if (jendela) jendela.location.href = `https://wa.me/${x.phone}?text=${encodeURIComponent(pesanUntuk(g))}`;
-            status.textContent = `${x.name} disetujui dan masuk daftar tamu.`;
+            const link = `https://wa.me/${x.phone}?text=${encodeURIComponent(pesanUntuk(g))}`;
+            if (jendela) { jendela.location.href = link; status.textContent = `${x.name} disetujui dan masuk daftar tamu.`; }
+            else status.replaceChildren(`${x.name} disetujui, tapi WhatsApp belum terbuka. `, el('a', { href: link, target: '_blank', rel: 'noopener', textContent: 'Kirim link sekarang' })); // popup blocked: link still has to reach the guest
             await muatData(); gambar(); await muatMinta();
           } catch (err) { jendela?.close(); status.textContent = `Gagal menyetujui: ${err.message}`; ya.disabled = tidak.disabled = false; }
         };
