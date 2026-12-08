@@ -11,7 +11,8 @@
 -- Tamu (undangan): sampul saja kalau terkunci; isi lengkap tanpa config.pintu kalau kode tamu cocok atau pintu mati.
 create or replace function public.get_event(p_slug text, p_code text default null)
 returns jsonb language sql stable security definer set search_path = public as $$
-  select case
+  -- guestbook.kunci_suara/link_suara open every voice message (Telepon): only gb_book (moderation key) may return them
+  select (case
     -- locked: every key other products need (names, date, theme, paket, buku tamu, ...) stays; the private parts go
     when coalesce(e.config->'pintu'->>'aktif', 'false') = 'true' and g.id is null then
       (e.config - array['pintu', 'schedule', 'rundown', 'gift', 'gift_address', 'qris', 'gallery', 'videos', 'story', 'livestream', 'siaran',
@@ -24,7 +25,7 @@ returns jsonb language sql stable security definer set search_path = public as $
     else (e.config - 'pintu') || jsonb_build_object(
            'style', e.style,
            'guest_name', g.name, 'guest_group', g.grp, 'guest_max', coalesce(g.max_pax, 10))
-  end
+  end) #- '{guestbook,kunci_suara}' #- '{guestbook,link_suara}'
   from events e left join guests g on g.event_id = e.id and g.code = lower(p_code) where e.slug = p_slug and e.status = 'live';
 $$;
 
