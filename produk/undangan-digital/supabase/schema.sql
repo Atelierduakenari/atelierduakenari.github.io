@@ -159,8 +159,12 @@ begin
          or (select count(*) from rsvps where event_id = v_event and updated_at > now() - interval '1 minute') >= 60) then
       raise exception 'Terlalu banyak RSVP, coba lagi nanti';
     end if;
+    -- KEAMANAN: tanpa kode, nama yang sama hanya boleh mengubah jawaban dalam 2 menit (ketuk ganda / salah pilih);
+    -- sesudah itu orang lain yang mengetik nama yang sama tidak bisa menimpa jawaban aslinya.
     insert into rsvps(event_id, name, attend, people) values (v_event, v_name, p_attend = 'yes', greatest(0, least(coalesce(p_count,0), 10)))
-    on conflict (event_id, (lower(name))) where guest_id is null do update set attend = excluded.attend, people = excluded.people, updated_at = now();
+    on conflict (event_id, (lower(name))) where guest_id is null do update set attend = excluded.attend, people = excluded.people, updated_at = now()
+      where rsvps.updated_at > now() - interval '2 minutes';
+    if not found then raise exception 'Nama ini sudah mengisi RSVP. Untuk mengubah jawaban, hubungi yang mengundang.'; end if;
   end if;
 end $$;
 
@@ -216,7 +220,9 @@ alter table public.wishes add column if not exists likes int not null default 0;
 -- Daftar ucapan yang tidak disembunyikan; nama dikosongkan bila tamu memilih anonim.
 -- attend = jawaban RSVP penulisnya ('yes'/'no'; null kalau belum menjawab), dicocokkan lewat kode tamu atau nama.
 drop function if exists public.get_wishes(text);  -- the returned columns changed; drop first so it can be re-created
-create function public.get_wishes(p_slug text)
+drop function if exists public.get_wishes(text, text);
+-- KEAMANAN: undangan dengan Pintu Tamu menyembunyikan ucapan (nama tamu, hadir/tidak) dari yang tidak punya kode tamu.
+create function public.get_wishes(p_slug text, p_code text default null)
 returns table("id" uuid, "name" text, "text" text, "at" timestamptz, "attend" text, "reply" text, "reply_at" timestamptz, "likes" int)
 language sql stable security definer set search_path = public as $$
   select w.id, case when w.anon then null else w.name end, w.body, w.created_at,
@@ -226,6 +232,8 @@ language sql stable security definer set search_path = public as $$
          w.reply, w.reply_at, w.likes
   from wishes w join events e on e.id = w.event_id
   where e.slug = p_slug and e.status = 'live' and not w.hidden
+    and (coalesce(e.config->'pintu'->>'aktif', 'false') <> 'true'
+      or exists (select 1 from guests g where g.event_id = e.id and g.code = lower(p_code)))
   order by w.created_at desc limit 200;
 $$;
 
@@ -290,10 +298,10 @@ begin
 end $$;
 
 revoke all on function public.get_event(text,text), public.submit_rsvp(text,text,text,text,int), public.submit_rsvp_v2(text,text,text,text,int,jsonb),
-  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text), public.like_wish(text,uuid),
+  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text,text), public.like_wish(text,uuid),
   public.submit_gift(text,text,text,text,text,text), public.reply_wish(uuid,text) from public;
 grant execute on function public.get_event(text,text), public.submit_rsvp(text,text,text,text,int), public.submit_rsvp_v2(text,text,text,text,int,jsonb),
-  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text), public.like_wish(text,uuid),
+  public.submit_wish(text,text,text,text,boolean,text), public.get_wishes(text,text), public.like_wish(text,uuid),
   public.submit_gift(text,text,text,text,text,text) to anon, authenticated;
 revoke all on function public.reply_wish(uuid,text) from anon;  -- Supabase grants new functions to anon directly, not only via public
 grant execute on function public.reply_wish(uuid,text) to authenticated;

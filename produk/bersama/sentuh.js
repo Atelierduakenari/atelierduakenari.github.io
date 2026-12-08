@@ -1,7 +1,7 @@
 // Sentuh: one tap-feedback layer for every Dua Kenari page (guest invitation, owner dashboard, other services).
 // Every button, tab, chip and nav link answers a tap at once:
 //   press (shrinks a little), a ripple from the finger in the theme's own style, a 10 ms buzz where the phone supports it.
-// Network actions: a button that turns disabled while working shows a spinner; a status line that ends in "…" spins too.
+// Network actions: a button that turns disabled while working shows the jasmine loading mark (kuncup.css); so does a status line ending in "…".
 // Results: an error line (role=alert) shakes with a short double buzz, a success line (.ok) pops in with a drawn check.
 // Only transform and opacity animate (Web Animations); prefers-reduced-motion keeps the colour changes and drops the motion.
 // Pages call nothing to get this; DK_SENTUH.sukses(el) / goyang(el) / muat(el, on) are there for explicit moments.
@@ -45,10 +45,11 @@
     const r = el.getBoundingClientRect(); terakhir = el; waktu = Date.now(); riak(el, r.left + r.width / 2, r.top + r.height / 2);
   });
 
+  const kuncup = (k) => { const s = document.createElement('span'); s.className = 'dk-kuncup ' + k; s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<i></i><i></i><i></i><i></i><i></i>'; return s; };
   function muat(el, on) {
     if (!el) return;
     el.classList.toggle('sentuh-muat', on);
-    if (on) { el.setAttribute('aria-busy', 'true'); if (!el.querySelector(':scope > .sentuh-putar')) el.prepend(Object.assign(document.createElement('span'), { className: 'sentuh-putar', ariaHidden: 'true' })); }
+    if (on) { el.setAttribute('aria-busy', 'true'); if (!el.querySelector(':scope > .sentuh-putar')) el.prepend(kuncup('sentuh-putar')); }
     else { el.removeAttribute('aria-busy'); el.querySelector(':scope > .sentuh-putar')?.remove(); }
   }
   function sukses(el) {
@@ -66,7 +67,12 @@
 
   // Automatic: watch the page for busy buttons, status lines, errors and successes.
   const tampak = (el) => !el.hidden && el.offsetParent !== null;
-  const cekStatus = (el) => { const t = (el.textContent || '').trim(); el.classList.toggle('sentuh-muat-teks', /…$|\.\.\.$/.test(t) && tampak(el)); };
+  const cekStatus = (el) => {
+    const on = /…$|\.\.\.$/.test((el.textContent || '').trim()) && tampak(el), ada = el.querySelector(':scope > .sentuh-muat-ikon');
+    el.classList.toggle('sentuh-muat-teks', on);
+    // a page that already shows its own loading mark (e.g. a full-page loader) gets no second one
+    if (on && !ada && !el.querySelector('.dk-kuncup')) el.prepend(kuncup('sentuh-muat-ikon')); else if (!on && ada) ada.remove();
+  };
   new MutationObserver((list) => {
     // one reaction per element per batch (a message often changes its text and its hidden flag together)
     const tombol = new Set(), salah = new Set(), status = new Set();

@@ -48,7 +48,7 @@
     $('#list').innerHTML = l.map((t) => `<li class="rk-row">
       <div class="rk-head"><p class="rk-nama">${BT.esc(t.nama)}</p><span class="rk-meta">${t.pax || 1} orang · ${BT.esc(ket(t))}</span></div>
       ${t.hadiah.length ? `<ul class="rk-gifts">${t.hadiah.map((h) => `<li class="rk-gift">
-        ${h.url ? `<a href="${BT.esc(h.url)}" target="_blank" rel="noopener"><img src="${BT.esc(h.url)}" alt="Foto ${BT.esc(JENIS[h.jenis].toLowerCase())} dari ${BT.esc(t.nama)}" loading="lazy"></a>` : ''}
+        ${h.url ? `<button type="button" class="bt-foto-kecil" data-foto="${BT.esc(h.url)}" aria-label="Perbesar foto"><img src="${BT.esc(h.url)}" alt="Foto ${BT.esc(JENIS[h.jenis].toLowerCase())} dari ${BT.esc(t.nama)}" loading="lazy"></button>` : ''}
         <span><span class="rk-jenis">${JENIS[h.jenis]}</span>${h.catatan ? ` · ${BT.esc(h.catatan)}` : ''}${data.catat_nominal && h.nominal != null ? ` · ${rp(h.nominal)}` : ''}</span></li>`).join('')}</ul>`
         : '<p class="rk-none">Tanpa hadiah tercatat</p>'}
     </li>`).join('') || `<li class="muted">${T.length ? 'Nama tidak ditemukan.' : 'Belum ada tamu tercatat di meja penerima tamu.'}</li>`;

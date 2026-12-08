@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="../bersama/sentuh.css">
 <script src="../bersama/sentuh.js" defer></script>
 <script src="../bersama/bunyi.js" defer></script>
+<script src="../bersama/pegas.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#isi">Langsung ke isi</a>
@@ -22,7 +23,7 @@
 <button class="bunyi" type="button" data-bunyi></button>
 
 <!-- memuat / gagal -->
-<div id="state" class="state" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><p>Menyiapkan kenangan kalian…</p></div>
+<div id="state" class="state" role="status" aria-live="polite"><span class="dk-kuncup besar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p>Menyiapkan kenangan kalian…</p></div>
 
 <!-- layar PIN -->
 <section id="gate" class="gate" hidden>
@@ -170,7 +171,7 @@
   </footer>
 </main>
 
-<dialog id="lightbox" aria-label="Foto">
+<dialog id="lightbox" aria-label="Foto" data-pegas="foto">
   <div class="lb-frame" id="lb-frame"></div>
   <div class="lb-bar">
     <button class="icon-btn" id="lb-prev" type="button" aria-label="Foto sebelumnya">‹</button>

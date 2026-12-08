@@ -244,10 +244,7 @@ main > section:not([hidden]) { animation: dk-naik .32s cubic-bezier(.2, .8, .2, 
 /* "Hari ini": garis emas tipis di atas judul, satu titik fokus */
 .sorot { position: relative; overflow: hidden; }
 .sorot::after { content: ""; position: absolute; left: 1.25rem; right: 1.25rem; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--emas); }
-/* layar penuh foto: buka dengan pudar */
-.layar[open] { animation: dk-pudar .2s ease both; }
-.layar-isi img, .layar-isi video { animation: dk-naik .25s ease both; }
-@keyframes dk-pudar { from { opacity: 0; } }
+/* layar penuh foto: buka/tutup pegas dari thumbnail lewat bersama/pegas.js (data-pegas="foto") */
 /* HP lipat tertutup (≤300 px) */
 @media (max-width: 300px) {
   .merek { font-size: 1rem; gap: .45rem; } .dk { width: 32px; height: 32px; }
@@ -263,6 +260,6 @@ main > section:not([hidden]) { animation: dk-naik .32s cubic-bezier(.2, .8, .2, 
   .nav svg { width: 20px; height: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  main > section:not([hidden]), .daftar-acara > li, .grid > *, .ringkas > *, .layar[open], .layar-isi img, .layar-isi video { animation: none; }
+  main > section:not([hidden]), .daftar-acara > li, .grid > *, .ringkas > * { animation: none; }
   .daftar-acara a:hover, .kartu-piringan:hover, .kartu-piringan:hover .panah { transform: none; }
 }

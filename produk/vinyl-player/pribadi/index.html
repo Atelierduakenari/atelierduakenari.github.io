@@ -15,6 +15,7 @@
 <script type="module" src="pribadi.js?v=18"></script>
 <link rel="stylesheet" href="../../bersama/sentuh.css">
 <script src="../../bersama/sentuh.js" defer></script>
+<script src="../../bersama/pegas.js" defer></script>
 </head>
 <body>
 <main class="sampul" aria-busy="true" hidden>
@@ -71,7 +72,7 @@
     <ol class="daftar" id="daftar"><li class="skeleton">Memuat lagu…</li></ol>
     <p class="catatan">Tersimpan di cloud, hanya akun Anda yang bisa membukanya. MP3 atau M4A, maks 30 MB. Nama file "Artis - Judul.m4a" jadi judul lagu, dan gambar dengan nama sama jadi sampulnya. Ketuk ⋯ di lagu untuk mengatur jenis dan rak.</p>
   </section>
-  <dialog class="lembar" id="lembar" aria-labelledby="lembar-judul">
+  <dialog class="lembar" id="lembar" aria-labelledby="lembar-judul" data-pegas="lembar">
     <form method="dialog" id="form-lembar">
       <p class="lembar-artis" id="lembar-artis"></p>
       <h3 id="lembar-judul"></h3>

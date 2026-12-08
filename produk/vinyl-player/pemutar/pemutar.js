@@ -163,7 +163,8 @@ $('#nyalakan').addEventListener('click', (e) => { const b = e.currentTarget; b.c
 $('#transport').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.cmd; coba(proses(b, () => perintah(c === 'TOGGLE' ? (paket?.state.status === 'playing' ? 'PAUSE' : 'PLAY') : c))); });
 $('#hemat').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); tt.setHemat(on); });
 $('#penuh').addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}); });
-$('#lepas').addEventListener('click', () => { simpanKode('pemutar', ''); location.reload(); });
+// Lepas = kode dihapus dari perangkat ini; kode hanya tampil sekali, jadi tanya dulu supaya tidak terlepas di tengah acara.
+$('#lepas').addEventListener('click', () => { if (!confirm('Lepas pemutar ini dari acara? Musik berhenti dan perlu kode perangkat baru dari pemilik untuk memasang lagi.')) return; simpanKode('pemutar', ''); location.reload(); });
 if (pemutar) {
   pemutar.onended = (k) => akhirLagu(k);
   pemutar.onstate = (s) => { if (s !== 'running') { $('#mulai').hidden = false; $('#mulai-ket').textContent = 'Suara berhenti karena sistem (misalnya panggilan masuk). Ketuk untuk melanjutkan.'; } };

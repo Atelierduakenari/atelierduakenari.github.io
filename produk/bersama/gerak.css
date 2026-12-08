@@ -1,3 +1,4 @@
+@import url("kuncup.css");
 /* Gerak Dua Kenari · umpan balik ketukan & animasi bersama semua layanan Atelier Dua Kenari.
    Warna mengikuti tema acara (--tema-aksen, --tema-bg, --tema-fg dari produk/bersama/tema.js), jadi satu kit untuk semua gaya.
    Hanya transform/opacity, 120–450 ms. Dipakai bersama gerak.js (window.DKGerak). Kelas berawalan dg-.
@@ -14,11 +15,9 @@
   animation:dg-riak .42s cubic-bezier(.2,.7,.2,1) forwards}
 @keyframes dg-riak{from{transform:scale(.2);opacity:.95}to{transform:scale(1.3);opacity:0}}
 
-/* sibuk: spinner di kanan tombol, ketuk dobel diabaikan */
+/* sibuk: kuncup melati (kuncup.css) di kanan tombol, ketuk dobel diabaikan */
 .dg-sibuk{position:relative;pointer-events:none;cursor:progress;padding-right:2.6em!important}
-.dg-sibuk::after{content:"";position:absolute;right:1em;top:50%;width:1em;height:1em;margin-top:-.5em;box-sizing:border-box;
-  border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:dg-putar .7s linear infinite}
-@keyframes dg-putar{to{transform:rotate(360deg)}}
+.dg-sibuk>.dk-kuncup{position:absolute;right:.9em;top:50%;margin-top:-.575em}
 
 /* galat: goyang + garis merah */
 .dg-goyang{animation:dg-goyang .34s ease-in-out}
@@ -67,7 +66,6 @@
 @media (prefers-reduced-motion:reduce){
   :where(button,a.tombol,[role="button"],[role="radio"],summary):active:not(:disabled){transform:none}
   .dg-riak,.dg-serpih,.dg-cincin{display:none}
-  .dg-sibuk::after{animation:none;border-style:dotted;border-right-color:currentColor}
   .dg-goyang,.dg-layar,.dg-pop,.dg-detak,.dg-segel b,.dg-kabar{animation:none}
   .dg-segel b{transform:rotate(-8deg)}
 }

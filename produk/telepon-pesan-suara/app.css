@@ -152,8 +152,8 @@ h1 {
   @keyframes ring { 0%, 72%, 100% { rotate: 0deg; translate: 0 0; } 75%, 83%, 91% { rotate: -4deg; translate: 0 -4px; } 79%, 87%, 95% { rotate: 4deg; translate: 0 -4px; } }
   .dialing .wheel { animation: dialing 2s cubic-bezier(.4, 0, .2, 1) infinite; transform-origin: 100px 100px; }
   @keyframes dialing { 0% { rotate: 0deg; } 35% { rotate: 140deg; } 45% { rotate: 140deg; } 100% { rotate: 0deg; } }
-  .spin .wheel { animation: spin 1.6s linear infinite; transform-origin: 100px 100px; }
-  @keyframes spin { to { rotate: 360deg; } }
+  /* memuat: piringan memutar nomor bolak-balik seperti sedang menelepon (bukan berputar terus) */
+  .spin .wheel { animation: dialing 2s cubic-bezier(.4, 0, .2, 1) infinite; transform-origin: 100px 100px; }
   .rec-dot { animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: .25; } }
   .screen:not([hidden]) { animation: rise .35s ease-out; }

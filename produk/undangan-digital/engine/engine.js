@@ -40,9 +40,12 @@
       return rpc('submit_rsvp', a);
     },
     wish: (b) => rpc('submit_wish', { p_slug: slug, p_code: code || null, p_name: b.name, p_text: b.text, p_anon: b.anon, p_trap: b.trap }),
-    wishes: () => rpc('get_wishes', { p_slug: slug }),
+    // p_code lets an invited guest read wishes behind Pintu Tamu; a database not yet updated only knows p_slug
+    wishes: () => rpc('get_wishes', { p_slug: slug, p_code: code || null }).catch((e) => { if (/get_wishes/.test(e.message)) return rpc('get_wishes', { p_slug: slug }); throw e; }),
     like: (id) => rpc('like_wish', { p_slug: slug, p_wish: id }),
     giftConfirm: (b) => rpc('submit_gift', { p_slug: slug, p_code: code || null, p_name: b.name, p_via: b.via, p_note: b.note, p_trap: b.trap }),
+    pintuMasuk: (kode, nama) => rpc('pintu_masuk', { p_slug: slug, p_kode: kode, p_nama: nama }),
+    pintuMinta: (b) => rpc('pintu_minta_izin', { p_slug: slug, p_nama: b.name, p_hp: b.phone, p_pesan: b.note, p_trap: b.trap }),
   } : {
     async event() {
       const r = await fetch(`../events/${slug}.json`, { cache: 'no-store' });
@@ -53,9 +56,13 @@
       ev.guest_name = (typeof g === 'string' ? g : g?.name) || null;
       ev.guest_group = (typeof g === 'object' && g?.grp) || null;
       ev.guest_max = (typeof g === 'object' && g?.max) || null;
+      // Pintu Tamu in a demo: same flags the database sends for a locked invitation (the demo still has the full JSON)
+      if (ev.pintu?.aktif && !ev.guest_name) Object.assign(ev, { pintu_terkunci: true, pintu_bersama: !!ev.pintu.kode, pintu_wa: String(ev.pintu.wa || '').replace(/\D/g, '') || null });
       return ev;
     },
     async rsvp(b) { await wait(500); store.set(`rsvp:${slug}`, b); },
+    async pintuMasuk(kode, nama) { await wait(500); return String(kode).trim().toUpperCase() === String(ev.pintu?.kode || '').trim().toUpperCase() ? 'demo' : null; },
+    async pintuMinta() { await wait(500); },
     async wish(b) {
       await wait(500);
       if (b.trap) return;
@@ -771,6 +778,65 @@
     t.textContent = teks; t.classList.add('tampil'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('tampil'), 2200);
   }
 
+  // Pintu Tamu: a locked invitation opened without a personal guest code. The theme's cover stays (names, date, art);
+  // the open button gives way to (a) the shared invitation code + the guest's name, and (b) asking the couple for access.
+  function pintu() {
+    const inner = $('#cover .cover-inner'); if (!inner || $('#pintu')) return;
+    $('#open').hidden = true; inner.querySelector('.cover-to')?.setAttribute('hidden', '');
+    const wa = ev.pintu_wa && /^\d{8,15}$/.test(ev.pintu_wa) ? ev.pintu_wa.replace(/^0/, '62') : '';
+    const box = Object.assign(document.createElement('div'), { id: 'pintu', className: 'pintu' });
+    box.innerHTML = `<p class="pintu-judul" id="pintu-judul">Undangan ini khusus untuk tamu yang diundang</p>
+      ${ev.pintu_bersama ? `<form class="pintu-form" id="pintu-masuk" novalidate>
+        <label class="pintu-isian">Kode undangan<input id="pintu-kode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" required></label>
+        <label class="pintu-isian">Nama Anda<input id="pintu-nama" autocomplete="name" maxlength="60" required></label>
+        <button type="submit" class="btn btn-primary">Masuk</button>
+        <p class="pintu-pesan" role="alert" hidden></p></form>
+        <p class="pintu-atau"><span>belum punya kode?</span></p>` : `<p class="pintu-teks">Link ini belum terdaftar. Minta izin, nanti pengantin mengirim link undangan untuk Anda.</p>`}
+      <button type="button" class="btn pintu-buka-minta" id="pintu-buka-minta" aria-expanded="false" aria-controls="pintu-minta">Minta izin ke pengantin</button>
+      <form class="pintu-form" id="pintu-minta" hidden novalidate>
+        <label class="pintu-isian">Nama Anda<input id="pintu-m-nama" autocomplete="name" maxlength="60" required></label>
+        <label class="pintu-isian">Nomor WhatsApp<input id="pintu-m-hp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="08…"></label>
+        <label class="pintu-isian">Pesan untuk pengantin <small>(boleh kosong)</small><input id="pintu-m-pesan" maxlength="160" placeholder="Misalnya: teman kantor Bima"></label>
+        <input class="pintu-jebak" id="pintu-m-web" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button type="submit" class="btn btn-primary">Kirim permintaan</button>
+        <p class="pintu-pesan" role="alert" hidden></p></form>
+      <div class="pintu-terkirim" id="pintu-terkirim" hidden><p class="ok" role="status"></p>${wa ? '<a class="btn" id="pintu-wa" target="_blank" rel="noopener">Kabari lewat WhatsApp</a>' : ''}</div>`;
+    inner.append(box);
+    box.addEventListener('input', (e) => { const m = e.target.form?.querySelector('.pintu-pesan'); if (m) m.hidden = true; }); // an old error never sits under a fixed field
+    const salah = (f, teks) => { const m = f.querySelector('.pintu-pesan'); m.textContent = teks; m.hidden = false; };
+    const pesanGagal = (e) => (navigator.onLine === false || /abort|fetch|offline/i.test(e.message) ? 'Sinyal lemah. Coba lagi sebentar.' : e.message.replace(/^.*?:\s*/, '').slice(0, 140));
+    const fm = $('#pintu-masuk');
+    if (fm) fm.onsubmit = async (e) => {
+      e.preventDefault();
+      const kode = $('#pintu-kode').value.trim(), nama = $('#pintu-nama').value.replace(/\s+/g, ' ').trim(), b = fm.querySelector('button');
+      if (!kode) return salah(fm, 'Tulis kode undangan dari pengantin.');
+      if (nama.length < 2) return salah(fm, 'Tulis nama Anda.');
+      b.disabled = true; fm.querySelector('.pintu-pesan').hidden = true;
+      try {
+        const k = await api.pintuMasuk(kode, nama);
+        if (!k) { salah(fm, 'Kode undangan salah. Periksa lagi pesan dari pengantin.'); return; }
+        if (k === 'demo') { ev.guest_name = guest = nama; box.remove(); $('#open').hidden = false; inner.querySelector('.cover-to')?.removeAttribute('hidden'); bind(); photos(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub(); $('#open').addEventListener('click', open); $('#open').focus(); return; }
+        const u = new URL(location.href); u.searchParams.set('u', k); u.searchParams.delete('kepada'); location.replace(u.href);
+      } catch (err) { salah(fm, pesanGagal(err)); } finally { b.disabled = false; }
+    };
+    const bm = $('#pintu-buka-minta'), mf = $('#pintu-minta');
+    bm.onclick = () => { mf.hidden = !mf.hidden; bm.setAttribute('aria-expanded', String(!mf.hidden)); if (!mf.hidden) { $('#pintu-m-nama').value ||= $('#pintu-nama')?.value || kepada; $('#pintu-m-nama').focus(); } };
+    mf.onsubmit = async (e) => {
+      e.preventDefault();
+      const name = $('#pintu-m-nama').value.replace(/\s+/g, ' ').trim(), phone = $('#pintu-m-hp').value.trim(), note = $('#pintu-m-pesan').value.trim(), b = mf.querySelector('button');
+      if (name.length < 2) return salah(mf, 'Tulis nama Anda.');
+      if (phone.replace(/\D/g, '').length < 9) return salah(mf, 'Tulis nomor WhatsApp yang aktif.');
+      b.disabled = true; mf.querySelector('.pintu-pesan').hidden = true;
+      try {
+        await api.pintuMinta({ name, phone, note, trap: $('#pintu-m-web').value });
+        mf.reset(); mf.hidden = true; bm.hidden = true; fm && (fm.hidden = true); box.querySelector('.pintu-atau')?.setAttribute('hidden', '');
+        const t = $('#pintu-terkirim'); t.hidden = false;
+        t.querySelector('.ok').textContent = `Terima kasih, ${name}. Permintaan sudah sampai ke pengantin. Link undangan akan dikirim lewat WhatsApp setelah disetujui.`;
+        const w = $('#pintu-wa'); if (w) w.href = `https://wa.me/${wa}?text=${encodeURIComponent(`Halo, saya ${name}. Saya baru minta izin membuka undangan ${(ev.names || []).join(' & ')}.${note ? ` (${note})` : ''}`)}`;
+      } catch (err) { salah(mf, pesanGagal(err)); } finally { b.disabled = false; }
+    };
+  }
+
   async function boot() {
     try {
       if (!slug) throw new Error('no slug');
@@ -793,7 +859,8 @@
         document.body.classList.add('huruf-script');
       }
       await document.fonts?.ready;
-      bind(); photos(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub();
+      if (ev.pintu_terkunci) { try { bind(); } catch (e) { console.warn(e); } } // locked: only the cover's names and date exist
+      else { bind(); photos(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub(); }
       if (theme.openLabel) $('#open').textContent = theme.openLabel;
       theme.cover?.($('#cover'), ev);
       sampulKlien();
@@ -803,7 +870,7 @@
       if (theme.pemutar === 'piringan') piringan();
       $('#contoh').hidden = !ev.is_sample;
       $('#loading').hidden = true; $('#cover').hidden = false; pasNama();
-      $('#open').addEventListener('click', open);
+      if (ev.pintu_terkunci) pintu(); else $('#open').addEventListener('click', open);
     } catch (e) {
       console.warn(e);
       $('#loading').hidden = true; $('#failed').hidden = false;

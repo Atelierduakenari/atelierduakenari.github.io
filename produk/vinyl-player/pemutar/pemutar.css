@@ -2,7 +2,7 @@
 :root { --tema-bg: #17120F; --tema-fg: #F3E9DA; --tema-aksen: #E0A93B; --tema-kartu: #241C17; --tema-huruf-judul: Georgia, serif; --tema-huruf-teks: system-ui, sans-serif;
   --ruang: #0E0D0C; --teks: #F2EEE7; --redup: rgba(242,238,231,.62); --garis: rgba(242,238,231,.14); --level: 0; color-scheme: dark; }
 * { box-sizing: border-box; }
-html, body { height: 100%; }
+html, body { height: 100%; overscroll-behavior: none; } /* tarik-untuk-muat-ulang di iPad memutus musik di tengah acara */
 body { margin: 0; background: var(--ruang); color: var(--teks); font: 16px/1.5 var(--tema-huruf-teks); overflow: hidden; -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--tema-aksen); outline-offset: 3px; }

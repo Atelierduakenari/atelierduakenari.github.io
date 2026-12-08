@@ -109,3 +109,10 @@ body.ada-bisu .credit{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 @keyframes rasa-pegas{0%{transform:translateY(24px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
 @keyframes rasa-nama{0%{transform:translateY(18px) scale(.94);opacity:0}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.welcome canvas,.welcome h2,.mj-ok h2{animation:none}}
+/* foto besar (bersama/foto.js + pegas.js): thumbnail button and the full-screen viewer */
+.bt-foto-kecil{padding:0;border:0;background:none;border-radius:8px;cursor:zoom-in;line-height:0;min-width:44px;min-height:44px}
+.bt-foto{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border:0;background:#111;color:#fff}
+.bt-foto[open]{display:grid;grid-template-rows:1fr auto;gap:12px}
+.bt-foto img{width:100%;height:100%;min-height:0;object-fit:contain}
+body.bt-page .bt-foto .btn,.bt-foto .btn{justify-self:center;margin-bottom:16px;min-height:44px;background:#fff;color:#2A1A1C}
+.bt-foto::backdrop{background:#111}

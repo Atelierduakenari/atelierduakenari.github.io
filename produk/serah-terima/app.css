@@ -43,8 +43,7 @@ p{margin:0}
 
 /* memuat / gagal */
 .state{min-height:100svh;display:grid;place-items:center;align-content:center;gap:16px;text-align:center;padding:24px;color:var(--muted)}
-.spinner{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+.state .dk-kuncup{color:var(--accent)} /* kuncup melati dari bersama/kuncup.css (lewat sentuh.css) */
 
 /* layar PIN */
 .gate{min-height:100svh;display:grid;grid-template-rows:1fr auto;padding:28px 20px 20px;position:relative}
@@ -230,8 +229,7 @@ body{min-height:100vh;min-height:100dvh}
 .voice:hover{transform:translateY(-2px)}
 .chips a{transition:transform .15s,background-color .2s}
 .chips a:hover{transform:translateY(-1px)}
-dialog[open]{animation:st-pudar .2s ease both}
-@keyframes st-pudar{from{opacity:0}}
+/* lightbox: buka/tutup pegas dari foto kecil lewat bersama/pegas.js (data-pegas="foto") */
 /* HP lipat tertutup (≤300 px) */
 @media (max-width:300px){
   .gate{padding:24px 14px 16px}.gate::before{inset:8px}

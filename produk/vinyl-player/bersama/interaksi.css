@@ -1,4 +1,5 @@
-/* Umpan balik setiap tombol: tekan, riak, spinner (.memuat), berhasil, gagal/goyang. Warna dari halaman lewat:
+@import url("../../bersama/kuncup.css");
+/* Umpan balik setiap tombol: tekan, riak, kuncup melati (.memuat), berhasil, gagal/goyang. Warna dari halaman lewat:
    --fb-spin (spinner), --fb-ok (cincin berhasil), --fb-salah (garis gagal). Kurangi gerakan: animasi diganti warna statis. */
 :where(button, .btn, [role="button"], .seret, .opsi) { position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent;
   transition: transform .14s cubic-bezier(.2, .8, .2, 1), filter .15s, background-color .15s, border-color .15s; }
@@ -9,8 +10,7 @@
 
 .memuat { color: transparent !important; pointer-events: none; }
 .memuat > * { visibility: hidden; }
-.memuat::after { content: ""; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; border-radius: 50%;
-  border: 2.5px solid var(--fb-spin, #777); border-right-color: transparent; animation: fb-putar .7s linear infinite; visibility: visible; }
+.memuat > .dk-kuncup { position: absolute; inset: 0; margin: auto; font-size: 16px; color: var(--fb-spin, #777); visibility: visible; }
 @keyframes fb-putar { to { transform: rotate(360deg); } }
 
 .berhasil { animation: fb-ok .7s cubic-bezier(.2, .8, .2, 1); }
@@ -33,5 +33,5 @@
   .riak, .gores, .piring-kecil { animation: none; }
   .berhasil { animation: none; outline: 2px solid var(--fb-ok, #2C6A43); outline-offset: 2px; }
   .gagal, .goyang { animation: none; }
-  .memuat::after { animation-duration: 2s; }
+
 }

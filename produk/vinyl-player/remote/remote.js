@@ -84,6 +84,7 @@ geser.addEventListener('input', () => { menggeser = true; $('#pos').textContent 
 geser.addEventListener('change', () => { menggeser = false; perintah('SEEK', { ms: Math.round((geser.value / 1000) * (paket?.track?.duration_ms || 0)) }); });
 $('#volume').addEventListener('input', (e) => { $('#vol-angka').textContent = e.target.value; });
 $('#volume').addEventListener('change', (e) => perintah('VOLUME', { volume: Number(e.target.value) }));
-$('#lepas').addEventListener('click', () => { simpanKode('remote', ''); location.reload(); });
+// Kode hanya tampil sekali: tanya dulu supaya ponsel tidak terlepas karena salah ketuk.
+$('#lepas').addEventListener('click', () => { if (!confirm('Lepas ponsel ini dari acara? Perlu kode perangkat baru dari pemilik untuk memasang lagi.')) return; simpanKode('remote', ''); location.reload(); });
 requestAnimationFrame(detak);
 awal();
