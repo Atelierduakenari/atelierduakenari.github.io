@@ -55,7 +55,7 @@
     }
     function ukurFlip(src) { // src: the thumbnail the photo grew from (kept from opening, so the close button does not replace it)
       s.flip = null;
-      const el = isi(); if (jenis !== 'foto' || !el || !src || !src.isConnected) return;
+      const el = isi(); if (jenis !== 'foto' || kurangi.matches || !el || !src || !src.isConnected) return; // reduced motion: no flip, just the fade
       el.style.transform = '';
       const a = src.getBoundingClientRect(), b = el.getBoundingClientRect();
       if (!a.width || !b.width || a.bottom < 0 || a.top > innerHeight) return; // thumbnail scrolled away: plain pop
