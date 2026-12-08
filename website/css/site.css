@@ -261,3 +261,18 @@ p{margin:0}
   .scroll{display:none}
 }
 @media (prefers-reduced-motion:reduce){.hero-txt>*,.hero-art{opacity:1;transform:none}}
+
+/* audit 8 Des: fokus terlihat di latar terang, lompat ke isi, rel contoh tidak menempel tepi, tombol WA melayang tidak menutupi hero */
+:focus-visible{outline-color:var(--m)}
+.hero :focus-visible,.dark :focus-visible,.foot :focus-visible,.uji :focus-visible,.wa-float:focus-visible{outline-color:var(--g)}
+.skip{position:fixed;left:12px;top:-60px;z-index:50;background:var(--m);color:var(--c2);padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:600;transition:transform .2s}
+.skip:focus-visible{transform:translateY(72px);outline-color:var(--g)}
+main:focus{outline:none}
+.inv{scroll-padding-inline:16px}
+h1,h2,h3,.steps b{text-wrap:balance}
+p,li,summary{text-wrap:pretty}
+.pc.hi .pr span{color:var(--g)}
+@media (max-width:420px){.meta{flex-direction:column;gap:0}.meta span{display:none}}
+.wa-float{transition:transform .2s,opacity .25s,visibility .25s}
+.wa-float.sembunyi{opacity:0;visibility:hidden;transform:scale(.8)}
+.hero.diam .h-phone,.hero.diam .h-frame,.hero.diam .h-bird,.hero.diam .scroll span{animation-play-state:paused}

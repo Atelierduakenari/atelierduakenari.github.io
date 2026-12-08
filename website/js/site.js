@@ -30,3 +30,15 @@ document.documentElement.classList.add("js-rv");
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("on");io.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px"});
 rv.forEach(function(el){io.observe(el)});
 })();
+
+// Tombol WA melayang disembunyikan selama tombol WA hero atau kontak terlihat (tidak dobel, tidak menutupi gambar hero).
+// Animasi hero dihentikan saat hero di luar layar (hemat baterai HP).
+(function(){
+  if(!("IntersectionObserver" in window))return;
+  var f=document.querySelector(".wa-float"),hero=document.querySelector(".hero"),t=[document.querySelector(".hero .cta"),document.querySelector(".kontak .btn")].filter(Boolean),lihat=new Set();
+  if(f&&t.length){var io2=new IntersectionObserver(function(es){
+    es.forEach(function(e){e.isIntersecting?lihat.add(e.target):lihat.delete(e.target)});
+    var tutup=lihat.size>0;f.classList.toggle("sembunyi",tutup);tutup?f.setAttribute("tabindex","-1"):f.removeAttribute("tabindex");
+  });t.forEach(function(el){io2.observe(el)})}
+  if(hero)new IntersectionObserver(function(es){hero.classList.toggle("diam",!es[0].isIntersecting)}).observe(hero);
+})();
