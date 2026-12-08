@@ -211,7 +211,7 @@ p{margin:0}
 .wrap{width:min(1120px,100% - 32px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
 .narrow{width:min(720px,100% - 32px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
 /* harga paket panjang tidak mendorong kartu keluar layar di HP lipat (280 px) */
-.pk{grid-template-columns:minmax(0,1fr)}
+@media (max-width:859px){.pk{grid-template-columns:minmax(0,1fr)}}
 .pr{overflow-wrap:anywhere}
 .pc{min-width:0}
 /* tombol bisu */
