@@ -81,10 +81,8 @@ begin
     return null;  -- wrong code: no exception, so the attempt above stays recorded for the guess limit
   end if;
   if char_length(v_nama) not between 2 and 60 then raise exception 'Tulis nama Anda (2–60 huruf)'; end if;
-  -- KEAMANAN: never hand back another guest's personal code just because the name matches
-  if exists (select 1 from guests where event_id = v_event and lower(name) = lower(v_nama)) then
-    raise exception 'Nama ini sudah terdaftar. Buka link pribadi Anda, atau minta izin ke pengantin.';
-  end if;
+  -- KEAMANAN: never hand back another guest's personal code just because the name matches; every entry gets
+  -- its own new code (a guest re-entering on a new phone, or sharing a name with someone on the list, is not stuck).
   if (select count(*) from guests where event_id = v_event and grp = 'Kode bersama') >= 2000 then raise exception 'Kuota tamu kode bersama penuh, minta izin ke pengantin'; end if;
   loop
     v_code := substr(md5(gen_random_uuid()::text), 1, 12);

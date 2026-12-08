@@ -781,6 +781,9 @@
   // Pintu Tamu: a locked invitation opened without a personal guest code. The theme's cover stays (names, date, art);
   // the open button gives way to (a) the shared invitation code + the guest's name, and (b) asking the couple for access.
   function pintu() {
+    // A guest who already came in on this phone goes straight to their own link (stored at entry); a stale one is dropped.
+    const simpan = `dk-pintu:${slug}`, keLink = (k) => { const u = new URL(location.href); u.searchParams.set('u', k); u.searchParams.delete('kepada'); location.replace(u.href); };
+    try { const s = localStorage.getItem(simpan); if (s && s !== code) return keLink(s); if (s) localStorage.removeItem(simpan); } catch {}
     const inner = $('#cover .cover-inner'); if (!inner || $('#pintu')) return;
     $('#open').hidden = true; inner.querySelector('.cover-to')?.setAttribute('hidden', '');
     const wa = ev.pintu_wa && /^\d{8,15}$/.test(ev.pintu_wa) ? ev.pintu_wa.replace(/^0/, '62') : '';
@@ -816,7 +819,8 @@
         const k = await api.pintuMasuk(kode, nama);
         if (!k) { salah(fm, 'Kode undangan salah. Periksa lagi pesan dari pengantin.'); return; }
         if (k === 'demo') { ev.guest_name = guest = nama; box.remove(); $('#open').hidden = false; inner.querySelector('.cover-to')?.removeAttribute('hidden'); bind(); photos(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub(); $('#open').addEventListener('click', open); $('#open').focus(); return; }
-        const u = new URL(location.href); u.searchParams.set('u', k); u.searchParams.delete('kepada'); location.replace(u.href);
+        try { localStorage.setItem(simpan, k); } catch {}
+        keLink(k);
       } catch (err) { salah(fm, pesanGagal(err)); } finally { b.disabled = false; }
     };
     const bm = $('#pintu-buka-minta'), mf = $('#pintu-minta');
