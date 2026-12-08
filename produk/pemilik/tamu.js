@@ -101,6 +101,67 @@
     const link = el('a', { href: URL.createObjectURL(blob), download: `tamu-${a.slug}.csv` }); document.body.append(link); link.click(); link.remove();
   }
 
+  // Pintu Tamu (undangan-digital/supabase/pintu.sql): lock the invitation to the guests on this list, an optional shared code,
+  // and the guests' requests for access, approved here (a personal code is made and sent by WhatsApp) or declined.
+  async function pintuBlok(status) {
+    const p = { aktif: false, kode: '', wa: '', ...(a.config?.pintu || {}) };
+    const aktif = el('input', { type: 'checkbox', checked: p.aktif === true });
+    const kode = el('input', { name: 'pintu_kode', maxLength: 30, value: p.kode || '', placeholder: 'Misalnya MELATI25', autocomplete: 'off' });
+    const wa = el('input', { name: 'pintu_wa', type: 'tel', value: p.wa || '', placeholder: '0812xxxxxxx' });
+    const simpan = el('button', { type: 'submit', className: 'tombol utama', textContent: 'Simpan pengaturan pintu' });
+    const form = el('form', {}, el('label', { className: 'centang' }, aktif, ' Kunci undangan: hanya tamu di daftar ini yang bisa membuka'),
+      el('p', { className: 'catatan', textContent: 'Link pribadi tiap tamu tetap langsung terbuka. Orang yang membuka link umum atau link yang diteruskan hanya melihat sampul (nama dan tanggal), lalu bisa memasukkan kode bersama atau minta izin ke Anda. Alamat, rekening, galeri, dan RSVP tidak tampil untuk mereka.' }),
+      el('label', {}, 'Kode bersama (opsional)', kode),
+      el('p', { className: 'catatan', textContent: 'Untuk grup yang dikirimi satu link umum. Tamu mengetik kode ini + namanya, lalu otomatis masuk daftar tamu dengan grup "Kode bersama". Kosongkan kalau semua tamu harus minta izin.' }),
+      el('label', {}, 'WhatsApp pengantin untuk permintaan izin (opsional)', wa), simpan);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const nomor = wa.value.trim() ? nomorWa(wa.value) : '';
+      if (nomor === null) { status.textContent = 'Nomor WhatsApp tidak valid. Contoh: 0812xxxxxxx'; return; }
+      simpan.disabled = true;
+      try { a = await D().simpanIsi({ pintu: { aktif: aktif.checked, kode: kode.value.trim().slice(0, 30), wa: nomor || '' } }); status.textContent = aktif.checked ? 'Undangan dikunci untuk tamu terdaftar.' : 'Kunci undangan dimatikan.'; }
+      catch (err) { status.textContent = `Gagal menyimpan: ${err.message}`; } finally { simpan.disabled = false; }
+    };
+    const daftar = el('ul', { className: 'daftar' }), catatan = el('p', { className: 'catatan' });
+    const rpc = (fn, body) => D().api(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(body) });
+    async function muatMinta() {
+      let m = [];
+      try { m = await D().api(`/rest/v1/pintu_minta?event_id=eq.${a.id}&select=*&order=created_at.desc&limit=200`); }
+      catch { catatan.textContent = 'Daftar permintaan belum tersedia: jalankan PERBARUI.sql di Supabase dulu.'; daftar.replaceChildren(); return; }
+      const baru = m.filter((x) => x.status === 'baru');
+      catatan.textContent = m.length ? `${baru.length} permintaan menunggu, ${m.length - baru.length} sudah dijawab.` : 'Belum ada permintaan izin.';
+      daftar.replaceChildren(...m.slice(0, 60).map((x) => {
+        const waktu = new Date(x.created_at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const li = el('li', {}, el('div', {}, el('b', { textContent: x.name })), el('div', { className: 'meta', textContent: `+${x.phone} · ${waktu}${x.status === 'baru' ? '' : x.status === 'disetujui' ? ' · disetujui' : ' · ditolak'}` }),
+          x.note ? el('div', { className: 'meta', textContent: `"${x.note}"` }) : '');
+        if (x.status !== 'baru') return li;
+        const ya = el('button', { type: 'button', className: 'tombol utama kecil', textContent: 'Setujui & kirim link' });
+        const tidak = el('button', { type: 'button', className: 'tombol kecil', textContent: 'Tolak' });
+        ya.onclick = async () => {
+          ya.disabled = tidak.disabled = true;
+          const jendela = window.open('', '_blank'); // opened inside the tap, so the phone does not block the WhatsApp tab
+          try {
+            const code = await rpc('pintu_setujui', { p_id: x.id });
+            const g = { name: x.name, code };
+            if (jendela) jendela.location.href = `https://wa.me/${x.phone}?text=${encodeURIComponent(pesanUntuk(g))}`;
+            status.textContent = `${x.name} disetujui dan masuk daftar tamu.`;
+            await muatData(); gambar(); await muatMinta();
+          } catch (err) { jendela?.close(); status.textContent = `Gagal menyetujui: ${err.message}`; ya.disabled = tidak.disabled = false; }
+        };
+        tidak.onclick = async () => {
+          if (!confirm(`Tolak permintaan ${x.name}?`)) return;
+          tidak.disabled = ya.disabled = true;
+          try { await rpc('pintu_tolak', { p_id: x.id }); await muatMinta(); } catch (err) { status.textContent = `Gagal: ${err.message}`; tidak.disabled = ya.disabled = false; }
+        };
+        li.append(el('div', { className: 'tombol-baris' }, ya, tidak));
+        return li;
+      }));
+    }
+    await muatMinta();
+    return el('details', { className: 'kartu pintu-tamu', open: p.aktif === true }, el('summary', { textContent: `Pintu tamu${p.aktif ? ' · terkunci' : ''}` }),
+      form, el('h3', { textContent: 'Permintaan izin' }), catatan, daftar);
+  }
+
   async function muat(acara) {
     a = acara;
     const wadah = $('#tamu-undangan');
@@ -144,7 +205,7 @@
     const kolomCari = el('input', { type: 'search', placeholder: 'Cari nama, grup, kode, atau nomor', ariaLabel: 'Cari tamu', oninput: (e) => { cari = e.target.value; gambar(); } });
     wadah.replaceChildren(
       el('div', { className: 'baris-judul' }, el('h2', { textContent: 'Daftar tamu' }), el('button', { type: 'button', className: 'tombol kecil', textContent: 'Unduh CSV', onclick: eksporCsv })),
-      el('div', { id: 'tamu-ringkas', className: 'ringkas' }), status, tambah, imporBlok, pesanBlok,
+      el('div', { id: 'tamu-ringkas', className: 'ringkas' }), status, await pintuBlok(status), tambah, imporBlok, pesanBlok,
       el('label', { className: 'cari' }, 'Cari tamu', kolomCari),
       el('ul', { id: 'tamu-list', className: 'daftar' }), el('p', { id: 'tamu-kosong', className: 'catatan', hidden: true, textContent: 'Belum ada tamu. Tambah satu per satu atau impor dari Excel.' }));
     gambar();
