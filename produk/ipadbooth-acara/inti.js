@@ -53,14 +53,16 @@ function potongCover(sw,sh,dw,dh){
    glow/grain/vinyet = efek kanvas (lihat efekKanvas), css = pratinjau kira-kira di layar kamera. */
 const FILTER={
   asli:{nama:"Asli",css:"none"},
-  galeri:{nama:"Hangat Galeri",c:1.08,s:0.9,hitam:14,putih:244,bayang:[10,3,-6],sorot:[10,4,-10],merah:1.18,hijau:0.72,vinyet:0.28,grain:0.035,
+  galeri:{nama:"Hangat Galeri",c:1.04,s:0.94,hitam:12,putih:244,bayang:[4,1,-3],sorot:[9,0,-10],merah:1.08,hijau:0.86,vinyet:0.12,grain:0.015,
     css:"contrast(1.06) saturate(0.92) sepia(0.14) brightness(1.01)"},
-  marun:{nama:"Marun Malam",br:0.93,c:1.2,s:0.85,hitam:6,putih:246,bayang:[12,-3,2],sorot:[8,3,-8],merah:1.4,hijau:0.55,vinyet:0.5,grain:0.05,
+  marun:{nama:"Marun Malam",br:0.92,c:1.22,s:0.9,hitam:6,putih:222,bayang:[12,-3,2],sorot:[25,-7,-18],merah:1.4,hijau:0.55,vinyet:0.5,grain:0.05,
     css:"contrast(1.18) saturate(0.95) sepia(0.12) brightness(0.92)"},
-  galerimono:{nama:"Hitam Putih",s:0,c:1.28,br:1.02,hitam:10,putih:248,sorot:[5,3,0],vinyet:0.3,grain:0.08,
+  galerimono:{nama:"Hitam Putih",s:0,c:1.18,br:1.02,hitam:6,putih:250,sorot:[3,2,0],vinyet:0.15,grain:0.03,
     css:"grayscale(1) contrast(1.28)"},
-  kabut:{nama:"Kabut Cahaya",br:1.04,c:0.86,s:0.85,hitam:24,putih:250,sorot:[10,6,0],bayang:[4,2,0],glow:0.4,grain:0.03,
+  kabut:{nama:"Kabut Cahaya",br:1.04,c:0.88,s:0.8,hitam:24,putih:249,sorot:[10,0,-10],bayang:[4,2,0],glow:0.4,grain:0.03,
     css:"contrast(0.86) saturate(0.84) brightness(1.08) sepia(0.08)"},
+  kaca:{nama:"Kaca Beralur",br:1.03,c:0.92,s:0.8,hitam:14,putih:250,sorot:[4,4,6],beralur:0.045,grain:0.02,
+    css:"contrast(0.92) saturate(0.8) blur(1.5px) brightness(1.03)"},
   film:{nama:"Film Krem",c:0.95,s:0.8,hitam:24,putih:238,bayang:[-5,4,9],sorot:[12,6,-5],merah:1.05,hijau:0.85,vinyet:0.22,grain:0.1,
     css:"contrast(0.94) saturate(0.8) sepia(0.2) brightness(1.03)"},
   hangat:{nama:"Hangat",r:1.07,b:0.9,s:1.05,css:"sepia(0.15) saturate(1.1)"},
@@ -70,8 +72,8 @@ const FILTER={
   pudar:{nama:"Pudar",c:0.86,s:0.82,lift:22,css:"contrast(0.86) saturate(0.82) brightness(1.06)"},
   cerah:{nama:"Cerah",br:1.07,c:1.08,s:1.15,css:"brightness(1.07) contrast(1.08) saturate(1.15)"}
 };
-const FILTER_URUT=["galeri","marun","galerimono","kabut","film","asli","hangat","sejuk","mono","sepia","pudar","cerah"];
-const FILTER_GALERI=["galeri","marun","galerimono","kabut","film","asli"]; // yang ditawarkan di layar booth
+const FILTER_URUT=["galeri","marun","galerimono","kabut","film","kaca","asli","hangat","sejuk","mono","sepia","pudar","cerah"];
+const FILTER_GALERI=["asli","galeri","galerimono"]; // pemilik 9 Des 2026: filter dikurangi, intinya rapi-tajam-cerah (rapikan); marun/film tetap ada untuk kru
 const jepit=v=>v<0?0:v>255?255:v;
 
 /* data: Uint8ClampedArray RGBA. atur: {filter, brightness, contrast, saturation} dengan 1 = netral (0.5..1.5). */
@@ -82,10 +84,11 @@ function filterPiksel(data,atur){
   const rk=f.r||1,bk=f.b||1,sep=f.sepia||0,lift=f.lift||0;
   const hitam=f.hitam||0,putih=f.putih||255,by=f.bayang,so=f.sorot,mr=f.merah||1,hj=f.hijau||1;
   const galeri=hitam||putih!==255||by||so||mr!==1||hj!==1;
+  const lk=f.kulit!==undefined?f.kulit:(galeri&&f.s!==0?0.6:0); // filter galeri: kulit tidak ikut memerah
   if(br===1&&c===1&&s===1&&rk===1&&bk===1&&!sep&&!lift&&!galeri)return data;
   const rentang=(putih-hitam)/255;
   for(let i=0;i<data.length;i+=4){
-    let r=data[i]*br,gg=data[i+1]*br,b=data[i+2]*br;
+    const r0=data[i],g0=data[i+1],b0=data[i+2];let r=data[i]*br,gg=data[i+1]*br,b=data[i+2]*br;
     r=(r-128)*c+128;gg=(gg-128)*c+128;b=(b-128)*c+128;
     const y=0.299*r+0.587*gg+0.114*b;
     let sat=s;
@@ -106,15 +109,55 @@ function filterPiksel(data,atur){
       if(so){r+=so[0]*ws;gg+=so[1]*ws;b+=so[2]*ws}
       r=hitam+jepit(r)*rentang;gg=hitam+jepit(gg)*rentang;b=hitam+jepit(b)*rentang;
     }
+    if(lk&&r0>g0&&g0>b0&&r0>60&&r0-b0>15&&r0-g0<130){ // lindungi kulit: rona kulit asli, terang dari filter
+      const k=Math.min(1,(r0-b0-15)/40)*lk,yo=0.299*r+0.587*gg+0.114*b,s2=yo/(0.299*r0+0.587*g0+0.114*b0||1);
+      r+=(r0*s2-r)*k;gg+=(g0*s2-gg)*k;b+=(b0*s2-b)*k}
     data[i]=jepit(r);data[i+1]=jepit(gg);data[i+2]=jepit(b);
   }
   return data;
+}
+
+/* Rapikan otomatis (sebelum filter): terang/kontras otomatis dari histogram, kulit dihaluskan, sisanya ditajamkan.
+   Tanpa ctx.filter (Safari): blur = kecilkan lalu besarkan. kekuatan 0..1. */
+function rapikan(ctx,w,h,buatKanvas,kekuatan){
+  const kk=kekuatan===undefined?1:kekuatan;if(!kk||w<8||h<8)return;
+  const d=ctx.getImageData(0,0,w,h),p=d.data,n=w*h,hist=new Uint32Array(256);
+  for(let i=0;i<p.length;i+=4)hist[(p[i]*77+p[i+1]*150+p[i+2]*29)>>8]++;
+  let lo=0,hi=255,c=0;while(lo<128&&(c+=hist[lo])<n*0.005)lo++;c=0;while(hi>128&&(c+=hist[hi])<n*0.002)hi--;
+  hi=Math.max(hi,lo+60);const sk=Math.min(1.2,255/(hi-lo));
+  let m=0,m0=0;for(let v=0;v<256;v++){m+=hist[v]*Math.min(255,Math.max(0,(v-lo)*sk));m0+=hist[v]*v}m/=n;m0/=n;
+  const gam=Math.min(1,Math.max(0.82,Math.log(Math.max(0.45,m0/255))/Math.log(Math.max(0.05,m/255)))); // gelap -> diangkat
+  const lut=new Uint8ClampedArray(256);
+  for(let v=0;v<256;v++){const a=Math.min(1,Math.max(0,(v-lo)*sk/255)),b=255*Math.pow(a,gam);lut[v]=v+(b-v)*kk}
+  const kabur=f=>{const k=buatKanvas(Math.max(4,Math.round(w/f)),Math.max(4,Math.round(h/f)));
+    k.getContext("2d").drawImage(ctx.canvas,0,0,w,h,0,0,k.width,k.height);
+    const b=buatKanvas(w,h),bx=b.getContext("2d");bx.imageSmoothingQuality="high";bx.drawImage(k,0,0,w,h);return bx.getImageData(0,0,w,h).data};
+  const halus=kabur(Math.max(4,w/180)),tajam=kabur(2);
+  for(let i=0;i<p.length;i+=4){
+    const r=p[i],g=p[i+1],b=p[i+2];
+    let kulit=(r>g&&g>b&&r>60&&r-b>15&&r-g<90)?Math.min(1,(r-b-15)/40):0; // rona kulit kira-kira
+    const ah=0.8*kulit*kk,at=0.85*(1-kulit)*kk;
+    for(let j=0;j<3;j++){const v=p[i+j];let x=v+(halus[i+j]-v)*ah;x+= (v-tajam[i+j])*at;p[i+j]=lut[x<0?0:x>255?255:x|0]}
+  }
+  ctx.putImageData(d,0,0);
 }
 
 /* Efek setelah warna, di kanvas ukuran w x h: glow (cahaya lembut menyebar dari bagian terang), vinyet, grain film.
    Tanpa ctx.filter (Safari): blur dibuat dengan mengecilkan lalu membesarkan gambar. acak = fungsi 0..1 (tes bisa memberi seed). */
 function efekKanvas(ctx,w,h,nama,buatKanvas,acak){
   const f=FILTER[nama]||{};acak=acak||Math.random;
+  if(f.beralur){ // kaca beralur: tiap alur memampatkan irisan lebih lebar di belakangnya + kilap tepi
+    const salin=buatKanvas(w,h),sx=salin.getContext("2d");sx.drawImage(ctx.canvas,0,0,w,h,0,0,w,h);
+    const kecil=buatKanvas(Math.max(8,w>>3),Math.max(8,h>>3));kecil.getContext("2d").drawImage(salin,0,0,kecil.width,kecil.height);
+    sx.globalAlpha=0.55;sx.drawImage(kecil,0,0,w,h);sx.globalAlpha=1; // sedikit buram
+    const a=Math.max(6,Math.round(w*f.beralur)),ambil=a*1.9;
+    const kilap=ctx.createLinearGradient(0,0,a,0);
+    kilap.addColorStop(0,"rgba(255,255,255,0)");kilap.addColorStop(0.78,"rgba(255,255,255,0.16)");
+    kilap.addColorStop(0.9,"rgba(0,0,0,0.12)");kilap.addColorStop(1,"rgba(255,255,255,0)");
+    for(let x0=0;x0<w;x0+=a){const lb=Math.min(a,w-x0),s0=Math.max(0,Math.min(w-ambil,x0+lb/2-ambil/2));
+      ctx.drawImage(salin,s0,0,ambil,h,x0,0,lb,h);
+      ctx.save();ctx.translate(x0,0);ctx.fillStyle=kilap;ctx.fillRect(0,0,lb,h);ctx.restore()}
+  }
   if(f.glow){
     const k=buatKanvas(Math.max(8,Math.round(w/24)),Math.max(8,Math.round(h/24))),kx=k.getContext("2d");
     kx.drawImage(ctx.canvas,0,0,w,h,0,0,k.width,k.height);
@@ -244,7 +287,7 @@ const tokenSah=s=>/^[0-9a-f]{32}$/.test(String(s||""));
 // Halaman QR memakai fragmen (#token): token tidak terkirim ke server web/log/referer.
 const urlMemori=(dasar,token)=>String(dasar).replace(/#.*$/,"")+"#"+token;
 
-const BoothInti={LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,FILTER_GALERI,filterPiksel,efekKanvas,TEMA_DASAR,temaCfg,FONT,
+const BoothInti={LAYOUT,LAYOUT_URUT,LAYOUT_PENUH,tataLetak,potongCover,FILTER,FILTER_URUT,FILTER_GALERI,filterPiksel,efekKanvas,rapikan,TEMA_DASAR,temaCfg,FONT,
   STRUK,STRUK_URUT,ELEMEN,ELEMEN_URUT,RARITY_WARNA,
   TEKS,t,tglWita,pilihMime,mimeDasar,ekstensi,jalur,tandaTangan,urlBerkas,tokenSah,urlMemori};
 if(typeof module!=="undefined"&&module.exports)module.exports=BoothInti;else g.BoothInti=BoothInti;

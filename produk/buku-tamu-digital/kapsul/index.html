@@ -31,13 +31,13 @@
 <script src="../../bersama/sentuh.js" defer></script>
 </head>
 <body class="bt-page">
-<div id="loading" class="state" role="status">Membuka kapsul…</div>
+<div id="loading" class="state" role="status"><span class="dk-kuncup besar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p>Membuka kapsul…</p></div>
 <div id="failed" class="state" role="alert" hidden><p id="failed-msg">Kapsul waktu belum bisa dibuka.</p></div>
 <main class="kapsul" id="main" hidden>
   <p class="kicker">Kapsul waktu</p>
   <h1 id="names"></h1>
   <section id="locked" hidden>
-    <div class="seal" aria-hidden="true">✉</div>
+    <div class="seal" aria-hidden="true">✉&#xFE0E;</div>
     <p class="count" id="count"></p>
     <p>pesan dari tamu sedang menunggu di dalam kapsul.</p>
     <p class="muted" id="when"></p>
@@ -47,7 +47,7 @@
     <p class="preview" id="preview" hidden>Ini <b>pratinjau CONTOH</b>. Pada acara sungguhan, kapsul hanya bisa dibuka pada tanggalnya.</p>
     <ol class="letters" id="letters"></ol>
   </section>
-  <p class="empty" id="empty" hidden>Belum ada pesan di kapsul waktu.</p>
+  <p class="empty" id="empty" hidden>Kapsul masih kosong. Pesan dari tamu akan muncul di sini.</p>
   <footer class="credit"><span class="dk">dk</span> dibuat oleh dua kenari</footer>
 </main>
 <span class="contoh" id="contoh" hidden>CONTOH</span>

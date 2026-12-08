@@ -19,7 +19,7 @@
 <script src="../bersama/foto.js" defer></script>
 </head>
 <body class="bt-page">
-<div id="loading" class="state" role="status">Memuat…</div>
+<div id="loading" class="state" role="status"><span class="dk-kuncup besar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><p>Memuat…</p></div>
 <div id="failed" class="state" role="alert" hidden><p>Acara tidak ditemukan. Periksa link dari tim Dua Kenari.</p></div>
 
 <form id="login" class="login form" hidden>
@@ -39,7 +39,9 @@
 
   <label class="switch"><input type="checkbox" id="approval"> <span><b>Tampil di TV hanya setelah disetujui</b><br><small class="muted">Kalau mati, ucapan langsung tampil. Ucapan yang disembunyikan selalu hilang dari TV dalam ±5 detik.</small></span></label>
 
-  <nav class="links" aria-label="Halaman acara">
+  <details class="links mod-lipat">
+  <summary>Link layar TV &amp; tablet</summary>
+  <nav aria-label="Halaman acara">
     <div class="mod-bar">
       <label for="tv-mode" class="muted">Mode TV:</label>
       <select id="tv-mode">
@@ -63,16 +65,8 @@
     </div>
     <p class="muted" style="margin:0;font-size:14px">Tablet minta <b>kode perangkat</b> dari tim Dua Kenari saat pertama dibuka.</p>
   </nav>
+  </details>
 
-  <section class="links" id="capsule-card" aria-labelledby="h-capsule">
-    <h2 id="h-capsule" style="margin:0;font:400 22px/1.2 var(--font-display)">Kapsul waktu</h2>
-    <p style="margin:0" id="capsule-info"></p>
-    <div class="mod-bar">
-      <a class="btn" id="open-capsule" target="_blank" rel="noopener">Lihat kapsul</a>
-      <a class="btn" id="wa-capsule" target="_blank" rel="noopener">Siapkan pesan WhatsApp</a>
-    </div>
-    <p class="muted" style="margin:0;font-size:14px">Pada ulang tahun pernikahan pertama, tim Dua Kenari mengirim link kapsul ke pengantin lewat WhatsApp. Isi pesan baru bisa dibaca mulai tanggal itu.</p>
-  </section>
 
   <div class="tabs" role="group" aria-label="Saring ucapan">
     <button type="button" data-f="all" aria-pressed="true">Semua <span></span></button>
@@ -83,6 +77,15 @@
   <p class="err" id="err" role="alert" hidden></p>
   <ul class="mod-list" id="list" aria-live="polite"></ul>
   <p class="empty" id="empty" hidden>Belum ada ucapan.</p>
+  <section class="links" id="capsule-card" aria-labelledby="h-capsule">
+    <h2 id="h-capsule" style="margin:0;font:400 22px/1.2 var(--font-display)">Kapsul waktu</h2>
+    <p style="margin:0" id="capsule-info"></p>
+    <div class="mod-bar">
+      <a class="btn" id="open-capsule" target="_blank" rel="noopener">Lihat kapsul</a>
+      <a class="btn" id="wa-capsule" target="_blank" rel="noopener">Siapkan pesan WhatsApp</a>
+    </div>
+    <p class="muted" style="margin:0;font-size:14px">Pada ulang tahun pernikahan pertama, tim Dua Kenari mengirim link kapsul ke pengantin lewat WhatsApp. Isi pesan baru bisa dibaca mulai tanggal itu.</p>
+  </section>
   <section class="links" id="req-card" aria-labelledby="h-req" hidden>
     <h2 id="h-req" style="margin:0;font:400 22px/1.2 var(--font-display)">Permintaan hapus dari tamu</h2>
     <p class="muted" style="margin:0;font-size:14px">Cari ucapan/polaroid tamu ini, sembunyikan, lalu tandai selesai.</p>

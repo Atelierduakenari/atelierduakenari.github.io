@@ -17,13 +17,13 @@ window.BT = (() => {
   let lang = ((qs.get('lang') || '').match(/^(id|en)$/) || [])[1] || (() => { try { return localStorage.getItem('gb-lang'); } catch { return null; } })() || 'id';
   const DICT = {
     en: {
-      'Buku Tamu': 'Guest Book', 'Tulis ucapan dan doa. Ucapanmu akan muncul di layar acara.': 'Write your wishes. They will appear on the event screen.',
+      'Buku Tamu': 'Guest Book', 'Tulis ucapan dan doa. Ucapan Anda akan tampil di layar acara.': 'Write your wishes. They will appear on the event screen.',
       'Nama Anda': 'Your name', 'Ucapan': 'Your wish', 'karakter tersisa': 'characters left', 'Sembunyikan nama saya di layar': 'Hide my name on screen',
       'Kirim ucapan': 'Send wish', 'Mengirim…': 'Sending…', 'Terima kasih!': 'Thank you!', 'Tulis ucapan lagi': 'Write another wish',
       'Kapsul waktu': 'Time capsule', 'Kunci di kapsul waktu': 'Seal in time capsule',
-      'Pesan untuk dibuka 1 tahun lagi': 'Message to open in one year', 'Ucapanmu sedang terbang ke layar.': 'Your wish is flying to the screen.',
-      'Tulis nama Anda dulu.': 'Please write your name first.', 'Ucapannya masih kosong.': 'Your wish is still empty.',
-      'Pindai & tulis ucapanmu': 'Scan & write your wish', 'Ucapan & doa untuk': 'Wishes for', 'ucapan': 'wishes', 'tamu hadir': 'guests arrived',
+      'Pesan untuk dibuka 1 tahun lagi': 'Message to open in one year', 'Ucapan Anda sedang terbang ke layar.': 'Your wish is flying to the screen.',
+      'Tulis nama Anda dulu.': 'Please write your name first.', 'Tulis ucapan Anda dulu.': 'Please write your wish first.',
+      'Pindai & tulis ucapan Anda': 'Scan & write your wish', 'Ucapan & doa untuk': 'Wishes for', 'ucapan': 'wishes', 'tamu hadir': 'guests arrived',
       'Pilihan pengantin': "Couple's pick", 'Tamu undangan': 'Guest', 'Selamat datang': 'Welcome',
       'Minta hapus data saya': 'Ask to delete my data', 'offline': 'Offline · will send automatically when the signal is back',
       'Ambil polaroid': 'Take a polaroid', 'Boleh kami memotret Anda?': 'May we take your photo?', 'Ya, saya setuju': 'Yes, I agree', 'Tidak, kembali': 'No, go back',
