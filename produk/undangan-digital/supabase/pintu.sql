@@ -1,7 +1,8 @@
 -- Pintu Tamu: undangan yang hanya terbuka untuk tamu yang diundang. Aman diulang. Tanpa kolom baru di tabel inti.
 -- Pengaturan ada di events.config.pintu = { aktif: true, kode: 'MAWAR25' (opsional), wa: '628…' (opsional) }.
 --   * Tamu dengan link pribadi (?u=<kode tamu>) langsung masuk, seperti biasa.
---   * Tanpa kode tamu: undangan hanya menampilkan sampul (nama, tanggal, tema). Alamat, rekening, galeri, dan RSVP tidak dikirim.
+--   * Tanpa kode tamu: undangan hanya menampilkan sampul (nama, tanggal, tema). Alamat, jadwal, rekening, galeri, cerita, dan nama
+--     orang tua tidak dikirim. Kunci lain (paket, buku tamu, tema) tetap ada, jadi Buku Tamu, Telepon, dan Digicam tetap jalan.
 --     Tamu bisa (a) mengetik kode bersama + namanya -> dibuatkan kode tamu sendiri (pintu_masuk), atau
 --     (b) minta izin ke pengantin (pintu_minta) -> pengantin menyetujui/menolak di dasbor (pintu_setujui / pintu_tolak).
 --   * Selama pintu aktif, RSVP / ucapan / konfirmasi hadiah tanpa kode tamu ditolak (trigger), jadi link yang nyasar tidak bisa
@@ -11,14 +12,15 @@
 create or replace function public.get_event(p_slug text, p_code text default null)
 returns jsonb language sql stable security definer set search_path = public as $$
   select case
-    when coalesce(e.config->'pintu'->>'aktif', 'false') = 'true' and g.id is null then jsonb_strip_nulls(jsonb_build_object(
-      'names', e.config->'names', 'date', e.config->'date', 'label', e.config->'label', 'jenis', e.config->'jenis',
-      'theme', e.config->'theme', 'adegan', e.config->'adegan', 'tanpa_foto', e.config->'tanpa_foto', 'gambar_tema', e.config->'gambar_tema',
-      'photos', jsonb_strip_nulls(jsonb_build_object('cover', coalesce(e.config->'photos'->'cover', e.config->'photos'->'hero'))),
-      'style', e.style, 'is_sample', e.config->'is_sample',
-      'pintu_terkunci', true,
-      'pintu_bersama', coalesce(e.config->'pintu'->>'kode', '') <> '',
-      'pintu_wa', nullif(regexp_replace(coalesce(e.config->'pintu'->>'wa', ''), '[^0-9]', '', 'g'), '')))
+    -- locked: every key other products need (names, date, theme, paket, buku tamu, ...) stays; the private parts go
+    when coalesce(e.config->'pintu'->>'aktif', 'false') = 'true' and g.id is null then
+      (e.config - array['pintu', 'schedule', 'rundown', 'gift', 'gift_address', 'qris', 'gallery', 'videos', 'story', 'livestream', 'siaran',
+                        'couple', 'parents', 'photos', 'dress_code', 'rules', 'turut', 'rsvp_tanya', 'quote', 'hero_stats', 'musik', 'music'])
+      || jsonb_strip_nulls(jsonb_build_object(
+        'photos', jsonb_strip_nulls(jsonb_build_object('cover', coalesce(e.config->'photos'->'cover', e.config->'photos'->'hero'))),
+        'style', e.style, 'pintu_terkunci', true,
+        'pintu_bersama', coalesce(e.config->'pintu'->>'kode', '') <> '',
+        'pintu_wa', nullif(regexp_replace(coalesce(e.config->'pintu'->>'wa', ''), '[^0-9]', '', 'g'), '')))
     else (e.config - 'pintu') || jsonb_build_object(
            'style', e.style,
            'guest_name', g.name, 'guest_group', g.grp, 'guest_max', coalesce(g.max_pax, 10))

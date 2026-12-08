@@ -122,7 +122,8 @@ await db.query(`update events set config = config || '{"pintu":{"aktif":true,"ko
 const kunci = (await anon(`select public.get_event('contoh-pixel', null) as e`)).rows[0].e;
 assert.equal(kunci.pintu_terkunci, true); assert.equal(kunci.pintu_bersama, true); assert.equal(kunci.pintu_wa, '081234567890');
 assert.deepEqual(kunci.names, ['Laras', 'Bima']);
-for (const k of ['schedule', 'gift', 'gallery', 'pintu', 'guest_name']) assert.equal(kunci[k], undefined, `${k} must stay hidden`);
+for (const k of ['schedule', 'gift', 'gallery', 'couple', 'pintu', 'guest_name']) assert.equal(kunci[k], undefined, `${k} must stay hidden`);
+assert.ok(kunci.paket && kunci.theme, 'other products (buku tamu, telepon, digicam) still read paket and theme');
 const buka = (await anon(`select public.get_event('contoh-pixel','k7x2') as e`)).rows[0].e;
 assert.equal(buka.guest_name, 'Ibu Sari & Keluarga'); assert.equal(buka.pintu, undefined, 'the shared code never reaches a guest'); assert.equal(buka.pintu_terkunci, undefined);
 await assert.rejects(anon(`select public.submit_rsvp('contoh-pixel',null,'Orang Asing','yes',2)`), /hanya untuk tamu yang diundang/);
@@ -135,7 +136,7 @@ assert.match(kodeRina, /^[a-f0-9]{8}$/);
 assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','tante rina') k`)).rows[0].k, kodeRina, 'same name, same code');
 assert.equal((await anon(`select public.get_event('contoh-pixel', $1) as e`, [kodeRina])).rows[0].e.guest_name, 'Tante Rina');
 await anon(`select public.submit_rsvp('contoh-pixel',$1,'x','yes',2)`, [kodeRina]);
-for (let i = 0; i < 18; i++) assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','tebak${i}','X Y') k`)).rows[0].k, null);
+for (let i = 0; i < 19; i++) assert.equal((await anon(`select public.pintu_masuk('contoh-pixel','tebak${i}','X Y') k`)).rows[0].k, null);
 await assert.rejects(anon(`select public.pintu_masuk('contoh-pixel','MAWAR25','Orang Lain')`), /Terlalu banyak percobaan/);
 // asking the couple
 await anon(`select public.pintu_minta_izin('contoh-pixel','Om Budi','0813 1111 2222','Teman kantor Bima','')`);
