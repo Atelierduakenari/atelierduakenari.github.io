@@ -221,6 +221,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .gal-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:var(--radius)}
 .lightbox{width:100vw;height:100vh;height:100svh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0C0907}
 .lightbox::backdrop{background:#0C0907}
+/* themes give every child of a section position:relative (.theme-jawa .sec>*), which turns the open viewer into a box at the top of the document */
+dialog.lightbox[open]{position:fixed!important;inset:0;z-index:auto}
 .lb-track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior:contain}
 .lb-track img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
 .lb-close{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px;cursor:pointer}

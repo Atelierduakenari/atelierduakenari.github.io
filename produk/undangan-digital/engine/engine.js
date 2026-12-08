@@ -304,11 +304,15 @@
     if (pics.length) {
       $('#gal').innerHTML = pics.map((g, i) => `<figure><button type="button" class="gal-open" data-i="${i}" aria-label="Perbesar foto ${i + 1}">${img(g)}</button>${g.caption ? `<figcaption>${esc(g.caption)}</figcaption>` : ''}</figure>`).join('');
       $('#lb-track').innerHTML = pics.map((g) => img(g)).join('');
-      const lb = $('#lightbox');
+      const lb = $('#lightbox'), t = $('#lb-track');
+      // bersama/pegas.js grows the photo on screen (data-pegas-isi) out of the tapped thumbnail and shrinks it back on close
+      const tandai = (i) => t.querySelectorAll('img').forEach((im, j) => { if (j === i) im.setAttribute('data-pegas-isi', ''); else im.removeAttribute('data-pegas-isi'); });
+      t.addEventListener('scroll', () => tandai(Math.round(t.scrollLeft / (t.clientWidth || 1))), { passive: true });
       $('#gal').addEventListener('click', (e) => {
         const b = e.target.closest('.gal-open'); if (!b) return;
+        tandai(+b.dataset.i);
         lb.showModal(); history.pushState({ lb: 1 }, '');
-        const t = $('#lb-track'); t.scrollTo({ left: t.clientWidth * +b.dataset.i, behavior: 'instant' });
+        t.scrollTo({ left: t.clientWidth * +b.dataset.i, behavior: 'instant' });
       });
       // Back button / swipe-back closes the viewer (and only the viewer); closing it any other way removes that history step.
       addEventListener('popstate', () => { if (lb.open) lb.close(); });
