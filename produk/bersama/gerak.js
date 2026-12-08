@@ -1,7 +1,7 @@
 /* Gerak Dua Kenari · umpan balik ketukan & animasi bersama (pasangan gerak.css). Tanpa library.
    Pasang sebelum skrip aplikasi. Semua fungsi aman dipanggil dengan elemen null; animasi tidak menghalangi klik.
    Otomatis: setiap ketukan tombol/tautan/pilihan = riak emas di titik sentuh + getar 10 ms.
-   DKGerak.sibuk(btn, fn)   spinner + disabled selama fn (janji) berjalan; ketuk dobel diabaikan
+   DKGerak.sibuk(btn, fn)   kuncup melati (kuncup.css) + disabled selama fn (janji) berjalan; ketuk dobel diabaikan
    DKGerak.getar(jenis)     "ketuk" | "sukses" | "galat" | angka
    DKGerak.goyang(el)       isian/form salah: goyang + garis merah + getar galat
    DKGerak.layar(el)        animasi masuk saat ganti layar
@@ -31,8 +31,9 @@
     if (!btn) return jalan();
     if (btn._dgJanji) return btn._dgJanji;
     var tadi = !!btn.disabled;
-    btn.classList.add("dg-sibuk"); btn.setAttribute("aria-busy", "true"); btn.disabled = true;
-    var beres = function () { btn._dgJanji = null; btn.classList.remove("dg-sibuk"); btn.removeAttribute("aria-busy"); btn.disabled = tadi; };
+    var k = doc.createElement("span"); k.className = "dk-kuncup"; k.setAttribute("aria-hidden", "true"); k.innerHTML = "<i></i><i></i><i></i><i></i><i></i>";
+    btn.classList.add("dg-sibuk"); btn.setAttribute("aria-busy", "true"); btn.disabled = true; btn.appendChild(k);
+    var beres = function () { btn._dgJanji = null; btn.classList.remove("dg-sibuk"); btn.removeAttribute("aria-busy"); btn.disabled = tadi; k.remove(); };
     btn._dgJanji = jalan().then(function (v) { beres(); return v; }, function (e) { beres(); throw e; });
     return btn._dgJanji;
   }

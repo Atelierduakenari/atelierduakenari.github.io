@@ -43,8 +43,7 @@ p{margin:0}
 
 /* memuat / gagal */
 .state{min-height:100svh;display:grid;place-items:center;align-content:center;gap:16px;text-align:center;padding:24px;color:var(--muted)}
-.spinner{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+.state .dk-kuncup{color:var(--accent)} /* kuncup melati dari bersama/kuncup.css (lewat sentuh.css) */
 
 /* layar PIN */
 .gate{min-height:100svh;display:grid;grid-template-rows:1fr auto;padding:28px 20px 20px;position:relative}

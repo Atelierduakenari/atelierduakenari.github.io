@@ -38,14 +38,15 @@ export function tanda(el, kelas, ms = 800) {
 }
 export const goyang = (el) => { tanda(el, 'goyang', 500); getar([20, 40, 20]); };
 
-// Jalankan aksi async dengan spinner di tombol; berhasil → cincin, gagal → goyang (galat diteruskan ke pemanggil).
-// Spinner baru muncul setelah 150 ms supaya aksi cepat tidak berkedip.
+// Jalankan aksi async dengan kuncup melati (bersama/kuncup.css) di tombol; berhasil → cincin, gagal → goyang (galat diteruskan ke pemanggil).
+// Kuncup baru muncul setelah 150 ms supaya aksi cepat tidak berkedip.
 export async function proses(el, kerja) {
   if (!el) return kerja();
   if (el.getAttribute('aria-busy') === 'true') return;
   el.setAttribute('aria-busy', 'true');
-  const t = setTimeout(() => el.classList.add('memuat'), 150);
+  const k = Object.assign(document.createElement('span'), { className: 'dk-kuncup', innerHTML: '<i></i><i></i><i></i><i></i><i></i>' }); k.setAttribute('aria-hidden', 'true');
+  const t = setTimeout(() => { el.classList.add('memuat'); el.append(k); }, 150);
   try { const hasil = await kerja(); tanda(el, 'berhasil'); return hasil; }
   catch (err) { tanda(el, 'gagal', 500); getar([20, 40, 20]); throw err; }
-  finally { clearTimeout(t); el.classList.remove('memuat'); el.removeAttribute('aria-busy'); }
+  finally { clearTimeout(t); el.classList.remove('memuat'); k.remove(); el.removeAttribute('aria-busy'); }
 }

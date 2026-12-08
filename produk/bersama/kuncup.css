@@ -1,0 +1,18 @@
+/* Kuncup melati: the one loading mark for every Dua Kenari page (replaces the turning ring).
+   Five petals bloom in turn around a gold centre; nothing spins. Only transform + opacity animate.
+   Markup: <span class="dk-kuncup" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+   Petals take currentColor, the centre --dk-putik (gold). Size follows font-size (1em ≈ text height); add .besar for a page loader.
+   Loaded by sentuh.css, gerak.css and vinyl-player/bersama/interaksi.css; the page itself carries aria-busy / role=status text. */
+.dk-kuncup{position:relative;display:inline-block;width:1.15em;height:1.15em;flex:none;vertical-align:-.22em}
+.dk-kuncup i{position:absolute;left:50%;top:50%;width:38%;height:46%;margin:-46% 0 0 -19%;border-radius:50% 50% 45% 45%/62% 62% 38% 38%;
+  background:currentColor;transform-origin:50% 100%;opacity:.4;transform:rotate(var(--r)) scale(.72);animation:dk-mekar 1.6s ease-in-out var(--d) infinite}
+.dk-kuncup i:nth-child(1){--r:0deg;--d:0s}
+.dk-kuncup i:nth-child(2){--r:72deg;--d:.16s}
+.dk-kuncup i:nth-child(3){--r:144deg;--d:.32s}
+.dk-kuncup i:nth-child(4){--r:216deg;--d:.48s}
+.dk-kuncup i:nth-child(5){--r:288deg;--d:.64s}
+.dk-kuncup::after{content:"";position:absolute;left:50%;top:50%;width:26%;height:26%;margin:-13% 0 0 -13%;border-radius:50%;background:var(--dk-putik,#D2A955)}
+@keyframes dk-mekar{0%,100%{opacity:.4;transform:rotate(var(--r)) scale(.72)}38%{opacity:1;transform:rotate(var(--r)) scale(1)}}
+.dk-kuncup.besar{font-size:44px}
+/* reduced motion: a still, open flower; the text next to it still says what is happening */
+@media (prefers-reduced-motion:reduce){.dk-kuncup i{animation:none;opacity:.9;transform:rotate(var(--r))}}
