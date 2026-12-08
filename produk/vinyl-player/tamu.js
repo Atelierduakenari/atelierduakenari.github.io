@@ -82,7 +82,7 @@ function detak() {
   requestAnimationFrame(detak);
 }
 async function venue() {
-  if (data?.phase !== 'live') return;
+  if (data?.phase !== 'live' || document.hidden) return;
   try { const r = await rpc('vinyl_public', { p_slug: slug, p_key: kunci }); const np = r?.now_playing; $('#venue').hidden = !np; if (np) $('#venue').innerHTML = `Di ruang acara sekarang: <b>${esc(np.title)}</b>`; } catch {}
 }
 function gagal(pesan) { document.querySelector('.sampul').hidden = true; $('#gagal').hidden = false; $('#gagal-pesan').textContent = pesan; }
