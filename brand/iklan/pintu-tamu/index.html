@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iklan Pintu Tamu · Atelier Dua Kenari</title>
+<!-- 9:16 motion ad, 30 s, GSAP timeline. Brief: BRIEF.md. ?rekam=1 hides the controls (frame-by-frame recording: rekam.mjs). -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=DM+Serif+Display&family=Jost:wght@400;600;700&display=swap">
+<style>
+  :root{--krem:#F4EFE6;--kertas:#F4F0E2;--marun-gelap:#3D1E26;--marun:#5E1C26;--emas:#D2A955;--tinta:#2A1A1C;--sorot:#F2C94C;--kulit:#EFC6A0}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%;background:#1a0f12;color:var(--tinta);font-family:Jost,system-ui,sans-serif;overflow:hidden}
+  .wadah{position:fixed;inset:0;display:grid;place-items:center}
+  .panggung{position:absolute;left:50%;top:50%;width:1080px;height:1920px;transform-origin:50% 50%;overflow:hidden;background:var(--krem)}
+  .babak{position:absolute;inset:0;visibility:hidden;background:var(--krem)}
+  .kertas::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .2 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");pointer-events:none}
+  .gelap{background:var(--marun-gelap);color:var(--krem)}
+  .gelap.kertas::before{opacity:.6}
+  .kap{font:700 64px/1.05 Jost,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+  .mir{font:italic 600 92px/1.05 'Cormorant Garamond',serif}
+  .kecil{font:600 34px/1.3 Jost,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--marun)}
+  .gelap .kecil{color:var(--emas)}
+  .baris{display:block;overflow:hidden;padding-bottom:.08em}
+  .baris>span{display:inline-block}
+  .tengah{position:absolute;left:80px;right:80px;text-align:center}
+  .garis-bawah{position:relative;display:inline-block}
+  .garis-bawah svg{position:absolute;left:-2%;width:104%;bottom:-18px;height:40px;overflow:visible}
+  .garis-bawah path{fill:none;stroke:var(--emas);stroke-width:9;stroke-linecap:round;filter:url(#krayon)}
+  /* chat notifications */
+  .notif{position:absolute;left:110px;right:110px;display:flex;gap:26px;align-items:center;padding:28px 34px;background:#fff;border-radius:34px;box-shadow:0 18px 40px rgba(61,30,38,.18);font-size:34px;line-height:1.3}
+  .notif .ikon{flex:none;width:92px;height:92px;border-radius:26px;background:var(--marun);display:grid;place-items:center}
+  .notif b{display:block;font-size:30px;color:var(--marun);letter-spacing:.02em}
+  .notif small{display:block;color:#7a6a6c;font-size:28px}
+  /* counter + faces */
+  .angka{font:400 330px/1 'DM Serif Display',serif;color:var(--marun)}
+  .wajah-grid{position:absolute;left:90px;right:90px;top:1040px;display:grid;grid-template-columns:repeat(8,1fr);gap:14px}
+  .wajah-grid svg{width:100%;height:auto;overflow:visible}
+  /* spotlight */
+  .sorot{position:absolute;left:540px;top:1150px;width:1000px;height:1000px;margin:-500px 0 0 -500px;border-radius:50%;background:radial-gradient(circle,rgba(242,201,76,.95) 0 34%,rgba(242,201,76,.35) 48%,rgba(242,201,76,0) 68%)}
+  .bude{position:absolute;left:340px;top:840px;width:400px;filter:url(#krayon)}
+  .grup{position:absolute;padding:18px 30px;border-radius:999px;background:var(--krem);color:var(--marun);font:600 32px/1 Jost,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.25);white-space:nowrap}
+  .grup::before{content:"↗ ";color:var(--emas)}
+  /* phone + radial cards */
+  .hp{position:absolute;left:50%;top:50%;width:420px;height:880px;margin:-440px 0 0 -210px;border-radius:64px;background:#120a0c;padding:18px;box-shadow:0 40px 80px rgba(0,0,0,.45)}
+  .hp .layar{position:relative;width:100%;height:100%;border-radius:48px;overflow:hidden;background:#000}
+  .hp .layar img{width:100%;height:100%;object-fit:cover;display:block}
+  .hp .poni{position:absolute;left:50%;top:14px;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#120a0c;z-index:3}
+  .kartu-tema{position:absolute;left:50%;top:50%;width:190px;height:412px;margin:-206px 0 0 -95px;border-radius:26px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.4);border:4px solid rgba(244,239,230,.9)}
+  .kartu-tema img{width:100%;height:100%;object-fit:cover;display:block}
+  .sinar{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:visible}
+  .sinar line{stroke:rgba(210,169,85,.55);stroke-width:3;stroke-dasharray:10 12}
+  .nama-fitur{font:400 150px/1 'DM Serif Display',serif;color:var(--emas)}
+  /* demo */
+  .kunci{position:absolute;left:22px;right:22px;bottom:70px;padding:26px 24px;border-radius:26px;background:var(--kertas);color:var(--tinta);box-shadow:0 12px 30px rgba(0,0,0,.35);font-size:21px}
+  .kunci h4{font:400 26px/1.25 'DM Serif Display',serif;text-align:center;margin-bottom:14px}
+  .kunci .isian{border:2px solid #d9cdb4;border-radius:14px;padding:12px 14px;margin-bottom:10px;font-weight:600;min-height:52px;background:#fff}
+  .kunci .isian small{display:block;font-weight:400;color:#7a6a6c;font-size:16px}
+  .kunci .tbl{border-radius:999px;padding:14px;text-align:center;font-weight:700;margin-top:8px}
+  .kunci .tbl.isi{background:var(--marun);color:var(--krem)}
+  .kunci .tbl.garis{border:2px solid var(--marun);color:var(--marun)}
+  .jari{position:absolute;width:64px;height:64px;border-radius:50%;background:rgba(242,201,76,.85);border:8px solid rgba(42,26,28,.25);z-index:5} /* tap marker: a plain ring, no glow */
+  .gelembung{position:absolute;max-width:620px;padding:24px 30px;border-radius:30px;font-size:32px;line-height:1.35;box-shadow:0 14px 30px rgba(61,30,38,.16)}
+  .gelembung.masuk{left:80px;background:#fff;border-bottom-left-radius:8px}
+  .gelembung.keluar{right:80px;background:#F3E2B8;border-bottom-right-radius:8px}
+  .gelembung b{color:var(--marun)}
+  .gelembung .aksi{display:flex;gap:14px;margin-top:16px}
+  .gelembung .aksi span{flex:1;text-align:center;padding:14px;border-radius:999px;font:700 28px/1 Jost,sans-serif}
+  .gelembung .ya{background:var(--marun);color:var(--krem)}
+  .gelembung .tidak{border:2px solid var(--marun);color:var(--marun)}
+  /* closing */
+  .polaroid{position:absolute;left:50%;top:330px;width:560px;margin-left:-280px;padding:30px 30px 110px;background:#fff;box-shadow:0 30px 60px rgba(61,30,38,.25)}
+  .polaroid .foto{height:520px;background:#EADFCB;overflow:hidden}
+  .polaroid .tulis{position:absolute;left:0;right:0;bottom:24px;text-align:center;font:italic 600 52px/1 'Cormorant Garamond',serif;color:var(--marun)}
+  .selotip{position:absolute;top:-26px;left:50%;width:180px;height:54px;margin-left:-90px;background:rgba(210,169,85,.55);transform:rotate(-3deg)}
+  .cta{position:absolute;left:50%;top:1540px;transform:translateX(-50%);display:flex;align-items:center;gap:22px;padding:34px 60px;border-radius:999px;background:var(--marun);color:var(--krem);font:700 44px/1 Jost,sans-serif;white-space:nowrap;box-shadow:0 18px 40px rgba(61,30,38,.35)}
+  .cta svg{width:56px;height:56px}
+  .alamat{position:absolute;left:0;right:0;top:1720px;text-align:center;font:600 30px/1 Jost,sans-serif;letter-spacing:.08em;color:var(--marun)}
+  .bunga{position:absolute;filter:url(#krayon)}
+  /* controls (hidden while recording) */
+  .kendali{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;width:min(92vw,560px);padding:10px 14px;border-radius:999px;background:rgba(20,10,12,.82);color:#fff;font:600 14px Jost,sans-serif;z-index:9}
+  .kendali button{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--emas);color:var(--tinta);font:700 18px Jost,sans-serif;cursor:pointer}
+  .kendali input{flex:1;accent-color:var(--emas);min-height:44px}
+  .kendali output{flex:none;width:72px;text-align:right;font-variant-numeric:tabular-nums}
+  .rekam .kendali{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- crayon: wobbly edges + grainy fill -->
+  <filter id="krayon" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="9" result="g"/>
+    <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.25" result="ga"/>
+    <feComposite in="d" in2="ga" operator="in"/>
+  </filter>
+  <pattern id="arsir" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="14" height="14" fill="#7A2E3B"/><line x1="0" y1="0" x2="0" y2="14" stroke="#5E1C26" stroke-width="5"/></pattern>
+  <pattern id="batik" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#B8862F"/><circle cx="10" cy="10" r="6" fill="#5E1C26"/><circle cx="30" cy="30" r="6" fill="#5E1C26"/><circle cx="30" cy="10" r="3" fill="#F4EFE6"/><circle cx="10" cy="30" r="3" fill="#F4EFE6"/></pattern>
+  <symbol id="mawar" viewBox="-60 -60 120 120"><g fill="#D46A7E" stroke="#5E1C26" stroke-width="3"><ellipse cx="0" cy="-34" rx="26" ry="22"/><ellipse cx="0" cy="-34" rx="26" ry="22" transform="rotate(72)"/><ellipse cx="0" cy="-34" rx="26" ry="22" transform="rotate(144)"/><ellipse cx="0" cy="-34" rx="26" ry="22" transform="rotate(216)"/><ellipse cx="0" cy="-34" rx="26" ry="22" transform="rotate(288)"/></g><circle r="34" fill="#B8455A" stroke="#5E1C26" stroke-width="3"/><path d="M2 0 a3 3 0 1 1 -6 0 a8 8 0 1 1 16 0 a14 14 0 1 1 -28 0 a21 21 0 1 1 42 0" fill="none" stroke="#5E1C26" stroke-width="4" stroke-linecap="round"/></symbol>
+  <symbol id="melati" viewBox="-50 -50 100 100"><g fill="#FFF8EA" stroke="#C9B99B" stroke-width="3"><ellipse cx="0" cy="-24" rx="14" ry="22"/><ellipse cx="0" cy="-24" rx="14" ry="22" transform="rotate(72)"/><ellipse cx="0" cy="-24" rx="14" ry="22" transform="rotate(144)"/><ellipse cx="0" cy="-24" rx="14" ry="22" transform="rotate(216)"/><ellipse cx="0" cy="-24" rx="14" ry="22" transform="rotate(288)"/></g><circle r="9" fill="#E8C35A"/></symbol>
+</defs></svg>
+
+<div class="wadah"><div class="panggung" id="panggung">
+
+  <!-- 1 · link nyasar -->
+  <section class="babak kertas" id="b1">
+    <p class="kecil tengah" style="top:250px">Pernah dengar cerita ini?</p>
+    <h1 class="tengah" style="top:360px">
+      <span class="baris kap" style="font-size:96px"><span>Link undangan kami</span></span>
+      <span class="baris mir" style="font-size:132px;color:var(--marun)"><span class="garis-bawah">nyasar ke grup sebelah.<svg viewBox="0 0 400 30" preserveAspectRatio="none"><path id="coret1" d="M4 20 C 90 6, 200 28, 396 10"/></svg></span></span>
+    </h1>
+    <div class="notif" id="n1" style="top:990px"><span class="ikon"><svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="#F4EFE6" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span><b>Grup RT 07 Kompleks Melati</b>Bude Lastri: Undangan Wisnu &amp; Sekar, datang ya semua!<small>https://atelierduakenari…/u/?e=sekar-wisnu</small></span></div>
+    <div class="notif" id="n2" style="top:1250px"><span class="ikon"><svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="#F4EFE6" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span><b>Alumni SMP 3 Angkatan 89</b>Bude Lastri meneruskan sebuah link</span></div>
+    <div class="notif" id="n3" style="top:1440px"><span class="ikon"><svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="#F4EFE6" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span><b>Senam Pagi Ceria</b>Bude Lastri meneruskan sebuah link</span></div>
+  </section>
+
+  <!-- 2 · besoknya 40 -->
+  <section class="babak kertas" id="b2">
+    <p class="kecil tengah" style="top:230px">Besoknya</p>
+    <div class="tengah" style="top:330px"><span class="angka" id="angka">0</span></div>
+    <p class="tengah kap" id="b2-teks" style="top:720px;font-size:58px;line-height:1.2">RSVP dari orang yang<br><span class="mir" style="font-size:86px;color:var(--marun);text-transform:none">tidak kami kenal.</span></p>
+    <div class="wajah-grid" id="wajah"></div>
+  </section>
+
+  <!-- 3 · pelakunya -->
+  <section class="babak gelap kertas" id="b3">
+    <p class="tengah kap" id="b3-tanya" style="top:240px;font-size:110px;color:var(--krem)">Pelakunya?</p>
+    <div class="sorot" id="sorot"></div>
+    <svg class="bude" id="bude" viewBox="0 0 500 620" aria-hidden="true">
+      <path d="M90 620 C 100 470, 170 400, 250 400 S 400 470, 410 620 Z" fill="url(#batik)" stroke="#2A1A1C" stroke-width="6"/>
+      <path d="M120 300 C 110 150, 190 70, 250 70 S 390 150, 380 300 C 380 390, 330 440, 250 440 S 120 390, 120 300 Z" fill="url(#arsir)" stroke="#2A1A1C" stroke-width="6"/>
+      <ellipse cx="250" cy="250" rx="98" ry="112" fill="#EFC6A0" stroke="#2A1A1C" stroke-width="6"/>
+      <path d="M200 232 q 14 -16 28 0 M272 232 q 14 -16 28 0" fill="none" stroke="#2A1A1C" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="190" cy="280" r="18" fill="#E58C8C" opacity=".7"/><circle cx="310" cy="280" r="18" fill="#E58C8C" opacity=".7"/>
+      <path d="M210 296 q 40 46 80 0 Z" fill="#7A2E3B" stroke="#2A1A1C" stroke-width="6" stroke-linejoin="round"/>
+      <g id="bude-hp"><rect x="330" y="420" width="96" height="160" rx="18" fill="#2A1A1C"/><rect x="342" y="436" width="72" height="120" rx="8" fill="#F2C94C"/><path d="M362 500 l 18 -22 l 18 22 M380 478 v 50" stroke="#5E1C26" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <path d="M300 520 C 320 500, 340 500, 350 520" stroke="#2A1A1C" stroke-width="6" fill="#EFC6A0"/></g>
+    </svg>
+    <span class="grup" id="g1" style="left:760px;top:780px">Grup RT 07</span>
+    <span class="grup" id="g2" style="left:745px;top:1010px">Alumni SMP 3</span>
+    <span class="grup" id="g3" style="left:40px;top:850px">Senam Pagi</span>
+    <span class="grup" id="g4" style="left:30px;top:1090px">Arisan Melati</span>
+    <span class="grup" id="g5" style="left:700px;top:1250px">Pengajian Ahad</span>
+    <h2 class="tengah" style="top:1520px">
+      <span class="baris kap" style="font-size:70px;color:var(--krem)"><span id="b3-a">Bukan orang jahat.</span></span>
+      <span class="baris mir" style="font-size:96px;color:var(--sorot)"><span id="b3-b">Cuma bude yang terlalu bangga.</span></span>
+    </h2>
+  </section>
+
+  <!-- 4 · gampang menyebar -> Pintu Tamu -->
+  <section class="babak gelap kertas" id="b4">
+    <h2 class="tengah" style="top:170px">
+      <span class="baris kap" style="font-size:62px;color:var(--krem)"><span id="b4-a">Undangan digital itu</span></span>
+      <span class="baris mir" style="font-size:104px;color:var(--emas)"><span id="b4-b">gampang dibagikan,</span></span>
+    </h2>
+    <svg class="sinar" id="sinar"></svg>
+    <div id="kartu-kartu"></div>
+    <div class="hp" id="hp4"><div class="layar"><span class="poni"></span><img src="tema/jawa.webp" alt=""></div></div>
+    <h2 class="tengah" style="top:1600px"><span class="baris mir" style="font-size:104px;color:var(--emas)"><span id="b4-c">gampang menyebar.</span></span></h2>
+    <div class="tengah" id="b4-fitur" style="top:640px">
+      <p class="kecil" style="color:var(--krem);margin-bottom:30px">Karena itu ada</p>
+      <p class="nama-fitur"><span class="garis-bawah">Pintu Tamu<svg viewBox="0 0 400 30" preserveAspectRatio="none"><path id="coret4" d="M4 16 C 120 28, 260 4, 396 18"/></svg></span></p>
+      <p class="mir" style="font-size:64px;color:var(--krem);margin-top:60px">dari Atelier Dua Kenari</p>
+    </div>
+  </section>
+
+  <!-- 5 · demo -->
+  <section class="babak kertas" id="b5">
+    <p class="tengah kap" id="b5-a" style="top:120px;font-size:54px">Link nyasar hanya<br>melihat sampul.</p>
+    <div class="hp" id="hp5" style="top:41%;transform:scale(1.08)"><div class="layar"><span class="poni"></span><img src="tema/jawa.webp" alt="" style="filter:brightness(.8)">
+      <div class="kunci" id="kunci"><h4>Undangan ini khusus untuk tamu yang diundang</h4>
+        <div class="isian"><small>Kode undangan</small><span id="ketik"></span></div>
+        <div class="tbl isi">Masuk</div>
+        <div class="tbl garis" id="tbl-minta">Minta izin ke pengantin</div></div>
+      <span class="jari" id="jari" style="left:180px;top:700px"></span></div></div>
+    <div class="gelembung masuk" id="c1" style="top:1300px"><b>Om Budi</b> minta izin membuka undangan.<br><i>"Teman kantor Wisnu."</i>
+      <div class="aksi"><span class="ya" id="c1-ya">Setujui</span><span class="tidak">Tolak</span></div></div>
+    <div class="gelembung keluar" id="c2" style="top:1620px">Link pribadi terkirim ke Om Budi ✓</div>
+    <p class="tengah kap" id="b5-b" style="top:120px;font-size:54px">Yang ingin datang,<br>minta izin dulu.</p>
+    <p class="tengah kap" id="b5-c" style="top:120px;font-size:54px">Kalian yang<br><span class="mir" style="font-size:84px;color:var(--marun);text-transform:none">memutuskan.</span></p>
+  </section>
+
+  <!-- 6 · penutup -->
+  <section class="babak kertas" id="b6">
+    <svg class="bunga" style="left:-40px;top:120px;width:300px;height:300px"><use href="#mawar" width="170" height="170" x="20" y="30"/><use href="#melati" width="110" height="110" x="160" y="150"/></svg>
+    <svg class="bunga" style="right:-30px;top:900px;width:300px;height:300px"><use href="#melati" width="110" height="110" x="40" y="20"/><use href="#mawar" width="190" height="190" x="90" y="90"/></svg>
+    <div class="polaroid" id="polaroid"><span class="selotip"></span>
+      <div class="foto"><svg viewBox="0 0 500 520" width="100%" height="100%" style="filter:url(#krayon)" aria-hidden="true">
+        <rect width="500" height="520" fill="#EADFCB"/>
+        <path d="M40 520 C 60 400, 120 350, 170 350 S 260 400, 270 520Z" fill="#2A1A1C"/>
+        <ellipse cx="165" cy="270" rx="62" ry="72" fill="#E7B98F" stroke="#2A1A1C" stroke-width="5"/>
+        <path d="M108 225 h 114 v -42 a 57 22 0 0 0 -114 0 z" fill="#2A1A1C"/>
+        <path d="M140 262 q 10 -10 20 0 M180 262 q 10 -10 20 0" fill="none" stroke="#2A1A1C" stroke-width="5" stroke-linecap="round"/>
+        <path d="M148 298 q 18 18 36 0" fill="none" stroke="#2A1A1C" stroke-width="5" stroke-linecap="round"/>
+        <path d="M250 520 C 260 390, 310 340, 350 340 S 450 390, 460 520Z" fill="#FFF8EA" stroke="#C9B99B" stroke-width="4"/>
+        <path d="M268 300 C 262 190, 320 150, 355 150 S 448 190, 442 300 C 440 360, 400 390, 355 390 S 270 360, 268 300Z" fill="#FFF8EA" stroke="#C9B99B" stroke-width="5"/>
+        <ellipse cx="355" cy="268" rx="58" ry="68" fill="#EFC6A0" stroke="#2A1A1C" stroke-width="5"/>
+        <path d="M330 262 q 10 -10 20 0 M366 262 q 10 -10 20 0" fill="none" stroke="#2A1A1C" stroke-width="5" stroke-linecap="round"/>
+        <path d="M338 296 q 17 17 34 0" fill="none" stroke="#2A1A1C" stroke-width="5" stroke-linecap="round"/>
+        <g><use href="#melati" width="34" height="34" x="292" y="170"/><use href="#melati" width="34" height="34" x="324" y="150"/><use href="#melati" width="34" height="34" x="360" y="148"/><use href="#melati" width="34" height="34" x="394" y="164"/></g>
+      </svg></div>
+      <p class="tulis">Wisnu &amp; Sekar</p></div>
+    <h2 class="tengah" style="top:1100px">
+      <span class="baris mir" style="font-size:88px;color:var(--marun)"><span id="b6-a">Bude tetap boleh berbagi.</span></span>
+      <span class="baris kap" style="font-size:58px;margin-top:14px"><span id="b6-b">Pintunya tetap kalian</span></span>
+      <span class="baris kap" style="font-size:58px"><span id="b6-c">yang pegang.</span></span>
+    </h2>
+    <div class="cta" id="cta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>Chat WhatsApp Dua Kenari</div>
+    <p class="alamat" id="alamat">ATELIER DUA KENARI · SAMARINDA</p>
+  </section>
+
+</div></div>
+
+<div class="kendali" id="kendali"><button type="button" id="main" aria-label="Putar">▶</button><input type="range" id="maju" min="0" max="30" step="0.01" value="0" aria-label="Posisi"><output id="waktu">0,0 dtk</output></div>
+
+<script src="gsap.min.js"></script>
+<script>
+(() => {
+  const rekam = new URLSearchParams(location.search).has('rekam');
+  document.documentElement.classList.toggle('rekam', rekam);
+  const P = document.getElementById('panggung');
+  const pas = () => { const s = Math.min(innerWidth / 1080, (innerHeight - (rekam ? 0 : 80)) / 1920); P.style.transform = `translate(-50%,${rekam ? '-50%' : 'calc(-50% - 36px)'}) scale(${s})`; };
+  addEventListener('resize', pas); pas();
+
+  // 40 doodle faces: skin, hair or hijab, a few question marks
+  const kulit = ['#EFC6A0', '#E2AE84', '#C98F64', '#F3D2B2'], rambut = ['#2A1A1C', '#5A3A28', '#7A2E3B', '#3B2A20'], kerudung = ['#7A2E3B', '#D2A955', '#4F6B5A', '#B8455A', '#2F4A6B'];
+  document.getElementById('wajah').innerHTML = Array.from({ length: 40 }, (_, i) => {
+    const k = kulit[i % 4], hijab = i % 3 === 1, r = rambut[(i * 7) % 4], h = kerudung[(i * 5) % 5], tanya = i % 6 === 2;
+    return `<svg viewBox="0 0 100 100" class="w" style="filter:url(#krayon)">${hijab ? `<path d="M12 88 C 8 40, 28 10, 50 10 S 92 40, 88 88 Z" fill="${h}" stroke="#2A1A1C" stroke-width="3"/>` : `<path d="M18 46 C 18 18, 82 18, 82 46 L 82 34 C 70 12, 30 12, 18 34 Z" fill="${r}" stroke="#2A1A1C" stroke-width="3"/>`}
+      <ellipse cx="50" cy="54" rx="${hijab ? 24 : 30}" ry="${hijab ? 28 : 32}" fill="${k}" stroke="#2A1A1C" stroke-width="3"/>
+      <circle cx="41" cy="52" r="3.5" fill="#2A1A1C"/><circle cx="59" cy="52" r="3.5" fill="#2A1A1C"/>
+      <path d="${i % 2 ? 'M42 68 h16' : 'M42 66 q8 6 16 0'}" fill="none" stroke="#2A1A1C" stroke-width="3" stroke-linecap="round"/>
+      ${tanya ? '<text x="80" y="22" font-family="DM Serif Display" font-size="34" fill="#5E1C26">?</text>' : ''}</svg>`;
+  }).join('');
+
+  // radial theme cards around the phone (our own theme covers, no client photos)
+  const TEMA = ['bugis', 'peranakan', 'kota-neon', 'pixel', 'segel-lilin', 'taman', 'vinyl', 'jawa'];
+  const posisi = TEMA.map((t, i) => { const a = (i / TEMA.length) * Math.PI * 2 - Math.PI / 2 + .39; return { t, x: Math.cos(a) * 395, y: Math.sin(a) * 430 }; }); // ellipse that keeps clear of both headlines
+  document.getElementById('kartu-kartu').innerHTML = posisi.map((p) => `<div class="kartu-tema" data-x="${p.x}" data-y="${p.y}"><img src="tema/${p.t}.webp" alt=""></div>`).join('');
+  document.getElementById('sinar').innerHTML = posisi.map((p) => `<line x1="540" y1="960" x2="${540 + p.x}" y2="${960 + p.y}"/>`).join('');
+
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out', duration: .6 } });
+  const tampil = (id, t) => tl.set(id, { visibility: 'visible' }, t);
+  const sembunyi = (id, t) => tl.set(id, { visibility: 'hidden' }, t);
+  const garis = (sel, t, d = .7) => { const p = document.querySelector(sel), L = p.getTotalLength(); gsap.set(p, { strokeDasharray: L + 30, strokeDashoffset: L + 30 }); // +30: the round cap stays hidden before the stroke starts tl.to(p, { strokeDashoffset: 0, duration: d, ease: 'power2.inOut' }, t); };
+  const naik = (sel, t, o = {}) => tl.from(sel, { yPercent: 110, duration: .7, ...o }, t);
+
+  // 1 · 0–5 s
+  tampil('#b1', 0);
+  tl.from('#b1 .kecil', { autoAlpha: 0, y: 20, duration: .5 }, .1);
+  naik('#b1 .kap > span', .3); naik('#b1 .mir > span', .55);
+  garis('#coret1', 1.2);
+  tl.from('#n1', { autoAlpha: 0, y: 80, scale: .9, ease: 'back.out(1.6)' }, 1.6);
+  tl.from('#n2', { autoAlpha: 0, y: 80, scale: .9, ease: 'back.out(1.6)' }, 2.6);
+  tl.from('#n3', { autoAlpha: 0, y: 80, scale: .9, ease: 'back.out(1.6)' }, 3.3);
+  tl.to('#n1,#n2,#n3', { x: (i) => [-14, 10, -8][i], rotation: (i) => [-1.5, 1, -1][i], duration: .4, ease: 'sine.inOut' }, 4);
+  tl.to('#b1', { yPercent: -100, duration: .6, ease: 'power3.in' }, 4.6);
+
+  // 2 · 5–10 s
+  tampil('#b2', 4.9); tl.from('#b2', { yPercent: 100, duration: .6 }, 4.9);
+  sembunyi('#b1', 5.3);
+  tl.from('#b2 .kecil', { autoAlpha: 0, y: 20, duration: .4 }, 5.3);
+  const hitung = { n: 0 };
+  tl.to(hitung, { n: 40, duration: 2.6, ease: 'power2.in', onUpdate: () => { document.getElementById('angka').textContent = Math.round(hitung.n); } }, 5.4);
+  tl.from('#wajah .w', { autoAlpha: 0, scale: .2, duration: .35, ease: 'back.out(2.4)', stagger: 2.5 / 40, transformOrigin: '50% 50%' }, 5.45);
+  tl.from('#b2-teks', { autoAlpha: 0, y: 40 }, 6.2);
+  tl.to('#angka', { scale: 1.12, duration: .18, yoyo: true, repeat: 1, ease: 'power1.inOut' }, 8.05);
+  tl.to('#wajah .w', { y: -8, duration: .25, yoyo: true, repeat: 1, stagger: { each: .01, from: 'random' } }, 8.6);
+
+  // 3 · 10–15 s  (dark, spotlight on the proud aunt)
+  tampil('#b3', 9.6); tl.from('#b3', { clipPath: 'circle(0% at 50% 50%)', duration: .8, ease: 'power2.inOut' }, 9.6);
+  sembunyi('#b2', 10.4);
+  tl.from('#b3-tanya', { autoAlpha: 0, scale: 1.4, duration: .5, ease: 'back.out(2)' }, 10.2);
+  tl.from('#sorot', { scale: 0, autoAlpha: 0, duration: .8, ease: 'power2.out' }, 10.8);
+  tl.from('#bude', { y: 120, autoAlpha: 0, duration: .7, ease: 'back.out(1.4)' }, 11);
+  tl.to('#bude-hp', { rotation: -8, transformOrigin: '50% 100%', duration: .25, yoyo: true, repeat: 5, ease: 'sine.inOut' }, 11.7);
+  ['#g1', '#g2', '#g3', '#g4', '#g5'].forEach((g, i) => tl.from(g, { x: () => 540 - parseFloat(getComputedStyle(document.querySelector(g)).left), y: 300, scale: .2, autoAlpha: 0, duration: .55, ease: 'back.out(1.7)' }, 11.8 + i * .28));
+  naik('#b3-a', 12.9); naik('#b3-b', 13.4);
+  tl.to('#b3-tanya', { autoAlpha: 0, duration: .3 }, 12.9);
+
+  // 4 · 15–20 s  (theme cards radiate from the phone, then the feature name)
+  tampil('#b4', 14.8); tl.from('#b4', { autoAlpha: 0, duration: .4 }, 14.8);
+  sembunyi('#b3', 15.3);
+  naik('#b4-a', 15); naik('#b4-b', 15.3);
+  tl.from('#hp4', { scale: .6, autoAlpha: 0, duration: .7, ease: 'back.out(1.5)' }, 15.2);
+  tl.from('#sinar line', { attr: { x2: 540, y2: 960 }, duration: .7, stagger: .05, ease: 'power2.out' }, 15.8);
+  tl.fromTo('.kartu-tema', { x: 0, y: 0, scale: .3, autoAlpha: 0 }, { x: (i, e) => +e.dataset.x, y: (i, e) => +e.dataset.y, scale: .8, autoAlpha: 1, rotation: (i) => (i % 2 ? 6 : -6), duration: .8, stagger: .06, ease: 'back.out(1.4)' }, 15.8);
+  naik('#b4-c', 16.6);
+  tl.to('.kartu-tema', { x: (i, e) => +e.dataset.x * 1.5, y: (i, e) => +e.dataset.y * 1.5, autoAlpha: 0, duration: .6, ease: 'power3.in', stagger: .02 }, 17.6);
+  tl.to('#sinar, #hp4, #b4-a, #b4-b, #b4-c', { autoAlpha: 0, duration: .4 }, 17.7);
+  gsap.set('#b4-fitur', { autoAlpha: 0 }); tl.set('#b4-fitur', { autoAlpha: 1 }, 18); // autoAlpha (visibility: inherit) so a hidden act also hides it
+  tl.from('#b4-fitur .kecil', { autoAlpha: 0, y: 30, duration: .4 }, 18);
+  tl.from('#b4-fitur .nama-fitur', { scale: .6, autoAlpha: 0, duration: .6, ease: 'back.out(2)' }, 18.25);
+  garis('#coret4', 18.8, .6); tl.from('#b4-fitur .mir', { autoAlpha: 0, y: 30, duration: .5 }, 19);
+
+  // 5 · 20–26 s  (demo: locked cover, asking, the couple approves)
+  tampil('#b5', 19.8); tl.from('#b5', { yPercent: 100, duration: .6 }, 19.8);
+  sembunyi('#b4', 20.4);
+  tl.from('#b5-a', { autoAlpha: 0, y: 30, duration: .5 }, 20.2);
+  tl.from('#kunci', { y: 260, autoAlpha: 0, duration: .6, ease: 'back.out(1.3)' }, 20.5);
+  const ketik = { n: 0 }, KATA = 'BOLEH?';
+  tl.to(ketik, { n: KATA.length, duration: .7, ease: 'none', onUpdate: () => { document.getElementById('ketik').textContent = KATA.slice(0, Math.round(ketik.n)); } }, 21.2);
+  tl.to(ketik, { n: 0, duration: .3, ease: 'none', onUpdate: () => { document.getElementById('ketik').textContent = KATA.slice(0, Math.round(ketik.n)); } }, 22.05);
+  tl.from('#jari', { autoAlpha: 0, scale: 0, duration: .3 }, 22.3);
+  tl.to('#jari', { top: 795, left: 170, duration: .4, ease: 'power2.inOut' }, 22.4);
+  tl.to('#tbl-minta', { scale: .94, duration: .12, yoyo: true, repeat: 1 }, 22.85);
+  tl.to('#jari', { autoAlpha: 0, duration: .2 }, 23.1);
+  tl.to('#b5-a', { autoAlpha: 0, duration: .3 }, 22.6); tl.from('#b5-b', { autoAlpha: 0, y: 30, duration: .5 }, 22.9);
+  tl.from('#c1', { autoAlpha: 0, x: -80, scale: .9, duration: .5, ease: 'back.out(1.6)' }, 23.1);
+  tl.to('#c1-ya', { scale: .9, duration: .12, yoyo: true, repeat: 1 }, 24.2);
+  tl.from('#c2', { autoAlpha: 0, x: 80, scale: .9, duration: .5, ease: 'back.out(1.6)' }, 24.5);
+  tl.to('#b5-b', { autoAlpha: 0, duration: .3 }, 24.6); tl.from('#b5-c', { autoAlpha: 0, y: 30, duration: .5 }, 24.9);
+
+  // 6 · 26–30 s
+  tampil('#b6', 25.8); tl.from('#b6', { autoAlpha: 0, duration: .5 }, 25.8);
+  sembunyi('#b5', 26.3);
+  tl.from('#polaroid', { y: -400, rotation: -14, autoAlpha: 0, duration: .9, ease: 'back.out(1.2)' }, 25.9);
+  tl.to('#polaroid', { rotation: -3, duration: .6 }, 26.8);
+  tl.from('#b6 .bunga', { scale: 0, rotation: -40, duration: .7, stagger: .15, ease: 'back.out(1.8)', transformOrigin: '50% 50%' }, 26.2);
+  naik('#b6-a', 26.6); naik('#b6-b', 27); naik('#b6-c', 27.2);
+  tl.from('#cta', { autoAlpha: 0, y: 60, scale: .8, duration: .6, ease: 'back.out(1.8)' }, 27.8);
+  tl.to('#cta', { scale: 1.06, duration: .35, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 28.5);
+  tl.from('#alamat', { autoAlpha: 0, duration: .5 }, 28.2);
+  tl.set({}, {}, 30);
+
+  // controls + recording hook
+  const tombol = document.getElementById('main'), maju = document.getElementById('maju'), waktu = document.getElementById('waktu');
+  const tulis = () => { maju.value = tl.time(); waktu.textContent = `${tl.time().toFixed(1).replace('.', ',')} dtk`; tombol.textContent = tl.isActive() ? '❚❚' : '▶'; tombol.setAttribute('aria-label', tl.isActive() ? 'Jeda' : 'Putar'); };
+  tl.eventCallback('onUpdate', tulis); tl.eventCallback('onComplete', tulis);
+  tombol.onclick = () => { if (tl.progress() >= 1) tl.restart(); else tl.paused(!tl.paused()); tulis(); };
+  maju.oninput = () => { tl.pause(); tl.seek(+maju.value); tulis(); };
+  addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); tombol.click(); } });
+  window.IKLAN = { tl, durasi: 30, siap: document.fonts.ready };
+  tl.seek(0);
+  if (!rekam) document.fonts.ready.then(() => { tl.play(); tulis(); });
+})();
+</script>
+</body>
+</html>
