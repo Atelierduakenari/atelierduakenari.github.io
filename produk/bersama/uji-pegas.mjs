@@ -44,5 +44,10 @@ await ev(`document.querySelector('#lembar').showModal()`); await sleep(60);
 ok(await ev(`document.querySelector('#lembar').style.transform`) === '', 'kurangi gerakan: tanpa geser/skala');
 await ev(`document.querySelector('#lembar').close()`); await sleep(400);
 ok(await ev(`document.querySelector('#lembar').open`) === false, 'kurangi gerakan: tutup tetap jalan');
+// reduced motion photo: no flip transform from the thumbnail, even for one frame
+{ const [fx, fy] = await ev(`(()=>{const b=document.querySelector('.foto button');b.scrollIntoView({block:'center',behavior:'instant'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
+  await mouse('mousePressed', fx, fy); await mouse('mouseReleased', fx, fy); await sleep(30);
+  ok(await ev(`(()=>{const d=document.querySelector('#foto');return d.open && d.querySelector('img').style.transform==='' && !d.classList.contains('pegas-flip')})()`) === true, 'kurangi gerakan: foto tidak tampil di posisi gambar kecil');
+  await ev(`document.querySelector('#foto').close()`); await sleep(400); }
 ok(!errs.length, 'tanpa error JS ' + errs.join(' | '));
 chrome.kill(); process.exit();
