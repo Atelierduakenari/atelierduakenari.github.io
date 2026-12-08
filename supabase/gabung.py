@@ -12,6 +12,7 @@ def committed(p):
 
 PARTS = [  # order matters: core tables first, shared devices next, then products
     ('Undangan Digital: events, guests, rsvps, wishes', 'produk/undangan-digital/supabase/schema.sql'),
+    ('Pintu Tamu: undangan khusus tamu yang diundang', 'produk/undangan-digital/supabase/pintu.sql'),
     ('Perangkat acara bersama (event_devices)', 'produk/bersama/supabase/perangkat.sql'),
     ('Foto & musik undangan (Supabase Storage)', 'supabase/penyimpanan.sql'),
     ('iPadBooth', 'produk/ipadbooth-acara/supabase/booth.sql'),

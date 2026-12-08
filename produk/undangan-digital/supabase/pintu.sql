@@ -1,0 +1,153 @@
+-- Pintu Tamu: undangan yang hanya terbuka untuk tamu yang diundang. Aman diulang. Tanpa kolom baru di tabel inti.
+-- Pengaturan ada di events.config.pintu = { aktif: true, kode: 'MAWAR25' (opsional), wa: '628…' (opsional) }.
+--   * Tamu dengan link pribadi (?u=<kode tamu>) langsung masuk, seperti biasa.
+--   * Tanpa kode tamu: undangan hanya menampilkan sampul (nama, tanggal, tema). Alamat, rekening, galeri, dan RSVP tidak dikirim.
+--     Tamu bisa (a) mengetik kode bersama + namanya -> dibuatkan kode tamu sendiri (pintu_masuk), atau
+--     (b) minta izin ke pengantin (pintu_minta) -> pengantin menyetujui/menolak di dasbor (pintu_setujui / pintu_tolak).
+--   * Selama pintu aktif, RSVP / ucapan / konfirmasi hadiah tanpa kode tamu ditolak (trigger), jadi link yang nyasar tidak bisa
+--     menambah tamu asing. config.pintu tidak pernah ikut terkirim ke tamu (kode bersama tetap rahasia).
+
+-- Tamu (undangan): sampul saja kalau terkunci; isi lengkap tanpa config.pintu kalau kode tamu cocok atau pintu mati.
+create or replace function public.get_event(p_slug text, p_code text default null)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select case
+    when coalesce(e.config->'pintu'->>'aktif', 'false') = 'true' and g.id is null then jsonb_strip_nulls(jsonb_build_object(
+      'names', e.config->'names', 'date', e.config->'date', 'label', e.config->'label', 'jenis', e.config->'jenis',
+      'theme', e.config->'theme', 'adegan', e.config->'adegan', 'tanpa_foto', e.config->'tanpa_foto', 'gambar_tema', e.config->'gambar_tema',
+      'photos', jsonb_strip_nulls(jsonb_build_object('cover', coalesce(e.config->'photos'->'cover', e.config->'photos'->'hero'))),
+      'style', e.style, 'is_sample', e.config->'is_sample',
+      'pintu_terkunci', true,
+      'pintu_bersama', coalesce(e.config->'pintu'->>'kode', '') <> '',
+      'pintu_wa', nullif(regexp_replace(coalesce(e.config->'pintu'->>'wa', ''), '[^0-9]', '', 'g'), '')))
+    else (e.config - 'pintu') || jsonb_build_object(
+           'style', e.style,
+           'guest_name', g.name, 'guest_group', g.grp, 'guest_max', coalesce(g.max_pax, 10))
+  end
+  from events e left join guests g on g.event_id = e.id and g.code = lower(p_code) where e.slug = p_slug and e.status = 'live';
+$$;
+
+-- Percobaan kode bersama yang salah (untuk batas tebakan) dan permintaan izin dari tamu.
+create table if not exists public.pintu_coba (
+  event_id uuid not null references public.events(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists pintu_coba_event on public.pintu_coba(event_id, created_at desc);
+alter table public.pintu_coba enable row level security;
+revoke all on public.pintu_coba from anon, authenticated;
+
+create table if not exists public.pintu_minta (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  name varchar(60) not null,
+  phone varchar(15) not null check (phone ~ '^[0-9]{8,15}$'),
+  note varchar(160),
+  status text not null default 'baru' check (status in ('baru', 'disetujui', 'ditolak')),
+  guest_id uuid references public.guests(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists pintu_minta_event on public.pintu_minta(event_id, created_at desc);
+alter table public.pintu_minta enable row level security;
+drop policy if exists owner_pintu_minta on public.pintu_minta;
+create policy owner_pintu_minta on public.pintu_minta for select to authenticated
+  using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
+revoke all on public.pintu_minta from anon;
+
+-- Nomor HP Indonesia ke bentuk 62…; null kalau tidak masuk akal.
+create or replace function public.pintu_hp(p text)
+returns text language sql immutable set search_path = public as $$
+  select case when d ~ '^0[0-9]{7,13}$' then '62' || substr(d, 2) when d ~ '^[0-9]{8,15}$' then d end
+  from (select regexp_replace(coalesce(p, ''), '[^0-9]', '', 'g') as d) x;
+$$;
+
+-- Kode bersama + nama -> kode tamu pribadi (tamu yang sama dengan nama yang sama mendapat kode yang sama).
+-- KEAMANAN: maks. 20 tebakan salah per acara per 10 menit, maks. 60 tamu baru lewat kode bersama per jam.
+create or replace function public.pintu_masuk(p_slug text, p_kode text, p_nama text)
+returns text language plpgsql security definer set search_path = public as $$
+declare v_event uuid; v_cfg jsonb; v_nama text := btrim(coalesce(p_nama, '')); v_code text;
+begin
+  select id, config into v_event, v_cfg from events where slug = p_slug and status = 'live';
+  if v_event is null then raise exception 'Undangan tidak ditemukan'; end if;
+  if coalesce(v_cfg->'pintu'->>'aktif', 'false') <> 'true' or coalesce(v_cfg->'pintu'->>'kode', '') = '' then raise exception 'Undangan ini tidak memakai kode bersama'; end if;
+  if (select count(*) from pintu_coba where event_id = v_event and created_at > now() - interval '10 minutes') >= 20 then
+    raise exception 'Terlalu banyak percobaan. Coba lagi 10 menit lagi, atau minta izin ke pengantin.';
+  end if;
+  if upper(btrim(coalesce(p_kode, ''))) <> upper(btrim(v_cfg->'pintu'->>'kode')) then
+    insert into pintu_coba(event_id) values (v_event);
+    raise exception 'Kode undangan salah';
+  end if;
+  if char_length(v_nama) not between 2 and 60 then raise exception 'Tulis nama Anda (2–60 huruf)'; end if;
+  select code into v_code from guests where event_id = v_event and grp = 'Kode bersama' and lower(name) = lower(v_nama) limit 1;
+  if v_code is not null then return v_code; end if;
+  if (select count(*) from guests where event_id = v_event and grp = 'Kode bersama') >= 2000 then raise exception 'Kuota tamu kode bersama penuh, minta izin ke pengantin'; end if;
+  loop
+    v_code := substr(md5(gen_random_uuid()::text), 1, 8);
+    exit when not exists (select 1 from guests where event_id = v_event and code = v_code);
+  end loop;
+  insert into guests(event_id, code, name, grp) values (v_event, v_code, v_nama, 'Kode bersama');
+  return v_code;
+end $$;
+
+-- Minta izin ke pengantin: honeypot terisi = diam-diam diabaikan.
+-- KEAMANAN: satu nomor maks. 3 permintaan per hari per acara; maks. 60 permintaan per acara per jam.
+create or replace function public.pintu_minta_izin(p_slug text, p_nama text, p_hp text, p_pesan text, p_trap text default '')
+returns void language plpgsql security definer set search_path = public as $$
+declare v_event uuid; v_nama text := btrim(coalesce(p_nama, '')); v_hp text := public.pintu_hp(p_hp);
+begin
+  if coalesce(p_trap, '') <> '' then return; end if;
+  select id into v_event from events where slug = p_slug and status = 'live' and coalesce(config->'pintu'->>'aktif', 'false') = 'true';
+  if v_event is null then raise exception 'Undangan tidak ditemukan'; end if;
+  if char_length(v_nama) not between 2 and 60 then raise exception 'Tulis nama Anda (2–60 huruf)'; end if;
+  if v_hp is null then raise exception 'Nomor WhatsApp tidak valid'; end if;
+  if (select count(*) from pintu_minta where event_id = v_event and phone = v_hp and created_at > now() - interval '1 day') >= 3
+     or (select count(*) from pintu_minta where event_id = v_event and created_at > now() - interval '1 hour') >= 60 then
+    raise exception 'Permintaan sudah terkirim. Tunggu kabar dari pengantin.';
+  end if;
+  insert into pintu_minta(event_id, name, phone, note) values (v_event, v_nama, v_hp, nullif(left(btrim(coalesce(p_pesan, '')), 160), ''));
+end $$;
+
+-- Pengantin menyetujui: dibuatkan tamu dengan kode pribadi (dan nomornya), kode dikembalikan untuk dikirim lewat WhatsApp.
+create or replace function public.pintu_setujui(p_id uuid)
+returns text language plpgsql security definer set search_path = public as $$
+declare r record; v_code text;
+begin
+  select m.*, e.owner into r from pintu_minta m join events e on e.id = m.event_id where m.id = p_id;
+  if r.id is null or r.owner is distinct from auth.uid() then raise exception 'Permintaan tidak ditemukan atau bukan acara Anda'; end if;
+  if r.guest_id is not null then select code into v_code from guests where id = r.guest_id; end if;
+  if v_code is null then
+    loop
+      v_code := substr(md5(gen_random_uuid()::text), 1, 8);
+      exit when not exists (select 1 from guests where event_id = r.event_id and code = v_code);
+    end loop;
+    insert into guests(event_id, code, name, grp, phone) values (r.event_id, v_code, r.name, 'Minta izin', r.phone) returning id into r.guest_id;
+  end if;
+  update pintu_minta set status = 'disetujui', guest_id = r.guest_id where id = p_id;
+  return v_code;
+end $$;
+
+create or replace function public.pintu_tolak(p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  update pintu_minta m set status = 'ditolak' from events e where e.id = m.event_id and m.id = p_id and e.owner = auth.uid();
+  if not found then raise exception 'Permintaan tidak ditemukan atau bukan acara Anda'; end if;
+end $$;
+
+-- Selama pintu aktif: RSVP, ucapan, dan konfirmasi hadiah hanya dari tamu yang punya kode (guest_id terisi).
+create or replace function public.pintu_jaga()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.guest_id is null and exists (select 1 from events e where e.id = new.event_id and coalesce(e.config->'pintu'->>'aktif', 'false') = 'true') then
+    raise exception 'Undangan ini hanya untuk tamu yang diundang';
+  end if;
+  return new;
+end $$;
+drop trigger if exists pintu_jaga on public.rsvps;
+create trigger pintu_jaga before insert or update on public.rsvps for each row execute function public.pintu_jaga();
+drop trigger if exists pintu_jaga on public.wishes;
+create trigger pintu_jaga before insert on public.wishes for each row execute function public.pintu_jaga();
+drop trigger if exists pintu_jaga on public.gift_confirms;
+create trigger pintu_jaga before insert on public.gift_confirms for each row execute function public.pintu_jaga();
+
+revoke all on function public.pintu_masuk(text,text,text), public.pintu_minta_izin(text,text,text,text,text),
+  public.pintu_setujui(uuid), public.pintu_tolak(uuid), public.pintu_hp(text), public.pintu_jaga() from public, anon;
+grant execute on function public.get_event(text,text), public.pintu_masuk(text,text,text), public.pintu_minta_izin(text,text,text,text,text) to anon, authenticated;
+grant execute on function public.pintu_setujui(uuid), public.pintu_tolak(uuid) to authenticated;
