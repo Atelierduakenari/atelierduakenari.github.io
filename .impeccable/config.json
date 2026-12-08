@@ -45,8 +45,8 @@
         "files": [
           "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/qr-digicam/index.html"
         ],
-        "createdAt": "2026-11-30T07:23:49.386Z",
-        "reason": "claude: cream #F4F0E2/#FBF6EC is the brand palette fixed in produk/KONVENSI.md"
+        "createdAt": "2026-11-30T08:09:41.162Z",
+        "reason": "Brand rule in produk/KONVENSI.md: fallback cream #FBF6EC is the Dua Kenari brand colour from shared produk/bersama/tema.js; real events use the client's theme"
       },
       {
         "rule": "cream-palette",
@@ -74,15 +74,6 @@
         ],
         "createdAt": "2026-11-30T07:23:50.213Z",
         "reason": "claude: cream #F4F0E2/#FBF6EC is the brand palette fixed in produk/KONVENSI.md"
-      },
-      {
-        "rule": "cream-palette",
-        "value": "*",
-        "files": [
-          "C:/1.SEMUA YANG DIBUKA/BUAT SOFTWARE TJAP 2 KOI/New folder/tjap-dua-merpati/produk/qr-digicam/index.html"
-        ],
-        "createdAt": "2026-11-30T08:09:41.162Z",
-        "reason": "Brand rule in produk/KONVENSI.md: fallback cream #FBF6EC is the Dua Kenari brand colour from shared produk/bersama/tema.js; real events use the client's theme"
       },
       {
         "rule": "cream-palette",
@@ -173,6 +164,15 @@
         ],
         "createdAt": "2026-11-30T15:16:33.778775Z",
         "reason": "claude: blinking dot sits on the red Sedang merekam pill and is shown only while the microphone is actually recording; stops under prefers-reduced-motion"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "produk/qr-digicam/index.html"
+        ],
+        "createdAt": "2026-12-08T12:31:37.486Z",
+        "reason": "Krem #FBF6EC adalah warna merek Atelier Dua Kenari yang sudah final; warna merek tidak diubah"
       }
     ]
   }
