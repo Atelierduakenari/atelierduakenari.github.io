@@ -89,6 +89,27 @@ language sql stable security definer set search_path = public as $$
   order by p.created_at desc limit 200;
 $$;
 
+-- ---------- TV acara (EKOSISTEM v3: hardware dulu) ----------
+-- Foto booth & keliling terbaru untuk slideshow TV, bentuk sama dengan get_slideshow Digicam supaya TV bisa
+-- mencampur keduanya. Tanpa kode: TV publik di acara. TV memanggil ulang dengan p_since = nilai "now" sebelumnya;
+-- "hidden" = id foto yang disembunyikan/dihapus, supaya TV membuangnya dari antrean. null bila acara tidak live
+-- atau tidak membeli paket ipadbooth-acara. Isi file tetap butuh r2-sign (kode perangkat booth / kode QR acara Digicam).
+create or replace function public.booth_slideshow(p_slug text, p_since timestamptz default null)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with ev as (select id from events where slug = p_slug and status = 'live' and config #> '{paket,ipadbooth-acara}' is not null)
+  select case when not exists (select 1 from ev) then null else jsonb_build_object(
+    'now', now(),
+    'total', (select count(*) from booth_photos p join ev on ev.id = p.event_id where p.status = 'tampil' and p.kind = 'foto'),
+    'items', coalesce((select jsonb_agg(x order by x.at) from (
+       select p.id, p.r2_key, p.layout, p.created_at as at from booth_photos p join ev on ev.id = p.event_id
+       where p.status = 'tampil' and p.kind = 'foto' and p.created_at > coalesce(p_since, '-infinity')
+       order by p.created_at desc limit 200) x), '[]'),
+    'hidden', coalesce((select jsonb_agg(h.id) from (
+       select p.id from booth_photos p join ev on ev.id = p.event_id
+       where p.status <> 'tampil' order by p.created_at desc limit 2000) h), '[]')
+  ) end;
+$$;
+
 -- ---------- Tamu (halaman hasil dari QR) ----------
 -- 'dikirim' = belum terunggah (atau kode salah; sengaja tidak dibedakan).
 create or replace function public.booth_photo_get(p_id uuid, p_share text)
@@ -116,11 +137,12 @@ end $$;
 -- ---------- Pemeriksa untuk r2-sign mode GET (dipanggil dengan service_role) ----------
 -- true hanya bila SEMUA file di p_files adalah foto acara p_slug yang masih tampil, dan p_key adalah:
 --  * kode bagikan foto itu (tamu dari QR), atau
---  * kode perangkat aktif acara itu (slideshow semua tablet, FITUR 107/111).
+--  * kode perangkat aktif acara itu (slideshow semua tablet, FITUR 107/111), atau
+--  * kode QR acara Digicam (TV acara yang memutar foto booth bersama foto Digicam; fotonya memang tampil publik di TV).
 create or replace function public.booth_boleh_lihat(p_slug text, p_key text, p_files text[])
 returns boolean language sql stable security definer set search_path = public as $$
   with f as (select distinct x from unnest(p_files) x),
-       perangkat as (select exists (select 1 from booth__device(p_slug, p_key)) as ok)
+       perangkat as (select exists (select 1 from booth__device(p_slug, p_key)) or device_event(p_slug, p_key, 'qr-digicam') is not null as ok)
   select coalesce(array_length(p_files, 1), 0) between 1 and 200
      and not exists (select 1 from f where x not like 'events/' || p_slug || '/ipadbooth-acara/%' or x like '%..%')
      and (select count(distinct p.r2_key) from booth_photos p join events e on e.id = p.event_id, perangkat
@@ -133,7 +155,7 @@ revoke all on function public.booth_boleh_lihat(text,text,text[]) from public, a
 grant execute on function public.booth_boleh_lihat(text,text,text[]) to service_role;
 revoke all on function public.booth_event(text,text),
   public.booth_photo_add(text,text,uuid,text,text,text,text,timestamptz), public.booth_gallery(text,text,timestamptz),
-  public.booth_photo_get(uuid,text), public.booth_photo_delete(uuid,text) from public;
+  public.booth_photo_get(uuid,text), public.booth_photo_delete(uuid,text), public.booth_slideshow(text,timestamptz) from public;
 grant execute on function public.booth_event(text,text),
   public.booth_photo_add(text,text,uuid,text,text,text,text,timestamptz), public.booth_gallery(text,text,timestamptz),
-  public.booth_photo_get(uuid,text), public.booth_photo_delete(uuid,text) to anon, authenticated;
+  public.booth_photo_get(uuid,text), public.booth_photo_delete(uuid,text), public.booth_slideshow(text,timestamptz) to anon, authenticated;
