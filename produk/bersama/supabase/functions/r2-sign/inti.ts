@@ -48,7 +48,7 @@ export function validate(b: any): PutReq | GetReq {
     if (typeof b.code !== 'string' || b.code.length < 6 || b.code.length > 40) throw new Error('BAD_CODE');
     if (b.tamu === true) { // guest phone at the wedding table: photo or short voice note only
       if (b.product !== 'buku-tamu-digital' || !['jpg', 'webp', 'weba', 'm4a'].includes(ext)) throw new Error('BAD_TYPE');
-      if (b.size > 12e6) throw new Error('BAD_SIZE');
+      if (b.size > 6e6) throw new Error('BAD_SIZE'); // phone photo is resized to 1600 px (<1 MB); 60 s voice <1 MB
       return { mode: 'put', slug: b.slug, code: b.code, tamu: true, product: b.product, ext, size: b.size };
     }
     return { mode: 'put', slug: b.slug, code: b.code, product: b.product, ext, size: b.size };

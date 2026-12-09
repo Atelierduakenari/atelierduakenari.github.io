@@ -117,11 +117,11 @@ test('isi undangan: foto/musik ke bucket publik, slug & jenis diperiksa, alamat 
   assert.match(g.config.lain, /acara-lain/, 'acara lain tidak disentuh')
 })
 
-test('HP tamu Buku Tamu: foto/suara saja, maks 12 MB, hanya produk buku tamu', () => {
+test('HP tamu Buku Tamu: foto/suara saja, maks 6 MB, hanya produk buku tamu', () => {
   const p = (o) => validate({ mode: 'put', slug: 'laras-bima', code: 'qrmeja01', product: 'buku-tamu-digital', tamu: true, ext: 'jpg', size: 2e6, ...o })
   assert.equal(p({}).tamu, true); assert.equal(p({ ext: 'weba' }).ext, 'weba')
   assert.throws(() => p({ ext: 'mp4' }), /BAD_TYPE/)
-  assert.throws(() => p({ size: 13e6 }), /BAD_SIZE/)
+  assert.throws(() => p({ size: 7e6 }), /BAD_SIZE/)
   assert.throws(() => p({ product: 'qr-digicam' }), /BAD_TYPE/)
   assert.equal(validate({ mode: 'put', slug: 'laras-bima', code: 'abcd1234', product: 'buku-tamu-digital', ext: 'jpg', size: 2e6 }).tamu, undefined, 'tablet biasa tetap jalur lama')
 })
