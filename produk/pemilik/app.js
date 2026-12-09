@@ -192,6 +192,7 @@
     if (pk['telepon-pesan-suara'] && kode.suara) L.push(['Telepon: kotak suara pengantin', u(`telepon-pesan-suara/pengantin/?e=${e}&k=${kode.suara}`)]);
     if (pk['ipadbooth-acara']) L.push([`iPadBooth: pasang ke acara ${a.slug}${kode.dev ? `, kode ${kode.dev}` : ''}`, u('ipadbooth-acara/')]);
     if (pk['serah-terima']) L.push(['Serah terima: halaman pemilik', u(`serah-terima/pemilik.html?e=${e}`)]);
+    L.push(['Lagu Acara: kelola lagu acara', u(`vinyl-player/kelola/?acara=${e}`)]); // Lagu Acara memakai ?acara=, bukan ?e=
     return L;
   }
   function daftarTautan(L) {

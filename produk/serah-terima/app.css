@@ -247,3 +247,4 @@ body{min-height:100vh;min-height:100dvh}
 }
 @media (min-width:1200px){.sec{max-width:760px}}
 @media (prefers-reduced-motion:reduce){.js-muncul main .sec{opacity:1;transform:none}}
+.brand-ask a{color:inherit;text-underline-offset:3px;white-space:nowrap}

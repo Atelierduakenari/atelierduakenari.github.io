@@ -15,6 +15,21 @@
   $('#contoh').hidden = !ev.is_sample;
   if (ev.kredit === false) $('#brand').hidden = true;
   document.title = `Slideshow · ${$('#names').textContent}`;
+  // QR ke kamera tamu (kode yang sama dengan QR meja). Tanpa pustaka QR (CDN gagal) kotaknya disembunyikan.
+  const kamera = new URL('../index.html', location.href);
+  kamera.search = new URLSearchParams(key ? { e: D.slug, k: key } : { e: D.slug }).toString();
+  if (window.qrcode) { const qr = window.qrcode(0, 'M'); qr.addData(kamera.href); qr.make(); $('#qr-code').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+  else $('#qr').hidden = true;
+
+  // Dinding "Baru tiba": hanya 4 <img> kecil, dipakai ulang, supaya TV tetap ringan berjam-jam.
+  const WALL = 4;
+  function tiba(x) {
+    const li = document.createElement('li'), img = document.createElement('img');
+    img.src = x.url; img.alt = ''; img.decoding = 'async';
+    li.style.setProperty('--r', `${(Math.random() * 6 - 3).toFixed(1)}deg`); li.append(img);
+    const w = $('#wall'); w.prepend(li); while (w.children.length > WALL) w.lastElementChild.remove();
+    $('#wall-t').hidden = false;
+  }
 
   // ---------- ambil foto baru ----------
   async function ambilLive() {
@@ -56,6 +71,7 @@
   async function putar() {
     // Foto baru didahulukan, lalu bergantian dengan yang lama. Antrean dibatasi supaya memori tidak membengkak.
     let x = baru.shift();
+    const segar = !!x;
     if (x) { antre.push(x); if (antre.length > MAKS) antre.splice(0, antre.length - MAKS); idx = antre.length - 1; }
     else if (antre.length) { idx = (idx + 1) % antre.length; x = antre[idx]; }
     if (x) {
@@ -65,6 +81,7 @@
       try { await img.decode(); } catch { antre = antre.filter((y) => y !== x); setTimeout(putar, 500); return; }
       el.style.setProperty('--r', `${(Math.random() * 5 - 2.5).toFixed(1)}deg`);
       el.classList.add('on'); $('#' + aktif).classList.remove('on'); aktif = nx;
+      if (segar) tiba(x);
       $('#empty').hidden = true; $('#stage').hidden = false;
     }
     setTimeout(putar, GANTI);
