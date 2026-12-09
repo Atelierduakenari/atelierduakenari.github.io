@@ -367,7 +367,7 @@
       renderStrip();
     }
     if (!TEST && window.DK_TAMU) { // pintu ke halaman Kenangan saya; kode kamera diingat untuk pintu lain
-      if (LIVE) window.DK_TAMU.catat(slug, { dc: code });
+      if (LIVE) { window.DK_TAMU.catat(slug, { dc: code }); set('kode', code); } // undangan memakai digicam:<slug>:kode untuk membuka kamera langsung
       $('#ke-kenangan').href = window.DK_TAMU.halaman(slug); $('#ke-kenangan').hidden = false;
     }
     if (ev.paket?.['buku-tamu-digital'] && !TEST) { // sambung ke buku tamu acara yang sama

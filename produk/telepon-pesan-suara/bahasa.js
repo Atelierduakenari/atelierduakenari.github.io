@@ -33,7 +33,7 @@
     'Kirim pesan': 'Send message',
     'Kalau tidak dipilih, pesan dikirim otomatis dalam 30 detik.': 'If you don’t choose, it is sent automatically in 30 seconds.',
     'Pesan suara untuk': 'A voice message for',
-    'Pindai untuk dengar ulang dan simpan kartu di HP Anda': 'Scan to listen again and save the card on your phone',
+    'Bawa pulang: pindai untuk dengar lagi di rumah': 'Take it home: scan to listen again later',
     '▶ Dengar ulang': '▶ Listen again',
     'Mikrofon belum bisa dipakai': 'The microphone is not ready',
     'Bicara lewat gagang telepon': 'Speak into the handset',

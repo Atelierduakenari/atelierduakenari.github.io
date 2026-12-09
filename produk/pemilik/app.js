@@ -189,7 +189,7 @@
       if (kode.gb) L.push(['Moderasi buku tamu (pengantin)', u(`buku-tamu-digital/moderasi/?e=${e}&k=${kode.gb}`)], ['Rekap tamu & hadiah (pengantin)', u(`buku-tamu-digital/rekap/?e=${e}&k=${kode.gb}`)]);
     }
     // QR meja dibagikan ke tamu, jadi memakai kode KHUSUS digicam (digidev), bukan kode perangkat umum (keamanan).
-    if (pk['qr-digicam'] && kode.digidev) L.push(['Digicam: QR meja tamu', u(`qr-digicam/?e=${e}&k=${kode.digidev}`)], ['Digicam: layar TV', u(`qr-digicam/tv/?e=${e}&k=${kode.digidev}`)]);
+    if (pk['qr-digicam'] && kode.digidev) L.push(['Digicam: QR meja tamu', u(`qr-digicam/?e=${e}&k=${kode.digidev}`)], ['Digicam: layar TV', u(`qr-digicam/tv/?e=${e}&k=${kode.digidev}`)], ['Digicam: cetak kartu meja (PDF)', u(`qr-digicam/kartu/?e=${e}&k=${kode.digidev}`)]);
     if (pk['qr-digicam'] && kode.digi) L.push(['Digicam: album pengantin', u(`qr-digicam/moderasi/?e=${e}&m=${kode.digi}`)]);
     if (pk['telepon-pesan-suara']) L.push([`Telepon: tablet${kode.dev ? ` (kode ${kode.dev})` : ' (isi kode perangkat)'}`, u(`telepon-pesan-suara/?e=${e}`)], ['Telepon: halaman pemilik', u(`telepon-pesan-suara/pemilik/?e=${e}`)]);
     if (pk['telepon-pesan-suara'] && kode.suara) L.push(['Telepon: kotak suara pengantin', u(`telepon-pesan-suara/pengantin/?e=${e}&k=${kode.suara}`)]);

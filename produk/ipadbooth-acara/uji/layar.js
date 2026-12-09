@@ -205,17 +205,14 @@ function masukBooth(){galat("");$("cermin").classList.toggle("balik",S.mirror);i
 const tidur=ms=>new Promise(r=>setTimeout(r,ms));
 async function hitungMundur(n){const h=$("hitung");for(let i=n;i>0;i--){G.detak(h,String(i));await tidur(900)}G.detak(h,"")}
 function kilat(){const k=$("kilat");k.classList.add("on");requestAnimationFrame(()=>requestAnimationFrame(()=>k.classList.remove("on")))}
-// Cahaya redup (FITUR 109): ukur terang gambar kecil; gelap = cerahkan sedikit + layar putih sebagai lampu untuk kamera depan.
-function terang(src){try{const c=document.createElement("canvas");c.width=c.height=24;const x=c.getContext("2d");
-  x.drawImage(src,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
-  return s/(d.length/4)/255}catch(e){return 0.5}}
+// Cahaya redup (FITUR 109): K.terang (mesin bersama); gelap = layar putih sebagai lampu untuk kamera depan.
 
 async function mulai(){
   if(S.sibuk)return;S.sibuk=true;$("mulai").disabled=true;mulaiSewa();
   let rek=null;
   try{
     const n=I.LAYOUT[S.gaya].shots,shots=[],v=$("vid");
-    const gelap=terang(v)<0.3;
+    const gelap=K.terang(v)<0.3;
     if($("pakai-video").checked&&S.sumber!=="hp")rek=K.rekam(); // klip gerak di sekitar foto pertama
     for(let i=0;i<n;i++){
       $("ke").textContent=n>1?`Foto ${i+1} dari ${n}`:"";
@@ -299,7 +296,18 @@ async function simpanHasil(){
   }
 }
 // Cetak di tempat (FITUR 113): AirPrint/printer dari dialog cetak browser, ukuran 4x6 inci.
-function cetak(){$("cetak-img").src=S.urlHasil;document.body.classList.add("mencetak");setTimeout(()=>{window.print();document.body.classList.remove("mencetak")},300)}
+function cetak(){$("cetak-img").src=S.linkTamu&&S.hasil&&S.hasil.cv?cetakanQr(S.hasil.cv,S.linkTamu):S.urlHasil;document.body.classList.add("mencetak");setTimeout(()=>{window.print();document.body.classList.remove("mencetak")},300)}
+// QR bawa pulang kecil di sudut kiri bawah cetakan (kanan bawah = merek kecil dk). Lebar ±0,6 inci di 300 dpi supaya tetap terpindai.
+function cetakanQr(cv,link){
+  const c=document.createElement("canvas");c.width=cv.width;c.height=cv.height;const x=c.getContext("2d");x.drawImage(cv,0,0);
+  const q=qrcode(0,"M");q.addData(link);q.make();const n=q.getModuleCount(),uk=Math.max(170,Math.round(c.width*0.15)),m=uk/n,p=Math.round(uk*0.08),
+    lbl=Math.round(uk*0.16),X=Math.round(c.width*0.03),Y=c.height-Math.round(c.width*0.03)-uk-p*2-lbl;
+  x.fillStyle="#fff";x.fillRect(X,Y,uk+p*2,uk+p*2+lbl);x.fillStyle="#111";
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(X+p+k*m,Y+p+r*m,Math.ceil(m),Math.ceil(m));
+  x.font=`600 ${Math.round(lbl*0.62)}px Jost,system-ui,sans-serif`;x.textAlign="center";x.textBaseline="middle";
+  x.fillText("Unduh di rumah",X+p+uk/2,Y+p*1.4+uk+lbl/2,uk+p);
+  return c.toDataURL("image/jpeg",0.92);
+}
 // Kirim ke WhatsApp tamu (FITUR 114): hanya link hasil, nomor diketik dengan izin tamu dan tidak disimpan.
 function kirimWa(e){
   e.preventDefault();let no=$("wa-no").value.replace(/\D/g,"");if(no.startsWith("0"))no="62"+no.slice(1);
@@ -440,7 +448,20 @@ $("cermin").onclick=()=>{if(!S.sibuk)mulai()};
 $("pakai").onclick=pakai;
 $("ulang").onclick=()=>{S.hasil=null;layar("l-booth")};
 $("lagi").onclick=()=>{S.hasil=null;layar("l-booth")};
-$("cetak").onclick=()=>{G.kabar("Membuka dialog cetak 4×6…","info");cetak()};
+$("cetak").onclick=()=>{
+  const C=window.BoothCetak,h=S.hasil;
+  if(h&&h.o.layout==="receipt"&&C&&C.didukung())return cetakStruk(); // dari booth toko: struk ke printer thermal Bluetooth
+  G.kabar("Membuka dialog cetak 4×6…","info");cetak()};
+// Struk ke printer thermal Bluetooth (mesin bersama cetak.js), QR foto tamu ikut tercetak bila sudah ada.
+async function cetakStruk(){
+  const C=window.BoothCetak,b=$("cetak");if(S.mencetak)return;S.mencetak=true;b.disabled=true;
+  C.mulai(); // sambung printer sekarang, sebelum await (Bluefy menolak requestDevice setelah menunggu)
+  try{let qr=null;
+    if(S.linkTamu){const q=qrcode(0,"M");q.addData(S.linkTamu);q.make();qr=new Image();
+      qr.src="data:image/svg+xml,"+encodeURIComponent(q.createSvgTag({cellSize:6,margin:2}));await qr.decode().catch(()=>{})}
+    G.kabar("Mencetak struk…","info");await C.cetak(S.hasil.cv,qr,"Pindai untuk foto",1);G.kabar("Struk tercetak","sukses");
+  }catch(e){C.log(e);G.kabar("Printer belum tersambung. Nyalakan printer, lalu ketuk Cetak lagi.","galat")}
+  finally{S.mencetak=false;b.disabled=false}}
 $("ke-wa").onclick=()=>{$("f-wa").hidden=false;$("wa-no").focus()};
 $("f-wa").onsubmit=kirimWa;
 $("ganti").onclick=bukaMenuKru;

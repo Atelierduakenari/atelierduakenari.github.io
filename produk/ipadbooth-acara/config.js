@@ -12,5 +12,6 @@ window.BOOTH_CONFIG = {
   supabaseKey: "sb_publishable_u1ddXj_2pbs27cqPpJi9Zg_Q78So7lr",
   r2SignUrl: "https://trqjrhgtvvfviwcdhccp.supabase.co/functions/v1/r2-sign",
   skema: { "Accept-Profile": "kenari", "Content-Profile": "kenari" }, // data Kenari: schema "kenari" di project Usaha Koi & Kenari
-  hasilUrl: ""
+  hasilUrl: "",
+  merek: "dk" // mesin bersama: "dk" = tampilan acara Dua Kenari (tanpa ini mesin memakai tampilan toko Tjap Dua Koi)
 };

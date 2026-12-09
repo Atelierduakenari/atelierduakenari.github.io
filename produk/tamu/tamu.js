@@ -51,8 +51,7 @@
   // Photobooth: hasil booth tercatat oleh halaman hasil booth (tahap berikut, chat iPadBooth).
   if (ada('ipadbooth-acara')) {
     $('#k-booth').hidden = false;
-    $('#booth-ket').textContent = (T.booth || []).length ? `${T.booth.length} sesi photobooth tersimpan. Buka lagi dari QR di hasil foto Anda.`
-      : 'Pindai QR di hasil foto booth untuk unduh dan bagikan.';
+    $('#booth-ket').textContent = 'Foto booth Anda tetap masuk album pengantin dan tampil di TV. QR kecil di hasil cetak bisa dipakai untuk unduh di rumah.';
   }
   // Ucapan (Buku Tamu).
   if (ada('buku-tamu-digital')) {

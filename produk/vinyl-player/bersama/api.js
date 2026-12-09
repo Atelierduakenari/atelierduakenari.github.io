@@ -3,7 +3,8 @@ import * as Contoh from './contoh.js';
 const C = window.UNDANGAN_CONFIG || {};
 export const qs = new URLSearchParams(location.search);
 export const contoh = qs.get('contoh') === '1';   // data CONTOH tanpa Supabase (lihat contoh.js)
-export const slug = contoh ? 'contoh' : (qs.get('acara') || '').toLowerCase();
+// ?e= sama dengan produk Dua Kenari lain (lihat produk/EKOSISTEM.md); ?acara= tetap diterima supaya link & QR lama tidak putus.
+export const slug = contoh ? 'contoh' : (qs.get('acara') || qs.get('e') || '').toLowerCase();
 export const siap = contoh || !!C.SUPABASE_URL;
 
 export class GalatApi extends Error { constructor(pesan, status = 0) { super(pesan); this.status = status; } }
