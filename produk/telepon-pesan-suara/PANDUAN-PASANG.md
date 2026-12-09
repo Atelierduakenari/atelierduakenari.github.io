@@ -12,7 +12,7 @@ Untuk pemilik dan kru. Siapkan semuanya **H-1**, jangan di hari acara.
 ## H-1: siapkan tablet
 
 1. **Buka telepon acara.** Di Chrome (Android) atau Safari (iPad), buka
-   `https://atelierduakenari.github.io/produk/telepon-pesan-suara/?e=<slug-acara>`.
+   `https://kenari.dkandco.id/produk/telepon-pesan-suara/?e=<slug-acara>`.
 2. **Pasang kode perangkat.** Masukkan kode perangkat dari pemilik, lalu tekan **Pasang**.
 3. **Pasang ke layar utama.**
    - Android: menu ⋮ → **Tambahkan ke layar utama**.

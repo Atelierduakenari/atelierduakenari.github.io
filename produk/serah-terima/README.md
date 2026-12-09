@@ -6,8 +6,8 @@ Status: **sudah dicoba sungguhan (1 Des 2026)** dari laptop pemilik dengan R2, S
 
 ## Coba dulu (mockup)
 
-- Di HP: **https://atelierduakenari.github.io/produk/serah-terima/?d=contoh-jawa**. PIN contohnya `123456`.
-- Halaman pengingat masa simpan: **https://atelierduakenari.github.io/produk/serah-terima/pemilik.html?contoh=1** (tanpa `?contoh=1` = minta login pemilik)
+- Di HP: **https://kenari.dkandco.id/produk/serah-terima/?d=contoh-jawa**. PIN contohnya `123456`.
+- Halaman pengingat masa simpan: **https://kenari.dkandco.id/produk/serah-terima/pemilik.html?contoh=1** (tanpa `?contoh=1` = minta login pemilik)
 - Screenshot HP ada di folder `screenshot/`.
 
 Acara contohnya `contoh-jawa` (Sekar & Wisnu), sama dengan Undangan Digital dan Buku Tamu. Warna dan huruf mengikuti gaya undangan klien.
@@ -60,7 +60,7 @@ Huruf film: kalau tema klien memakai huruf Google (misalnya Cormorant Garamond),
 ### 4. Login Google Drive (sekali)
 1. Buka console.cloud.google.com dan buat project "Dua Kenari".
 2. **APIs & Services > Library**: aktifkan **Google Drive API**.
-3. **Google Auth Platform > Get started**: pilih External dan isi nama aplikasi (`Dua Kenari Arsip`). Lalu di **Branding > App domain** isi beranda `https://atelierduakenari.github.io/`, kebijakan privasi `.../produk/serah-terima/privasi.html`, syarat layanan `.../produk/serah-terima/syarat.html`, dan tambahkan `atelierduakenari.github.io` di Authorized domains. Simpan, lalu **Audience > Publish app**. Tanpa publish, aplikasi berstatus Testing dan login Drive kedaluwarsa tiap 7 hari (skrip akan membuka browser lagi sendiri). Sudah dilakukan untuk akun Dua Kenari pada 1 Des 2026: status **In production**, tidak perlu verifikasi karena hanya memakai izin `drive.file`.
+3. **Google Auth Platform > Get started**: pilih External dan isi nama aplikasi (`Dua Kenari Arsip`). Lalu di **Branding > App domain** isi beranda `https://kenari.dkandco.id/`, kebijakan privasi `.../produk/serah-terima/privasi.html`, syarat layanan `.../produk/serah-terima/syarat.html`, dan tambahkan `atelierduakenari.github.io` di Authorized domains. Simpan, lalu **Audience > Publish app**. Tanpa publish, aplikasi berstatus Testing dan login Drive kedaluwarsa tiap 7 hari (skrip akan membuka browser lagi sendiri). Sudah dilakukan untuk akun Dua Kenari pada 1 Des 2026: status **In production**, tidak perlu verifikasi karena hanya memakai izin `drive.file`.
 4. **Clients > Create client**: pilih jenis **Desktop app**, lalu unduh JSON-nya.
 5. Simpan file itu sebagai `C:\Users\<nama>\.dua-kenari\google-client.json`.
 6. Saat pertama kali menjalankan `siapkan`, browser terbuka. Pilih akun Google Dua Kenari, lalu klik Lanjutkan/Izinkan. (Kalau aplikasinya masih Testing, muncul dulu peringatan "Google belum memverifikasi aplikasi ini": klik Lanjutkan, aplikasinya memang milik Dua Kenari sendiri.) Skrip hanya bisa melihat file yang ia buat sendiri (izin `drive.file`), bukan seluruh isi Drive Anda.

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const local = process.argv[2] || 'http://127.0.0.1:8790/undangan-digital';
-const SITE = 'https://atelierduakenari.github.io/produk/undangan-digital'; // alamat GitHub Pages (og:image wajib alamat lengkap)
+const SITE = 'https://kenari.dkandco.id/produk/undangan-digital'; // alamat GitHub Pages (og:image wajib alamat lengkap)
 const styles = readdirSync(join(here, 'themes')).filter((s) => existsSync(join(here, 'events', `contoh-${s}.json`)));
 const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find(existsSync);

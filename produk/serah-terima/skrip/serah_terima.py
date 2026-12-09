@@ -30,7 +30,7 @@ import film  # noqa: E402
 
 RAHASIA = Path.home() / ".dua-kenari"
 ARSIP = Path(os.environ.get("DUA_KENARI_ARSIP", Path.home() / "DuaKenari-Arsip"))
-HALAMAN = "https://atelierduakenari.github.io/produk/serah-terima/"
+HALAMAN = "https://kenari.dkandco.id/produk/serah-terima/"
 FOTO = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 VIDEO = {".mp4", ".mov", ".m4v", ".webm"}
 SUARA = {".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".webm", ".weba"}  # Telepon menyimpan audio/webm sebagai .weba
