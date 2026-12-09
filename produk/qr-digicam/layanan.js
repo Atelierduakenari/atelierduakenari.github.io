@@ -15,11 +15,11 @@ window.Digicam = (() => {
     return d;
   }
   // URL lihat sementara (1 jam) dari r2-sign. key = kode QR (TV) atau kode moderasi (pengantin).
-  async function urls(key, files) {
+  async function urls(key, files, product = 'qr-digicam') {
     const out = {};
     for (let i = 0; i < files.length; i += 200) {
       const r = await fetch(`${base}/functions/v1/r2-sign`, { method: 'POST', headers: head,
-        body: JSON.stringify({ mode: 'get', slug, key, product: 'qr-digicam', files: files.slice(i, i + 200) }) });
+        body: JSON.stringify({ mode: 'get', slug, key, product, files: files.slice(i, i + 200) }) });
       if (!r.ok) throw new Error(r.status === 403 ? 'Kode salah' : `r2-sign ${r.status}`);
       Object.assign(out, (await r.json()).urls);
     }

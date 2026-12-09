@@ -51,15 +51,7 @@
   // Photobooth: hasil booth tercatat oleh halaman hasil booth (tahap berikut, chat iPadBooth).
   if (ada('ipadbooth-acara')) {
     $('#k-booth').hidden = false;
-    // Format dari iPadBooth: "<uuid 36>_<kode bagikan 24 base64url>". Jangan split('_'): kode bisa berisi '_'.
-    const sesi = (T.booth || []).map((v) => ({ f: v.slice(0, 36), s: v.slice(37) }))
-      .filter((x) => /^[0-9a-f-]{36}$/.test(x.f) && /^[A-Za-z0-9_-]{24}$/.test(x.s));
-    $('#booth-ket').textContent = sesi.length ? 'Unduh dan bagikan foto booth Anda.' : 'Foto booth Anda tetap masuk album pengantin. QR kecil di hasil cetak bisa dipakai untuk unduh di rumah.';
-    sesi.forEach((x, i) => {
-      const li = document.createElement('li'), a = document.createElement('a');
-      a.className = 'tombol dua'; a.href = `../ipadbooth-acara/m/?${new URLSearchParams(x)}`; a.textContent = sesi.length > 1 ? `Sesi ${i + 1}` : 'Buka foto booth saya';
-      li.append(a); $('#booth-list').append(li);
-    });
+    $('#booth-ket').textContent = 'Foto booth Anda tetap masuk album pengantin dan tampil di TV. QR kecil di hasil cetak bisa dipakai untuk unduh di rumah.';
   }
   // Ucapan (Buku Tamu).
   if (ada('buku-tamu-digital')) {

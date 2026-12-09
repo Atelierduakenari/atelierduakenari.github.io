@@ -117,6 +117,10 @@ Prinsip pemilik:
 - iPadBooth menyediakan daftar foto terbaru per acara (RPC atau daftar file R2).
 - TV Digicam (chat ini) memutarnya bersama foto Digicam, dengan label kecil "Photobooth".
 
+**Status 10 Des:**
+- **Sudah dibuat di cabang:** `booth_slideshow` dari iPadBooth (cabang `claude/booth-acara-pintu`), dan TV Digicam yang memutar foto booth/keliling. Strip tegak ditampilkan utuh, tidak dipotong.
+- **Belum:** SQL booth belum dijalankan di database asli, jadi foto booth belum bisa diuji tampil di TV.
+
 ## 2. Alasan membuka HP
 - **QR Digicam (sudah live):** kamera jadul, polaroid yang bisa dibagikan, dinding "Baru tiba" di TV. QR di TV dibuat besar dengan ajakan "Foto kamu bisa muncul di sini" (cabang `claude/ekosistem-pintu`).
 - **Kuis Pengantin live (belum, tunggu "jalan kuis"):** pertanyaan tentang pengantin tampil di layar, tamu menjawab dari HP lewat QR di layar, papan skor live, hadiah untuk pemenang. Pemegangnya ditentukan saat dimulai; kandidatnya chat ini, karena terkait TV dan Digicam.
