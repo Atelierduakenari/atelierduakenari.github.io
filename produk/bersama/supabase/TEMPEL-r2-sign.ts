@@ -163,16 +163,18 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const LEGACY = env('SUPABASE_SERVICE_ROLE_KEY');
 const SECRET = (() => { try { return String(Object.values(JSON.parse(env('SUPABASE_SECRET_KEYS') || '{}'))[0] ?? ''); } catch { return ''; } })();
 const AUTH: Record<string, string> = LEGACY ? { apikey: LEGACY, Authorization: `Bearer ${LEGACY}` } : { apikey: SECRET };
+// Sejak Des 2026 data Kenari ada di schema "kenari" project bersama "Usaha Koi & Kenari"; tanpa header ini PostgREST membaca schema Koi.
+const SKEMA = { 'Accept-Profile': 'kenari', 'Content-Profile': 'kenari' };
 async function rpc(fn: string, args: unknown) {
   const r = await fetch(`${env('SUPABASE_URL')}/rest/v1/rpc/${fn}`, {
     method: 'POST',
-    headers: { ...AUTH, 'Content-Type': 'application/json' },
+    headers: { ...AUTH, ...SKEMA, 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
   });
   if (!r.ok) throw new Error('DB');
   return r.json();
 }
-const rest = (path: string, init: RequestInit = {}) => fetch(`${env('SUPABASE_URL')}${path}`, { ...init, headers: { ...AUTH, 'Content-Type': 'application/json', ...(init.headers || {}) } });
+const rest = (path: string, init: RequestInit = {}) => fetch(`${env('SUPABASE_URL')}${path}`, { ...init, headers: { ...AUTH, ...(path.startsWith('/rest/v1/') ? SKEMA : {}), 'Content-Type': 'application/json', ...(init.headers || {}) } });
 
 // Owner dashboard: the caller's login token decides; only files of an event that user owns are signed.
 async function ownerFiles(req: Request, body: unknown) {
@@ -255,15 +257,11 @@ async function undangan(req: Request, body: any) {
   return json({ disalin, diganti: g.jumlah });
 }
 
-// First owner account without e-mail confirmation; refused once any owner exists (pemilik_pertama makes this user the owner).
-async function firstOwner(body: unknown) {
-  const d = validateDaftar(body);
-  const ada = await (await rest('/rest/v1/pemilik?select=user_id&limit=1')).json();
-  if (!Array.isArray(ada)) return json({ error: 'SERVER' }, 500);
-  if (ada.length) return json({ error: 'SUDAH_ADA' }, 409);
-  const r = await rest('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ ...d, email_confirm: true }) });
-  if (!r.ok) return json({ error: 'DAFTAR', detail: ((await r.json().catch(() => ({}))) as { msg?: string }).msg || '' }, 400);
-  return json({ ok: true });
+// Project bersama Usaha Koi & Kenari: member Kolam Koi juga punya akun di sini, jadi "pemilik pertama daftar sendiri" ditutup.
+// Pemilik baru: buat akun di Supabase (Authentication > Add user), lalu tempel SQL dari halaman izin Dasbor Pemilik.
+// Dasbor sudah menangani SUDAH_ADA ("Akun pemilik sudah ada... tekan Masuk").
+async function firstOwner(_body: unknown) {
+  return json({ error: 'SUDAH_ADA' }, 409);
 }
 
 Deno.serve(async (req) => {

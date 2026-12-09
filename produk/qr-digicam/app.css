@@ -106,7 +106,14 @@ button, a.btn-primary { font: inherit; }
 .grid span { display: block; font: 600 11px/1 ui-monospace, 'Courier New', monospace; letter-spacing: .08em; margin-top: 6px; }
 .empty { color: #b8a99a; text-align: center; padding: 36px 8px; margin: 0; line-height: 1.5; }
 .lightbox { position: fixed; inset: 0; z-index: 25; background: rgba(10,9,8,.96); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; }
-.lightbox img { max-width: 100%; max-height: 80dvh; }
+.lightbox img { max-width: 100%; max-height: 72dvh; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.lb-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: min(100%, 420px); }
+.lb-row .btn-primary { flex: 1 1 220px; }
+.lb-status { margin: 0; min-height: 18px; font-size: 13px; color: #e9dfd3; text-align: center; max-width: 34ch; line-height: 1.45; }
+/* Ajakan memakai Dua Kenari di acara sendiri (disembunyikan bila acara memilih tanpa kredit) */
+.ajak { display: block; text-align: center; text-wrap: balance; font-size: 13px; line-height: 1.45; color: #e9dfd3; text-decoration: none; padding: 12px 8px; min-height: 44px; }
+.ajak b { color: var(--film, #ffb35c); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.ajak:focus-visible { outline: 2px solid var(--film, #ffb35c); outline-offset: 2px; border-radius: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
   .shutter span { transition: none; } .shutter:active span { transform: none; }

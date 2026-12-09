@@ -9,7 +9,7 @@
   let tok = null, events = [], ev, msgs = [];
 
   async function api(path, opt = {}) {
-    const r = await fetch(`${C.SUPABASE_URL}${path}`, { ...opt, headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+    const r = await fetch(`${C.SUPABASE_URL}${path}`, { ...opt, headers: { ...(path.startsWith('/rest/v1/') ? C.SKEMA : null), apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
     if (r.status === 401) { try { sessionStorage.removeItem('dk-owner'); } catch {} location.reload(); throw new Error('401'); }
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || `HTTP ${r.status}`);
     return r.status === 204 ? null : r.json();

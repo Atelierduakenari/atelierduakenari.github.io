@@ -296,7 +296,18 @@ async function simpanHasil(){
   }
 }
 // Cetak di tempat (FITUR 113): AirPrint/printer dari dialog cetak browser, ukuran 4x6 inci.
-function cetak(){$("cetak-img").src=S.urlHasil;document.body.classList.add("mencetak");setTimeout(()=>{window.print();document.body.classList.remove("mencetak")},300)}
+function cetak(){$("cetak-img").src=S.linkTamu&&S.hasil&&S.hasil.cv?cetakanQr(S.hasil.cv,S.linkTamu):S.urlHasil;document.body.classList.add("mencetak");setTimeout(()=>{window.print();document.body.classList.remove("mencetak")},300)}
+// QR bawa pulang kecil di sudut kiri bawah cetakan (kanan bawah = merek kecil dk). Lebar ±0,6 inci di 300 dpi supaya tetap terpindai.
+function cetakanQr(cv,link){
+  const c=document.createElement("canvas");c.width=cv.width;c.height=cv.height;const x=c.getContext("2d");x.drawImage(cv,0,0);
+  const q=qrcode(0,"M");q.addData(link);q.make();const n=q.getModuleCount(),uk=Math.max(170,Math.round(c.width*0.15)),m=uk/n,p=Math.round(uk*0.08),
+    lbl=Math.round(uk*0.16),X=Math.round(c.width*0.03),Y=c.height-Math.round(c.width*0.03)-uk-p*2-lbl;
+  x.fillStyle="#fff";x.fillRect(X,Y,uk+p*2,uk+p*2+lbl);x.fillStyle="#111";
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(X+p+k*m,Y+p+r*m,Math.ceil(m),Math.ceil(m));
+  x.font=`600 ${Math.round(lbl*0.62)}px Jost,system-ui,sans-serif`;x.textAlign="center";x.textBaseline="middle";
+  x.fillText("Unduh di rumah",X+p+uk/2,Y+p*1.4+uk+lbl/2,uk+p);
+  return c.toDataURL("image/jpeg",0.92);
+}
 // Kirim ke WhatsApp tamu (FITUR 114): hanya link hasil, nomor diketik dengan izin tamu dan tidak disimpan.
 function kirimWa(e){
   e.preventDefault();let no=$("wa-no").value.replace(/\D/g,"");if(no.startsWith("0"))no="62"+no.slice(1);

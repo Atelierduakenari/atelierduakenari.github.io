@@ -67,7 +67,7 @@
   if (!/^[a-z0-9-]{3,60}$/.test(slug)) return;
   const live = C.SUPABASE_URL && C.SUPABASE_ANON_KEY;
   const ev = await (live
-    ? fetch(`${C.SUPABASE_URL}/rest/v1/rpc/get_event`, { method: 'POST', headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${C.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_slug: slug, p_code: null }) })
+    ? fetch(`${C.SUPABASE_URL}/rest/v1/rpc/get_event`, { method: 'POST', headers: { ...C.SKEMA, apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${C.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_slug: slug, p_code: null }) })
     : fetch(`../../undangan-digital/events/${slug}.json`)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!ev) return;
   DK_TEMA.terapkan({ motif: ev.style, ...ev.theme });

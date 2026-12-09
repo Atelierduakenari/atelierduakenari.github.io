@@ -143,6 +143,7 @@
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
       const misi = $('#misi').hidden ? '' : misiList[misiIdx];
       if (!TEST) await Rol.tambah({ slug, code, sesi, blob, meja, misi }); // tersimpan di HP dulu, unggah menyusul
+      if (!TEST) window.DK_TAMU?.catat(slug, { dc: code, foto: album.length + 1 });
       const url = URL.createObjectURL(blob);
       album.unshift(url);
       used = Math.max(used + 1, album.length);
@@ -167,6 +168,7 @@
     $('#counter').parentElement.classList.toggle('low', shots - used <= 3);
     $('#shutter').disabled = used >= shots;
     if (used >= shots) $('#status').textContent = 'Rol film habis. Terima kasih sudah memotret!';
+    $('#ajak-cam').hidden = used < shots || ev?.kredit === false;
   }
 
   function renderStrip() {
@@ -184,6 +186,53 @@
       `<button data-src="${u}" aria-label="Buka jepretan ${i + 1}"><img src="${u}" alt=""><span>${String(i + 1).padStart(2, '0')}A ▸</span></button>`).join('');
     $('#album-empty').hidden = n > 0;
     show('album');
+  }
+
+  // ---------- Polaroid untuk disimpan / dibagikan ----------
+  // Jepretan polos (tepat 3:4) diberi tepi kartu + nama acara; jepretan berbingkai sudah punya tepi, cukup pita bawah.
+  // Tanda kecil kenari.dkandco.id ikut tercetak kecuali acara memilih tanpa kredit.
+  async function polaroid(src) {
+    const img = new Image(); img.src = src; await img.decode();
+    const w = img.naturalWidth, h = img.naturalHeight, polos = Math.abs(w / h - 0.75) < 0.01;
+    const kredit = ev.kredit !== false;
+    if (!polos && !kredit) return (await fetch(src)).blob(); // sudah berbingkai, tanpa tanda: kirim apa adanya
+    const th = getComputedStyle(document.body), pad = polos ? Math.round(w * 0.05) : 0;
+    const foot = Math.round(w * (polos ? 0.2 : 0.06));
+    const c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad + foot;
+    const x = c.getContext('2d');
+    x.fillStyle = th.getPropertyValue('--card').trim() || '#fffaf2'; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(img, pad, pad);
+    x.textAlign = 'center'; x.fillStyle = '#2a241f';
+    if (polos) {
+      x.font = `${Math.round(foot * 0.28)}px ${th.getPropertyValue('--font-display')}`;
+      x.fillText(eventTitle(), c.width / 2, h + pad + foot * 0.42, c.width - pad * 4);
+      x.globalAlpha = 0.65; x.font = `${Math.round(foot * 0.13)}px ${th.getPropertyValue('--font-body')}`;
+      x.fillText(eventDate(), c.width / 2, h + pad + foot * 0.64);
+    }
+    if (kredit) {
+      x.globalAlpha = 0.5; x.font = `${Math.max(11, Math.round(w * 0.022))}px ${th.getPropertyValue('--font-body')}`;
+      x.fillText('kenari.dkandco.id', c.width / 2, c.height - foot * (polos ? 0.12 : 0.36));
+    }
+    return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+  }
+  async function bagikan() {
+    const btn = $('#lb-share'), st = $('#lb-status'), label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Mencetak polaroid…'; st.textContent = '';
+    try {
+      const blob = await polaroid($('#lightbox-img').src);
+      const nama = `polaroid-${slug || 'acara'}-${Date.now().toString(36)}.jpg`;
+      const file = new File([blob], nama, { type: 'image/jpeg' });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: eventTitle() }); // menu HP: Simpan gambar, WhatsApp, Instagram Story
+        st.textContent = 'Terkirim. Terima kasih sudah berbagi.';
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama;
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        st.textContent = 'Polaroid tersimpan di folder unduhan.';
+      }
+    } catch (e) {
+      if (e?.name !== 'AbortError') st.textContent = 'Belum bisa menyimpan. Tekan lama fotonya, lalu pilih Simpan.';
+    } finally { btn.disabled = false; btn.textContent = label; }
   }
 
   // ---------- Kamera ----------
@@ -277,7 +326,7 @@
       if (LIVE) { // acara sungguhan: dari Supabase (fungsi get_event milik Undangan Digital)
         if (code.length < 6) throw new Error('kode');
         const r = await fetch(`${CFG.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/rpc/get_event`, { method: 'POST',
-          headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+          headers: { ...CFG.SKEMA, apikey: CFG.SUPABASE_ANON_KEY, Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ p_slug: slug, p_code: null }) });
         ev = r.ok ? await r.json() : null;
         if (!ev) throw new Error('404');
@@ -317,7 +366,14 @@
         onJatah: (h) => { if (h?.used > used) { used = h.used; updateCounter(); } } });
       renderStrip();
     }
-    if (ev.kredit === false) document.querySelectorAll('.brand').forEach((b) => (b.hidden = true)); // paket premium tanpa kredit
+    if (!TEST && window.DK_TAMU) { // pintu ke halaman Kenangan saya; kode kamera diingat untuk pintu lain
+      if (LIVE) { window.DK_TAMU.catat(slug, { dc: code }); set('kode', code); } // undangan memakai digicam:<slug>:kode untuk membuka kamera langsung
+      $('#ke-kenangan').href = window.DK_TAMU.halaman(slug); $('#ke-kenangan').hidden = false;
+    }
+    if (ev.paket?.['buku-tamu-digital'] && !TEST) { // sambung ke buku tamu acara yang sama
+      $('#ke-ucapan').href = `../buku-tamu-digital/tulis/?e=${encodeURIComponent(slug)}`; $('#ke-ucapan').hidden = false;
+    }
+    if (ev.kredit === false) document.querySelectorAll('.brand, .brand-link').forEach((b) => (b.hidden = true)); // paket premium tanpa kredit
     setFramed(ev.digicam?.frame !== false);
     setFilm(get('film') || ev.digicam?.film || 'hangat');
     const mm = Array.isArray(ev.digicam?.misi) ? ev.digicam.misi.filter((x) => typeof x === 'string' && x.trim()).slice(0, 30) : null;
@@ -388,7 +444,9 @@
     const b = e.target.closest('button[data-src]'); if (!b) return;
     $('#lightbox-img').src = b.dataset.src; $('#lightbox').hidden = false; $('#lightbox-close').focus();
   };
-  $('#lightbox-close').onclick = () => ($('#lightbox').hidden = true);
+  $('#lightbox-close').onclick = () => { $('#lightbox').hidden = true; $('#lb-status').textContent = ''; };
+  $('#lb-share').onclick = bagikan;
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#lightbox').hidden) $('#lightbox-close').click(); });
   $('#retry').onclick = openCamera;
   $('#copy-link').onclick = async () => {
     try { await navigator.clipboard.writeText(location.href); $('#copy-link').textContent = 'Link tersalin ✓'; }

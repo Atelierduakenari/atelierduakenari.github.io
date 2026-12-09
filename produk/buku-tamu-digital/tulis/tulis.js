@@ -5,11 +5,11 @@
   const $ = (s) => document.querySelector(s);
   const kiosk = new URLSearchParams(location.search).has('kiosk');
   const QK = `gb-queue:${BT.slug}`, NK = 'gb-name';
-  let ev;
+  let ev, L, terakhir = null;
 
   try {
     ev = await BT.event();
-    await BT.look(true);
+    L = await BT.look(true);
     if (!BT.paket().aktif) return BT.blocked('Layanan Buku Tamu Digital belum aktif untuk acara ini. Hubungi tim Dua Kenari.');
   } catch (e) {
     console.warn(e); $('#loading').hidden = true; $('#failed').hidden = false; return;
@@ -64,6 +64,7 @@
     if (!b.name) { show(BT.T('Tulis nama Anda dulu.')); $('#name').focus(); return; }
     if (b.text.length < 2) { show(BT.T('Tulis ucapan Anda dulu.')); ta.focus(); return; }
     btn.disabled = true; const label = btn.textContent; btn.textContent = BT.T('Mengirim…');
+    terakhir = kind === 'capsule' ? null : b; // capsule messages stay sealed: no card
     if (kind === 'capsule') {
       try { await BT.capsule.submit(b); done(false, true); }
       catch (x) { show(offline(x) ? 'Sinyal sedang lemah. Coba kirim lagi sebentar.' : /Terlalu banyak/.test(x.message) ? 'Pesan Anda sudah kami terima. Tunggu beberapa menit untuk menulis lagi.' : 'Pesan belum terkirim. Coba lagi.'); }
@@ -85,6 +86,7 @@
   function done(queued, capsule) {
     $('#form').hidden = true; $('#done').hidden = false;
     $('#lead').hidden = true; document.querySelector('.seg-tabs').hidden = true; // thank-you screen stands alone
+    $('#kartu').hidden = kiosk || !terakhir; $('#ajak').hidden = kiosk; // shared tablet: nothing to keep, no ads
     $('#done-msg').textContent = capsule ? `Pesan Anda terkunci di kapsul waktu dan akan dibuka pengantin pada ${capsuleDate()}.`
       : queued ? 'Sinyal sedang lemah. Ucapan Anda disimpan di HP ini dan terkirim otomatis begitu ada sinyal.' : BT.T('Ucapan Anda sedang terbang ke layar.');
     $('#done').focus();
@@ -100,6 +102,34 @@
     (kiosk || !$('#name').value ? $('#name') : ta).focus();
   }
   $('#again').addEventListener('click', again);
+
+  // ---------- kartu ucapan: the guest keeps / shares their own wish (1080x1350, event theme) ----------
+  function kartu(w) {
+    const c = Object.assign(document.createElement('canvas'), { width: 1080, height: 1350 }), g = c.getContext('2d');
+    const cs = getComputedStyle(document.body), v = (n, d) => cs.getPropertyValue(n).trim() || d;
+    const bg = v('--bg', '#FBF6EC'), fg = v('--fg', '#2A1A1C'), ac = v('--accent', '#5E1C26');
+    g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    g.strokeStyle = ac; g.lineWidth = 3; g.strokeRect(54, 54, 972, 1242); g.lineWidth = 1; g.strokeRect(68, 68, 944, 1214);
+    g.textAlign = 'center'; g.fillStyle = ac; g.font = `600 30px ${L.fontBody}`; g.fillText('UCAPAN UNTUK', 540, 190);
+    g.fillStyle = fg; g.font = `400 74px ${L.fontDisplay}`; g.fillText(BT.names(), 540, 285, 880);
+    // wish text: shrink until it fits 8 lines
+    let size = 54, lines;
+    const pecah = (t) => { const out = []; let l = ''; for (const kata of t.split(/\s+/)) { const coba = l ? l + ' ' + kata : kata; if (g.measureText(coba).width > 840 && l) { out.push(l); l = kata; } else l = coba; } if (l) out.push(l); return out; };
+    do { g.font = `400 ${size}px ${L.fontDisplay}`; lines = pecah(w.text); size -= 4; } while (lines.length > 8 && size > 30);
+    const lh = size * 1.45, y0 = 700 - (lines.length * lh) / 2;
+    lines.forEach((l, i) => g.fillText(l, 540, y0 + i * lh + lh / 2));
+    if (!w.anon) { g.fillStyle = ac; g.font = `600 36px ${L.fontBody}`; g.fillText(w.name, 540, Math.max(1010, y0 + lines.length * lh + 70), 860); }
+    g.fillStyle = fg; g.globalAlpha = 0.6; g.font = `400 24px ${L.fontBody}`; g.fillText('dibuat oleh dua kenari', 540, 1240); g.globalAlpha = 1;
+    return new Promise((ok) => c.toBlob(ok, 'image/png'));
+  }
+  $('#kartu').addEventListener('click', async () => {
+    if (!terakhir) return;
+    const blob = await kartu(terakhir), file = new File([blob], `ucapan-${BT.slug}.png`, { type: 'image/png' });
+    try { if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: `Ucapan untuk ${BT.names()}` }); }
+    catch (x) { if (x.name === 'AbortError') return; }
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
 
   // Antrean offline: kirim satu per satu, berhenti di kegagalan jaringan pertama.
   let flushing = false;

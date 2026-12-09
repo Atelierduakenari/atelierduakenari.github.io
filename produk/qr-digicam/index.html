@@ -100,6 +100,7 @@
     </button>
   </div>
   <p id="status" class="status" role="status">Arahkan kamera, lalu tekan tombol bulat.</p>
+  <a id="ajak-cam" class="ajak brand-link" href="../../website/?dari=digicam" target="_blank" rel="noopener" hidden>Mau kamera seperti ini di acara Anda? <b>Lihat Dua Kenari</b></a>
   <p class="brand"><span class="dk">dk</span> dibuat oleh dua kenari</p>
 </main>
 
@@ -119,7 +120,14 @@
     <div class="row"><button id="delete-yes" class="btn-primary">Ya, hapus foto saya</button><button id="delete-no" class="btn-ghost">Batal</button></div>
     <p id="delete-result" role="status"></p>
   </div>
-  <div id="lightbox" class="lightbox" hidden><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" id="lightbox-img" alt="Jepretan"><button id="lightbox-close" class="btn-ghost">Tutup</button></div>
+  <a id="ke-kenangan" class="ajak" hidden>Lihat <b>Kenangan saya</b> di acara ini</a>
+  <a id="ke-ucapan" class="ajak" target="_blank" rel="noopener" hidden>Ada pesan untuk pengantin? <b>Tulis ucapan</b></a>
+  <a id="ajak" class="ajak brand-link" href="../../website/?dari=digicam" target="_blank" rel="noopener">Mau kamera seperti ini di acara Anda? <b>Lihat Dua Kenari</b></a>
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Jepretan" hidden>
+    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" id="lightbox-img" alt="Jepretan">
+    <div class="lb-row"><button id="lb-share" class="btn-primary">Simpan &amp; bagikan polaroid</button><button id="lightbox-close" class="btn-ghost">Tutup</button></div>
+    <p id="lb-status" class="lb-status" role="status"></p>
+  </div>
 </section>
 
 <!-- Kamera tidak bisa dibuka -->
@@ -146,6 +154,7 @@
 <div id="flash" class="flash" hidden></div>
 <script src="../undangan-digital/config.js"></script>
 <script src="../bersama/tema.js"></script>
+<script src="../bersama/tamu.js"></script>
 <script src="kirim.js"></script>
 <script src="app.js"></script>
 </body>

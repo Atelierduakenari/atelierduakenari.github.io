@@ -13,7 +13,7 @@
   async function rpc(fn, args) {
     const r = await fetch(`${SB.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
       method: 'POST', cache: 'no-store',
-      headers: { apikey: SB.SUPABASE_ANON_KEY, Authorization: `Bearer ${SB.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      headers: { ...SB.SKEMA, apikey: SB.SUPABASE_ANON_KEY, Authorization: `Bearer ${SB.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -42,6 +42,10 @@
     $('#meta').textContent = [name && `dari ${name}`, fmt(duration), at && new Date(at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · ');
     $('#player').src = src;
     show('ready');
+    if (window.DK_TAMU && live) { // ingat pesan ini untuk halaman Kenangan saya
+      window.DK_TAMU.catat(slug, { suara: token, nama: name });
+      $('#ke-kenangan').href = window.DK_TAMU.halaman(slug, '../../'); $('#ke-kenangan').hidden = false;
+    }
   }
 
   async function load() {

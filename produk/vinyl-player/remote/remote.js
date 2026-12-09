@@ -55,7 +55,7 @@ async function tarikSekali() { try { await terapkan(await keadaan(kode)); } catc
 async function tarik() { await tarikSekali(); setTimeout(tarik, document.hidden ? 5000 : 1000); }
 
 async function awal() {
-  if (!siap || !slug) { kabar('Alamat remote tidak lengkap (?acara=...).', 'galat'); return; }
+  if (!siap || !slug) { kabar('Alamat remote tidak lengkap (?e=...).', 'galat'); return; }
   if (!kode) { $('#pasang-acara').textContent = slug; $('#pasang').hidden = false; return; }
   try { await terapkan(await keadaan(kode)); $('#nama-hp').textContent = label; $('#remote').hidden = false; $('#remote').removeAttribute('aria-busy'); tarik(); }
   catch (e) {

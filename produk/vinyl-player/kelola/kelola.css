@@ -91,7 +91,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .opsi input { position: absolute; opacity: 0; }
 .opsi:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .opsi:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.opsi small { font-weight: 400; color: var(--ink-2); }
+.opsi small { font-size: 12px; font-weight: 400; color: var(--ink-2); }
 .cuplik-gaya { height: 54px; border-radius: 5px; position: relative; overflow: hidden; }
 .cuplik-gaya::before { content: ""; position: absolute; left: 10%; top: 10%; height: 80%; aspect-ratio: 1; border-radius: 50%; background: #111 radial-gradient(circle, var(--lbl) 0 30%, transparent 31%); }
 .cuplik-gaya::after { content: ""; position: absolute; right: 14%; top: 14%; width: 3px; height: 62%; background: var(--arm); border-radius: 2px; transform: rotate(18deg); transform-origin: top; }
@@ -131,3 +131,18 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @keyframes bintang { from { transform: scale(.4) rotate(-40deg); } }
 .cek { border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .muncul, .bintang[aria-pressed="true"] svg { animation: none; } .daftar-lagu > li.keluar { transform: none; } }
+/* Audit 8 Des: di layar sentuh semua tombol minimal 44px supaya jempol tidak salah ketuk. */
+@media (pointer: coarse) {
+  .tab a { min-height: 44px; display: inline-flex; align-items: center; }
+  .btn.kecil, .bintang, .atur select, .atur input[type=text] { min-height: 44px; }
+  .urut { gap: 6px; }
+  .info-lagu input.judul-lagu { min-height: 44px; }
+  .crossfade input { height: 36px; }
+  .urut button { width: 44px; height: 40px; }
+  .urut svg { width: 18px; height: 18px; }
+  .daftar-lagu > li { grid-template-columns: 44px 52px minmax(0, 1fr) auto; }
+}
+@media (pointer: coarse) and (max-width: 760px) {
+  .daftar-lagu > li { grid-template-columns: 44px 44px minmax(0, 1fr); }
+  .cek input { width: 22px; height: 22px; }
+}

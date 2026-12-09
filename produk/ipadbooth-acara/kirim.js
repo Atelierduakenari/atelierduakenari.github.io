@@ -16,7 +16,7 @@ const taruh=rec=>tx("readwrite",s=>{s.put(rec)});
 
 async function rpc(fn,args){
   const r=await fetch(`${cfg.supabaseUrl.replace(/\/+$/,"")}/rest/v1/rpc/${fn}`,{method:"POST",
-    headers:{apikey:cfg.supabaseKey,Authorization:"Bearer "+cfg.supabaseKey,"Content-Type":"application/json"},body:JSON.stringify(args)});
+    headers:{...cfg.skema,apikey:cfg.supabaseKey,Authorization:"Bearer "+cfg.supabaseKey,"Content-Type":"application/json"},body:JSON.stringify(args)});
   if(!r.ok){let m="";try{m=(await r.json()).message}catch(e){}throw new Error(m||("RPC "+r.status))}
   return r.json();
 }

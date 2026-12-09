@@ -33,7 +33,7 @@ Salin alamat yang muncul, misalnya `https://pub-xxxx.r2.dev`.
 Di bucket yang sama, buka **Settings**, lalu **CORS policy**, dan tempel ini:
 
 ```json
-[{ "AllowedOrigins": ["https://atelierduakenari.github.io"], "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+[{ "AllowedOrigins": ["https://kenari.dkandco.id"], "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
 ```
 
 ### 4. Periksa token API R2

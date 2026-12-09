@@ -30,7 +30,7 @@ import film  # noqa: E402
 
 RAHASIA = Path.home() / ".dua-kenari"
 ARSIP = Path(os.environ.get("DUA_KENARI_ARSIP", Path.home() / "DuaKenari-Arsip"))
-HALAMAN = "https://atelierduakenari.github.io/produk/serah-terima/"
+HALAMAN = "https://kenari.dkandco.id/produk/serah-terima/"
 FOTO = {".jpg", ".jpeg", ".png", ".webp", ".heic"}
 VIDEO = {".mp4", ".mov", ".m4v", ".webm"}
 SUARA = {".m4a", ".mp3", ".wav", ".ogg", ".opus", ".aac", ".webm", ".weba"}  # Telepon menyimpan audio/webm sebagai .weba
@@ -240,11 +240,14 @@ class Supabase:
     def __init__(self, env):
         self.url = env["SUPABASE_URL"].rstrip("/")
         self.key = env["SUPABASE_SERVICE_KEY"]
+        self.skema = env.get("SUPABASE_SKEMA", "kenari")  # data Kenari: schema "kenari" di project Usaha Koi & Kenari
 
     def _req(self, metode, jalur, data=None, prefer=None, boleh_gagal=False):
         h = {"apikey": self.key, "Authorization": f"Bearer {self.key}", "Content-Type": "application/json"}
         if prefer:
             h["Prefer"] = prefer
+        if jalur.startswith("/rest/v1/") and self.skema:
+            h["Accept-Profile"] = h["Content-Profile"] = self.skema
         req = urllib.request.Request(f"{self.url}{jalur}", method=metode, headers=h,
                                      data=json.dumps(data).encode() if data is not None else None)
         try:

@@ -83,7 +83,7 @@ await db.query(`delete from pemilik`); for (const x of pemilikLama) await db.que
 // The dashboard's paste-in SQL (app.js sqlPemilik) for an account that is not the owner: it becomes the only owner and takes every event.
 const sqlPemilik = (0, eval)(readFileSync(`${proj}/produk/pemilik/app.js`, 'utf8').match(/const sqlPemilik = (\(id, email\) => `[^`]*`)/)[1]);
 const U2 = '22222222-2222-2222-2222-222222222222', ownerLama = (await db.query(`select id, owner from events`)).rows;
-await db.exec(sqlPemilik(U2, 'b@x'));
+await db.exec(sqlPemilik(U2, 'b@x').replaceAll('kenari.', 'public.')); // the paste-in targets the shared project (schema kenari); this bundle is schema public
 assert.deepEqual((await db.query(`select user_id from pemilik`)).rows.map((x) => x.user_id), [U2]);
 assert.equal((await db.query(`select count(*)::int n from events where owner is distinct from $1`, [U2])).rows[0].n, 0);
 assert.equal((await sebagai(U2, `select public.is_pemilik() ok`)).rows[0].ok, true);

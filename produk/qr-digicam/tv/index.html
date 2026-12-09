@@ -16,14 +16,28 @@
   .stage { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 30vw); align-items: center; gap: 4vw; padding: 5vh 5vw; }
   .frame { position: relative; justify-self: center; height: 86vh; aspect-ratio: 3 / 4.25; max-width: 100%; }
   .print { position: absolute; inset: 0; background: var(--card); padding: 3.2% 3.2% 14%; box-shadow: 0 2vh 5vh rgba(0,0,0,.35);
-    opacity: 0; transform: rotate(var(--r, -2deg)) scale(.97); transition: opacity 1.2s ease, transform 1.6s ease; }
+    opacity: 0; transform: rotate(var(--r, -2deg)) scale(.97); transition: opacity 1.2s cubic-bezier(.22,1,.36,1), transform 1.6s cubic-bezier(.22,1,.36,1); }
   .print.on { opacity: 1; transform: rotate(var(--r, -2deg)) scale(1); }
   .print img { width: 100%; height: 100%; object-fit: cover; display: block; background: #111; }
+  .print.strip img { object-fit: contain; background: var(--bg); } /* strip booth tegak & sempit: utuh, tidak dipotong */
+  .print.booth::after { content: 'Photobooth'; position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font: 600 clamp(14px, 1.6vh, 22px)/1 var(--teks); color: #2a241f; opacity: .7; }
   .side { display: grid; gap: 3vh; align-content: center; }
   .names { font: 400 clamp(32px, 5vw, 84px)/1.05 var(--judul); margin: 0; text-wrap: balance; }
   .count { font: 600 clamp(18px, 2vw, 30px)/1.3 var(--teks); margin: 0; }
   .count b { color: var(--accent); font-size: 1.6em; font-variant-numeric: tabular-nums; display: block; }
-  .hint { margin: 0; font-size: clamp(14px, 1.3vw, 20px); opacity: .75; line-height: 1.5; }
+  /* Dinding "Baru tiba": 4 polaroid kecil terbaru, yang terbaru di kiri atas */
+  .wall-t { margin: 0; font: 600 clamp(12px, 1.1vw, 16px)/1 var(--teks); letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+  .wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2vw; margin: 0; padding: 0; list-style: none; }
+  .wall li { background: var(--card); padding: 6% 6% 22%; box-shadow: 0 1vh 2.4vh rgba(0,0,0,.3); transform: rotate(var(--r, 0deg));
+    animation: tiba .9s cubic-bezier(.22,1,.36,1) both; }
+  .wall img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: #111; }
+  @keyframes tiba { from { opacity: 0; transform: translateY(-2vh) rotate(var(--r, 0deg)) scale(1.08); } }
+  /* QR di pojok: tamu yang melihat TV bisa langsung ikut memotret */
+  .qr { display: flex; align-items: center; gap: 1.4vw; box-shadow: 0 1vh 2.4vh rgba(0,0,0,.18); background: var(--card); color: #2a241f; border-radius: 1.2vh; padding: 1.4vh; width: fit-content; }
+  .qr-code { width: clamp(120px, 22vh, 260px); aspect-ratio: 1; flex: none; }
+  .qr-code svg { width: 100%; height: 100%; display: block; }
+  .qr p { margin: 0; font: 600 clamp(14px, 1.5vw, 24px)/1.25 var(--teks); max-width: 14ch; }
+  .qr small { display: block; font-weight: 400; font-size: .7em; opacity: .7; margin-top: .4em; }
   .brand { position: fixed; right: 2vw; bottom: 1.6vh; font-size: 13px; opacity: .8; margin: 0; }
   .contoh { position: fixed; left: 2vw; top: 2vh; background: #c0392b; color: #fff; font: 700 12px/1 system-ui; letter-spacing: .1em; padding: 6px 9px; border-radius: 4px; }
   .empty { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; gap: 16px; padding: 8vw; }
@@ -32,8 +46,8 @@
   .start { position: fixed; left: 50%; bottom: 4vh; transform: translateX(-50%); min-height: 48px; padding: 12px 24px; border: 0; border-radius: 999px;
     background: var(--accent); color: var(--bg); font: 600 16px var(--teks); cursor: pointer; }
   .status { position: fixed; left: 2vw; bottom: 1.6vh; font-size: 13px; opacity: .6; margin: 0; }
-  @media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } .names { overflow-wrap: anywhere; font-size: clamp(28px, 9vw, 84px); } .frame { height: 62vh; } .side { text-align: center; } }
-  @media (prefers-reduced-motion: reduce) { .print { transition: none; transform: none; } .print.on { transform: none; } }
+  @media (max-aspect-ratio: 1/1) { .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } .names { overflow-wrap: anywhere; font-size: clamp(28px, 9vw, 84px); } .frame { height: 56vh; } .side { text-align: center; justify-items: center; } .wall, .wall-t { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .print { transition: none; transform: none; } .print.on { transform: none; } .wall li { animation: none; } }
 </style>
 </head>
 <body>
@@ -46,7 +60,9 @@
   <aside class="side">
     <h1 class="names" id="names"></h1>
     <p class="count"><b id="count">0</b>kenangan dari tamu hari ini</p>
-    <p class="hint">Pindai QR di meja untuk ikut memotret dengan kamera acara.</p>
+    <p class="wall-t" id="wall-t" hidden>Baru tiba</p>
+    <ul class="wall" id="wall" aria-label="Foto yang baru tiba"></ul>
+    <div class="qr" id="qr"><div class="qr-code" id="qr-code" aria-hidden="true"></div><p>Foto kamu bisa muncul di sini<small>Pindai, potret, lalu lihat layar ini</small></p></div>
   </aside>
 </main>
 <section class="empty" id="empty">
@@ -58,6 +74,7 @@
 <p class="brand" id="brand">dibuat oleh dua kenari</p>
 <script src="../../undangan-digital/config.js"></script>
 <script src="../../bersama/tema.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz" crossorigin="anonymous"></script>
 <script src="../layanan.js"></script>
 <script src="tv.js"></script>
 </body>

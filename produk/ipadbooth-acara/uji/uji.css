@@ -85,8 +85,8 @@ h1{font-size:clamp(40px,10vw,72px)}h2{font-size:clamp(28px,7vw,44px)}
 .pasang label{display:grid;gap:4px;font-size:14px}
 .pasang input{min-height:48px;border-radius:12px;border:1px solid var(--garis);background:var(--bg);color:var(--fg);padding:0 12px;font:inherit}
 .qr-tamu{display:flex;gap:14px;align-items:center;text-align:left;max-width:30em}
-.qr-tamu .qr{width:120px;flex:none;padding:8px}
-.qr-tamu p{margin:0;font-size:15px}
+.qr-tamu .qr{width:84px;flex:none;padding:6px} /* QR bawa pulang: kecil, tidak menahan antrean (EKOSISTEM Peta QR) */
+.qr-tamu p{margin:0;font-size:14px;opacity:.85}
 /* motif acara: ornamen kecil di judul; motif tak dikenal = polos */
 #judul-acara::after{content:"";display:block;margin:12px auto 0;width:120px;height:10px;opacity:.8}
 [data-motif="jawa"] #judul-acara::after,[data-motif="banjar"] #judul-acara::after,[data-motif="bugis"] #judul-acara::after,[data-motif="kutai-dayak"] #judul-acara::after,[data-motif="peranakan"] #judul-acara::after{

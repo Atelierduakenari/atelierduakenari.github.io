@@ -130,3 +130,11 @@ body.bt-page .bt-foto .btn,.bt-foto .btn{justify-self:center;margin-bottom:16px;
 /* CONTOH badge (demo events) sits top-right: on phones push rekap and the book toolbar below it */
 @media (max-width:599px){body.bt-page:has(#contoh:not([hidden])) .rk,body.buku:has(#contoh:not([hidden])) .toolbar{margin-top:44px}}
 body.bt-page{margin:0}
+/* polaroid: photo looks (Asli / Hangat / Pudar / Hitam putih) under the review shot */
+.gaya{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 4px}
+.gaya button{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--fg);font:600 15px var(--font-body);cursor:pointer}
+.gaya button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* tulis: keep/share the wish card + invitation to plan one's own event */
+.done-bagi{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.ajak{margin:6px 0 0;font-size:15px;color:var(--muted)}
+.ajak a{color:var(--fg);font-weight:600;display:inline-flex;align-items:center;min-height:44px}
