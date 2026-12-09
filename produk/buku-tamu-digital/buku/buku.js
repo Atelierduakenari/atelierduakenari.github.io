@@ -65,13 +65,13 @@
   // Boleh diisi link lengkap, atau cukup kuncinya saja di config.guestbook.kunci_suara (link dibuat di sini).
   const kunci = ev.guestbook?.kunci_suara;
   const link = ev.guestbook?.link_suara || (kunci ? new URL(`../../telepon-pesan-suara/pengantin/?e=${encodeURIComponent(BT.slug)}&k=${encodeURIComponent(kunci)}`, location.href).href : null);
-  const voices = ev.voices || [];
+  const voices = [...(ev.voices || []), ...(ev.entries || []).filter((p) => p.kind === 'suara').map((p) => ({ name: p.name }))]; // Telepon + HP tamu
   const dur = (d) => `${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, '0')}`;
   if (voices.length) for (let i = 0; i < voices.length; i += 14)
     page('pg-media', `<h2>Pesan suara</h2>
       ${i === 0 && link ? `<div class="voice" style="margin-bottom:5mm">${BT.qr(link)}<span><b>Dengarkan semua pesan suara</b><br>Pindai dengan kamera HP</span></div>` : ''}
-      <ol style="margin:0;padding-left:5mm;font-size:10pt;line-height:1.7">${voices.slice(i, i + 14).map((v) => `<li>${esc(v.name || 'Tamu undangan')} · ${dur(v.duration || 0)}</li>`).join('')}</ol>`);
-  const photos = (ev.entries || []).filter((p) => p.url);
+      <ol style="margin:0;padding-left:5mm;font-size:10pt;line-height:1.7">${voices.slice(i, i + 14).map((v) => `<li>${esc(v.name || 'Tamu undangan')}${v.duration ? ` · ${dur(v.duration)}` : ''}</li>`).join('')}</ol>`);
+  const photos = (ev.entries || []).filter((p) => p.url && p.kind !== 'suara');
   if (photos.length) for (let i = 0; i < photos.length; i += 4)
     page('pg-media', `<h2>Polaroid &amp; gambar tamu</h2><div class="grid">${photos.slice(i, i + 4).map((p) => `<figure style="margin:0"><img src="${esc(p.url)}" alt="Foto ${esc(p.name)}" style="width:100%;aspect-ratio:3/4;object-fit:cover"><figcaption>${esc(p.name)}</figcaption></figure>`).join('')}</div>`);
 

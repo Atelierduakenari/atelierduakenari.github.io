@@ -138,3 +138,15 @@ body.bt-page{margin:0}
 .done-bagi{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .ajak{margin:6px 0 0;font-size:15px;color:var(--muted)}
 .ajak a{color:var(--fg);font-weight:600;display:inline-flex;align-items:center;min-height:44px}
+/* tulis: photo & voice from the guest's phone (QR meja ?f=) */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lampiran{display:grid;gap:10px}
+.lampiran-tombol{display:flex;flex-wrap:wrap;gap:8px}
+.lampiran-tombol .btn{flex:1 1 140px;cursor:pointer}
+.lampiran-tombol label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.lampiran-foto,.lampiran-suara{position:relative;margin:0;display:flex;align-items:center;gap:8px}
+.lampiran-foto img{width:100%;max-height:260px;object-fit:cover;border-radius:12px}
+.lampiran-suara audio{flex:1;min-width:0}
+.lampiran-hapus{min-width:44px;min-height:44px;border-radius:50%;border:0;background:var(--card);color:var(--fg);font-size:22px;cursor:pointer}
+.lampiran-foto .lampiran-hapus{position:absolute;top:6px;right:6px}
+.lampiran-rekam{margin:0;color:var(--accent);font-weight:600}

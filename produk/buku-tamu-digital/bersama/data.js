@@ -8,6 +8,7 @@ window.BT = (() => {
   const slug = (qs.get('e') || '').replace(/[^a-z0-9-]/gi, '').toLowerCase();
   const key = (qs.get('k') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   const device = (qs.get('d') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);   // kode perangkat tablet acara
+  const fotoKode = (qs.get('f') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);   // QR meja: foto & suara dari HP tamu
   const cfg = window.UNDANGAN_CONFIG || {};
   // ?demo=1 = mockup uji coba: data contoh di browser ini saja, walau config.js sudah tersambung ke Supabase live.
   const demoParam = qs.get('demo') === '1';
@@ -19,7 +20,7 @@ window.BT = (() => {
     en: {
       'Buku Tamu': 'Guest Book', 'Tulis ucapan dan doa. Ucapan Anda akan tampil di layar acara.': 'Write your wishes. They will appear on the event screen.',
       'Nama Anda': 'Your name', 'Ucapan': 'Your wish', 'karakter tersisa': 'characters left', 'Sembunyikan nama saya di layar': 'Hide my name on screen',
-      'Kirim ucapan': 'Send wish', 'Mengirim…': 'Sending…', 'Terima kasih!': 'Thank you!', 'Tulis ucapan lagi': 'Write another wish', 'Simpan kartu ucapan': 'Save wish card', 'Asli': 'Original', 'Hangat': 'Warm', 'Pudar': 'Faded', 'Hitam putih': 'Black & white',
+      'Kirim ucapan': 'Send wish', 'Mengirim…': 'Sending…', 'Terima kasih!': 'Thank you!', 'Tulis ucapan lagi': 'Write another wish', 'Simpan kartu ucapan': 'Save wish card', 'Tambah foto': 'Add a photo', 'Rekam pesan suara': 'Record a voice message', 'Selesai merekam': 'Stop recording', 'Rekam ulang': 'Record again', 'Baru tiba': 'Just arrived', 'Asli': 'Original', 'Hangat': 'Warm', 'Pudar': 'Faded', 'Hitam putih': 'Black & white',
       'Kapsul waktu': 'Time capsule', 'Kunci di kapsul waktu': 'Seal in time capsule',
       'Pesan untuk dibuka 1 tahun lagi': 'Message to open in one year', 'Ucapan Anda sedang terbang ke layar.': 'Your wish is flying to the screen.',
       'Tulis nama Anda dulu.': 'Please write your name first.', 'Tulis ucapan Anda dulu.': 'Please write your wish first.',
@@ -289,6 +290,26 @@ window.BT = (() => {
       return entries;
     },
 
+    // Foto & pesan suara dari HP tamu (QR meja ?f=). Satu tiket r2-sign per file; id dari HP = kirim ulang aman.
+    tamu: {
+      kode: fotoKode,
+      async kirim(blob, ext, nama, kind) {
+        const id = crypto.randomUUID();
+        if (!live) { await wait(600); await idb.set(`foto:${slug}:t-${id}`, { id, name: nama, kind, at: new Date().toISOString(), data: await blobUrl(blob) }); return id; }
+        const up = await edge({ mode: 'put', code: fotoKode, tamu: true, ext, size: blob.size });
+        const r = await fetch(up.url, { method: 'PUT', headers: { 'content-type': up.headers['content-type'] }, body: blob });
+        if (!r.ok) throw new Error(`Unggah gagal (${r.status})`);
+        return rpc('gb_tamu_kirim', { p_slug: slug, p_kode: fotoKode, p_id: id, p_nama: nama, p_r2_key: up.key, p_kind: kind });
+      },
+    },
+    // TV berkode perangkat (?d=): foto terbaru yang tidak disembunyikan, dengan link lihat 1 jam.
+    async tvFoto() {
+      if (!live) return (await demoPhotos()).filter((p) => p.kind !== 'suara' && !p.hidden).reverse();
+      if (!device) return [];
+      const list = await rpc('gb_tv_foto', { p_slug: slug, p_device: device });
+      if (list.length) { const { urls } = await edge({ mode: 'get', key: device, files: list.map((p) => p.r2_key) }); list.forEach((p) => { p.url = urls[p.r2_key]; }); }
+      return list;
+    },
     // Polaroid: unggah gambar jadi (JPEG) lalu catat di database. Gagal jaringan = TypeError (antre & coba lagi).
     photo: {
       async add(blob, name, kind = 'polaroid') {

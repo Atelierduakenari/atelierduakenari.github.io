@@ -62,9 +62,10 @@
     e.preventDefault(); show('');
     const b = { name: $('#name').value.trim(), text: ta.value.trim(), anon: $('#anon').checked, trap: $('#web').value };
     if (!b.name) { show(BT.T('Tulis nama Anda dulu.')); $('#name').focus(); return; }
-    if (b.text.length < 2) { show(BT.T('Tulis ucapan Anda dulu.')); ta.focus(); return; }
+    const ada = kind !== 'capsule' && (foto || suara); // photo or voice alone is enough
+    if (b.text.length < 2 && !ada) { show(BT.T('Tulis ucapan Anda dulu.')); ta.focus(); return; }
     btn.disabled = true; const label = btn.textContent; btn.textContent = BT.T('Mengirim…');
-    terakhir = kind === 'capsule' ? null : b; // capsule messages stay sealed: no card
+    terakhir = kind === 'capsule' || b.text.length < 2 ? null : b; // sealed capsule / photo-only: no card
     if (kind === 'capsule') {
       try { await BT.capsule.submit(b); done(false, true); }
       catch (x) { show(offline(x) ? 'Sinyal sedang lemah. Coba kirim lagi sebentar.' : /Terlalu banyak/.test(x.message) ? 'Pesan Anda sudah kami terima. Tunggu beberapa menit untuk menulis lagi.' : 'Pesan belum terkirim. Coba lagi.'); }
@@ -73,8 +74,11 @@
       return;
     }
     try {
-      await BT.submit(b);
+      if (b.text.length >= 2) await BT.submit(b);
+      const gagal = ada ? await kirimLampiran(b.name) : '';
       done(false);
+      if (b.text.length < 2) $('#done-msg').textContent = gagal ? 'Belum terkirim karena sinyal. Coba lagi sebentar.' : 'Kiriman Anda sudah sampai ke pengantin.';
+      else if (gagal) $('#done-msg').textContent += ` ${gagal}`;
     } catch (x) {
       if (offline(x)) { try { await BT.wishQueue.add(b); } catch { const q = BT.store.get(QK, []); q.push(b); BT.store.set(QK, q.slice(-20)); } done(true); }
       else show(/Terlalu banyak/.test(x.message) ? 'Ucapan Anda sudah kami terima. Tunggu beberapa menit untuk menulis lagi.' : 'Ucapan belum terkirim. Coba lagi.');
@@ -102,6 +106,50 @@
     (kiosk || !$('#name').value ? $('#name') : ta).focus();
   }
   $('#again').addEventListener('click', again);
+
+  // ---------- foto & pesan suara dari HP tamu (hanya lewat QR meja ?f=) ----------
+  let foto = null, suara = null, perekam = null;
+  const bolehLampiran = !kiosk && !!(BT.tamu.kode || (!BT.live && new URLSearchParams(location.search).has('f')));
+  $('#lampiran').hidden = !bolehLampiran;
+  if (bolehLampiran && BT.lang !== 'en') $('#lead').textContent = 'Tulis ucapan, kirim foto, atau rekam pesan suara untuk pengantin.';
+  async function kecilkan(file) { // max 1600 px JPEG; rotation follows the photo's own EXIF
+    const img = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+  }
+  $('#foto-tamu').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { foto = await kecilkan(f); } catch { show('Foto ini belum bisa dibuka. Coba foto lain.'); return; }
+    $('#foto-img').src = URL.createObjectURL(foto); $('#foto-pratinjau').hidden = false;
+  });
+  $('#foto-hapus').onclick = () => { foto = null; $('#foto-pratinjau').hidden = true; };
+  const jenisSuara = () => ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((t) => window.MediaRecorder?.isTypeSupported?.(t));
+  $('#rekam').onclick = async () => {
+    if (perekam) { perekam.stop(); return; }
+    const tipe = jenisSuara(), st = $('#rekam-status');
+    if (!tipe) { show('HP ini belum bisa merekam suara di browser.'); return; }
+    let aliran; try { aliran = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { show('Mikrofon belum diizinkan. Izinkan mikrofon lalu coba lagi.'); return; }
+    const potong = []; perekam = new MediaRecorder(aliran, { mimeType: tipe }); let detik = 0;
+    perekam.ondataavailable = (e) => e.data.size && potong.push(e.data);
+    perekam.onstop = () => {
+      clearInterval(jam); aliran.getTracks().forEach((t) => t.stop()); perekam = null;
+      suara = { blob: new Blob(potong, { type: tipe.split(';')[0] }), ext: tipe.includes('mp4') ? 'm4a' : 'weba' };
+      $('#suara-audio').src = URL.createObjectURL(suara.blob); $('#suara-pratinjau').hidden = false;
+      st.hidden = true; $('#rekam').textContent = BT.T('Rekam ulang');
+    };
+    perekam.start(); $('#rekam').textContent = BT.T('Selesai merekam'); st.hidden = false;
+    const jam = setInterval(() => { detik++; st.textContent = `Merekam… ${detik} dari 60 detik`; if (detik >= 60) perekam?.stop(); }, 1000);
+    st.textContent = 'Merekam… 0 dari 60 detik';
+  };
+  $('#suara-hapus').onclick = () => { suara = null; $('#suara-pratinjau').hidden = true; $('#rekam').textContent = BT.T('Rekam pesan suara'); };
+  // shortcut: photo/voice are not queued offline like wishes; upgrade if venues report weak signal often
+  async function kirimLampiran(nama) {
+    const salah = [];
+    if (foto) try { await BT.tamu.kirim(foto, 'jpg', nama, 'foto'); foto = null; $('#foto-pratinjau').hidden = true; } catch { salah.push('foto'); }
+    if (suara) try { await BT.tamu.kirim(suara.blob, suara.ext, nama, 'suara'); suara = null; $('#suara-pratinjau').hidden = true; } catch { salah.push('pesan suara'); }
+    return salah.length ? `Tapi ${salah.join(' dan ')} belum terkirim karena sinyal. Coba kirim lagi nanti.` : '';
+  }
 
   // ---------- kartu ucapan: the guest keeps / shares their own wish (1080x1350, event theme) ----------
   function kartu(w) {

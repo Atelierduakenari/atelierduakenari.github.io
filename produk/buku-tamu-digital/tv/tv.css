@@ -65,3 +65,17 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font:600 13px m
 .tv-sambut-msg:not([hidden]){animation:tv-letup .6s cubic-bezier(.34,1.56,.64,1) both;transform-origin:left bottom}
 @keyframes tv-letup{0%{transform:scale(.6) translateY(1vh);opacity:0}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.tv-card:not(.out) .tv-from,.tv-sambut-msg:not([hidden]){animation:none}}
+/* dinding polaroid: up to 3 guest photos stacked on the side opposite the wish card; a new one springs in on top */
+.tv-foto{position:fixed;top:20vh;width:min(24vw,40vh);aspect-ratio:1/1.2;z-index:3;pointer-events:none}
+.tv-foto.right{right:7vw}.tv-foto.left{left:7vw}
+.tv-polaroid{position:absolute;inset:0;margin:0;background:#FDFBF7;padding:1.4vh 1.4vh 0;border-radius:.4vh;box-shadow:0 1.6vh 4vh rgb(0 0 0/.28);
+  display:grid;grid-template-rows:1fr auto;transform:translate(calc(var(--i,0)*-2.2vw),calc(var(--i,0)*1.4vh)) rotate(calc(-3deg + var(--i,0)*6deg)) scale(calc(1 - var(--i,0)*.06));
+  transition:transform .9s cubic-bezier(.34,1.56,.64,1),opacity .5s ease}
+.tv-polaroid img{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:.2vh;background:#e9e4da}
+.tv-polaroid figcaption{font:400 2.6vh/1.2 var(--font-display);color:#2A1A1C;text-align:center;padding:1.2vh .6vh 1.6vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv-polaroid.masuk{opacity:0;transform:translateY(30vh) rotate(8deg) scale(.7)}
+.tv-foto-baru{position:absolute;top:-5.5vh;left:50%;z-index:20;margin:0;padding:.7vh 1.8vh;border-radius:999px;background:var(--accent);color:var(--on-accent);
+  font:600 2vh var(--font-body);letter-spacing:.06em;transform:translate(-50%,1vh);opacity:0;visibility:hidden;transition:opacity .4s ease,transform .5s cubic-bezier(.34,1.56,.64,1),visibility 0s .4s}
+.tv-foto-baru.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .4s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
+@media (orientation:portrait){.tv-foto{display:none}}
+@media (prefers-reduced-motion:reduce){.tv-polaroid,.tv-foto-baru,.tv-foto-baru.on{transition:opacity .3s ease}.tv-polaroid.masuk{transform:none}}

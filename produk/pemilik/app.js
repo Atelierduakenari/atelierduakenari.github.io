@@ -180,7 +180,10 @@
     if (kode.tamu) L.push(['Undangan pribadi tamu uji', u(`undangan-digital/u/?e=${e}&u=${kode.tamu}`)]);
     if (kode.tamu && (pk['telepon-pesan-suara']?.tambahan || []).includes('pesan-jauh')) L.push(['Pesan suara dari jauh (tamu uji)', u(`telepon-pesan-suara/jauh/?e=${e}&u=${kode.tamu}`)]);
     if (pk['buku-tamu-digital']) {
-      L.push(['Buku tamu: formulir tamu', u(`buku-tamu-digital/tulis/?e=${e}`)], ['Buku tamu: layar TV', u(`buku-tamu-digital/tv/?e=${e}&mode=kenari`)]);
+      L.push(['Buku tamu: formulir tamu', u(`buku-tamu-digital/tulis/?e=${e}`)], ['Buku tamu: layar TV', u(`buku-tamu-digital/tv/?e=${e}`)]); // mode follows the event theme (tv.js)
+      if (kode.dev) L.push(['Buku tamu: layar TV + dinding foto', u(`buku-tamu-digital/tv/?e=${e}&d=${kode.dev}`)]);
+      // QR meja dibagikan ke tamu: kode KHUSUS 'foto-tamu' (hanya unggah foto/suara), bukan kode perangkat umum.
+      if (kode.tamudev) L.push(['Buku tamu: QR meja (ucapan, foto & suara dari HP)', u(`buku-tamu-digital/tulis/?e=${e}&f=${kode.tamudev}`)]);
       if (kode.dev && pk['buku-tamu-digital'].pilihan === 'meja-tamu') L.push(['Meja penerima tamu (tablet)', u(`buku-tamu-digital/meja/?e=${e}&d=${kode.dev}`)]);
       if (kode.dev && pk['buku-tamu-digital'].pilihan === 'polaroid') L.push(['Polaroid buku tamu (tablet)', u(`buku-tamu-digital/polaroid/?e=${e}&d=${kode.dev}`)]);
       if (kode.gb) L.push(['Moderasi buku tamu (pengantin)', u(`buku-tamu-digital/moderasi/?e=${e}&k=${kode.gb}`)], ['Rekap tamu & hadiah (pengantin)', u(`buku-tamu-digital/rekap/?e=${e}&k=${kode.gb}`)]);
@@ -235,11 +238,11 @@
       const [a] = await api('/rest/v1/events', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ slug, style: 'jawa', config, status: 'live' }) });
       st.textContent = 'Membuat kode…';
       const rpc = (fn, args) => api(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) }).catch(() => null);
-      const [dev, digidev, digi, gb, suara] = await Promise.all([rpc('device_new', { p_slug: slug, p_label: 'Perangkat uji' }), rpc('device_new', { p_slug: slug, p_label: 'QR meja digicam (uji)', p_produk: 'qr-digicam' }), rpc('digicam_new_key', { p_slug: slug }), rpc('guestbook_new_key', { p_slug: slug }), rpc('audio_new_listen_key', { p_slug: slug })]);
+      const [dev, digidev, digi, gb, suara, tamudev] = await Promise.all([rpc('device_new', { p_slug: slug, p_label: 'Perangkat uji' }), rpc('device_new', { p_slug: slug, p_label: 'QR meja digicam (uji)', p_produk: 'qr-digicam' }), rpc('digicam_new_key', { p_slug: slug }), rpc('guestbook_new_key', { p_slug: slug }), rpc('audio_new_listen_key', { p_slug: slug }), rpc('device_new', { p_slug: slug, p_label: 'QR meja buku tamu (uji)', p_produk: 'foto-tamu' })]);
       // One test guest, so personal-link features (RSVP name, QR check-in, remote voice message) can be tried too.
       const tamu = Math.random().toString(36).slice(2, 8);
       await api('/rest/v1/guests', { method: 'POST', body: JSON.stringify({ event_id: a.id, code: tamu, name: 'Tamu Uji' }) }).catch(() => null);
-      simpanLokal(`dk-uji:${slug}`, { dev, digidev, digi, gb, suara, tamu });
+      simpanLokal(`dk-uji:${slug}`, { dev, digidev, digi, gb, suara, tamu, tamudev });
       if (suara) try { localStorage.setItem(`telepon-kunci:${slug}`, suara); } catch {}
       acara.unshift(a);
       st.textContent = 'Acara uji siap. Buka link di bawah dari HP atau tablet, lalu lihat hasilnya di Pantau.';
@@ -594,7 +597,9 @@ select email || ' sekarang pemilik' as hasil from auth.users where id = '${id}';
       // Paket digicam: buat juga kode khusus digicam untuk QR meja tamu (kode umum tidak boleh tercetak di meja).
       const digidev = fn === 'device_new' && a.config?.paket?.['qr-digicam']
         ? await api('/rest/v1/rpc/device_new', { method: 'POST', body: JSON.stringify({ ...args, p_label: `${args.p_label} (QR digicam)`, p_produk: 'qr-digicam' }) }).catch(() => null) : null;
-      const semua = tautan(a, { [kunci]: kode, digidev }), dasar = new Set(tautan(a).map(([, h]) => h));
+      const tamudev = fn === 'device_new' && a.config?.paket?.['buku-tamu-digital']
+        ? await api('/rest/v1/rpc/device_new', { method: 'POST', body: JSON.stringify({ ...args, p_label: `${args.p_label} (QR meja buku tamu)`, p_produk: 'foto-tamu' }) }).catch(() => null) : null;
+      const semua = tautan(a, { [kunci]: kode, digidev, tamudev }), dasar = new Set(tautan(a).map(([, h]) => h));
       if (fn === 'audio_new_listen_key') try { localStorage.setItem(`telepon-kunci:${a.slug}`, kode); } catch {}
       $('#hasil-kode').prepend(el('div', { className: 'kode' }, el('code', { textContent: kode }),
         el('ul', { className: 'link' }, ...daftarTautan(semua.filter(([, h]) => !dasar.has(h))))));

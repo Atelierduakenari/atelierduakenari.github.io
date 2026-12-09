@@ -13,8 +13,8 @@ ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && wait.has(m.id)
 const ev = async (x) => (await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true })).result?.value;
 const ok = (c, m) => { console.log((c ? 'OK    ' : 'GAGAL ') + m); if (!c) process.exitCode = 1; };
 const shot = async (n) => { if (!OUT) return; const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 75 }); writeFileSync(`${OUT}/${n}.jpg`, Buffer.from(r.data, 'base64')); };
-await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*supabase.co*', '*r2.dev*', '*cloudflarestorage*'] });
-await send('Browser.grantPermissions', { permissions: ['videoCapture'] }).catch(() => {});
+await send('Runtime.enable'); await send('Page.enable'); await send('DOM.enable'); await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*supabase.co*', '*r2.dev*', '*cloudflarestorage*'] });
+await send('Browser.grantPermissions', { permissions: ['videoCapture', 'audioCapture'] }).catch(() => {});
 
 // polaroid: looks change the photo, "Asli" brings the original back
 await send('Emulation.setDeviceMetricsOverride', { width: 820, height: 1180, deviceScaleFactor: 1, mobile: true });
@@ -44,5 +44,26 @@ for (const kiosk of [false, true]) {
     if (OUT && url) writeFileSync(`${OUT}/kartu-ucapan.png`, Buffer.from(url.split(',')[1], 'base64'));
   }
 }
+// HP tamu lewat QR meja (?f=): foto saja boleh tanpa ucapan; lalu muncul di TV (dinding polaroid) dan moderasi
+const FOTO = process.argv[4] || new URL('../serah-terima/contoh/media/foto/foto-01.jpg', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
+await send('Page.navigate', { url: `${B}buku-tamu-digital/tulis/?e=contoh-jawa&demo=1&f=demo` }); await sleep(2000);
+ok(await ev(`!document.querySelector('#lampiran').hidden`), 'tulis ?f=: tombol foto & suara tampil');
+const doc = await send('DOM.getDocument'); const inp = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#foto-tamu' });
+await send('DOM.setFileInputFiles', { nodeId: inp.nodeId, files: [decodeURIComponent(FOTO)] }); await sleep(1200);
+ok(await ev(`!document.querySelector('#foto-pratinjau').hidden`), 'tulis: pratinjau foto muncul');
+await ev(`document.querySelector('#rekam').click()`); await sleep(2300); await ev(`document.querySelector('#rekam').click()`); await sleep(800);
+ok(await ev(`!document.querySelector('#suara-pratinjau').hidden`), 'tulis: rekaman suara (mikrofon palsu) bisa diputar ulang');
+await shot('tulis-lampiran');
+await ev(`(()=>{document.querySelector('#name').value='Om Hendra';document.querySelector('textarea').value='';document.querySelector('#form').requestSubmit();return 1})()`); await sleep(2000);
+ok(await ev(`document.querySelector('#done-msg').textContent`) === 'Kiriman Anda sudah sampai ke pengantin.', 'tulis: foto + suara tanpa ucapan terkirim');
+await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+await send('Page.navigate', { url: `${B}buku-tamu-digital/tv/?e=contoh-jawa&demo=1&auto=1&sim=0` }); await sleep(3500);
+ok(await ev(`document.querySelectorAll('#foto figure').length`) >= 1 && await ev(`!document.querySelector('#foto').hidden`), 'TV: foto tamu tampil di dinding polaroid');
+ok(await ev(`[...document.querySelectorAll('#foto figcaption')].some((f) => f.textContent === 'Om Hendra')`), 'TV: nama pengirim di bawah foto, pesan suara tidak tampil');
+await shot('tv-dinding-foto');
+await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+await send('Page.navigate', { url: `${B}buku-tamu-digital/moderasi/?e=contoh-jawa&demo=1&k=demo` }); await sleep(2000);
+await ev(`document.querySelector('[data-f=photos]').click()`); await sleep(1200);
+ok(await ev(`!!document.querySelector('.mod-item audio') && [...document.querySelectorAll('.mod-item .tag')].some((t) => t.textContent === 'foto dari HP')`), 'moderasi: foto dari HP & pesan suara bisa diputar');
 ok(errs.length === 0, `tanpa error JS ${errs.join(' | ')}`);
 ws.close(); chrome.kill();

@@ -21,7 +21,7 @@ const TYPES: Record<string, { mime: string; max: number }> = {
 // GET checkers per product (SQL functions, service_role only). `files: true` means the checker also receives the
 // requested file list, so a guest's token can only open its own files, not other guests' files in the same event.
 const VIEWERS: Record<string, { fn: string; files?: boolean }> = {
-  'buku-tamu-digital': { fn: 'gb_event_by_key' },
+  'buku-tamu-digital': { fn: 'gb_boleh_lihat', files: true },  // kode moderasi = semua; kode perangkat TV = foto yang tampil
   'telepon-pesan-suara': { fn: 'audio_boleh_lihat', files: true },
   'ipadbooth-acara': { fn: 'booth_boleh_lihat', files: true },
   'qr-digicam': { fn: 'digicam_boleh_lihat', files: true },
@@ -35,7 +35,8 @@ function viewerCall(r: GetReq): { fn: string; args: Record<string, unknown> } | 
 const SLUG = /^[a-z0-9-]{3,60}$/;
 
 // code = event device code; guest = invitation guest code (only for a remote voice message, Telepon 'pesan-jauh').
-type PutReq = { mode: 'put'; slug: string; code?: string; guest?: string; product: string; ext: string; size: number };
+// tamu = QR meja Buku Tamu (kode 'foto-tamu'): foto/suara dari HP tamu, 1 tiket per file (SQL gb_tamu_tiket).
+type PutReq = { mode: 'put'; slug: string; code?: string; guest?: string; tamu?: boolean; product: string; ext: string; size: number };
 type GetReq = { mode: 'get'; slug: string; key: string; product: string; files: string[] };
 
 function validate(b: any): PutReq | GetReq {
@@ -54,6 +55,11 @@ function validate(b: any): PutReq | GetReq {
       return { mode: 'put', slug: b.slug, guest: b.guest, product: b.product, ext, size: b.size };
     }
     if (typeof b.code !== 'string' || b.code.length < 6 || b.code.length > 40) throw new Error('BAD_CODE');
+    if (b.tamu === true) { // guest phone at the wedding table: photo or short voice note only
+      if (b.product !== 'buku-tamu-digital' || !['jpg', 'webp', 'weba', 'm4a'].includes(ext)) throw new Error('BAD_TYPE');
+      if (b.size > 12e6) throw new Error('BAD_SIZE');
+      return { mode: 'put', slug: b.slug, code: b.code, tamu: true, product: b.product, ext, size: b.size };
+    }
     return { mode: 'put', slug: b.slug, code: b.code, product: b.product, ext, size: b.size };
   }
   if (b.mode === 'get') {
@@ -285,6 +291,7 @@ Deno.serve(async (req) => {
       // A guest code gets a one-file "ticket" (Telepon SQL checks the add-on, the guest, and the limits); a device needs its code.
       const ok = r.guest
         ? await rpc('audio_jauh_tiket_baru', { p_slug: r.slug, p_guest_code: r.guest, p_r2_key: key })
+        : r.tamu ? await rpc('gb_tamu_tiket', { p_slug: r.slug, p_kode: r.code, p_r2_key: key })
         : await rpc('device_event', { p_slug: r.slug, p_code: r.code, p_produk: r.product });  // kode QR digicam hanya untuk digicam
       if (!ok) return json({ error: 'BAD_CODE' }, 403);
       const headers = { 'content-type': TYPES[r.ext].mime, 'content-length': String(r.size) };

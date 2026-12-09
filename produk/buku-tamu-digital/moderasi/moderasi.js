@@ -49,7 +49,7 @@
   const pk = BT.paket();
   $('#open-polaroid').hidden = !pk.polaroid; $('#open-gambar').hidden = !pk.polaroid; $('#open-checkin').hidden = !pk.checkin; $('#open-meja').hidden = !pk.meja; $('#open-rekap').hidden = !pk.meja;
   $('#capsule-card').hidden = !pk.kapsul;
-  document.querySelector('[data-f="photos"]').hidden = !pk.polaroid;
+  // photos tab for every package: guests can also send photos & voice notes from their own phone (QR meja)
   $('#paket-info').textContent = pk.contoh ? 'Acara CONTOH: semua fitur menyala.'
     : `Paket: ${pk.meja ? 'Meja Penerima Tamu + Layar TV' : pk.polaroid ? 'TV + Polaroid' : 'Layar TV'}${pk.kapsul ? ' · kapsul waktu' : ''}${pk.checkin ? ' · check-in' : ''}${pk.cetak ? ' · buku dicetak oleh tim Dua Kenari' : ''}.`;
 
@@ -82,12 +82,13 @@
     list.forEach((p) => { if (p.url) photoKeys.set(p.r2_key, p.url); });
     $('#list').innerHTML = list.map((p) => `
       <li class="mod-item${p.hidden ? ' is-hidden' : ''}" data-photo="${BT.esc(p.id)}">
-        <header><b>${BT.esc(p.name)}</b><span class="tag">${p.kind === 'gambar' ? 'gambar' : 'polaroid'}</span>${p.hidden ? '<span class="tag warn">disembunyikan</span>' : ''}<small class="muted">${BT.fmt(p.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></header>
-        ${p.url ? `<button type="button" class="bt-foto-kecil" data-foto="${BT.esc(p.url)}" aria-label="Perbesar foto"><img src="${BT.esc(p.url)}" alt="Polaroid ${BT.esc(p.name)}" style="width:min(100%,280px);border-radius:6px;display:block" loading="lazy"></button>` : '<p class="muted">Foto belum bisa dimuat.</p>'}
+        <header><b>${BT.esc(p.name)}</b><span class="tag">${{ gambar: 'gambar', foto: 'foto dari HP', suara: 'pesan suara' }[p.kind] || 'polaroid'}</span>${p.hidden ? '<span class="tag warn">disembunyikan</span>' : ''}<small class="muted">${BT.fmt(p.at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></header>
+        ${p.url && p.kind === 'suara' ? `<audio controls preload="none" src="${BT.esc(p.url)}" aria-label="Pesan suara ${BT.esc(p.name)}"></audio>`
+          : p.url ? `<button type="button" class="bt-foto-kecil" data-foto="${BT.esc(p.url)}" aria-label="Perbesar foto"><img src="${BT.esc(p.url)}" alt="Polaroid ${BT.esc(p.name)}" style="width:min(100%,280px);border-radius:6px;display:block" loading="lazy"></button>` : '<p class="muted">File belum bisa dimuat.</p>'}
         <div class="acts">${p.hidden ? '<button type="button" class="btn" data-pa="show">Tampilkan lagi</button>' : '<button type="button" class="btn" data-pa="hide">Sembunyikan</button>'}</div>
       </li>`).join('');
     $('#empty').hidden = !!list.length;
-    $('#empty').textContent = 'Belum ada polaroid. Tamu membuatnya di tablet polaroid.';
+    $('#empty').textContent = 'Belum ada foto atau pesan suara. Tamu mengirimnya dari tablet polaroid atau dari HP lewat QR meja.';
   }
   const ACT = { hide: 'menyembunyikan', show: 'menampilkan lagi', approve: 'menyetujui', unapprove: 'membatalkan persetujuan', star: 'menyorot', unstar: 'batal menyorot',
     'approval-on': 'menyalakan mode persetujuan', 'approval-off': 'mematikan mode persetujuan', 'hapus-selesai': 'menyelesaikan permintaan hapus' };

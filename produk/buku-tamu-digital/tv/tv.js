@@ -90,6 +90,37 @@
     count();
   }
 
+  // ---------- dinding polaroid: foto tamu (tablet polaroid / HP lewat QR meja); TV butuh kode perangkat ?d= ----------
+  const fotoEl = $('#foto'), fotoTampil = [], fotoKenal = new Set();
+  fotoEl.classList.add(M.cardSide === 'right' ? 'left' : 'right');
+  function gambarFoto(baru) {
+    fotoEl.querySelectorAll('figure').forEach((f) => { if (!fotoTampil.slice(0, 3).some((p) => p.id === f.dataset.id)) f.remove(); });
+    fotoTampil.slice(0, 3).forEach((p, i) => {
+      let f = fotoEl.querySelector(`figure[data-id="${CSS.escape(p.id)}"]`);
+      if (!f) {
+        f = Object.assign(document.createElement('figure'), { className: 'tv-polaroid masuk' }); f.dataset.id = p.id;
+        f.innerHTML = `<img alt="Foto dari ${BT.esc(p.name)}" src="${BT.esc(p.url)}"><figcaption>${BT.esc(p.name)}</figcaption>`;
+        fotoEl.append(f); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('masuk')));
+      }
+      f.style.setProperty('--i', i); f.style.zIndex = 10 - i;
+    });
+    fotoEl.hidden = !fotoTampil.length;
+    $('#foto-baru').classList.toggle('on', !!baru);
+    clearTimeout(gambarFoto.t); if (baru) gambarFoto.t = setTimeout(() => $('#foto-baru').classList.remove('on'), 9000);
+  }
+  async function pollFoto(first) {
+    let list; try { list = await BT.tvFoto(); } catch (e) { console.warn(e); return; }
+    const ids = new Set(list.map((p) => p.id));
+    for (let i = fotoTampil.length - 1; i >= 0; i--) if (!ids.has(fotoTampil[i].id)) fotoTampil.splice(i, 1); // hidden by the couple
+    const baru = list.filter((p) => !fotoKenal.has(p.id) && p.url);
+    for (const p of list) { const ada = fotoTampil.find((x) => x.id === p.id); if (ada) ada.url = p.url; }
+    baru.forEach((p) => fotoKenal.add(p.id));
+    if (first) fotoTampil.push(...list.filter((p) => p.url)); else fotoTampil.unshift(...baru);
+    gambarFoto(!first && baru.length);
+  }
+  // no new photo: the back photo comes to the front every 12 s, so older guests appear too
+  setInterval(() => { if (fotoTampil.length > 1 && !$('#foto-baru').classList.contains('on')) { fotoTampil.push(fotoTampil.shift()); gambarFoto(false); } }, 12000);
+
   // ---------- kartu ucapan ----------
   let cardTimer;
   function showCard(w) {
@@ -168,6 +199,7 @@
   M.restore([...pool.values()]);
   requestAnimationFrame(loop);
   setInterval(() => poll(false), POLL);
+  if (BT.device || !BT.live) { await pollFoto(true); setInterval(() => pollFoto(false), 30000); }
 
   // 177. Musik latar sesuai tema: lagu acara (events.config.music, sama dengan undangan) atau musik gaya undangan.
   const song = ev.music ? Object.assign(new Audio(new URL(ev.music, new URL('../../undangan-digital/u/', location.href)).href), { loop: true, volume: 0.5 }) : null;   // path musik relatif terhadap halaman undangan

@@ -24,6 +24,10 @@ create policy owner_event_devices on public.event_devices for all to authenticat
 -- tidak boleh membuka buku tamu, telepon, booth, atau pemutar lagu. produk kosong = kode tablet/perangkat umum (seperti dulu).
 alter table public.event_devices add column if not exists produk text
   check (produk is null or produk in ('buku-tamu-digital', 'ipadbooth-acara', 'qr-digicam', 'telepon-pesan-suara', 'vinyl-player'));
+-- 'foto-tamu' = QR meja Buku Tamu: tamu mengunggah foto/suara dari HP sendiri, tidak membuka apa pun yang lain.
+alter table public.event_devices drop constraint if exists event_devices_produk_check;
+alter table public.event_devices add constraint event_devices_produk_check
+  check (produk is null or produk in ('buku-tamu-digital', 'ipadbooth-acara', 'qr-digicam', 'telepon-pesan-suara', 'vinyl-player', 'foto-tamu'));
 
 -- Pemilik: buat kode perangkat baru untuk satu acara. Kode hanya tampil sekali (yang disimpan hanya hash).
 drop function if exists public.device_new(text, text);

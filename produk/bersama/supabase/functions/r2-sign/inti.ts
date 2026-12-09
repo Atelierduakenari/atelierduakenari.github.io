@@ -12,7 +12,7 @@ export const TYPES: Record<string, { mime: string; max: number }> = {
 // GET checkers per product (SQL functions, service_role only). `files: true` means the checker also receives the
 // requested file list, so a guest's token can only open its own files, not other guests' files in the same event.
 export const VIEWERS: Record<string, { fn: string; files?: boolean }> = {
-  'buku-tamu-digital': { fn: 'gb_event_by_key' },
+  'buku-tamu-digital': { fn: 'gb_boleh_lihat', files: true },  // kode moderasi = semua; kode perangkat TV = foto yang tampil
   'telepon-pesan-suara': { fn: 'audio_boleh_lihat', files: true },
   'ipadbooth-acara': { fn: 'booth_boleh_lihat', files: true },
   'qr-digicam': { fn: 'digicam_boleh_lihat', files: true },
@@ -26,7 +26,8 @@ export function viewerCall(r: GetReq): { fn: string; args: Record<string, unknow
 const SLUG = /^[a-z0-9-]{3,60}$/;
 
 // code = event device code; guest = invitation guest code (only for a remote voice message, Telepon 'pesan-jauh').
-export type PutReq = { mode: 'put'; slug: string; code?: string; guest?: string; product: string; ext: string; size: number };
+// tamu = QR meja Buku Tamu (kode 'foto-tamu'): foto/suara dari HP tamu, 1 tiket per file (SQL gb_tamu_tiket).
+export type PutReq = { mode: 'put'; slug: string; code?: string; guest?: string; tamu?: boolean; product: string; ext: string; size: number };
 export type GetReq = { mode: 'get'; slug: string; key: string; product: string; files: string[] };
 
 export function validate(b: any): PutReq | GetReq {
@@ -45,6 +46,11 @@ export function validate(b: any): PutReq | GetReq {
       return { mode: 'put', slug: b.slug, guest: b.guest, product: b.product, ext, size: b.size };
     }
     if (typeof b.code !== 'string' || b.code.length < 6 || b.code.length > 40) throw new Error('BAD_CODE');
+    if (b.tamu === true) { // guest phone at the wedding table: photo or short voice note only
+      if (b.product !== 'buku-tamu-digital' || !['jpg', 'webp', 'weba', 'm4a'].includes(ext)) throw new Error('BAD_TYPE');
+      if (b.size > 12e6) throw new Error('BAD_SIZE');
+      return { mode: 'put', slug: b.slug, code: b.code, tamu: true, product: b.product, ext, size: b.size };
+    }
     return { mode: 'put', slug: b.slug, code: b.code, product: b.product, ext, size: b.size };
   }
   if (b.mode === 'get') {

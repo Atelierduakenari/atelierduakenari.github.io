@@ -11,11 +11,11 @@ test('TEMPEL-r2-sign.ts (versi satu file untuk dasbor Supabase) sama dengan inti
   assert.equal(ada, satuFile(), 'jalankan: node produk/bersama/supabase/buat-tempel-r2-sign.mjs')
 })
 
-test('pemeriksa GET: telepon & booth ikut menerima daftar file, buku tamu tidak', () => {
+test('pemeriksa GET: semua produk menerima daftar file (buku tamu: TV hanya foto yang tampil)', () => {
   const g = (product) => validate({ mode: 'get', slug: 'laras-bima', key: 'tokentamu1', product, files: [`events/laras-bima/${product}/2027-02-14/a.weba`] })
   assert.deepEqual(viewerCall(g('telepon-pesan-suara')).args.p_files, ['events/laras-bima/telepon-pesan-suara/2027-02-14/a.weba'])
   assert.equal(viewerCall(g('ipadbooth-acara')).fn, 'booth_boleh_lihat')
-  assert.equal(viewerCall(g('buku-tamu-digital')).args.p_files, undefined)
+  assert.equal(viewerCall(g('buku-tamu-digital')).fn, 'gb_boleh_lihat'); assert.equal(viewerCall(g('buku-tamu-digital')).args.p_files.length, 1)
   assert.equal(viewerCall(g('qr-digicam')).fn, 'digicam_boleh_lihat')
   assert.equal(viewerCall(g('vinyl-player')).fn, 'vinyl_boleh_lihat')
   assert.equal(validate({ mode: 'put', slug: 'laras-bima', code: 'abcd1234', product: 'vinyl-player', ext: 'mp3', size: 9e6 }).ext, 'mp3')
@@ -115,4 +115,13 @@ test('isi undangan: foto/musik ke bucket publik, slug & jenis diperiksa, alamat 
   assert.equal(g.jumlah, 2)
   assert.equal(g.config.photos.hero.src, 'https://pub-1.r2.dev/undangan/laras-bima/foto-1.jpg')
   assert.match(g.config.lain, /acara-lain/, 'acara lain tidak disentuh')
+})
+
+test('HP tamu Buku Tamu: foto/suara saja, maks 12 MB, hanya produk buku tamu', () => {
+  const p = (o) => validate({ mode: 'put', slug: 'laras-bima', code: 'qrmeja01', product: 'buku-tamu-digital', tamu: true, ext: 'jpg', size: 2e6, ...o })
+  assert.equal(p({}).tamu, true); assert.equal(p({ ext: 'weba' }).ext, 'weba')
+  assert.throws(() => p({ ext: 'mp4' }), /BAD_TYPE/)
+  assert.throws(() => p({ size: 13e6 }), /BAD_SIZE/)
+  assert.throws(() => p({ product: 'qr-digicam' }), /BAD_TYPE/)
+  assert.equal(validate({ mode: 'put', slug: 'laras-bima', code: 'abcd1234', product: 'buku-tamu-digital', ext: 'jpg', size: 2e6 }).tamu, undefined, 'tablet biasa tetap jalur lama')
 })

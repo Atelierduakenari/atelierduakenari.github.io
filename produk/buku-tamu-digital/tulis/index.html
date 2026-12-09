@@ -46,6 +46,15 @@
       <textarea id="text" name="text" rows="4" maxlength="280" required></textarea>
       <small class="hint" id="left-wrap"><span id="left">280</span> <span data-t>karakter tersisa</span></small>
     </div>
+    <div class="lampiran" id="lampiran" hidden>
+      <div class="lampiran-tombol">
+        <label class="btn" id="foto-label"><input type="file" id="foto-tamu" accept="image/*" class="sr-only"><span data-t>Tambah foto</span></label>
+        <button type="button" class="btn" id="rekam" data-t>Rekam pesan suara</button>
+      </div>
+      <figure class="lampiran-foto" id="foto-pratinjau" hidden><img id="foto-img" alt="Foto yang akan dikirim"><button type="button" class="lampiran-hapus" id="foto-hapus" aria-label="Hapus foto">×</button></figure>
+      <p class="lampiran-rekam" id="rekam-status" role="status" hidden></p>
+      <div class="lampiran-suara" id="suara-pratinjau" hidden><audio id="suara-audio" controls preload="metadata"></audio><button type="button" class="lampiran-hapus" id="suara-hapus" aria-label="Hapus pesan suara">×</button></div>
+    </div>
     <label class="choice" id="anon-wrap"><input type="checkbox" id="anon"> <span data-t>Sembunyikan nama saya di layar</span></label>
     <div class="hp" aria-hidden="true"><label for="web">Situs</label><input id="web" name="website" tabindex="-1" autocomplete="off"></div>
     <p class="err" id="err" role="alert" hidden></p>

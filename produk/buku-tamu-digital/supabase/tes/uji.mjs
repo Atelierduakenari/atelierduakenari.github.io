@@ -285,3 +285,47 @@ test('meja-tamu = superset tv: formulir, TV, moderasi, buku jalan; polaroid teta
   await as(null, 'select gb_capsule_submit($1, $2, $3, null)', ['acara-a', 'Budi', 'Halo setahun lagi'])
   assert.match(await err(as(null, 'select gb_entry_add($1, $2, $3, $4, $5)', ['acara-a', dev, 'Ani', 'events/acara-a/buku-tamu-digital/2027-02-14/p.jpg', 'polaroid'])), /Tidak termasuk paket/)
 })
+
+test('HP tamu: kode QR khusus hanya bisa unggah foto/suara bertiket; TV berkode melihat foto yang tampil saja', async () => {
+  const qr = await one(O, `select device_new('acara-a', 'QR meja tamu', 'foto-tamu')`)
+  const tv = await one(O, `select device_new('acara-a', 'TV pelaminan')`)
+  const k = (n, ext = 'jpg') => `events/acara-a/buku-tamu-digital/2027-02-14/${n}.${ext}`
+  const tiket = (kode, key, slug = 'acara-a') => db.query('select gb_tamu_tiket($1,$2,$3) t', [slug, kode, key]).then((r) => r.rows[0].t) // service role (r2-sign)
+  const kirim = (kode, idv, nama, key, kind) => one(null, 'select gb_tamu_kirim($1,$2,$3,$4,$5,$6)', ['acara-a', kode, idv, nama, key, kind])
+  const idf = '11111111-1111-4111-8111-000000000001', ids = '11111111-1111-4111-8111-000000000002'
+
+  // kode QR tamu tidak membuka fungsi tablet/meja; kode tablet tidak membuat tiket tamu
+  assert.match(await err(as(null, 'select gb_entry_add($1, $2, $3, $4, $5)', ['acara-a', qr, 'Ani', k('x'), 'polaroid'])), /Kode perangkat salah/)
+  assert.match(await err(as(null, 'select * from gb_guest_search($1, $2, $3)', ['acara-a', qr, 'rahm'])), /perangkat|salah|Kode/)
+  assert.equal(await tiket(tv, k('a')), true, 'kode tablet umum (tepercaya) juga boleh')
+  assert.equal(await tiket(qr, 'events/acara-b/buku-tamu-digital/2027-02-14/a.jpg', 'acara-b'), false, 'acara lain ditolak')
+
+  // tanpa tiket tidak bisa menyimpan; dengan tiket bisa, sekali saja; kirim ulang id sama tidak menggandakan
+  assert.match(await err(kirim(qr, idf, 'Rina', k('foto1'), 'foto')), /File tidak valid/)
+  assert.equal(await tiket(qr, k('foto1')), true)
+  assert.equal(await kirim(qr, idf, 'Rina', k('foto1'), 'foto'), idf)
+  assert.equal(await kirim(qr, idf, 'Rina', k('foto1'), 'foto'), idf)
+  assert.match(await err(kirim(qr, '11111111-1111-4111-8111-000000000009', 'Rina', k('foto1'), 'foto')), /File tidak valid/, 'tiket sekali pakai')
+  assert.match(await err(kirim(qr, ids, 'Rina', k('suara1', 'jpg'), 'suara')), /Jenis tidak valid/)
+  assert.equal(await tiket(qr, k('suara1', 'weba')), true)
+  assert.equal(await kirim(qr, ids, 'Rina', k('suara1', 'weba'), 'suara'), ids)
+
+  // TV: foto tampil, suara tidak; kode salah = kosong; r2-sign: TV hanya boleh membuka foto yang tampil
+  const lihat = (key, files) => db.query('select gb_boleh_lihat($1,$2,$3) b', ['acara-a', key, files]).then((r) => r.rows[0].b)
+  const fotos = await one(null, 'select gb_tv_foto($1,$2)', ['acara-a', tv])
+  assert.ok(fotos.some((p) => p.r2_key === k('foto1')) && !fotos.some((p) => p.r2_key.endsWith('.weba')))
+  assert.deepEqual(await one(null, 'select gb_tv_foto($1,$2)', ['acara-a', 'salahsalah']), [])
+  assert.equal(await lihat(tv, [k('foto1')]), true)
+  assert.equal(await lihat(tv, [k('suara1', 'weba')]), false, 'TV tidak membuka pesan suara')
+  assert.equal(await lihat(qr, [k('foto1')]), false, 'kode QR tamu tidak membuka foto')
+  assert.equal(await lihat(key, [k('suara1', 'weba')]), true, 'kode moderasi membuka semua')
+  await db.query(`update guestbook_entries set hidden = true where id = $1`, [idf])
+  assert.equal(await lihat(tv, [k('foto1')]), false, 'foto disembunyikan hilang dari TV')
+
+  // mode persetujuan: foto baru dari HP tersembunyi sampai disetujui
+  await as(O, `update events set config = jsonb_set(config, '{guestbook}', coalesce(config->'guestbook','{}') || '{"approval":true}') where slug = 'acara-a'`)
+  assert.equal(await tiket(qr, k('foto2')), true)
+  await kirim(qr, '11111111-1111-4111-8111-000000000003', 'Dodi', k('foto2'), 'foto')
+  assert.equal((await db.query(`select hidden from guestbook_entries where r2_key = $1`, [k('foto2')])).rows[0].hidden, true)
+  await as(O, `update events set config = jsonb_set(config, '{guestbook,approval}', 'false') where slug = 'acara-a'`)
+})
