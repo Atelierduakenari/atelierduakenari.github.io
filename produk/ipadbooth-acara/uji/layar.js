@@ -42,7 +42,7 @@ async function muatAcara(){
 }
 const NAMA_GAYA={single:"1 foto",strip2:"Strip 2",strip3:"Strip 3",strip4:"Strip 4",grid4:"Kolase 4",receipt:"Struk",poster:"Poster film",tiket:"Tiket konser"};
 
-const S={tema:null,gaya:"strip3",sumber:null,mirror:false,peer:null,conn:null,kode:null,tunggu:{},sibuk:false,kunci:null,
+const S={tema:null,gaya:"single",sumber:null,mirror:false,peer:null,conn:null,kode:null,tunggu:{},sibuk:false,kunci:null,
   urlHasil:null,urlVideo:null,hasil:null,paket:null,tambahan:[],hitung:3,overlay:{},acara:null};
 const ACR={pasang:null};
 
@@ -81,7 +81,7 @@ function terapkanPaket(semua){
   const m=S.paket.pilihan,boleh=SUMBER_PAKET[m];
   S.tambahan=(S.paket.tambahan||[]).filter(t=>typeof t==="string");
   for(const b of document.querySelectorAll(".opsi"))b.hidden=!boleh.includes(b.dataset.sumber);
-  if(m==="keliling"){S.hitung=2;S.gaya="single"}else if(m==="stand")S.gaya="strip3";
+  if(m==="keliling"){S.hitung=2;S.gaya="single"}else S.gaya="single"; // kru awam: 1 foto lebar muat keluarga/rombongan; strip tetap bisa dipilih
   info.textContent=`Paket ${NAMA_PAKET[m]}`+(S.paket.jam?` · ${S.paket.jam} jam`:"")+(S.tambahan.length?` · tambahan: ${S.tambahan.join(", ")}`:"");info.hidden=false;
 }
 /* Warna foto (gaya galeri, referensi pemilik). Bawaan dari events.config.booth.filter, pilihan kru diingat per acara. */
@@ -127,11 +127,12 @@ async function bingkaiPng(layout){
 }
 
 /* ---------- Kamera alat ini ---------- */
+const KUNCI_KAMERA="dk.booth.kamera";
 async function kameraSendiri(hadap){
   try{await K.buka($("vid"),hadap)}catch(e){
     galat(e.kode==="izin"?"Kamera tidak diizinkan. Buka pengaturan browser, izinkan kamera, lalu coba lagi.":
       e.kode==="tidak-ada"?"Kamera ini tidak ditemukan di alat ini.":"Kamera tidak bisa dibuka: "+e.message);return}
-  S.sumber=hadap;S.mirror=hadap==="user";
+  S.sumber=hadap;S.mirror=hadap==="user";try{localStorage.setItem(KUNCI_KAMERA,hadap)}catch(e){} // nyala ulang = langsung ke booth
   $("sumber-info").textContent=hadap==="user"?"Kamera depan alat ini":"Kamera belakang alat ini";
   masukBooth();
 }
@@ -203,7 +204,12 @@ addEventListener("online",segarStatus);addEventListener("offline",segarStatus);s
 /* ---------- Booth ---------- */
 function masukBooth(){galat("");$("cermin").classList.toggle("balik",S.mirror);isiGaya();segarStatus();layar("l-booth")}
 const tidur=ms=>new Promise(r=>setTimeout(r,ms));
-async function hitungMundur(n){const h=$("hitung");for(let i=n;i>0;i--){G.detak(h,String(i));await tidur(900)}G.detak(h,"")}
+// Bunyi hitung mundur (tanpa file): bip tiap angka, nada tinggi saat jepret. Lansia/anak tahu kapan senyum tanpa membaca.
+const BUNYI={ctx:null};
+function bunyi(hz,ms){try{const c=BUNYI.ctx||(BUNYI.ctx=new (window.AudioContext||window.webkitAudioContext)());if(c.state==="suspended")c.resume();
+  const o=c.createOscillator(),g=c.createGain();o.frequency.value=hz;g.gain.setValueAtTime(0.25,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+ms/1000);
+  o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+ms/1000)}catch(e){}}
+async function hitungMundur(n){const h=$("hitung");for(let i=n;i>0;i--){G.detak(h,String(i));bunyi(660,180);await tidur(900)}G.detak(h,"");bunyi(1320,260)}
 function kilat(){const k=$("kilat");k.classList.add("on");requestAnimationFrame(()=>requestAnimationFrame(()=>k.classList.remove("on")))}
 // Cahaya redup (FITUR 109): K.terang (mesin bersama); gelap = layar putih sebagai lampu untuk kamera depan.
 
@@ -465,7 +471,20 @@ async function cetakStruk(){
 $("ke-wa").onclick=()=>{$("f-wa").hidden=false;$("wa-no").focus()};
 $("f-wa").onsubmit=kirimWa;
 $("ganti").onclick=bukaMenuKru;
+/* Tombol fisik (kru awam): tombol besar USB/Bluetooth, clicker presentasi, atau remote shutter mode Android mengirim
+   Enter/Spasi/PageDown/panah kanan/volume. Satu tombol menjalankan seluruh alur: jepret → pakai → foto berikutnya.
+   iPad tidak meneruskan tombol volume ke halaman web; pakai tombol yang mengirim Enter/Spasi/PageDown. */
+const TOMBOL_FISIK=new Set(["Enter"," ","PageDown","ArrowRight","AudioVolumeUp","VolumeUp","MediaPlayPause","Unidentified"]);
+document.addEventListener("keydown",e=>{
+  if(!TOMBOL_FISIK.has(e.key)||e.repeat||document.querySelector("dialog[open]")||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||""))return;
+  const tampak=id=>!$(id).hidden;
+  if(tampak("l-booth")){e.preventDefault();if(!S.sibuk)mulai()}
+  else if(tampak("l-hasil")){e.preventDefault();if(!$("aksi-tinjau").hidden){if(!S.sibuk)pakai()}else{S.hasil=null;layar("l-booth")}}
+});
 $("batal-sambung").onclick=()=>{tutupPeer();layar("l-awal")};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{}); // PWA + buka offline (FITUR 18)
-muatAcara().then(async awal=>{if(!(await siapAcara()))await pakaiTema(awal);segarStatus()});
+muatAcara().then(async awal=>{const terpasang=await siapAcara();if(!terpasang)await pakaiTema(awal);segarStatus();
+  // Mode kiosk: alat yang sudah dipasang ke acara langsung membuka booth dengan kamera terakhir (tanpa setelan di lokasi).
+  let k=null;try{k=localStorage.getItem(KUNCI_KAMERA)}catch(e){}
+  if(terpasang&&(k==="user"||k==="environment")&&!document.querySelector(`.opsi[data-sumber="${k}"]`).hidden)kameraSendiri(k)});
 })();
