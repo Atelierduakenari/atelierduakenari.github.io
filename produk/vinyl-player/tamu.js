@@ -34,6 +34,8 @@ async function render() {
   tt.el.style.setProperty('--tt-font', getComputedStyle(document.documentElement).getPropertyValue('--tema-huruf-judul'));
   tampilkan();
   document.querySelector('.sampul').removeAttribute('aria-busy');
+  // Bilah browser di HP ikut warna latar tema acara.
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--tema-bg').trim() || '#17120F';
 }
 
 function tampilkan() {
