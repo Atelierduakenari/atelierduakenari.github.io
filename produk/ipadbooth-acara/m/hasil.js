@@ -28,8 +28,6 @@ async function muat(){
     if(d.status==="dikirim"){tampil("s-kirim");timer=setTimeout(muat,15000);return}
     if(d.status==="dihapus")return tampil("s-hapus");
     pakaiTema(d);
-    if(window.DK_TAMU){ // ekosistem: ingat sesi booth ini di HP tamu (format "<id>_<kode bagikan>", lihat EKOSISTEM.md)
-      DK_TAMU.catat(d.slug,{booth:F+"_"+SH});$("kenangan").href=DK_TAMU.halaman(d.slug,"../../");$("kenangan").hidden=false}
     const s=await fetch(CFG.r2SignUrl,{method:"POST",headers:hdr,body:JSON.stringify({mode:"get",slug:d.slug,product:"ipadbooth-acara",key:SH,files:[d.r2_key]})});
     if(!s.ok)throw new Error("Link foto "+s.status);
     const url=(await s.json()).urls[d.r2_key];
