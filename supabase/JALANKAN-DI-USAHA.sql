@@ -514,6 +514,10 @@ create policy owner_event_devices on kenari.event_devices for all to authenticat
 -- tidak boleh membuka buku tamu, telepon, booth, atau pemutar lagu. produk kosong = kode tablet/perangkat umum (seperti dulu).
 alter table kenari.event_devices add column if not exists produk text
   check (produk is null or produk in ('buku-tamu-digital', 'ipadbooth-acara', 'qr-digicam', 'telepon-pesan-suara', 'vinyl-player'));
+-- 'foto-tamu' = QR meja Buku Tamu: tamu mengunggah foto/suara dari HP sendiri, tidak membuka apa pun yang lain.
+alter table kenari.event_devices drop constraint if exists event_devices_produk_check;
+alter table kenari.event_devices add constraint event_devices_produk_check
+  check (produk is null or produk in ('buku-tamu-digital', 'ipadbooth-acara', 'qr-digicam', 'telepon-pesan-suara', 'vinyl-player', 'foto-tamu'));
 
 -- Pemilik: buat kode perangkat baru untuk satu acara. Kode hanya tampil sekali (yang disimpan hanya hash).
 drop function if exists kenari.device_new(text, text);
@@ -1448,6 +1452,85 @@ revoke all on function kenari.gb__meja(text,text), kenari.gb_meja_catat(text,tex
   kenari.gb_guest_search(text,text,text) from public, anon, authenticated;
 grant execute on function kenari.gb_meja_catat(text,text,uuid,text,text,text,int), kenari.gb_meja_hadiah(text,text,uuid,uuid,text,text,text,bigint),
   kenari.gb_meja_rekap(text,text), kenari.gb_guest_search(text,text,text) to anon, authenticated;
+
+-- =====================================================================================
+-- Foto & pesan suara dari HP tamu + dinding polaroid di TV (10 Des 2026, belajar dari pesaing).
+-- QR meja memuat kode perangkat KHUSUS (event_devices.produk = 'foto-tamu'): hanya bisa mengunggah 1 file per tiket,
+-- tidak bisa membuka meja, pencarian tamu, atau foto orang lain (fungsi Buku Tamu lain meminta produk 'buku-tamu-digital').
+-- TV dengan kode perangkat biasa (?d=) boleh menampilkan foto yang tidak disembunyikan.
+-- =====================================================================================
+alter table kenari.guestbook_entries drop constraint if exists guestbook_entries_r2_key_check;
+alter table kenari.guestbook_entries drop constraint if exists guestbook_entries_r2_key_ok;
+alter table kenari.guestbook_entries add constraint guestbook_entries_r2_key_ok
+  check (r2_key ~ '^events/[a-z0-9-]+/buku-tamu-digital/[0-9-]+/[a-z0-9-]+\.(jpg|png|webp|weba|m4a)$');
+alter table kenari.guestbook_entries drop constraint if exists guestbook_entries_kind;
+alter table kenari.guestbook_entries add constraint guestbook_entries_kind check (kind in ('polaroid', 'gambar', 'foto', 'suara'));
+
+-- r2-sign meminta tiket sebelum memberi link unggah: 1 tiket = 1 file, dibatasi per menit & per hari.
+create table if not exists kenari.gb_tiket (
+  r2_key text primary key,
+  event_id uuid not null references kenari.events(id) on delete cascade,
+  dipakai boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table kenari.gb_tiket enable row level security;
+revoke all on kenari.gb_tiket from anon, authenticated;
+
+create or replace function kenari.gb_tamu_tiket(p_slug text, p_kode text, p_r2_key text)
+returns boolean language plpgsql volatile security definer set search_path = kenari as $$
+declare v_event uuid := device_event(p_slug, p_kode, 'foto-tamu');
+begin
+  if v_event is null or p_r2_key !~ ('^events/' || p_slug || '/buku-tamu-digital/[0-9-]+/[a-z0-9-]+\.(jpg|png|webp|weba|m4a)$') then return false; end if;
+  if (select count(*) from gb_tiket where event_id = v_event and created_at > now() - interval '1 minute') >= 30
+     or (select count(*) from gb_tiket where event_id = v_event and created_at > now() - interval '1 day') >= 800 then return false; end if;
+  insert into gb_tiket(r2_key, event_id) values (p_r2_key, v_event) on conflict do nothing;
+  return true;
+end $$;
+revoke all on function kenari.gb_tamu_tiket(text,text,text) from public, anon, authenticated;
+grant execute on function kenari.gb_tamu_tiket(text,text,text) to service_role;
+
+-- Tamu menyimpan foto/suara yang sudah diunggah. p_id dari HP: kirim ulang tidak menggandakan.
+-- Mode "tampil setelah disetujui" menyala: foto baru disembunyikan sampai pengantin menampilkannya.
+create or replace function kenari.gb_tamu_kirim(p_slug text, p_kode text, p_id uuid, p_nama text, p_r2_key text, p_kind text)
+returns uuid language plpgsql volatile security definer set search_path = kenari as $$
+declare v_event uuid := device_event(p_slug, p_kode, 'foto-tamu'); v_nama text := btrim(coalesce(p_nama, ''));
+begin
+  if v_event is null then raise exception 'Kode QR salah'; end if;
+  if p_kind not in ('foto', 'suara') or (p_kind = 'suara') <> (p_r2_key ~ '\.(weba|m4a)$') then raise exception 'Jenis tidak valid'; end if;
+  if char_length(v_nama) not between 1 and 60 then raise exception 'Nama tidak valid'; end if;
+  if exists (select 1 from guestbook_entries where id = p_id) then return p_id; end if;
+  update gb_tiket set dipakai = true where r2_key = p_r2_key and event_id = v_event and not dipakai;
+  if not found then raise exception 'File tidak valid'; end if;
+  insert into guestbook_entries(id, event_id, guest, r2_key, kind, hidden)
+    values (p_id, v_event, v_nama, p_r2_key, p_kind,
+            coalesce((select (config #>> '{guestbook,approval}')::boolean from events where id = v_event), false) or gb_kasar(v_nama));
+  return p_id;
+end $$;
+revoke all on function kenari.gb_tamu_kirim(text,text,uuid,text,text,text) from public, anon, authenticated;
+grant execute on function kenari.gb_tamu_kirim(text,text,uuid,text,text,text) to anon, authenticated;
+
+-- TV (kode perangkat biasa): 30 foto terbaru yang tidak disembunyikan.
+create or replace function kenari.gb_tv_foto(p_slug text, p_device text)
+returns jsonb language sql stable security definer set search_path = kenari as $$
+  select coalesce(jsonb_agg(x order by x.at desc), '[]') from (
+    select g.id, g.guest as name, g.r2_key, g.created_at as at from guestbook_entries g
+    where g.event_id = device_event(p_slug, p_device, 'buku-tamu-digital') and not g.hidden and g.kind <> 'suara'
+    order by g.created_at desc limit 30) x;
+$$;
+revoke all on function kenari.gb_tv_foto(text,text) from public, anon, authenticated;
+grant execute on function kenari.gb_tv_foto(text,text) to anon, authenticated;
+
+-- r2-sign (lihat file): kode moderasi = semua file acara; kode perangkat TV = hanya foto yang tidak disembunyikan.
+create or replace function kenari.gb_boleh_lihat(p_slug text, p_key text, p_files text[])
+returns boolean language sql stable security definer set search_path = kenari as $$
+  select gb_event_by_key(p_slug, p_key) is not null
+    or (cardinality(p_files) between 1 and 40 and not exists (
+          select 1 from unnest(p_files) f where not exists (
+            select 1 from guestbook_entries g where g.r2_key = f and not g.hidden and g.kind <> 'suara'
+              and g.event_id = device_event(p_slug, p_key, 'buku-tamu-digital'))));
+$$;
+revoke all on function kenari.gb_boleh_lihat(text,text,text[]) from public, anon, authenticated;
+grant execute on function kenari.gb_boleh_lihat(text,text,text[]) to service_role;
 
 
 -- ===================== Serah Terima (produk/serah-terima/supabase/delivery.sql)
