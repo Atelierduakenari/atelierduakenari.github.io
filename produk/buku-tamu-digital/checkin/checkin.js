@@ -52,6 +52,8 @@
       fail(/tamu/.test(e.message) ? 'Kode tamu tidak ditemukan. Coba cari dengan nama.' : /perangkat/.test(e.message) ? 'Kode perangkat salah. Hubungi kru Dua Kenari.' : 'Check-in belum tersimpan. Periksa sinyal lalu coba lagi.');
     }
   }
+  const kamera = BT.kamera();
+  if (kamera) { $('#kamera-qr').innerHTML = BT.qr(kamera); $('#kamera').hidden = false; }
   function welcome(r) {
     const [a] = BT_AVATAR.sprites(r.name), c = $('#avatar').getContext('2d');
     c.clearRect(0, 0, 10, 14); c.drawImage(a, 0, 0);
@@ -61,11 +63,11 @@
     setTimeout(() => {
       $('#welcome').hidden = true; $('#main').hidden = false;
       $('#q').value = ''; $('#code').value = ''; $('#results').innerHTML = ''; $('#q').focus();
-    }, 4000);
+    }, kamera ? 8000 : 4000); // time to scan the camera QR
   }
 
   // ---------- pindai QR undangan (browser yang mendukung BarcodeDetector, mis. Chrome Android) ----------
-  if ('BarcodeDetector' in window) {
+  if (BT_PINDAI.bisa) {   // BarcodeDetector, atau jsQR di iPad/iPhone (bersama/pindai.js)
     $('#scan-btn').hidden = false;
     let stream, timer;
     const stop = () => { clearInterval(timer); stream?.getTracks().forEach((x) => x.stop()); stream = null; $('#scan').hidden = true; $('#scan-btn').textContent = 'Pindai QR undangan'; };
@@ -74,12 +76,12 @@
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         $('#video').srcObject = stream; $('#scan').hidden = false; $('#scan-btn').textContent = 'Tutup kamera';
-        const det = new BarcodeDetector({ formats: ['qr_code'] });
+        const baca = await BT_PINDAI.detektor();
         timer = setInterval(async () => {
-          const [hit] = await det.detect($('#video')).catch(() => []);
-          if (!hit) return;
+          const teks = await baca($('#video')).catch(() => null);
+          if (!teks) return;
           // QR berisi link undangan (…?e=slug&u=kode) atau kode saja.
-          let code = hit.rawValue.trim();
+          let code = teks.trim();
           try { code = new URL(code).searchParams.get('u') || code; } catch {}
           window.BT_RASA?.getar(15); window.BT_RASA?.ding();   // QR terbaca: getar + ding seketika
           stop(); go(code);

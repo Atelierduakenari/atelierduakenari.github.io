@@ -285,3 +285,15 @@ test('meja-tamu = superset tv: formulir, TV, moderasi, buku jalan; polaroid teta
   await as(null, 'select gb_capsule_submit($1, $2, $3, null)', ['acara-a', 'Budi', 'Halo setahun lagi'])
   assert.match(await err(as(null, 'select gb_entry_add($1, $2, $3, $4, $5)', ['acara-a', dev, 'Ani', 'events/acara-a/buku-tamu-digital/2027-02-14/p.jpg', 'polaroid'])), /Tidak termasuk paket/)
 })
+
+test('serah terima: kode moderasi mendapat alamat kenangan hanya bila sudah siap', async () => {
+  assert.equal(await one(null, 'select gb_serah($1,$2)', ['acara-a', key]), null, 'tabel serah terima belum ada')
+  assert.match(await err(one(null, 'select gb_serah($1,$2)', ['acara-a', 'salahsalah'])), /Kode moderasi salah/)
+  await db.exec(`create table public.deliveries (event_id uuid unique, token text, status text); revoke all on public.deliveries from anon, authenticated`)
+  await db.query(`insert into deliveries values ((select id from events where slug = 'acara-a'), 'tok123', 'preparing')`)
+  assert.equal(await one(null, 'select gb_serah($1,$2)', ['acara-a', key]), null, 'belum siap')
+  await db.query(`update deliveries set status = 'ready'`)
+  assert.equal(await one(null, 'select gb_serah($1,$2)', ['acara-a', key]), 'tok123')
+  assert.match(await err(as(null, 'select token from deliveries')), /permission denied/, 'tamu tidak bisa membaca token langsung')
+  await db.exec('drop table public.deliveries')
+})
