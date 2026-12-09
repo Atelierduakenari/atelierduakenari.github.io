@@ -32,7 +32,7 @@ body { margin: 0; background: var(--ruang); color: var(--teks); font: 16px/1.5 v
 .lampu[data-s="ok"]::before { background: #6fcf8a; }
 .lampu[data-s="putus"]::before { background: #f0a04b; }
 .transport { display: flex; gap: 6px; }
-.transport button, .status .kecil { min-height: 40px; min-width: 40px; border-radius: 99px; border: 1px solid var(--garis); background: transparent; color: var(--teks); font: 500 13px/1 var(--tema-huruf-teks); padding: 0 14px; cursor: pointer; }
+.transport button, .status .kecil { min-height: 44px; min-width: 44px; border-radius: 99px; border: 1px solid var(--garis); background: transparent; color: var(--teks); font: 500 13px/1 var(--tema-huruf-teks); padding: 0 14px; cursor: pointer; }
 .transport button { padding: 0; display: grid; place-items: center; }
 .transport svg { width: 18px; height: 18px; fill: currentColor; }
 .transport .ik-pause, .transport button.main .ik-play { display: none; }

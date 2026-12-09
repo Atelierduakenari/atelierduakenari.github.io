@@ -17,3 +17,4 @@
 .key-stop { background: #b3261e; color: #fff; min-width: 220px; min-height: 64px; font-size: 20px; }
 a.key { display: inline-grid; place-items: center; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } .level i { transition: none; } }
+.maker a{color:inherit;text-underline-offset:3px}

@@ -138,7 +138,7 @@ async function nyalakan() {
 
 async function awal() {
   tt ||= new Turntable($('#tt'), { onToggle: () => coba(perintah(paket?.state.status === 'playing' ? 'PAUSE' : 'PLAY')), onSeek: (ms) => coba(perintah('SEEK', { ms })) });
-  if (!siap || !slug) { $('#mulai').hidden = false; $('#mulai-galat').textContent = 'Alamat pemutar tidak lengkap (?acara=...).'; $('#nyalakan').disabled = true; return; }
+  if (!siap || !slug) { $('#mulai').hidden = false; $('#mulai-galat').textContent = 'Alamat pemutar tidak lengkap (?e=...).'; $('#nyalakan').disabled = true; return; }
   if (!kode) { $('#pasang-acara').textContent = slug; $('#pasang').hidden = false; $('#kode').focus(); return; }
   try {
     paket = await keadaan(kode, false); terapkanAcara(); await renderInfo();

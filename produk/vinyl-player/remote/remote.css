@@ -17,7 +17,7 @@
 input[type=range] { width: 100%; accent-color: var(--accent); height: 32px; margin: 0; }
 .progres { display: grid; gap: 2px; }
 .waktu { display: flex; justify-content: space-between; align-items: center; }
-.sinkron { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.sinkron { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .sinkron[data-s="ok"] { color: var(--ok); }
 .sinkron[data-s="tunggu"] { color: var(--warn); }
 
@@ -34,14 +34,14 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 32px; marg
 
 .momen { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
 .momen button { min-height: 56px; text-align: left; justify-content: flex-start; padding: 8px 12px; display: grid; gap: 2px; }
-.momen button span { font: 600 10.5px/1.2 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.momen button span { font: 600 12px/1.2 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
 
 .baris-judul { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .kunci { font-size: 13px; align-items: center; }
 .antre { list-style: none; margin: 10px 0 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
 .antre li { border-bottom: 1px solid var(--line); }
 .antre button { width: 100%; min-height: 54px; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.antre .no { font: 600 11px/1 var(--f-mono); color: var(--ink-3); }
+.antre .no { font: 600 12px/1 var(--f-mono); color: var(--ink-3); }
 .antre strong { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .antre small { color: var(--ink-2); font-size: 12.5px; }
 .antre .d { font: 500 12px/1 var(--f-mono); color: var(--ink-2); }
