@@ -35,7 +35,7 @@
   .muka::before { content: ''; position: absolute; inset: 4mm; border: .5mm solid var(--accent); border-radius: 3mm; pointer-events: none; }
   .mono { width: 12mm; height: 14mm; color: var(--accent); }
   .nama { margin: 1.5mm 0 0; font: 400 7.5mm/1.1 var(--judul); max-width: 82mm; text-wrap: balance; overflow-wrap: anywhere; }
-  .qr { align-self: center; width: 62mm; height: 62mm; background: #fff; padding: 2.5mm; border-radius: 2mm; }
+  .qr { align-self: center; width: 64mm; height: 64mm; background: #fff; border-radius: 2mm; } /* margin putih = quiet zone dari svg */
   .qr svg { display: block; width: 100%; height: 100%; }
   .ajak { margin: 0; font: 600 5mm/1.25 var(--teks); max-width: 80mm; text-wrap: balance; }
   .langkah { margin: 1.5mm 0 0; font: 400 3.4mm/1.3 var(--teks); opacity: .85; text-wrap: pretty; }
@@ -50,6 +50,27 @@
   .tenda-kartu .kanan { align-self: center; display: grid; gap: 2mm; }
   .tenda-kartu .nama { margin: 0; font-size: 6.5mm; }
   .tenda-kartu .bawah { grid-column: 2; }
+
+  /* Papan A3/A2: kartu A6 yang sama diperbesar utuh (vektor, tetap tajam). */
+  .a4.papan { display: block; position: relative; }
+  .a4.a3 { width: 297mm; height: 420mm; } .a4.a2 { width: 420mm; height: 594mm; }
+  .papan-isi { width: 105mm; height: 148mm; }
+  .a3 .papan-isi { zoom: 2.828; } .a2 .papan-isi { zoom: 4; }
+  .papan .muka { outline: 0; }
+  /* Kecil A7 mendatar 105 x 74 mm, 2 x 4 per A4 */
+  .a4.kecil-a7 { grid-template-columns: repeat(2, 105mm); grid-template-rows: repeat(4, 74mm); }
+  .tenda-kartu .muka.a7, .muka.a7 { width: 105mm; height: 74mm; padding: 6mm 6mm 5mm; grid-template-columns: 40mm 1fr; grid-template-rows: 1fr auto; column-gap: 4mm;
+    text-align: left; justify-items: start; outline: .2mm dashed #c8c8c8; }
+  .muka.a7::before { inset: 2.5mm; }
+  .muka.a7 .qr { grid-row: 1 / 3; width: 40mm; height: 40mm; align-self: center; }
+  .muka.a7 .kanan { align-self: center; display: grid; gap: 1mm; }
+  .muka.a7 .mono { width: 8mm; height: 9.5mm; } .muka.a7 .nama { margin: 0; font-size: 4.6mm; } .muka.a7 .ajak { font-size: 3.6mm; }
+  .muka.a7 .langkah { font-size: 2.6mm; margin: 0; } .muka.a7 .bawah { grid-column: 2; font-size: 2.2mm; }
+  /* Stiker 60 x 60 mm, 3 x 4 per A4, garis potong */
+  .a4.stiker { grid-template-columns: repeat(3, 60mm); grid-template-rows: repeat(4, 60mm); gap: 5mm; }
+  .stiker-isi { width: 60mm; height: 60mm; background: #fff; display: grid; justify-items: center; align-content: center; gap: .5mm; outline: .2mm dashed #bbb; color: #222; }
+  .stiker-isi .qr { width: 50mm; height: 50mm; border-radius: 0; }
+  .stiker-isi p { margin: 0; font: 600 2.6mm/1.1 var(--teks); max-width: 54mm; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   @page { size: A4 portrait; margin: 0; }
   @media print {
@@ -73,11 +94,15 @@
       <option value="datar-2">Datar A6, 2 per lembar A4</option>
       <option value="datar-1">Datar A6, 1 per lembar A4</option>
       <option value="tenda">Tenda dilipat (A5), 2 per lembar A4</option>
+      <option value="papan-a3">Papan / standee A3 (dibaca dari 2 m)</option>
+      <option value="papan-a2">Papan / standee A2 (dibaca dari 2 m)</option>
+      <option value="kecil-a7">Kecil A7 untuk sudut, 8 per lembar A4</option>
+      <option value="stiker">Stiker 6 × 6 cm untuk tiang / bar, 12 per lembar A4</option>
     </select>
   </label>
-  <label>Jumlah meja <input id="meja" type="number" min="0" max="80" value="0" inputmode="numeric"></label>
+  <label>Jumlah (meja / sudut) <input id="meja" type="number" min="0" max="80" value="0" inputmode="numeric"></label>
   <button id="cetak" type="button">Cetak / simpan PDF</button>
-  <p class="ket" id="ket">Jumlah meja 0 = semua kartu sama (tanpa nomor). Untuk percetakan: pilih "Simpan sebagai PDF", ukuran A4, skala 100%, tanpa margin.</p>
+  <p class="ket" id="ket">Jumlah 0 = semua sama (tanpa nomor). Lokasi ikut tercatat di foto tamu (Meja 3, Papan, Sudut 2). Untuk percetakan: pilih "Simpan sebagai PDF", ukuran A4, skala 100%, tanpa margin.</p>
 </header>
 <main id="lembar" aria-label="Pratinjau lembar cetak"></main>
 <script src="../../undangan-digital/config.js"></script>
