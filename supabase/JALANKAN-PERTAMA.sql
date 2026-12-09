@@ -1400,6 +1400,22 @@ revoke all on function public.gb__meja(text,text), public.gb_meja_catat(text,tex
 grant execute on function public.gb_meja_catat(text,text,uuid,text,text,text,int), public.gb_meja_hadiah(text,text,uuid,uuid,text,text,text,bigint),
   public.gb_meja_rekap(text,text), public.gb_guest_search(text,text,text) to anon, authenticated;
 
+-- =====================================================================================
+-- Ekosistem (10 Des 2026): halaman pengantin (kode moderasi) menautkan ke Serah Terima begitu kenangan siap.
+-- Token Serah Terima tetap butuh PIN untuk membuka isinya; yang dibuka di sini hanya alamatnya.
+-- =====================================================================================
+create or replace function public.gb_serah(p_slug text, p_key text)
+returns text language plpgsql stable security definer set search_path = public as $$
+declare v_event uuid := gb_event_by_key(p_slug, p_key); v_token text;
+begin
+  if v_event is null then raise exception 'Kode moderasi salah'; end if;
+  if to_regclass('public.deliveries') is null then return null; end if;   -- produk Serah Terima belum dipasang
+  execute $q$select token from deliveries where event_id = $1 and status = 'ready'$q$ into v_token using v_event;
+  return v_token;
+end $$;
+revoke all on function public.gb_serah(text,text) from public, anon, authenticated;
+grant execute on function public.gb_serah(text,text) to anon, authenticated;
+
 
 -- ===================== Serah Terima (produk/serah-terima/supabase/delivery.sql)
 -- Serah Terima Kenangan · Atelier Dua Kenari

@@ -14,6 +14,9 @@
 <script src="../bersama/contoh.js" defer></script>
 <script src="../bersama/data.js" defer></script>
 <script src="../bersama/rasa.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz" crossorigin="anonymous" defer></script>
+<script src="../bersama/pindai.js" defer></script>
+<script src="../../bersama/pegas.js" defer></script>
 <script src="meja.js" defer></script>
 <link rel="stylesheet" href="../../bersama/sentuh.css">
 <script src="../../bersama/sentuh.js" defer></script>
@@ -32,6 +35,7 @@
 <div class="mj" id="main" hidden>
   <header class="mj-top">
     <div><p class="kicker">Meja penerima tamu</p><h1 id="names"></h1></div>
+    <button type="button" class="btn" id="kamera-btn" hidden>QR kamera untuk tamu</button>
     <dl class="mj-stat" aria-live="polite">
       <div><dt>Tamu</dt><dd id="n-tamu">0</dd></div>
       <div><dt>Orang</dt><dd id="n-orang">0</dd></div>
@@ -99,6 +103,13 @@
   </section>
   <footer class="credit"><span class="dk">dk</span> dibuat oleh dua kenari</footer>
 </div>
+
+<dialog class="kamera-dlg" id="kamera-dlg" data-pegas aria-labelledby="kamera-h">
+  <h2 id="kamera-h">Kamera acara</h2>
+  <div class="kamera-qr-kode besar" id="kamera-qr"></div>
+  <p>Tamu memindai dengan HP untuk memotret. Fotonya masuk ke album pengantin.</p>
+  <form method="dialog"><button class="btn btn-primary">Tutup</button></form>
+</dialog>
 
 <template id="tpl-hadiah">
   <li class="mj-h">

@@ -471,6 +471,7 @@
     if (code && tps && (tps.tambahan || []).includes('pesan-jauh')) {
       const a = $('#pesan-suara'); a.href = `../../telepon-pesan-suara/jauh/?e=${slug}&u=${code}`; a.hidden = false;
     }
+    diAcara();
     const f = $('#wish-form'), btn = $('#wish-btn'), err = $('#wish-err'), ta = $('#wish-text');
     if (!code || !ev.guest_name) $('#wish-name-wrap').hidden = false;
     draf.ikat($('#wish-name')); draf.ikat(ta);
@@ -616,6 +617,17 @@
   }
 
   // Optional explorable board (theme.hub): drawn objects on the theme's art jump to existing sections.
+  // From the event day on: the guestbook (Buku Tamu) of the same event, with the guest code so the name fills itself.
+  // (The camera, QR Digicam, starts only from the QR on the table or TV, by design.)
+  function diAcara() {
+    const hari = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: ev.timezone || 'Asia/Makassar' }).format(d);
+    const box = $('#di-acara');
+    if (!box || !ev.date || hari(new Date()) < hari(new Date(ev.date)) || !((ev.paket || {})['buku-tamu-digital'] || ev.is_sample)) return;
+    const q = new URLSearchParams({ e: slug, ...(code ? { u: code } : {}) });
+    box.innerHTML = `<p class="di-acara-judul">Di hari acara</p><a class="btn btn-ghost" href="../../buku-tamu-digital/tulis/?${q}">Tulis ucapan di buku tamu</a>`;
+    box.hidden = false;
+  }
+
   function hub() {
     const h = theme.hub;
     if (!h) return;
@@ -846,6 +858,7 @@
       if (!slug) throw new Error('no slug');
       ev = await api.event();
       guest = ev.guest_name || kepada || 'Tamu Undangan';
+      if (code && ev.guest_name) store.set(`dk-tamu:${slug}`, code); // undangan-digital/kembali/ sends the guest back to this personal link
       if (kepada && !ev.guest_name) ['#rsvp-name', '#wish-name', '#gift-name'].forEach((q) => { const i = $(q); if (i && !i.value) i.value = kepada; });
       applyTheme();
       await load('link', { rel: 'stylesheet', href: `../themes/${ev.style}/theme.css` });
