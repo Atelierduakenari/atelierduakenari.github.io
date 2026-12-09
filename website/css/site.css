@@ -283,3 +283,5 @@ p,li,summary{text-wrap:pretty}
 .isi li{position:relative;padding-left:22px}
 .isi li::before{content:"";position:absolute;left:2px;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--g)}
 .pc.hi .isi{color:var(--c2)}
+/* jam balas WhatsApp (dari pemilik, 10 Des) */
+.jam{margin:12px 0 0;font-size:14px;line-height:1.45;opacity:.8;text-wrap:pretty}
