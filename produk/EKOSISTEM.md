@@ -35,6 +35,8 @@ Versi 3, 10 Des 2026. Dasarnya dua arahan pemilik:
 | QR di dasbor pemilik (tautan perangkat, TV, moderasi) | layar pemilik / kru | alat kru, bukan tamu | tetap |
 | Halaman "Kenangan saya" | – | C | tanpa QR sendiri; dibuka dari QR bawa pulang |
 
+**Aturan TV (default PUSAT, 10 Des):** TV acara selalu menampilkan **satu** QR seru. Kalau acara punya Digicam, QR-nya kamera Digicam. Kalau tanpa Digicam, QR ucapan Buku Tamu yang tampil, supaya paket TV-saja tetap punya pintu.
+
 **Usulan perubahan (menunggu pemilik):**
 1. **Buku Tamu:** QR di TV Buku Tamu dihapus. Kalau TV Buku Tamu dan TV Digicam dipasang bersamaan, cukup satu layar dengan satu QR seru. → chat Buku Tamu (local_52c63528).
 2. **Telepon (chat ini):** QR dengar ulang dibuat kecil dengan tulisan "bawa pulang". Kalau ada printer, dicetak di kartu.
