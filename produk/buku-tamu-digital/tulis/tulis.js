@@ -30,7 +30,7 @@
   $('#minta-hapus').href = BT.url('hapus');
   if (kiosk) BT.kiosk();   // tablet meja tamu
   $('#contoh').hidden = !ev.is_sample;
-  if (!kiosk) $('#name').value = ev.guest_name || BT.store.get(NK, ''); // personal invitation link: the guest's own name
+  if (!kiosk) $('#name').value = ev.guest_name || BT.ingat.nama || BT.store.get(NK, ''); // invitation link, then what other doors remembered
   $('#loading').hidden = true; $('#main').hidden = false;
 
   const ta = $('#text'), err = $('#err'), btn = $('#send');
@@ -87,7 +87,11 @@
     $('#form').hidden = true; $('#done').hidden = false;
     $('#lead').hidden = true; document.querySelector('.seg-tabs').hidden = true; // thank-you screen stands alone
     $('#kartu').hidden = kiosk || !terakhir; $('#ajak').hidden = kiosk;
-    const kam = !kiosk && BT.kamera(); $('#ke-kamera').hidden = !kam; if (kam) $('#ke-kamera').href = kam; // shared tablet: nothing to keep, no ads
+    const kam = !kiosk && BT.kamera(); $('#ke-kamera').hidden = !kam; if (kam) $('#ke-kamera').href = kam;
+    if (!kiosk && window.DK_TAMU && !capsule) { // one guest page for every door: remember this wish on this phone
+      DK_TAMU.catat(BT.slug, { ucapan: Date.now(), nama: $('#name').value.trim(), u: BT.tamuKode, dc: BT.kameraKode });
+      $('#kenangan').href = DK_TAMU.halaman(BT.slug, '../../'); $('#kenangan').hidden = false;
+    } // shared tablet: nothing to keep, no ads
     $('#done-msg').textContent = capsule ? `Pesan Anda terkunci di kapsul waktu dan akan dibuka pengantin pada ${capsuleDate()}.`
       : queued ? 'Sinyal sedang lemah. Ucapan Anda disimpan di HP ini dan terkirim otomatis begitu ada sinyal.' : BT.T('Ucapan Anda sedang terbang ke layar.');
     $('#done').focus();

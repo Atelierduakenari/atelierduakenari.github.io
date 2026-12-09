@@ -147,4 +147,4 @@ body.bt-page{margin:0}
 .kamera-dlg{border:0;border-radius:18px;padding:24px;max-width:420px;text-align:center;background:var(--bg);color:var(--fg)}
 .kamera-dlg::backdrop{background:rgb(0 0 0/.5)}
 .kamera-dlg h2{margin:0 0 12px;font:400 26px/1.2 var(--font-display)}
-#ke-kamera{margin-top:4px}
+.done-bagi .btn{min-height:44px;display:inline-flex;align-items:center}

@@ -9,9 +9,11 @@ window.BT = (() => {
   const key = (qs.get('k') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   const device = (qs.get('d') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);   // kode perangkat tablet acara
   // kode tamu undangan (?u=): nama terisi sendiri & ucapan tercatat atas nama tamu itu (Pintu Tamu menolak ucapan tanpa kode)
-  const tamuKode = (qs.get('u') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || null;
+  // Ingatan HP tamu (bersama/tamu.js, DK_TAMU): kode undangan & kamera dari pintu lain. Tidak di tablet kiosk (dipakai bergantian).
+  const ingat = !qs.has('kiosk') && window.DK_TAMU ? DK_TAMU.baca(slug) : {};
+  const tamuKode = (qs.get('u') || ingat.u || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || null;
   // QR Digicam (?dc=): kode kamera acara, untuk tautan/QR 'Foto pakai kamera acara' (kodenya sudah tercetak di meja tamu)
-  const kameraKode = (qs.get('dc') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+  const kameraKode = (qs.get('dc') || ingat.dc || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   const cfg = window.UNDANGAN_CONFIG || {};
   // ?demo=1 = mockup uji coba: data contoh di browser ini saja, walau config.js sudah tersambung ke Supabase live.
   const demoParam = qs.get('demo') === '1';
@@ -193,7 +195,7 @@ window.BT = (() => {
 
   // ---------- API ----------
   const api = {
-    live, slug, key, device, reduce, esc, wait, store, rpc, event, look, T,
+    live, slug, key, device, tamuKode, kameraKode, ingat, reduce, esc, wait, store, rpc, event, look, T,
     get lang() { return lang; },
     // Pilihan bahasa untuk tamu bila acara memakai dua bahasa. Elemen [data-t] diterjemahkan dari teks Indonesianya.
     bahasa() { if (qs.get('lang')) return [lang]; const b = ev?.guestbook?.bahasa || 'id'; return b === 'id+en' ? ['id', 'en'] : [b]; },

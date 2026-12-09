@@ -27,7 +27,10 @@ ws.onmessage = (e) => {
 const ev = async (x) => (await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true })).result?.value;
 const ok = (c, m) => { console.log((c ? 'OK    ' : 'GAGAL ') + m); if (!c) process.exitCode = 1; };
 const shot = async (n) => { if (!OUT) return; const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 75 }); writeFileSync(`${OUT}/${n}.jpg`, Buffer.from(r.data, 'base64')); };
-const buka = async (path, w = 390, h = 844) => { await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 800 }); errs = []; await send('Page.navigate', { url: B + 'buku-tamu-digital/' + path }); await sleep(2200); };
+const buka = async (path, w = 390, h = 844) => { await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 800 }); errs = []; await send('Page.navigate', { url: B + 'buku-tamu-digital/' + path });
+  // wait until the page has finished loading its event (first load of a fresh browser can be slow)
+  for (let i = 0; i < 40; i++) { await sleep(250); if (await ev(`!!document.querySelector('#main:not([hidden]), #app:not([hidden]), #failed:not([hidden]), #start-msg:not(:empty)')`)) break; }
+  await sleep(600); };
 await send('Runtime.enable'); await send('Page.enable');
 await send('Fetch.enable', { patterns: [{ urlPattern: '*config.js*' }, { urlPattern: '*/tiruan/*' }] });
 await send('Network.enable'); await send('Network.setBypassServiceWorker', { bypass: true }); // SW fetches would skip the fake config
@@ -43,6 +46,12 @@ ok(panggilan.some((p) => p.fn === 'get_event' && p.body.p_code === 'abc123'), 't
 ok(await ev(`document.querySelector('#name').value`) === 'Ibu Sari & Keluarga', 'tulis ?u=: nama tamu terisi sendiri');
 await ev(`(()=>{document.querySelector('textarea').value='Selamat ya, semoga bahagia selalu.';document.querySelector('#form').requestSubmit();return 1})()`); await sleep(1500);
 ok(panggilan.some((p) => p.fn === 'submit_wish' && p.body.p_code === 'abc123' && p.body.p_name === 'Ibu Sari & Keluarga'), 'tulis ?u=: ucapan terkirim dengan kode tamu');
+// ingatan HP (DK_TAMU) dari pintu lain: kode undangan dipakai walau link ucapan tanpa ?u=
+await ev(`localStorage.setItem('dk-tamu:contoh-jawa', JSON.stringify({ nama: 'Dewi Kamera', u: 'abc123', dc: 'qrmeja77' }))`);
+panggilan.length = 0;
+await buka('tulis/?e=contoh-jawa');
+ok(panggilan.some((p) => p.fn === 'get_event' && p.body.p_code === 'abc123'), 'tulis: kode undangan dari ingatan HP (DK_TAMU)');
+await ev(`localStorage.removeItem('dk-tamu:contoh-jawa')`);
 tiruan = false;
 
 // 2. QR kamera acara (contoh: kamera mode contoh)
@@ -62,6 +71,20 @@ ok(await ev(`!document.querySelector('#ke-kamera').hidden && document.querySelec
 await buka('tulis/?e=contoh-jawa&demo=1&dc=qrmeja99&kiosk=1');
 await ev(`(()=>{document.querySelector('#name').value='Budi';document.querySelector('textarea').value='Selamat menempuh hidup baru.';document.querySelector('#form').requestSubmit();return 1})()`); await sleep(1500);
 ok(await ev(`document.querySelector('#ke-kamera').hidden`), 'tulis kiosk: tanpa tautan kamera');
+
+// Kenangan saya: nama dari ingatan HP, ucapan dicatat, tautan ke halaman tamu; tablet kiosk tidak membaca/menulis ingatan
+await buka('tulis/?e=contoh-jawa&demo=1');
+await ev(`localStorage.setItem('dk-tamu:contoh-jawa', JSON.stringify({ nama: 'Dewi Kamera', dc: 'qrmeja77' }))`);
+await buka('tulis/?e=contoh-jawa&demo=1');
+ok(await ev(`document.querySelector('#name').value`) === 'Dewi Kamera', 'tulis: nama terisi dari ingatan HP');
+await ev(`(()=>{document.querySelector('textarea').value='Bahagia selalu ya.';document.querySelector('#form').requestSubmit();return 1})()`); await sleep(1500);
+const ingat = JSON.parse(await ev(`localStorage.getItem('dk-tamu:contoh-jawa')`));
+ok(ingat.ucapan > 0 && ingat.nama === 'Dewi Kamera', 'tulis: ucapan dicatat di ingatan HP');
+ok(await ev(`!document.querySelector('#kenangan').hidden && document.querySelector('#kenangan').href.endsWith('/tamu/?e=contoh-jawa') &&!document.querySelector('#kenangan').href.includes('buku-tamu-digital')`), 'tulis: tautan Kenangan saya');
+ok(await ev(`document.querySelector('#ke-kamera').href.includes('k=qrmeja77')`), 'tulis: kamera acara dari ingatan HP');
+await shot('eko-tulis-selesai');
+await buka('tulis/?e=contoh-jawa&demo=1&kiosk=1');
+ok(await ev(`document.querySelector('#name').value`) === '', 'tulis kiosk: tidak membaca nama tamu sebelumnya');
 
 // 3. Serah Terima di halaman pengantin
 await buka('moderasi/?e=contoh-jawa&demo=1&k=demo');
