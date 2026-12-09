@@ -76,3 +76,6 @@ h1 .dan { display: block; font-size: .5em; line-height: 1.6; color: var(--tema-a
   background: radial-gradient(circle, var(--tema-aksen) 0 28%, #121212 30% 100%); animation: fb-putar 1.8s linear infinite; }
 .daftar button:active .t strong { color: var(--tema-aksen); }
 @media (prefers-reduced-motion: reduce) { .daftar li.berputar .no::after { animation: none; } }
+/* Ajakan ke website (ikut hilang bila acara memilih tanpa kredit). */
+.kaki { flex-wrap: wrap; text-align: center; }
+.kredit a { color: var(--tema-aksen); text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
