@@ -545,3 +545,8 @@ body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(
 .pintu-terkirim .ok{margin:0;font-size:15px;line-height:1.5;color:var(--fg)}
 .pintu-jebak{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
 @media (prefers-reduced-motion:reduce){.pintu{animation:none}}
+/* Di hari acara: camera + guestbook of the same event (engine.js diAcara) */
+.di-acara{display:grid;gap:10px;justify-items:center;margin:0 auto 22px;max-width:360px;text-align:center}
+.di-acara-judul{margin:0;font-weight:600;letter-spacing:.04em}
+/* the credit pill is a link to the atelier ("Pakai di acara Anda") */
+a.credit-isi{text-decoration:none}a.credit-isi u{text-underline-offset:3px}

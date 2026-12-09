@@ -471,6 +471,7 @@
     if (code && tps && (tps.tambahan || []).includes('pesan-jauh')) {
       const a = $('#pesan-suara'); a.href = `../../telepon-pesan-suara/jauh/?e=${slug}&u=${code}`; a.hidden = false;
     }
+    diAcara();
     const f = $('#wish-form'), btn = $('#wish-btn'), err = $('#wish-err'), ta = $('#wish-text');
     if (!code || !ev.guest_name) $('#wish-name-wrap').hidden = false;
     draf.ikat($('#wish-name')); draf.ikat(ta);
@@ -616,6 +617,23 @@
   }
 
   // Optional explorable board (theme.hub): drawn objects on the theme's art jump to existing sections.
+  // From the event day on: the camera (QR Digicam) and the guestbook (Buku Tamu) of the same event, when the package has them.
+  // The camera needs the table code; a guest who already scanned a table QR on this phone has it (qr-digicam keeps digicam:<slug>:kode).
+  function diAcara() {
+    const hari = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: ev.timezone || 'Asia/Makassar' }).format(d);
+    const paket = ev.paket || {}, box = $('#di-acara');
+    if (!box || !ev.date || hari(new Date()) < hari(new Date(ev.date))) return;
+    const q = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString(), isi = [];
+    if (['album', 'album-tv'].includes(paket['qr-digicam']?.pilihan) || ev.is_sample) { // same rule as qr-digicam/app.js paket()
+      let k = ''; try { k = (localStorage.getItem(`digicam:${slug}:kode`) || '').replace(/[^a-zA-Z0-9-]/g, ''); } catch {}
+      isi.push(k ? `<a class="btn btn-ghost" href="../../qr-digicam/?${q({ e: slug, k })}">Buka kamera acara</a>`
+        : '<p class="muted note">Di lokasi acara, pindai QR di meja untuk memotret dengan kamera acara.</p>');
+    }
+    if (paket['buku-tamu-digital'] || ev.is_sample) isi.push(`<a class="btn btn-ghost" href="../../buku-tamu-digital/tulis/?${q({ e: slug, u: code })}">Tulis di buku tamu acara</a>`);
+    if (!isi.length) return;
+    box.innerHTML = `<p class="di-acara-judul">Di hari acara</p>${isi.join('')}`; box.hidden = false;
+  }
+
   function hub() {
     const h = theme.hub;
     if (!h) return;
@@ -846,6 +864,7 @@
       if (!slug) throw new Error('no slug');
       ev = await api.event();
       guest = ev.guest_name || kepada || 'Tamu Undangan';
+      if (code && ev.guest_name) store.set(`dk-tamu:${slug}`, code); // undangan-digital/kembali/ sends the guest back to this personal link
       if (kepada && !ev.guest_name) ['#rsvp-name', '#wish-name', '#gift-name'].forEach((q) => { const i = $(q); if (i && !i.value) i.value = kepada; });
       applyTheme();
       await load('link', { rel: 'stylesheet', href: `../themes/${ev.style}/theme.css` });
