@@ -143,6 +143,7 @@
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
       const misi = $('#misi').hidden ? '' : misiList[misiIdx];
       if (!TEST) await Rol.tambah({ slug, code, sesi, blob, meja, misi }); // tersimpan di HP dulu, unggah menyusul
+      if (!TEST) window.DK_TAMU?.catat(slug, { dc: code, foto: album.length + 1 });
       const url = URL.createObjectURL(blob);
       album.unshift(url);
       used = Math.max(used + 1, album.length);
@@ -364,6 +365,10 @@
       Rol.mulai({ slug, url: LIVE ? CFG.SUPABASE_URL : '', key: CFG.SUPABASE_ANON_KEY,
         onJatah: (h) => { if (h?.used > used) { used = h.used; updateCounter(); } } });
       renderStrip();
+    }
+    if (!TEST && window.DK_TAMU) { // pintu ke halaman Kenangan saya; kode kamera diingat untuk pintu lain
+      if (LIVE) { window.DK_TAMU.catat(slug, { dc: code }); set('kode', code); } // undangan memakai digicam:<slug>:kode untuk membuka kamera langsung
+      $('#ke-kenangan').href = window.DK_TAMU.halaman(slug); $('#ke-kenangan').hidden = false;
     }
     if (ev.paket?.['buku-tamu-digital'] && !TEST) { // sambung ke buku tamu acara yang sama
       $('#ke-ucapan').href = `../buku-tamu-digital/tulis/?e=${encodeURIComponent(slug)}`; $('#ke-ucapan').hidden = false;

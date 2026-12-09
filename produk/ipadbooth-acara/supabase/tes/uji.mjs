@@ -85,10 +85,34 @@ test('path file harus di folder ipadbooth-acara milik acara itu', async () => {
   assert.match(await err(add(code, KEY.replace('ipadbooth-acara', 'qr-digicam'))), /Lokasi file/)
 })
 
+test('TV acara: booth_slideshow untuk anon, hanya acara berpaket booth, foto saja, kode QR Digicam boleh lihat file', async () => {
+  const tv = (slug = 'acara-a', since = null) => one(null, `select booth_slideshow($1, $2)`, [slug, since])
+  assert.equal(await tv(), null)                                           // belum membeli paket booth
+  await as(O, `update events set config = config || '{"paket":{"ipadbooth-acara":{"pilihan":"stand"}}}' where slug = 'acara-a'`)
+  const a = await tv()
+  assert.deepEqual(a.items.map((x) => x.id), [ID]); assert.equal(a.items[0].r2_key, KEY); assert.equal(a.total, 1)
+  assert.equal(await tv('acara-b'), null)                                  // acara lain
+  assert.equal((await tv('acara-a', a.now)).items.length, 0)               // hanya yang lebih baru dari panggilan sebelumnya
+  await one(null, `select booth_photo_add($1,$2,$3,$4,$5,'video','strip3',now())`,
+    ['acara-a', code, '11111111-2222-4333-8444-666666666666', 'kodeVideoTamu12345678', KEY.replace('.jpg', '.webm')])
+  assert.equal((await tv()).items.length, 1)                               // video tidak diputar di TV foto
+  const tvKode = await one(O, `select device_new('acara-a', 'TV', 'qr-digicam')`)
+  const lihat = (key) => db.transaction(async (tx) => { await tx.exec('set local role service_role')
+    return Object.values((await tx.query('select booth_boleh_lihat($1,$2,$3)', ['acara-a', key, [KEY]])).rows[0])[0] })
+  assert.equal(await lihat(tvKode), true)
+  assert.equal(await lihat('kodeSalahSekali'), false)
+  assert.match(await err(as(null, `select * from booth_photos`)), /permission denied/)   // tabel tetap tertutup untuk anon
+})
+
 test('tamu minta hapus: hilang dari galeri dan link', async () => {
   assert.equal(await one(null, `select booth_photo_delete($1, $2)`, [ID, SHARE]), true)
   assert.equal((await one(null, `select booth_photo_get($1, $2)`, [ID, SHARE])).status, 'dihapus')
-  assert.equal((await as(null, `select * from booth_gallery('acara-a', $1)`, [code])).length, 0)
+  assert.equal((await as(null, `select * from booth_gallery('acara-a', $1)`, [code])).filter((r) => r.id === ID).length, 0)
+})
+
+test('TV acara: foto yang diminta hapus keluar dari antrean TV', async () => {
+  const a = await one(null, `select booth_slideshow('acara-a', null)`)
+  assert.equal(a.items.length, 0); assert.ok(a.hidden.includes(ID)); assert.equal(a.total, 0)
 })
 
 test('perangkat dicabut pemilik langsung berhenti', async () => {

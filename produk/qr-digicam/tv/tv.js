@@ -32,17 +32,27 @@
   }
 
   // ---------- ambil foto baru ----------
-  async function ambilLive() {
-    const d = await D.rpc('get_slideshow', { p_slug: D.slug, p_since: since });
-    if (!d) throw new Error('Slideshow tidak aktif');
-    since = d.now; total = d.total ?? total;
+  // Foto booth & iPadBooth keliling ikut diputar (paket ipadbooth-acara), bentuk data sama dengan get_slideshow.
+  const BOOTH = !!ev.paket?.['ipadbooth-acara'];
+  let sinceBooth = null, totalDigi = 0, totalBooth = 0;
+  async function tarik(fn, sejak, product) {
+    const d = await D.rpc(fn, { p_slug: D.slug, p_since: sejak });
+    if (!d) return null;
     const buang = new Set(d.hidden || []);
     antre = antre.filter((x) => !buang.has(x.id)); baru = baru.filter((x) => !buang.has(x.id));
     const masuk = (d.items || []).filter((x) => !antre.some((y) => y.id === x.id));
     if (masuk.length) {
-      const u = await D.urls(key, masuk.map((x) => x.r2_key));
-      for (const x of masuk) if (u[x.r2_key]) baru.push({ id: x.id, key: x.r2_key, url: u[x.r2_key], t: Date.now() });
+      const u = await D.urls(key, masuk.map((x) => x.r2_key), product);
+      for (const x of masuk) if (u[x.r2_key]) baru.push({ id: x.id, key: x.r2_key, url: u[x.r2_key], t: Date.now(), product, strip: x.layout && x.layout !== 'single' });
     }
+    return d;
+  }
+  async function ambilLive() {
+    const d = await tarik('get_slideshow', since, 'qr-digicam');
+    if (!d) throw new Error('Slideshow tidak aktif');
+    since = d.now; totalDigi = d.total ?? totalDigi;
+    if (BOOTH) { const b = await tarik('booth_slideshow', sinceBooth, 'ipadbooth-acara').catch(() => null); if (b) { sinceBooth = b.now; totalBooth = b.total ?? totalBooth; } }
+    total = totalDigi + totalBooth;
   }
   let n = 0;
   function ambilContoh() { // 12 foto awal, lalu satu "jepretan baru" tiap 20 detik
@@ -65,7 +75,7 @@
   // ---------- putar ----------
   async function perbaruiUrl(x) {
     if (!D.LIVE || Date.now() - x.t < BASI) return x;
-    try { const u = await D.urls(key, [x.key]); if (u[x.key]) Object.assign(x, { url: u[x.key], t: Date.now() }); } catch {}
+    try { const u = await D.urls(key, [x.key], x.product); if (u[x.key]) Object.assign(x, { url: u[x.key], t: Date.now() }); } catch {}
     return x;
   }
   async function putar() {
@@ -80,6 +90,7 @@
       img.src = x.url;
       try { await img.decode(); } catch { antre = antre.filter((y) => y !== x); setTimeout(putar, 500); return; }
       el.style.setProperty('--r', `${(Math.random() * 5 - 2.5).toFixed(1)}deg`);
+      el.classList.toggle('strip', !!x.strip); el.classList.toggle('booth', x.product === 'ipadbooth-acara');
       el.classList.add('on'); $('#' + aktif).classList.remove('on'); aktif = nx;
       if (segar) tiba(x);
       $('#empty').hidden = true; $('#stage').hidden = false;
