@@ -19,7 +19,7 @@ window.BT = (() => {
     en: {
       'Buku Tamu': 'Guest Book', 'Tulis ucapan dan doa. Ucapan Anda akan tampil di layar acara.': 'Write your wishes. They will appear on the event screen.',
       'Nama Anda': 'Your name', 'Ucapan': 'Your wish', 'karakter tersisa': 'characters left', 'Sembunyikan nama saya di layar': 'Hide my name on screen',
-      'Kirim ucapan': 'Send wish', 'Mengirim…': 'Sending…', 'Terima kasih!': 'Thank you!', 'Tulis ucapan lagi': 'Write another wish',
+      'Kirim ucapan': 'Send wish', 'Mengirim…': 'Sending…', 'Terima kasih!': 'Thank you!', 'Tulis ucapan lagi': 'Write another wish', 'Simpan kartu ucapan': 'Save wish card', 'Asli': 'Original', 'Hangat': 'Warm', 'Pudar': 'Faded', 'Hitam putih': 'Black & white',
       'Kapsul waktu': 'Time capsule', 'Kunci di kapsul waktu': 'Seal in time capsule',
       'Pesan untuk dibuka 1 tahun lagi': 'Message to open in one year', 'Ucapan Anda sedang terbang ke layar.': 'Your wish is flying to the screen.',
       'Tulis nama Anda dulu.': 'Please write your name first.', 'Tulis ucapan Anda dulu.': 'Please write your wish first.',

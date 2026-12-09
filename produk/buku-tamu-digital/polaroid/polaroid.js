@@ -55,7 +55,7 @@
     }
   }
   function stopCam() { stream?.getTracks().forEach((t) => t.stop()); stream = null; }
-  function review(on) { $('#cam-acts').hidden = on; $('#review-acts').hidden = !on; $('#shot').hidden = !on; $('#video').hidden = on; }
+  function review(on) { $('#cam-acts').hidden = on; $('#review-acts').hidden = !on; $('#gaya').hidden = !on; $('#shot').hidden = !on; $('#video').hidden = on; }
 
   const shot = $('#shot');
   function grab(src, w, h, mirror) {
@@ -63,6 +63,7 @@
     const c = shot.getContext('2d');
     c.save(); if (mirror) { c.translate(1080, 0); c.scale(-1, 1); }
     c.drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 1080, 1080); c.restore();
+    asli = c.getImageData(0, 0, 1080, 1080); pilihGaya('asli');
     photo = true; review(true);
   }
   $('#snap').onclick = async () => {
@@ -76,6 +77,22 @@
     const f = e.target.files[0]; if (!f) return;
     const img = await createImageBitmap(f); grab(img, img.width, img.height, false);
   };
+  // ---------- gaya foto: per-pixel (ctx.filter is missing on older iPad Safari) ----------
+  let asli = null;
+  const GAYA = {
+    asli: null,
+    hangat: (r, g, b) => [r * 1.08 + 12, g * 1.02 + 5, b * 0.86],
+    pudar: (r, g, b) => { const y = 0.3 * r + 0.59 * g + 0.11 * b; return [r, g, b].map((v) => 34 + (v * 0.8 + y * 0.2) * 0.8); },
+    klasik: (r, g, b) => { const y = (0.3 * r + 0.59 * g + 0.11 * b - 128) * 1.12 + 128; return [y, y, y]; },
+  };
+  function pilihGaya(nama) {
+    document.querySelectorAll('[data-gaya]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gaya === nama)));
+    if (!asli) return;
+    const f = GAYA[nama], out = new ImageData(new Uint8ClampedArray(asli.data), 1080, 1080), d = out.data;
+    if (f) for (let i = 0; i < d.length; i += 4) { const [r, g, b] = f(d[i], d[i + 1], d[i + 2]); d[i] = r; d[i + 1] = g; d[i + 2] = b; } // Uint8ClampedArray clamps 0..255
+    shot.getContext('2d').putImageData(out, 0, 0);
+  }
+  document.querySelectorAll('[data-gaya]').forEach((b) => { b.onclick = () => pilihGaya(b.dataset.gaya); });
   $('#retake').onclick = () => { photo = null; review(false); if (!stream) startCam(); };
   $('#use').onclick = () => { go('sign'); sizePad(); $('#name').focus(); };
   $('#back-cam').onclick = () => { go('camera'); startCam(); };
