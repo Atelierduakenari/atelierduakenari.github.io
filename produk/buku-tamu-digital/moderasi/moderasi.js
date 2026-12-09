@@ -30,6 +30,7 @@
   $('#main').hidden = false;
   $('#names').textContent = BT.names();
 
+  BT.serah().then((t) => { if (!t) return; $('#serah-link').href = new URL(`../../serah-terima/index.html?d=${encodeURIComponent(t)}`, location.href).href; $('#serah-card').hidden = false; });
   const mode = $('#tv-mode');
   mode.value = ev.guestbook.mode || (/pixel|neon/.test(ev.style || '') ? 'kenari' : 'lampion'); // same default as tv.js
   const links = () => {
