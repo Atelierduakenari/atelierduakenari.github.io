@@ -42,6 +42,10 @@
     $('#meta').textContent = [name && `dari ${name}`, fmt(duration), at && new Date(at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · ');
     $('#player').src = src;
     show('ready');
+    if (window.DK_TAMU && live) { // ingat pesan ini untuk halaman Kenangan saya
+      window.DK_TAMU.catat(slug, { suara: token, nama: name });
+      $('#ke-kenangan').href = window.DK_TAMU.halaman(slug, '../../'); $('#ke-kenangan').hidden = false;
+    }
   }
 
   async function load() {

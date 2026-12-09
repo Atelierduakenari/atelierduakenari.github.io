@@ -32,7 +32,7 @@
   @keyframes tiba { from { opacity: 0; transform: translateY(-2vh) rotate(var(--r, 0deg)) scale(1.08); } }
   /* QR di pojok: tamu yang melihat TV bisa langsung ikut memotret */
   .qr { display: flex; align-items: center; gap: 1.4vw; box-shadow: 0 1vh 2.4vh rgba(0,0,0,.18); background: var(--card); color: #2a241f; border-radius: 1.2vh; padding: 1.4vh; width: fit-content; }
-  .qr-code { width: clamp(96px, 13vh, 180px); aspect-ratio: 1; flex: none; }
+  .qr-code { width: clamp(120px, 22vh, 260px); aspect-ratio: 1; flex: none; }
   .qr-code svg { width: 100%; height: 100%; display: block; }
   .qr p { margin: 0; font: 600 clamp(14px, 1.5vw, 24px)/1.25 var(--teks); max-width: 14ch; }
   .qr small { display: block; font-weight: 400; font-size: .7em; opacity: .7; margin-top: .4em; }
@@ -60,7 +60,7 @@
     <p class="count"><b id="count">0</b>kenangan dari tamu hari ini</p>
     <p class="wall-t" id="wall-t" hidden>Baru tiba</p>
     <ul class="wall" id="wall" aria-label="Foto yang baru tiba"></ul>
-    <div class="qr" id="qr"><div class="qr-code" id="qr-code" aria-hidden="true"></div><p>Pindai untuk ikut memotret<small>atau pakai QR di meja Anda</small></p></div>
+    <div class="qr" id="qr"><div class="qr-code" id="qr-code" aria-hidden="true"></div><p>Foto kamu bisa muncul di sini<small>Pindai, potret, lalu lihat layar ini</small></p></div>
   </aside>
 </main>
 <section class="empty" id="empty">
