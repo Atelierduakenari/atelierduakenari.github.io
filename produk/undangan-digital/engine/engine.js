@@ -624,7 +624,7 @@
     const box = $('#di-acara');
     if (!box || !ev.date || hari(new Date()) < hari(new Date(ev.date)) || !((ev.paket || {})['buku-tamu-digital'] || ev.is_sample)) return;
     const q = new URLSearchParams({ e: slug, ...(code ? { u: code } : {}) });
-    box.innerHTML = `<p class="di-acara-judul">Di hari acara</p><a class="btn btn-ghost" href="../../buku-tamu-digital/tulis/?${q}">Tulis di buku tamu acara</a>`;
+    box.innerHTML = `<p class="di-acara-judul">Di hari acara</p><a class="btn btn-ghost" href="../../buku-tamu-digital/tulis/?${q}">Tulis ucapan di buku tamu</a>`;
     box.hidden = false;
   }
 
