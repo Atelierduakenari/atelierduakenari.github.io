@@ -49,3 +49,8 @@ Diperiksa 10 Des 2026 dari kode (cabang `claude/digicam-ekosistem`). Status "ter
 ## Catatan
 - `LAPORAN-EKOSISTEM.md` sudah usang (menyebut SQL telepon & digicam belum ada).
 - Kode perangkat belum seragam: Buku Tamu & Telepon memakai `kode.dev`, Digicam memakai `digidev` (sengaja: QR meja digicam dibagikan ke tamu).
+
+## Rencana: Lagu Acara masuk album Serah Terima (dari chat Lagu Acara, 10 Des; belum dikerjakan)
+- Sumber: `vinyl_tracks` (event_id, title, artist, duration_ms, mime, bytes, r2_key, cover_key, rights_class, hidden, position); file di R2, dibaca lewat r2-sign product `vinyl-player`.
+- Aturan: hanya `hidden=false`; urut `position, created_at`; `personal_private` tidak ikut; `private_event`/`commercial_licensed` ikut dengan label "untuk kenangan pribadi". File tersembunyi dihapus saat serah terima.
+- Chat Lagu Acara siap membuat RPC `vinyl_handover_list` bila diminta. Lagu Acara sudah menerima `?e=` di cabang `lagu-acara-ekosistem` (be92b8d).
