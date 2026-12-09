@@ -437,7 +437,20 @@ $("cermin").onclick=()=>{if(!S.sibuk)mulai()};
 $("pakai").onclick=pakai;
 $("ulang").onclick=()=>{S.hasil=null;layar("l-booth")};
 $("lagi").onclick=()=>{S.hasil=null;layar("l-booth")};
-$("cetak").onclick=()=>{G.kabar("Membuka dialog cetak 4×6…","info");cetak()};
+$("cetak").onclick=()=>{
+  const C=window.BoothCetak,h=S.hasil;
+  if(h&&h.o.layout==="receipt"&&C&&C.didukung())return cetakStruk(); // dari booth toko: struk ke printer thermal Bluetooth
+  G.kabar("Membuka dialog cetak 4×6…","info");cetak()};
+// Struk ke printer thermal Bluetooth (mesin bersama cetak.js), QR foto tamu ikut tercetak bila sudah ada.
+async function cetakStruk(){
+  const C=window.BoothCetak,b=$("cetak");if(S.mencetak)return;S.mencetak=true;b.disabled=true;
+  C.mulai(); // sambung printer sekarang, sebelum await (Bluefy menolak requestDevice setelah menunggu)
+  try{let qr=null;
+    if(S.linkTamu){const q=qrcode(0,"M");q.addData(S.linkTamu);q.make();qr=new Image();
+      qr.src="data:image/svg+xml,"+encodeURIComponent(q.createSvgTag({cellSize:6,margin:2}));await qr.decode().catch(()=>{})}
+    G.kabar("Mencetak struk…","info");await C.cetak(S.hasil.cv,qr,"Pindai untuk foto",1);G.kabar("Struk tercetak","sukses");
+  }catch(e){C.log(e);G.kabar("Printer belum tersambung. Nyalakan printer, lalu ketuk Cetak lagi.","galat")}
+  finally{S.mencetak=false;b.disabled=false}}
 $("ke-wa").onclick=()=>{$("f-wa").hidden=false;$("wa-no").focus()};
 $("f-wa").onsubmit=kirimWa;
 $("ganti").onclick=bukaMenuKru;
