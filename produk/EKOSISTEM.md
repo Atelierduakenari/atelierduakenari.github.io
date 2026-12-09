@@ -1,81 +1,70 @@
-# Ekosistem Dua Kenari: banyak pintu, satu halaman tamu
+# Ekosistem Dua Kenari: hardware dulu, HP tamu cuma bonus
 
-Versi 2, 10 Des 2026. Dasarnya cerita pemilik sebagai calon tamu:
-> "aku pasti mau masuk aja dulu terus foto dengan pengantin salaman ... baru dah ngasih pesan rekaman suaraku baru dah photobooth ... pas ada orang yang photo pertama ngasih liat di layar baru aku paling ikutan ... segala halnya itu by chance"
+Versi 3, 10 Des 2026. Dasarnya dua arahan pemilik:
+- Tamu nikahan berjalan dari satu hal ke hal lain secara kebetulan ("segala halnya itu by chance"). Banyak tamu tidak memindai QR apa pun.
+- Tamu datang ke booth dan minta difoto, pesan suara direkam di booth fisik dengan hardware kita, dan iPadBooth keliling memotret orang. Tamu tidak perlu repot membuka HP. Paling banter tamu memindai untuk hal yang seru.
 
-## Prinsip
-1. **Alur nyata, tidak dipaksa urut.** Masuk dan check-in, lalu salaman dan foto dengan pengantin, lalu pesan suara, lalu photobooth. Setelah melihat foto orang lain di TV, barulah tamu ikut memindai. Banyak tamu tidak memindai di awal, dan sebagian tidak pernah memindai sama sekali.
-2. **Setiap titik di acara adalah pintu sendiri.** Semua pintu menuju halaman tamu yang sama: **Kenangan saya** (`produk/tamu/?e=<slug>`).
-3. **Dikenali tanpa mengetik ulang.** HP yang pernah check-in atau memindai menyimpan ingatan tamu di `dk-tamu:<slug>` (`produk/bersama/tamu.js`). Semua produk ada di satu alamat (kenari.dkandco.id), jadi ingatan ini bisa dibaca bersama.
-4. **TV adalah pemicu terbesar.** QR di TV dibuat besar, dengan ajakan "Foto kamu bisa muncul di sini".
-5. **Tamu yang tidak pernah memindai tetap punya kenangan.** Foto booth, foto Digicam, dan pesan suaranya tetap masuk Serah Terima untuk pengantin.
+## Urutan prioritas
+1. **Hardware jalan penuh tanpa satu langkah pun di HP tamu.** Hasilnya otomatis masuk album acara, TV, dan Serah Terima.
+2. **Dua alasan saja tamu membuka HP:**
+   - **QR Digicam**, kamera jadul. Pemicunya foto orang lain yang muncul di TV.
+   - **Kuis Pengantin live** ("Kahoot versi kita"): tampil di layar, dimainkan bersama, ada hadiahnya. Ini ide baru dan baru dikerjakan setelah pemilik bilang **"jalan kuis"**.
+3. **Bonus opsional:** QR di hasil cetak atau di layar, dan halaman "Kenangan saya". Keduanya tidak boleh memaksa tamu memindai dan tidak boleh menambah langkah di hardware.
 
-## Pintu → yang tamu lihat → ke mana datanya
+## 1. Hardware: periksa "tanpa HP tamu"
 
-| Pintu | Yang tamu lihat | Data masuk ke | Ingatan HP (`dk-tamu`) | Status | Chat pemilik |
+| Hardware | Alur tamu | Tanpa HP? | Hasil ke album / TV / Serah Terima | Yang kurang | Chat pemilik |
 |---|---|---|---|---|---|
-| Undangan + RSVP (link WA) | Undangan pribadi `?e&u` + QR pribadi | `guests`, `rsvp`, `wishes` | harus mencatat `u`, `nama` | belum mencatat; belum ada tautan ke Kenangan saya | Undangan (local_b48fd499) |
-| Meja tamu / check-in | Petugas memindai QR undangan atau mencari nama | `guestbook_checkins` | – (tablet petugas, bukan HP tamu) | tersambung ke undangan | Buku Tamu (local_52c63528) |
-| Kartu di meja makan | QR kamera (`qr-digicam/?e&k&meja`) | `digicam_photos` | mencatat `dc`, `foto` | **sudah** (cabang ini) | Digicam (chat ini) |
-| Salaman + foto pengantin | Fotografer, belum digital | – | – | di luar sistem | – |
-| Telepon pesan suara | Setelah merekam muncul QR dengar ulang (`dengar/?e&t`) | `audio_messages` | mencatat `suara` (token), `nama` | **sudah** (cabang ini) | Telepon (chat ini) |
-| Photobooth | Hasil foto dengan QR unduh dan bagikan | file booth di R2 | harus mencatat `booth` | belum mencatat; belum ada tautan ke Kenangan saya | iPadBooth (local_27ab580d) |
-| TV acara | Foto bergantian, dinding "Baru tiba", QR besar "Foto kamu bisa muncul di sini" | – (membaca `digicam_photos`) | lewat pintu kamera | **sudah** (cabang ini) | Digicam (chat ini) |
-| TV Buku Tamu | Ucapan bergantian + QR formulir | `wishes` | – | QR menuju `tulis/`, belum ke Kenangan saya | Buku Tamu (local_52c63528) |
-| Formulir ucapan (`tulis/`) | Tulis ucapan, kartu bisa dibagikan | `wishes` | harus mencatat `ucapan`; isi nama dari `dk-tamu` | belum | Buku Tamu (local_52c63528) |
-| Lagu Acara | Pemutar lagu acara | `vinyl_tracks` | – | tidak perlu jadi pintu tamu | Lagu Acara (local_57e97386) |
+| Booth foto (iPadBooth di tempat) | Datang, difoto, dapat cetakan | ya (QR di cetakan hanya bonus) | album ✓, Serah Terima ✓ (`ipadbooth-acara` → album), **TV belum** | Foto booth belum tampil di TV acara | iPadBooth (local_27ab580d) + Digicam (chat ini, TV) |
+| iPadBooth keliling (mingle) | Kru mendekat dan memotret, tamu tidak memegang apa pun | ya | sama seperti booth | sama: belum tampil di TV | iPadBooth + Digicam |
+| Booth telepon suara | Angkat gagang, nama boleh diisi di tablet, rekam, tutup | ya (nama tidak wajib; layar QR dengar ulang kembali sendiri ke awal) | Serah Terima ✓ (`voice`), album pengantin ✓, TV tidak perlu | – | Telepon (chat ini) |
+| Meja tamu / check-in | Petugas memindai QR undangan atau mencari nama | ya (tablet petugas) | rekap tamu ✓, Serah Terima ✓ (`guestbook`) | – | Buku Tamu (local_52c63528) |
+| Polaroid buku tamu (tablet) | Difoto di meja, menulis ucapan di tablet | ya | Buku Tamu ✓ | – | Buku Tamu |
 
-## Halaman "Kenangan saya" (`produk/tamu/`, sudah dibuat di cabang ini)
-- Menampilkan nama acara, sapaan "Halo, <nama>" bila nama sudah dikenal, lalu kartu-kartu sesuai paket acara:
-  - **Kamera acara:** jumlah foto, plus tombol "Buka kamera & rol film saya". Bila belum memindai, ada petunjuk ke QR meja atau TV.
-  - **Pesan suara:** tombol dengar ulang untuk tiap pesan.
-  - **Photobooth:** jumlah sesi, plus petunjuk memindai QR di hasil foto. Daftar tautannya menunggu chat iPadBooth.
-  - **Ucapan:** tombol "Tulis ucapan" (membawa `u` bila diketahui). Kalau ucapan sudah terkirim, yang tampil "sudah terkirim".
-- Halaman ini hanya membaca dan tidak menulis ke server. Token dan kode diperiksa formatnya, dan semua teks dipasang sebagai teks, bukan HTML.
-- Batasannya: hanya mengenal tamu di HP yang sama. Penggabungan lintas HP lewat kode tamu di server adalah tahap 2.
+**Satu tugas hardware terpenting:** **layar TV acara menampilkan juga foto booth dan foto iPadBooth keliling**, tidak hanya foto Digicam. TV adalah pemicu terbesar, dan saat ini hanya foto dari HP tamu yang tampil di sana. Pekerjaannya:
+- iPadBooth menyediakan daftar foto terbaru per acara (RPC atau daftar file R2).
+- TV Digicam (chat ini) memutarnya bersama foto Digicam, dengan label kecil "Photobooth".
 
-## Sambungan yang belum ada (per chat)
-**Undangan (local_b48fd499)**
-1. Halaman undangan `?e&u` memanggil `DK_TAMU.catat(slug, { u, nama })`. Muat `../../bersama/tamu.js`.
-2. Tambah tombol "Kenangan saya di acara ini" (`DK_TAMU.halaman(slug, '../../')`). Tampilkan di hari H atau setelah acara.
-3. Tambah ajakan "Pakai di acara Anda" (`?dari=undangan`), disembunyikan bila `kredit === false`.
+## 2. Alasan membuka HP
+- **QR Digicam (sudah live):** kamera jadul, polaroid yang bisa dibagikan, dinding "Baru tiba" di TV. QR di TV dibuat besar dengan ajakan "Foto kamu bisa muncul di sini" (cabang `claude/ekosistem-pintu`).
+- **Kuis Pengantin live (belum, tunggu "jalan kuis"):** pertanyaan tentang pengantin tampil di layar, tamu menjawab dari HP lewat QR di layar, papan skor live, hadiah untuk pemenang. Pemegangnya ditentukan saat dimulai; kandidatnya chat ini, karena terkait TV dan Digicam.
 
-**Buku Tamu (local_52c63528)**
-1. `tulis/` mengisi nama dari `DK_TAMU.baca(slug).nama` dan meneruskan `?u=`, supaya tamu tidak perlu mengetik nama lagi.
-2. Setelah ucapan terkirim, panggil `DK_TAMU.catat(slug, { ucapan: Date.now(), nama })`.
-3. TV Buku Tamu: QR boleh tetap ke `tulis/`, dengan tambahan tautan Kenangan saya setelah ucapan terkirim.
-4. Sambungan foto Digicam ↔ ucapan sudah disepakati: `?e&dc&foto` dengan tabel sambungan kecil. Masih menunggu keputusan pemilik soal "satu QR".
+## 3. Bonus opsional (tidak boleh menambah langkah)
+- QR di cetakan booth dan QR dengar ulang di layar telepon sudah ada. Keduanya tetap opsional, dan layarnya kembali sendiri ke awal.
+- Halaman "Kenangan saya" (`produk/tamu/`) hanya pelengkap bagi tamu yang memang memindai sesuatu. Tidak ada QR khusus untuk halaman ini, dan tidak ada layar yang mengarahkan tamu ke sana.
 
-**iPadBooth (local_27ab580d)**
-1. Halaman hasil booth (`m/`) memanggil `DK_TAMU.catat(slug, { booth: <id sesi> })`. Id hanya boleh berisi `[A-Za-z0-9_-]`.
-2. Tambah tombol "Kenangan saya di acara ini" di halaman hasil.
-3. Beri tahu format tautan hasil supaya halaman Kenangan saya bisa menampilkan daftar foto booth.
-4. Pastikan foto booth tamu yang tidak pernah memindai tetap masuk Serah Terima.
+## Pekerjaan di cabang `claude/ekosistem-pintu`: tetap atau diperkecil
 
-**Lagu Acara (local_57e97386)**
-1. Untuk sisi tamu, tidak ada yang perlu dibuat.
-2. Serah Terima: RPC `vinyl_handover_list` dibuat bila pemilik setuju lagu ikut masuk album. Aturannya: `hidden=false`, tanpa `personal_private`, urut `position`, dan label "untuk kenangan pribadi".
+| Pekerjaan | Keputusan | Alasan |
+|---|---|---|
+| QR TV besar + "Foto kamu bisa muncul di sini" | **tetap** | TV adalah pemicu utama Digicam |
+| Kamera Digicam & dengar ulang mencatat ke `bersama/tamu.js` | **tetap (kecil)** | Pasif, tanpa langkah tambahan bagi tamu |
+| Halaman "Kenangan saya" | **tetap sebagai pelengkap** | Hanya diakses lewat tautan kecil di rol film Digicam & dengar ulang; tidak dipromosikan di hardware |
+| Tugas ke Undangan / Buku Tamu / iPadBooth untuk mencatat ke `dk-tamu` dan menambah tombol Kenangan saya | **diperkecil, ditunda** | Bukan prioritas; jangan tambah tombol di layar hardware. Paling banyak tautan kecil di halaman HP yang memang sudah dibuka tamu |
+| Kartu meja "Kenangan saya" | **dibatalkan** | Kartu meja cukup QR Digicam |
 
-**Chat ini (Digicam, Telepon, Serah Terima, dasbor)**
-- Sudah di cabang ini: `bersama/tamu.js`, halaman `tamu/`, pencatatan di kamera dan dengar ulang, tautan Kenangan saya, QR TV besar dengan ajakan baru.
-- Berikutnya:
-  - Dasbor menampilkan QR "Kenangan saya" untuk dicetak di kartu meja.
-  - Serah Terima memastikan foto Digicam dan suara tamu yang tidak pernah memindai ikut masuk (sudah ada untuk booth, Digicam, dan suara; perlu dicek ulang di acara sungguhan).
-  - Lagu di album menunggu pemilik.
+## Tugas per chat (urutan baru)
+- **iPadBooth (local_27ab580d):**
+  1. Daftar foto terbaru per acara supaya bisa tampil di TV.
+  2. Pastikan semua foto booth dan keliling masuk Serah Terima tanpa langkah dari tamu.
+- **Chat ini (Digicam/Telepon/Serah Terima):**
+  1. TV memutar foto booth bersama foto Digicam, setelah daftar dari iPadBooth tersedia.
+  2. Cek di acara sungguhan bahwa suara dan foto tamu yang tidak pernah memindai masuk Serah Terima.
+  3. Kuis Pengantin, setelah pemilik bilang "jalan kuis".
+- **Buku Tamu (local_52c63528):** tidak ada tugas baru. Rencana "satu QR" (ucapan dari Digicam) tetap menunggu keputusan pemilik.
+- **Undangan (local_b48fd499):** tidak ada tugas wajib. Tautan Kenangan saya dan ajakan website boleh ditambah kapan-kapan.
+- **Lagu Acara (local_57e97386):** tidak ada tugas sisi tamu. Lagu di Serah Terima menunggu pemilik.
 
 ## Yang sudah live (main 5b6e0ce)
-- Digicam:
-  - polaroid bisa disimpan dan dibagikan, dengan tanda kenari.dkandco.id
-  - ajakan "Mau kamera seperti ini?"
-  - TV dengan dinding "Baru tiba" dan QR
-  - tautan ke ucapan Buku Tamu
-- Dasbor: tautan Lagu Acara per acara.
-- Telepon dari jauh dan Serah Terima: tautan ke website.
+- Digicam: polaroid bisa disimpan dan dibagikan dengan tanda kenari.dkandco.id, ajakan "Mau kamera seperti ini?", TV dengan dinding "Baru tiba" dan QR, tautan ke ucapan Buku Tamu.
+- Dasbor punya tautan Lagu Acara per acara.
+- Telepon dari jauh dan Serah Terima punya tautan ke website.
 - Login pemilik tanpa tombol Daftar.
 
-## Catatan
+## Catatan teknis
 - Parameter belum seragam:
-  - Lagu Acara memakai `?acara=`. Di cabang Lagu Acara sudah menerima `?e=`.
+  - Lagu Acara memakai `?acara=` (di cabangnya sudah menerima `?e=`).
   - Serah Terima tamu memakai `?d=<token>`.
-  - Buku Tamu memakai `k` sebagai kode moderasi, sedangkan Digicam memakai `k` sebagai kode kamera.
+  - `k` di Buku Tamu berarti kode moderasi, tapi di Digicam berarti kode kamera.
+- Ingatan tamu: `localStorage dk-tamu:<slug>` (`bersama/tamu.js`), hanya di HP yang sama.
 - `LAPORAN-EKOSISTEM.md` sudah usang.
