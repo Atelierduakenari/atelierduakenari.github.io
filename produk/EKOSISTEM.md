@@ -4,6 +4,42 @@ Versi 3, 10 Des 2026. Dasarnya dua arahan pemilik:
 - Tamu nikahan berjalan dari satu hal ke hal lain secara kebetulan ("segala halnya itu by chance"). Banyak tamu tidak memindai QR apa pun.
 - Tamu datang ke booth dan minta difoto, pesan suara direkam di booth fisik dengan hardware kita, dan iPadBooth keliling memotret orang. Tamu tidak perlu repot membuka HP. Paling banter tamu memindai untuk hal yang seru.
 
+## Bab 1. Peta QR (aturan pemilik, 10 Des): QR hanya untuk 3 peran
+
+**A. Hardware + software kita (tamu tidak memakai HP):**
+- iPadBooth stand dan keliling: kru yang memotret.
+- Telepon Pesan Suara: tamu merekam lewat gagang.
+- Meja penerima / Buku Tamu: kru yang melakukan check-in.
+- TV slideshow dan Lagu Acara: layar dan speaker kita.
+
+**B. QR di HP tamu, hanya 3 peran:**
+1. **QR check-in:** ada di undangan digital di HP tamu (dikirim lewat WA). Tamu menunjukkannya, kru yang memindai.
+2. **QR seru:** di meja dan di TV, untuk QR Digicam dan Kuis Pengantin. Kuis masih menunggu "jalan kuis". Hanya ini yang membuat tamu membuka kamera HP di acara.
+3. **QR bawa pulang:** kecil, tercetak di foto booth atau kartu telepon, untuk unduh foto atau dengar ulang di rumah.
+
+**C. Setelah acara:** Serah Terima untuk pengantin, dan halaman "Kenangan saya" yang bisa dibuka lewat QR bawa pulang.
+
+### QR yang ada sekarang → perannya
+
+| QR yang ada | Di mana | Peran | Usulan |
+|---|---|---|---|
+| QR pribadi tamu di undangan (`?e&u`) | HP tamu | B1 check-in | tetap |
+| Pindai QR undangan di meja / check-in (`checkin/`, `meja/`) | tablet kru | A (yang dipindai QR B1) | tetap |
+| Pindai QR undangan di tablet telepon untuk mengisi nama | tablet telepon | A (memakai QR B1) | tetap, opsional; nama tidak wajib |
+| QR meja Digicam (`qr-digicam/?e&k&meja`) | kartu meja | B2 seru | tetap |
+| QR di TV Digicam ("Foto kamu bisa muncul di sini") | TV | B2 seru | tetap |
+| QR hasil iPadBooth (`m/`) | cetakan / layar booth | B3 bawa pulang | tetap, dibuat kecil di cetakan |
+| QR dengar ulang di layar tablet telepon setelah merekam | layar tablet di lokasi | seharusnya B3, tapi sekarang tampil besar di lokasi | **ubah:** jadi QR kecil di kartu cetak atau layar terima kasih, dengan tulisan "dengar lagi di rumah". Layar tetap kembali sendiri ke awal |
+| **QR formulir ucapan di TV Buku Tamu** (`buku-tamu-digital/tv`) | TV | di luar 3 peran | **hapus atau gabung:** TV acara cukup satu QR seru (Digicam/Kuis). Ucapan ditulis lewat tablet polaroid atau meja tamu, atau dari undangan sebelum acara |
+| QR "dengarkan semua pesan suara" di buku cetak (`buku/`) | buku kenangan pengantin | C setelah acara | tetap |
+| QR di dasbor pemilik (tautan perangkat, TV, moderasi) | layar pemilik / kru | alat kru, bukan tamu | tetap |
+| Halaman "Kenangan saya" | – | C | tanpa QR sendiri; dibuka dari QR bawa pulang |
+
+**Usulan perubahan (menunggu pemilik):**
+1. **Buku Tamu:** QR di TV Buku Tamu dihapus. Kalau TV Buku Tamu dan TV Digicam dipasang bersamaan, cukup satu layar dengan satu QR seru. → chat Buku Tamu (local_52c63528).
+2. **Telepon (chat ini):** QR dengar ulang dibuat kecil dengan tulisan "bawa pulang". Kalau ada printer, dicetak di kartu.
+3. **iPadBooth (local_27ab580d):** QR hasil dibuat kecil di sudut cetakan, dengan tulisan "unduh di rumah".
+
 ## Urutan prioritas
 1. **Hardware jalan penuh tanpa satu langkah pun di HP tamu.** Hasilnya otomatis masuk album acara, TV, dan Serah Terima.
 2. **Dua alasan saja tamu membuka HP:**
