@@ -1,13 +1,15 @@
 // Pemutar acara (iPad/proyektor). Mengikuti vinyl_room_state lewat polling 1 detik (lihat CATATAN.md soal Realtime),
 // memegang audio, melapor ack / lagu habis, dan menyinkronkan ulang setelah offline (pemutar menang).
 // ?layar=1 → layar tanpa suara (proyektor), ?kios=1 → tombol disembunyikan.
+// ?kru=1 → mode kru awam: satu tekan (ketuk layar atau tombol remote Bluetooth) = nyalakan + musik jalan; tombol disembunyikan.
 import { rpc, urlFile, keadaan, posisiRuang, slug, qs, siap, bacaKode, simpanKode, uuid, $, esc, fmtWaktu, jagaLayar } from '../bersama/api.js';
 import { Turntable } from '../bersama/vinyl.js';
 import { Pemutar, sesiMedia } from '../bersama/audio.js';
 import { proses, goyang } from '../bersama/interaksi.js';
 
 const layarSaja = qs.get('layar') === '1';
-if (qs.get('kios') === '1') document.body.classList.add('kios');
+const modeKru = qs.get('kru') === '1';
+if (qs.get('kios') === '1' || modeKru) document.body.classList.add('kios');
 const pemutar = layarSaja ? null : new Pemutar('studio');
 let kode = bacaKode('pemutar'), paket = null, versi = -1, tt, online = false, pernahOffline = false, lokal = false, dilaporAkhir = null, antre = Promise.resolve();
 const cadangan = new Map(); // id lagu → blob: URL lagu berikutnya, supaya tetap jalan saat Wi-Fi gedung putus
@@ -132,7 +134,11 @@ async function tarik() {
 
 async function nyalakan() {
   $('#mulai-galat').textContent = '';
-  try { await pemutar?.buka(); await jagaLayar(); $('#mulai').hidden = true; $('#panggung').hidden = false; tarik(); }
+  try {
+    await pemutar?.buka(); await jagaLayar(); $('#mulai').hidden = true; $('#panggung').hidden = false; tarik();
+    // Mode kru: tekan yang sama langsung memutar. Setelah restart di tengah lagu, server sudah 'playing' jadi lagu lanjut dari posisinya.
+    if (modeKru && !layarSaja && paket?.state.status !== 'playing') coba(perintah('PLAY'));
+  }
   catch (e) { $('#mulai-galat').textContent = `Belum berhasil: ${e.message}. Ketuk sekali lagi.`; }
 }
 
@@ -143,6 +149,7 @@ async function awal() {
   try {
     paket = await keadaan(kode, false); terapkanAcara(); await renderInfo();
     if (layarSaja) $('#mulai-ket').textContent = 'Mode layar: tanpa suara, menampilkan lagu yang sedang diputar.';
+    else if (modeKru) { $('#mulai-ket').textContent = 'Tekan tombol remote atau ketuk di mana saja. Musik langsung jalan.'; $('#nyalakan').textContent = 'Mulai musik'; }
     $('#mulai').hidden = false;
   } catch (e) {
     // Hanya kode yang ditolak server yang dihapus; sinyal putus saat dibuka tidak melepas pemutar.
@@ -159,7 +166,19 @@ $('#form-pasang').addEventListener('submit', async (e) => {
     simpanKode('pemutar', k); kode = k; $('#pasang').hidden = true; awal();
   } catch (err) { $('#pasang-galat').textContent = err.message; goyang($('#kode')); }
 });
-$('#nyalakan').addEventListener('click', (e) => { const b = e.currentTarget; b.classList.add('memuat'); nyalakan().finally(() => b.classList.remove('memuat')); });
+const tekanNyalakan = () => { const b = $('#nyalakan'); if (b.disabled || b.classList.contains('memuat')) return; b.classList.add('memuat'); nyalakan().finally(() => b.classList.remove('memuat')); };
+$('#nyalakan').addEventListener('click', tekanNyalakan);
+// Satu tombol untuk kru: ketuk di mana saja di layar mulai, atau tekan tombol apa pun di remote Bluetooth/clicker
+// (tekan tombol = izin bunyi dari browser). Tab/Escape dibiarkan untuk navigasi.
+$('#mulai').addEventListener('click', (e) => { if (modeKru && !e.target.closest('button')) tekanNyalakan(); });
+const TOMBOL = { ' ': 'TOGGLE', Enter: 'TOGGLE', MediaPlayPause: 'TOGGLE', k: 'TOGGLE', ArrowRight: 'NEXT', PageDown: 'NEXT', MediaTrackNext: 'NEXT', ArrowLeft: 'PREV', PageUp: 'PREV', MediaTrackPrevious: 'PREV' };
+addEventListener('keydown', (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select')) return;
+  if (!$('#mulai').hidden) { if (TOMBOL[e.key] || e.key === 'Unidentified') { e.preventDefault(); tekanNyalakan(); } return; }
+  if ($('#panggung').hidden || layarSaja || !TOMBOL[e.key] || e.target.closest?.('button')) return;
+  e.preventDefault(); const c = TOMBOL[e.key];
+  coba(perintah(c === 'TOGGLE' ? (paket?.state.status === 'playing' ? 'PAUSE' : 'PLAY') : c));
+});
 $('#transport').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const c = b.dataset.cmd; coba(proses(b, () => perintah(c === 'TOGGLE' ? (paket?.state.status === 'playing' ? 'PAUSE' : 'PLAY') : c))); });
 $('#hemat').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); tt.setHemat(on); });
 $('#penuh').addEventListener('click', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}); });
