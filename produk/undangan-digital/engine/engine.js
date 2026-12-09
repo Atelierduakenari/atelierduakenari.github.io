@@ -642,6 +642,7 @@
     stage.hidden = true; stage.innerHTML = '';
     $('#cover').hidden = true; $('#main').hidden = false;
     theme.decorate?.($('#main'), ev);
+    if ('IntersectionObserver' in window) { const io = new IntersectionObserver((l) => l.forEach((e) => e.target.getAnimations?.({ subtree: true }).forEach((x) => { if (x.effect?.getTiming().iterations === Infinity) e.isIntersecting && !document.body.classList.contains('ad-diam') ? x.play() : x.pause(); })), { rootMargin: '300px 0px' }); const m = $('#main'); m.querySelectorAll(':scope > *').forEach((x) => io.observe(x)); new MutationObserver((l) => l.forEach((r) => r.addedNodes.forEach((x) => { if (x.nodeType === 1) io.observe(x); }))).observe(m, { childList: true }); } // off-screen sections pause only their endless decoration (entrance animations untouched; scenes added later included)
     if (theme.hias) hiasKit(theme.hias);
     if (theme.tabur?.length && !reduce) tabur(theme.tabur);
     $('#main').focus({ preventScroll: true }); scrollTo(0, 0); pasNama();
@@ -785,6 +786,7 @@
     const simpan = `dk-pintu:${slug}`, keLink = (k) => { const u = new URL(location.href); u.searchParams.set('u', k); u.searchParams.delete('kepada'); location.replace(u.href); };
     try { const s = localStorage.getItem(simpan); if (s && s !== code) return keLink(s); if (s) localStorage.removeItem(simpan); } catch {}
     const inner = $('#cover .cover-inner'); if (!inner || $('#pintu')) return;
+    const pihak = jenis().acara === 'pernikahan' ? 'pengantin' : 'tuan rumah'; // birthdays, syukuran, office events have no bride and groom
     $('#open').hidden = true; inner.querySelector('.cover-to')?.setAttribute('hidden', '');
     const wa = ev.pintu_wa && /^\d{8,15}$/.test(ev.pintu_wa) ? ev.pintu_wa.replace(/^0/, '62') : '';
     const box = Object.assign(document.createElement('div'), { id: 'pintu', className: 'pintu' });
@@ -794,12 +796,12 @@
         <label class="pintu-isian">Nama Anda<input id="pintu-nama" autocomplete="name" maxlength="60" required></label>
         <button type="submit" class="btn btn-primary">Masuk</button>
         <p class="pintu-pesan" role="alert" hidden></p></form>
-        <p class="pintu-atau"><span>belum punya kode?</span></p>` : `<p class="pintu-teks">Link ini belum terdaftar. Minta izin, nanti pengantin mengirim link undangan untuk Anda.</p>`}
-      <button type="button" class="btn pintu-buka-minta" id="pintu-buka-minta" aria-expanded="false" aria-controls="pintu-minta">Minta izin ke pengantin</button>
+        <p class="pintu-atau"><span>belum punya kode?</span></p>` : `<p class="pintu-teks">Undangan ini khusus untuk tamu yang terdaftar. Minta izin dulu, nanti ${pihak} mengirim link undangan untuk Anda.</p>`}
+      <button type="button" class="btn pintu-buka-minta" id="pintu-buka-minta" aria-expanded="false" aria-controls="pintu-minta">Minta izin ke ${pihak}</button>
       <form class="pintu-form" id="pintu-minta" hidden novalidate>
         <label class="pintu-isian">Nama Anda<input id="pintu-m-nama" autocomplete="name" maxlength="60" required></label>
         <label class="pintu-isian">Nomor WhatsApp<input id="pintu-m-hp" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="08…"></label>
-        <label class="pintu-isian">Pesan untuk pengantin <small>(boleh kosong)</small><input id="pintu-m-pesan" maxlength="160" placeholder="Misalnya: teman kantor Bima"></label>
+        <label class="pintu-isian">Pesan untuk ${pihak} <small>(boleh kosong)</small><input id="pintu-m-pesan" maxlength="160" placeholder="Misalnya: teman kantor Bima"></label>
         <input class="pintu-jebak" id="pintu-m-web" tabindex="-1" autocomplete="off" aria-hidden="true">
         <button type="submit" class="btn btn-primary">Kirim permintaan</button>
         <p class="pintu-pesan" role="alert" hidden></p></form>
@@ -812,16 +814,16 @@
     if (fm) fm.onsubmit = async (e) => {
       e.preventDefault();
       const kode = $('#pintu-kode').value.trim(), nama = $('#pintu-nama').value.replace(/\s+/g, ' ').trim(), b = fm.querySelector('button');
-      if (!kode) return salah(fm, 'Tulis kode undangan dari pengantin.');
+      if (!kode) return salah(fm, `Tulis kode undangan dari ${pihak}.`);
       if (nama.length < 2) return salah(fm, 'Tulis nama Anda.');
-      b.disabled = true; fm.querySelector('.pintu-pesan').hidden = true;
+      b.disabled = true; b.textContent = 'Memeriksa kode…'; fm.querySelector('.pintu-pesan').hidden = true; // sentuh.js adds the jasmine loader to a busy button
       try {
         const k = await api.pintuMasuk(kode, nama);
-        if (!k) { salah(fm, 'Kode undangan salah. Periksa lagi pesan dari pengantin.'); return; }
+        if (!k) { salah(fm, `Kode undangan salah. Periksa lagi pesan dari ${pihak}.`); return; }
         if (k === 'demo') { ev.guest_name = guest = nama; box.remove(); $('#open').hidden = false; inner.querySelector('.cover-to')?.removeAttribute('hidden'); bind(); photos(); schedule(); countdown(); gift(); rsvp(); qrCheckin(); wishes(); share(); extras(); hub(); $('#open').addEventListener('click', open); $('#open').focus(); return; }
         try { localStorage.setItem(simpan, k); } catch {}
         keLink(k);
-      } catch (err) { salah(fm, pesanGagal(err)); } finally { b.disabled = false; }
+      } catch (err) { salah(fm, pesanGagal(err)); } finally { b.disabled = false; b.textContent = 'Masuk'; }
     };
     const bm = $('#pintu-buka-minta'), mf = $('#pintu-minta');
     bm.onclick = () => { mf.hidden = !mf.hidden; bm.setAttribute('aria-expanded', String(!mf.hidden)); if (!mf.hidden) { $('#pintu-m-nama').value ||= $('#pintu-nama')?.value || kepada; $('#pintu-m-nama').focus(); } };
@@ -835,7 +837,7 @@
         await api.pintuMinta({ name, phone, note, trap: $('#pintu-m-web').value });
         mf.reset(); mf.hidden = true; bm.hidden = true; fm && (fm.hidden = true); box.querySelector('.pintu-atau')?.setAttribute('hidden', '');
         const t = $('#pintu-terkirim'); t.hidden = false;
-        t.querySelector('.ok').textContent = `Terima kasih, ${name}. Permintaan sudah sampai ke pengantin. Link undangan akan dikirim lewat WhatsApp setelah disetujui.`;
+        t.querySelector('.ok').textContent = `Terima kasih, ${name}. Permintaan sudah sampai ke ${pihak}. Link undangan akan dikirim lewat WhatsApp setelah disetujui.`;
         const w = $('#pintu-wa'); if (w) w.href = `https://wa.me/${wa}?text=${encodeURIComponent(`Halo, saya ${name}. Saya baru minta izin membuka undangan ${(ev.names || []).join(' & ')}.${note ? ` (${note})` : ''}`)}`;
       } catch (err) { salah(mf, pesanGagal(err)); } finally { b.disabled = false; }
     };

@@ -36,3 +36,5 @@
 .theme-pixel .hero .names{font-family:var(--font-display);font-size:var(--display-size);line-height:1.05;color:var(--fg)}
 /* Press Start 2P is very wide: keep the big countdown inside a phone screen */
 .theme-pixel .sec.countdown .cd b{font-size:clamp(20px,6.6vw,30px)}
+/* 200% text: the wide pixel font must break long words instead of pushing the page wider than the phone */
+.theme-pixel :is(p,li,h2,h3){overflow-wrap:anywhere}

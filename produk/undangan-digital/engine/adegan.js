@@ -95,6 +95,9 @@
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ad-dress', textContent: 'Dress code' });
     b.onclick = () => guide.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     document.body.appendChild(b);
+    // hidden while the opening section is on screen, so it never covers the names or the date
+    const hero = main.querySelector('.sec.hero');
+    if (hero && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => b.classList.toggle('ad-dress-tunggu', e.isIntersecting), { threshold: .35 }).observe(hero);
   }
 
   // Hiasan yang bergerak terus (kelopak, burung, bunga bergoyang) harus bisa dihentikan tamu.
@@ -103,6 +106,8 @@
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ad-gerak', innerHTML: '<span aria-hidden="true"></span>' });
     const atur = (diam) => {
       document.body.classList.toggle('ad-diam', diam);
+      // animations engine.js paused/played by script ignore the CSS pause, so the button drives them directly too
+      document.getAnimations?.().forEach((x) => { if (x.effect?.getTiming().iterations === Infinity) diam ? x.pause() : x.play(); });
       b.setAttribute('aria-pressed', String(diam));
       b.setAttribute('aria-label', diam ? 'Jalankan lagi gerak hiasan' : 'Hentikan gerak hiasan');
       b.title = diam ? 'Jalankan lagi gerak hiasan' : 'Hentikan gerak hiasan';

@@ -15,7 +15,7 @@ a{color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .skip{position:absolute;left:-999px;top:8px;background:var(--fg);color:var(--bg);padding:10px 14px;z-index:50;border-radius:8px}
 .skip:focus{left:12px}
-.state{min-height:100vh;min-height:100svh;display:grid;place-items:center;align-content:center;gap:16px;text-align:center;padding:24px;color:var(--muted)}
+.state{min-height:100vh;min-height:100svh;display:grid;place-items:center;align-content:center;gap:16px;text-align:center;padding:24px;color:var(--fg)}
 .state>*{max-width:min(100%,34ch);min-width:0;margin:0}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:999px;
@@ -537,7 +537,7 @@ body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(
 .pintu-isian input{min-height:48px}
 #pintu-kode{letter-spacing:.12em;text-transform:uppercase;font-weight:600}
 .pintu .btn{width:100%;min-height:48px}
-.pintu-pesan{margin:0;font-size:14px;color:#9B1C1C}
+.pintu-pesan{margin:0;font-size:15px;font-weight:600;color:#9B1C1C;background:#FFF4F2;border-radius:8px;padding:6px 10px} /* own light chip: readable on dark themes too */
 .pintu-atau{display:flex;align-items:center;gap:10px;margin:2px 0;font-size:13px;color:var(--muted,var(--fg))}
 .pintu-atau::before,.pintu-atau::after{content:"";flex:1;height:1px;background:currentColor;opacity:.35}
 .pintu-buka-minta{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
@@ -545,3 +545,5 @@ body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(
 .pintu-terkirim .ok{margin:0;font-size:15px;line-height:1.5;color:var(--fg)}
 .pintu-jebak{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
 @media (prefers-reduced-motion:reduce){.pintu{animation:none}}
+/* the bottom nav must not cover the second name on the opening section: the photo arch shrinks so both names fit on the first screen */
+body.ada-nav-bawah .sec.hero .hero-foto{width:min(100%,calc(56vh * .72));height:56vh;width:min(100%,calc(56svh * .72));height:56svh}

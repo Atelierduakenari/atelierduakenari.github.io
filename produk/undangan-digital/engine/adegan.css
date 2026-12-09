@@ -168,3 +168,5 @@ body.ad-lapis{background:var(--gelap,#2B1809)}
   .ad-partikel,.ad-langit{display:none}.ad-latar{animation:none}.ad-muncul{opacity:1;transform:none}.ad-g{opacity:1}
   .sec.ad-pembuka,.ad-buka-scene>*,.ad-buka-judul>*,.sec.ad-pembuka .ad-buka-nama,.ad-buka-ajak,.ad-buka-ajak span::after{animation:none!important}
 }
+/* dress code button waits until the opening section scrolls away (opacity + visibility, never display) */
+.ad-dress{transition:opacity .25s,visibility .25s}.ad-dress.ad-dress-tunggu{opacity:0;visibility:hidden}

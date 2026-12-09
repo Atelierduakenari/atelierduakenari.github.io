@@ -236,3 +236,5 @@ body.theme-peranakan #main .sec>.pk-naskah{position:absolute;inset:-6%;width:aut
 @media (prefers-reduced-motion:reduce){.pk-langit,.pk-kilau{display:none!important}.pk-sela,.pk-tutup-bebek img{opacity:1;translate:0 0;transition:none;animation:none!important}.pk-naskah{animation:none!important}}
 /* tap: red lacquer with a gold rim, like the doors */
 .theme-peranakan .sentuh-riak{background:radial-gradient(circle,rgba(168,35,31,.4) 0 45%,transparent 46%);box-shadow:0 0 0 2px rgba(201,151,63,.9)}
+/* dark closing band: red accent on marun was 2.3:1; the seal's gold reads at about 10:1 */
+.theme-peranakan .pita-gelap :is(h2,h2 *,.pk-doa span){color:#F3D9A0}
