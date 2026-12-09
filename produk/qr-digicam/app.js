@@ -277,7 +277,7 @@
       if (LIVE) { // acara sungguhan: dari Supabase (fungsi get_event milik Undangan Digital)
         if (code.length < 6) throw new Error('kode');
         const r = await fetch(`${CFG.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/rpc/get_event`, { method: 'POST',
-          headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+          headers: { ...CFG.SKEMA, apikey: CFG.SUPABASE_ANON_KEY, Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ p_slug: slug, p_code: null }) });
         ev = r.ok ? await r.json() : null;
         if (!ev) throw new Error('404');

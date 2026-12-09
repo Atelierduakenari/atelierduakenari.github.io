@@ -7,6 +7,7 @@ Layanan kenangan acara: undangan digital, telepon pesan suara, iPadBooth, QR dig
 - Sebelum menyentuh tema undangan, jenis acara, atau fitur tamu: `.claude/skills/atelier-invitation-architect/SKILL.md`.
 - Aturan bersama semua produk: `produk/KONVENSI.md`.
 - Standar desain dan gerbang rilis: `brand/STANDAR-DESAIN.md`.
+- Database (sejak Des 2026 schema `kenari` di project bersama Usaha Koi & Kenari): `supabase/USAHA.md`.
 
 ## Aturan tetap
 
@@ -20,7 +21,8 @@ Layanan kenangan acara: undangan digital, telepon pesan suara, iPadBooth, QR dig
 ## Perintah uji
 
 - `node supabase/uji.mjs`: skema database (PGlite).
-- `python supabase/gabung.py`: merakit `supabase/JALANKAN-PERTAMA.sql` dari file SQL yang sudah di-commit.
+- `python supabase/gabung.py`: merakit `supabase/JALANKAN-PERTAMA.sql` (project lama) dan `supabase/JALANKAN-DI-USAHA.sql` (schema kenari) dari file SQL yang sudah di-commit.
+- `node supabase/uji-usaha.mjs`: schema kenari di project bersama; milik Tjap Dua Koi tidak boleh berubah (PGlite).
 - `node produk/undangan-digital/uji-hp.mjs`: undangan di ukuran HP (headless Chrome).
 - `node produk/undangan-digital/uji-tahan.mjs <slug>`: sembilan kasus tahan banting (sinyal buruk, teks besar, draf hilang, mode gelap, kirim dua kali, tombol kembali, nama panjang, HP diputar, kode jahat di nama).
 - `node produk/bersama/uji-tema.mjs`: tema bersama.

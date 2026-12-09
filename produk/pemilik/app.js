@@ -50,14 +50,14 @@
   async function token() { if (sesi && sesi.exp - Date.now() < 60000) await segarkan(); return sesi?.access_token; }
   function keluarPaksa() { hapusSesi(); location.hash = ''; location.reload(); }
   async function api(path, opt = {}, coba = true) {
-    const r = await fetch(`${C.SUPABASE_URL}${path}`, { ...opt, headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+    const r = await fetch(`${C.SUPABASE_URL}${path}`, { ...opt, headers: { ...(path.startsWith('/rest/v1/') ? C.SKEMA : null), apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
     if (r.status === 401 && coba && await segarkan()) return api(path, opt, false);
     if (r.status === 401) { keluarPaksa(); throw new Error('Sesi habis'); }
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || `HTTP ${r.status}`);
     return r.status === 204 ? null : r.json();
   }
   async function hitung(tabel, id) {
-    const r = await fetch(`${C.SUPABASE_URL}/rest/v1/${tabel}?event_id=eq.${id}&select=event_id`, { method: 'HEAD', headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${await token()}`, Prefer: 'count=exact' } });
+    const r = await fetch(`${C.SUPABASE_URL}/rest/v1/${tabel}?event_id=eq.${id}&select=event_id`, { method: 'HEAD', headers: { ...C.SKEMA, apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${await token()}`, Prefer: 'count=exact' } });
     return r.ok ? Number((r.headers.get('content-range') || '').split('/')[1]) || 0 : null; // null = table not installed yet
   }
   async function pakai(a) { return (hitungan[a.id] ??= Promise.all(PEMAKAIAN.map(([t]) => hitung(t, a.id)))); }
@@ -262,9 +262,9 @@
   // ---------- Not the owner yet: show who is signed in, plus the one SQL paste that makes this account the owner ----------
   // Pasted into the Supabase SQL Editor, so the e-mail (only in the comment) is cut to safe characters and a bad id gets no SQL.
   const sqlPemilik = (id, email) => `-- Dua Kenari: jadikan ${email} satu-satunya pemilik, semua acara pindah ke akun ini.
-delete from public.pemilik where user_id <> '${id}';
-insert into public.pemilik(user_id) values ('${id}') on conflict do nothing;
-update public.events set owner = '${id}' where owner is distinct from '${id}';
+delete from kenari.pemilik where user_id <> '${id}';
+insert into kenari.pemilik(user_id) values ('${id}') on conflict do nothing;
+update kenari.events set owner = '${id}' where owner is distinct from '${id}';
 select email || ' sekarang pemilik' as hasil from auth.users where id = '${id}';`;
   function halamanIzin() {
     let t = {};

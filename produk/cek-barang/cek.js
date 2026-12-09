@@ -97,7 +97,7 @@
     const t = pakaiToken ? await token() : null;
     const ab = new AbortController(), w = setTimeout(() => ab.abort(), 20000);
     let r;
-    try { r = await fetch(C.url + path, { ...opt, signal: ab.signal, headers: { apikey: C.key, Authorization: `Bearer ${t || C.key}`, ...(opt.body && !(opt.body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...(opt.headers || {}) } }); }
+    try { r = await fetch(C.url + path, { ...opt, signal: ab.signal, headers: { ...(path.startsWith('/rest/v1/') ? C.skema : null), apikey: C.key, Authorization: `Bearer ${t || C.key}`, ...(opt.body && !(opt.body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...(opt.headers || {}) } }); }
     catch { throw new Error('Sinyal lemah. Coba lagi.'); } finally { clearTimeout(w); }
     if (r.status === 401 && KENARI && pakaiToken && await segarkanDk()) return minta(path, opt, pakaiToken);
     const j = r.status === 204 ? null : await r.json().catch(() => null);
@@ -107,14 +107,14 @@
   const rpc = (f, args = {}) => minta(`/rest/v1/rpc/${f}`, { method: 'POST', body: JSON.stringify(KENARI && ['cb_data', 'cb_mulai', 'cb_kirim'].includes(f) ? { p_kode: kodeKru() || null, ...args } : args) });
   const rest = (path, method = 'GET', body) => minta(`/rest/v1/${path}`, { method, body: body && JSON.stringify(body), headers: method === 'GET' ? {} : { Prefer: 'return=representation' } });
   async function unggah(path, blob) {
-    try { await minta(`/storage/v1/object/cek-barang/${path}`, { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false' } }); }
+    try { await minta(`/storage/v1/object/${C.bucket || 'cek-barang'}/${path}`, { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false' } }); }
     catch (e) { if (!(e instanceof GagalServer && /exist|duplicate/i.test(e.message))) throw e; } // sudah terunggah di percobaan sebelumnya
   }
   const urlCache = new Map();
   async function tandatangan(paths) {
     const baru = [...new Set(paths.filter((p) => p && !urlCache.has(p)))];
     if (baru.length) {
-      const r = await minta('/storage/v1/object/sign/cek-barang', { method: 'POST', body: JSON.stringify({ expiresIn: 3600, paths: baru }) }).catch(() => []);
+      const r = await minta(`/storage/v1/object/sign/${C.bucket || 'cek-barang'}`, { method: 'POST', body: JSON.stringify({ expiresIn: 3600, paths: baru }) }).catch(() => []);
       for (const x of r || []) if (x.signedURL) urlCache.set(x.path, `${C.url}/storage/v1${x.signedURL}`);
     }
     return (p) => urlCache.get(p) || '';

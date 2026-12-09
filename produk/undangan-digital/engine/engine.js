@@ -23,7 +23,7 @@
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
     const r = await fetch(`${cfg.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
       method: 'POST', signal: stop.signal,
-      headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      headers: { ...cfg.SKEMA, apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
     }).finally(() => clearTimeout(t));
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || `HTTP ${r.status}`);

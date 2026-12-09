@@ -1,6 +1,12 @@
 -- ATELIER DUA KENARI · jalankan di SQL Editor project Supabase "dua-kenari". Aman diulang.
 -- File ini DIBUAT OTOMATIS oleh supabase/gabung.py dari SQL tiap produk. Jangan diedit langsung.
 
+do $$ begin
+  if to_regclass('public.pos_notas') is not null or to_regnamespace('kenari') is not null then
+    raise exception 'Ini project bersama Usaha Koi & Kenari: jalankan supabase/JALANKAN-DI-USAHA.sql, bukan JALANKAN-PERTAMA.sql';
+  end if;
+end $$;
+
 -- ===================== Hak akses API untuk pemilik yang login (baris tetap dijaga RLS; produk boleh mencabut sesudahnya)
 grant usage on schema public to anon, authenticated;
 alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;

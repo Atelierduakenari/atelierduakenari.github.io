@@ -86,7 +86,7 @@
     let tok = null; try { tok = sessionStorage.getItem('dk-owner'); } catch {}
     if (!tok) { $('#state').hidden = true; $('#login').hidden = false; return; }
     const r = await fetch(`${C.SUPABASE_URL}/rest/v1/delivery_reminders?select=*&order=purge_after.asc`,
-      { headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${tok}` } });
+      { headers: { ...C.SKEMA, apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${tok}` } });
     if (r.status === 401) { try { sessionStorage.removeItem('dk-owner'); } catch {} return muat(); }
     if (!r.ok) throw new Error();
     tampil(await r.json());

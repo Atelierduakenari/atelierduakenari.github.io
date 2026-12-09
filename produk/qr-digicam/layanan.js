@@ -9,7 +9,7 @@ window.Digicam = (() => {
   const head = { apikey: CFG.SUPABASE_ANON_KEY, Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' };
 
   async function rpc(fn, args) {
-    const r = await fetch(`${base}/rest/v1/rpc/${fn}`, { method: 'POST', headers: head, body: JSON.stringify(args) });
+    const r = await fetch(`${base}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { ...head, ...CFG.SKEMA }, body: JSON.stringify(args) });
     const d = await r.json().catch(() => null);
     if (!r.ok) throw new Error(d?.message || `HTTP ${r.status}`);
     return d;

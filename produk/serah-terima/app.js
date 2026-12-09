@@ -21,7 +21,7 @@
   async function rpc(name, args) {
     const r = await fetch(`${C.SUPABASE_URL}/rest/v1/rpc/${name}`, {
       method: 'POST',
-      headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${C.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      headers: { ...C.SKEMA, apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${C.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
     });
     if (!r.ok) throw new Error('rpc');

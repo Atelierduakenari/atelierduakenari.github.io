@@ -24,7 +24,7 @@ window.DigicamRol = (() => {
 
   async function rpc(fn, args) {
     const r = await fetch(`${cfg.url}/rest/v1/rpc/${fn}`, { method: 'POST',
-      headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+      headers: { ...(window.UNDANGAN_CONFIG || {}).SKEMA, apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
     const d = await r.json().catch(() => null);
     if (!r.ok) throw Object.assign(new Error(d?.message || `RPC ${r.status}`), { tetap: r.status === 400, status: r.status });
     return d;

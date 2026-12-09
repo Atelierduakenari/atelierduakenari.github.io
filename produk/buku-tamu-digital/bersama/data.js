@@ -44,7 +44,7 @@ window.BT = (() => {
   async function rpc(fn, args) {
     const r = await fetch(`${cfg.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
       method: 'POST', cache: 'no-store',
-      headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+      headers: { ...cfg.SKEMA, apikey: cfg.SUPABASE_ANON_KEY, Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
     });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || `HTTP ${r.status}`);

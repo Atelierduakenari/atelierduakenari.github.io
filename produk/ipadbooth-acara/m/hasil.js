@@ -10,7 +10,7 @@ const G=window.DKGerak||{sibuk:(b,f)=>Promise.resolve().then(f),layar(){},kabar(
 function tampil(id){for(const s of document.querySelectorAll("main section")){const t=s.id===id;if(t&&s.hidden)G.layar(s);s.hidden=!t}}
 function galat(t){$("galat").textContent=t;tampil("s-galat")}
 const hdr={"Content-Type":"application/json",apikey:CFG.supabaseKey,Authorization:"Bearer "+CFG.supabaseKey};
-async function rpc(fn,a){const r=await fetch(CFG.supabaseUrl.replace(/\/+$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:hdr,body:JSON.stringify(a)});
+async function rpc(fn,a){const r=await fetch(CFG.supabaseUrl.replace(/\/+$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:{...hdr,...CFG.skema},body:JSON.stringify(a)});
   if(!r.ok)throw new Error("Server "+r.status);return r.json()}
 
 function pakaiTema(d){
