@@ -60,16 +60,18 @@ console.log('uji-bagi: semua lolos', p, t);
 
 // 3. Halaman "Kenangan saya": ingatan tamu di HP ini muncul tanpa mengetik nama; token jahat ditolak.
 const k = await buka(`${BASE}/produk/tamu/?e=contoh-jawa`, 390, 844, `(async () => {
-  DK_TAMU.catat('contoh-jawa', { nama: 'Rina', dc: 'abc123XYZ', foto: 3, suara: 'tok3n-aman-1234567890' });
+  DK_TAMU.catat('contoh-jawa', { nama: 'Rina', dc: 'abc123XYZ', foto: 3, suara: 'tok3n-aman-1234567890', booth: '0f8b2c1e-1111-4222-8333-944455556666_ab_cd-EFGH1234ijkl5678mn' });
   DK_TAMU.catat('contoh-jawa', { suara: '"><img src=x onerror=alert(1)>' });
   const f = document.createElement('iframe'); f.src = location.href; document.body.append(f);
   await new Promise((r) => (f.onload = r)); await new Promise((r) => setTimeout(r, 1500));
   const d = f.contentDocument;
   return { halo: d.querySelector('#halo').textContent, kamera: d.querySelector('#kamera-buka').getAttribute('href'),
-    suara: [...d.querySelectorAll('#suara-list a')].map((a) => a.getAttribute('href')), ucapan: !d.querySelector('#k-ucapan').hidden };
+    suara: [...d.querySelectorAll('#suara-list a')].map((a) => a.getAttribute('href')), ucapan: !d.querySelector('#k-ucapan').hidden,
+    booth: [...d.querySelectorAll('#booth-list a')].map((a) => a.getAttribute('href')) };
 })()`);
 assert.equal(k.halo, 'Halo, Rina.');
 assert.match(k.kamera, /qr-digicam\/\?e=contoh-jawa&k=abc123XYZ$/);
 assert.deepEqual(k.suara, ['../telepon-pesan-suara/dengar/?e=contoh-jawa&t=tok3n-aman-1234567890'], 'hanya token sah');
 assert.ok(k.ucapan);
+assert.deepEqual(k.booth, ['../ipadbooth-acara/m/?f=0f8b2c1e-1111-4222-8333-944455556666&s=ab_cd-EFGH1234ijkl5678mn'], 'kode booth berisi _ tidak terpotong');
 console.log('uji-bagi: halaman Kenangan saya lolos', k);
