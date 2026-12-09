@@ -40,6 +40,62 @@ Versi 3, 10 Des 2026. Dasarnya dua arahan pemilik:
 2. **Telepon (chat ini):** QR dengar ulang dibuat kecil dengan tulisan "bawa pulang". Kalau ada printer, dicetak di kartu.
 3. **iPadBooth (local_27ab580d):** QR hasil dibuat kecil di sudut cetakan, dengan tulisan "unduh di rumah".
 
+## Bab 2. Hardware + software untuk kru awam
+
+Prinsip pemilik:
+- "Ada beberapa hal memang perlu hardware, jangan paksa semua software... bisa di-mix, jadi orang yang pakai kita nda harus expert."
+- "Tamu tuh bisa bayi sampai lansia."
+
+**Target untuk setiap alat:**
+- Menyala langsung ke tugasnya (PWA atau kiosk, jalan sendiri).
+- **Satu tombol** untuk mulai.
+- **Tanpa setelan di lokasi**: kode perangkat sudah diisi di rumah dan diingat alatnya.
+- **Mati lalu nyala lagi = kembali seperti semula.**
+
+**Ukuran tamu (wajib diuji di setiap produk):** "bisa dipakai nenek tanpa bantuan, atau dengan 1 kalimat dari kru". Rinciannya:
+- Teks besar.
+- Satu aksi yang jelas.
+- Petunjuk berupa gambar atau suara, bukan bacaan panjang.
+- Hitung mundur besar di booth.
+- Tidak ada yang mewajibkan HP tamu.
+
+### Per produk
+
+| Produk | Yang dilakukan kru di lokasi sekarang | Lebih mudah dengan hardware | Uji "nenek" | Chat |
+|---|---|---|---|---|
+| **Telepon Pesan Suara** | Pasang kode perangkat sekali (diingat tablet). Setiap acara: buka aplikasi (PWA), cek mikrofon di menu uji. **Tamu menyentuh layar untuk mulai**, juga di mode gagang. | **Gagang dengan sakelar kait**: diangkat = mulai rekam, ditutup = selesai. Sakelar dibaca sebagai tombol keyboard USB, jadi **perlu sedikit software** (belum ada pembaca tombolnya). Suara petunjuk keras lewat gagang. Stand tablet terkunci. | Angkat gagang → dengar "Silakan bicara setelah bunyi" → bicara → tutup. Tanpa membaca, nama tidak wajib. Volume keras untuk telinga lansia. | chat ini |
+| **QR Digicam + TV** | TV: buka tautan TV dari dasbor, ketuk "Layar penuh" (2 ketukan). Kartu meja: **sekarang bisa dicetak dari dasbor** ("Digicam: cetak kartu meja (PDF)"). | Kartu meja cetak (A6 datar atau tenda). Stick Android TV / Smart TV yang membuka TV acara otomatis saat menyala. | Tamu yang tidak paham HP **cukup menonton TV**; tidak ada yang wajib. Bila mau ikut: kru bantu memotret dengan HP kru (1 kalimat: "Mau saya fotokan untuk tampil di TV?"). | chat ini |
+| **iPadBooth stand & keliling** | (perkiraan, dicek chat iPadBooth) Pasang acara dan kode, pilih bingkai, uji kamera. | **Remote shutter Bluetooth / tombol besar** untuk jepret tanpa menyentuh layar. Ring light. **Bangku/kursi** untuk anak dan lansia. Printer foto langsung tersambung. Stand terkunci mode kiosk. | Hitung mundur besar 3-2-1 dengan suara. Bingkai lebar untuk **keluarga atau rombongan** sebagai bawaan. Kursi untuk lansia. Kru memegang remote. | iPadBooth (local_27ab580d) |
+| **Buku Tamu meja / check-in** | Pasang kode perangkat (`d`). Petugas memindai QR undangan **hanya di browser yang mendukung pemindai** (iPad belum), selain itu mencari nama. | **Pemindai QR USB/Bluetooth** (bekerja seperti keyboard) supaya check-in di iPad cukup satu pindai. Stand tablet. | Tamu lansia cukup menyebut nama, kru yang mencari. | Buku Tamu (local_52c63528) |
+| **Lagu Acara** | (perkiraan, dicek chat Lagu Acara) Buka pemutar, pilih daftar lagu. | Speaker yang tersambung tetap (kabel/Bluetooth). Satu tombol putar/jeda besar (remote media Bluetooth). | Tidak ada interaksi tamu. | Lagu Acara (local_57e97386) |
+
+**Untuk semua alat:** kartu SOP 1 halaman yang dilaminasi untuk kru (nyalakan → cek 1 hal → siap), dan powerbank atau UPS mini supaya listrik putus tidak memutus acara.
+
+### Daftar belanja (usulan; harga **perkiraan**, belum dicek toko; pemilik yang memutuskan)
+
+| Barang | Kisaran harga | Untuk | Alasan |
+|---|---|---|---|
+| Remote shutter Bluetooth | Rp30–80 rb | iPadBooth | Kru/tamu menjepret tanpa menyentuh layar; framing tidak goyang |
+| Tombol besar Bluetooth/USB (tombol arcade) | Rp100–250 rb | iPadBooth, Telepon | Satu tombol yang jelas untuk anak dan lansia |
+| Gagang telepon retro USB + sakelar kait | Rp150 rb – 1 jt | Telepon (paket "Telepon + Gagang Retro") | Diangkat = rekam, ditutup = selesai; volume keras di telinga |
+| Pemindai QR USB/Bluetooth | Rp250–600 rb | Buku Tamu check-in | Check-in di iPad satu pindai; tidak bergantung browser |
+| Printer foto (mis. Canon Selphy) + kertas | Rp2–2,5 jt (+ Rp4–5 rb/lembar) | iPadBooth | Cetakan langsung, dengan QR kecil "unduh di rumah" |
+| Printer thermal 58 mm Bluetooth | Rp200–400 rb | Telepon (kartu suara), kartu kecil | Kartu "dengar lagi di rumah" bawa pulang |
+| Stand tablet terkunci (kiosk) | Rp300 rb – 1,5 jt / buah | Telepon, Buku Tamu, booth | Aman dari tamu/anak; posisi tetap |
+| Stick Android TV / streamer | Rp600 rb – 1 jt | TV acara | TV langsung membuka slideshow; tanpa laptop |
+| Ring light + bangku lipat | Rp150–400 rb + Rp150–300 rb | iPadBooth | Wajah lansia terang; anak dan lansia bisa duduk |
+| Powerbank besar / UPS mini | Rp300–600 rb | semua | Listrik venue putus tidak menghentikan alat |
+| Laminating kartu SOP | Rp5–10 rb / lembar | semua | Kru awam bisa menjalankan alat tanpa bertanya |
+
+### Pekerjaan software yang muncul dari hardware (setelah pemilik memilih barang)
+1. **Telepon (chat ini):**
+   - Baca sakelar kait gagang sebagai tombol (angkat = mulai, tutup = selesai), plus tombol besar.
+   - Suara petunjuk direkam.
+   - Uji "nenek".
+2. **iPadBooth:** dukungan remote shutter/tombol besar, bingkai keluarga atau rombongan sebagai bawaan, hitung mundur besar dengan suara.
+3. **Buku Tamu:** pemindai QR USB (input keyboard) di halaman check-in.
+4. **Semua:** mode kiosk dan pulih setelah restart. Telepon sudah PWA. TV Digicam perlu "pasang sekali, buka sendiri".
+
 ## Urutan prioritas
 1. **Hardware jalan penuh tanpa satu langkah pun di HP tamu.** Hasilnya otomatis masuk album acara, TV, dan Serah Terima.
 2. **Dua alasan saja tamu membuka HP:**
