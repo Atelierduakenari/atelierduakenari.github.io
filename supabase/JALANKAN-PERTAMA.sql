@@ -1411,7 +1411,7 @@ declare v_event uuid := device_event(p_slug, p_kode, 'foto-tamu');
 begin
   if v_event is null or p_r2_key !~ ('^events/' || p_slug || '/buku-tamu-digital/[0-9-]+/[a-z0-9-]+\.(jpg|png|webp|weba|m4a)$') then return false; end if;
   if (select count(*) from gb_tiket where event_id = v_event and created_at > now() - interval '1 minute') >= 30
-     or (select count(*) from gb_tiket where event_id = v_event and created_at > now() - interval '1 day') >= 800 then return false; end if;
+     or (select count(*) from gb_tiket where event_id = v_event and created_at > now() - interval '1 day') >= 600 then return false; end if;
   insert into gb_tiket(r2_key, event_id) values (p_r2_key, v_event) on conflict do nothing;
   return true;
 end $$;
