@@ -205,17 +205,14 @@ function masukBooth(){galat("");$("cermin").classList.toggle("balik",S.mirror);i
 const tidur=ms=>new Promise(r=>setTimeout(r,ms));
 async function hitungMundur(n){const h=$("hitung");for(let i=n;i>0;i--){G.detak(h,String(i));await tidur(900)}G.detak(h,"")}
 function kilat(){const k=$("kilat");k.classList.add("on");requestAnimationFrame(()=>requestAnimationFrame(()=>k.classList.remove("on")))}
-// Cahaya redup (FITUR 109): ukur terang gambar kecil; gelap = cerahkan sedikit + layar putih sebagai lampu untuk kamera depan.
-function terang(src){try{const c=document.createElement("canvas");c.width=c.height=24;const x=c.getContext("2d");
-  x.drawImage(src,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
-  return s/(d.length/4)/255}catch(e){return 0.5}}
+// Cahaya redup (FITUR 109): K.terang (mesin bersama); gelap = layar putih sebagai lampu untuk kamera depan.
 
 async function mulai(){
   if(S.sibuk)return;S.sibuk=true;$("mulai").disabled=true;mulaiSewa();
   let rek=null;
   try{
     const n=I.LAYOUT[S.gaya].shots,shots=[],v=$("vid");
-    const gelap=terang(v)<0.3;
+    const gelap=K.terang(v)<0.3;
     if($("pakai-video").checked&&S.sumber!=="hp")rek=K.rekam(); // klip gerak di sekitar foto pertama
     for(let i=0;i<n;i++){
       $("ke").textContent=n>1?`Foto ${i+1} dari ${n}`:"";
