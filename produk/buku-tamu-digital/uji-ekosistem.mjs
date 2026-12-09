@@ -30,7 +30,8 @@ const shot = async (n) => { if (!OUT) return; const r = await send('Page.capture
 const buka = async (path, w = 390, h = 844) => { await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 800 }); errs = []; await send('Page.navigate', { url: B + 'buku-tamu-digital/' + path }); await sleep(2200); };
 await send('Runtime.enable'); await send('Page.enable');
 await send('Fetch.enable', { patterns: [{ urlPattern: '*config.js*' }, { urlPattern: '*/tiruan/*' }] });
-await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*vbeueqssgurlxbtbdxtg*', '*trqjrhgtvvfviwcdhccp*'] }); // never the real database
+await send('Network.enable'); await send('Network.setBypassServiceWorker', { bypass: true }); // SW fetches would skip the fake config
+await send('Network.setBlockedURLs', { urls: ['*vbeueqssgurlxbtbdxtg*', '*trqjrhgtvvfviwcdhccp*'] }); // never the real database
 
 // 1. kode tamu dari undangan
 tiruan = true;
