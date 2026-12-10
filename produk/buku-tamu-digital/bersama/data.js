@@ -8,6 +8,12 @@ window.BT = (() => {
   const slug = (qs.get('e') || '').replace(/[^a-z0-9-]/gi, '').toLowerCase();
   const key = (qs.get('k') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   const device = (qs.get('d') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);   // kode perangkat tablet acara
+  // kode tamu undangan (?u=): nama terisi sendiri & ucapan tercatat atas nama tamu itu (Pintu Tamu menolak ucapan tanpa kode)
+  // Ingatan HP tamu (bersama/tamu.js, DK_TAMU): kode undangan & kamera dari pintu lain. Tidak di tablet kiosk (dipakai bergantian).
+  const ingat = !qs.has('kiosk') && window.DK_TAMU ? DK_TAMU.baca(slug) : {};
+  const tamuKode = (qs.get('u') || ingat.u || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || null;
+  // QR Digicam (?dc=): kode kamera acara, untuk tautan/QR 'Foto pakai kamera acara' (kodenya sudah tercetak di meja tamu)
+  const kameraKode = (qs.get('dc') || ingat.dc || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   const cfg = window.UNDANGAN_CONFIG || {};
   // ?demo=1 = mockup uji coba: data contoh di browser ini saja, walau config.js sudah tersambung ke Supabase live.
   const demoParam = qs.get('demo') === '1';
@@ -23,7 +29,7 @@ window.BT = (() => {
       'Kapsul waktu': 'Time capsule', 'Kunci di kapsul waktu': 'Seal in time capsule',
       'Pesan untuk dibuka 1 tahun lagi': 'Message to open in one year', 'Ucapan Anda sedang terbang ke layar.': 'Your wish is flying to the screen.',
       'Tulis nama Anda dulu.': 'Please write your name first.', 'Tulis ucapan Anda dulu.': 'Please write your wish first.',
-      'Pindai & tulis ucapan Anda': 'Scan & write your wish', 'Ucapan & doa untuk': 'Wishes for', 'ucapan': 'wishes', 'tamu hadir': 'guests arrived',
+      'Pindai & tulis ucapan Anda': 'Scan & write your wish', 'Pindai & foto pakai kamera acara': 'Scan & use the event camera', 'Ucapan & doa untuk': 'Wishes for', 'ucapan': 'wishes', 'tamu hadir': 'guests arrived',
       'Pilihan pengantin': "Couple's pick", 'Tamu undangan': 'Guest', 'Selamat datang': 'Welcome',
       'Minta hapus data saya': 'Ask to delete my data', 'offline': 'Offline · will send automatically when the signal is back',
       'Ambil polaroid': 'Take a polaroid', 'Boleh kami memotret Anda?': 'May we take your photo?', 'Ya, saya setuju': 'Yes, I agree', 'Tidak, kembali': 'No, go back',
@@ -90,7 +96,7 @@ window.BT = (() => {
   let ev;
   async function event() {
     if (!slug) throw new Error('no slug');
-    if (live) { ev = await rpc('get_event', { p_slug: slug, p_code: null }); if (!ev) throw new Error('not found'); }
+    if (live) { ev = await rpc('get_event', { p_slug: slug, p_code: tamuKode }); if (!ev) throw new Error('not found'); }
     else {
       // Dengan server: file JSON undangan. Dibuka klik dua kali (file://): salinan contoh di contoh.js.
       ev = await fetch(`${U}events/${slug}.json`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -189,7 +195,7 @@ window.BT = (() => {
 
   // ---------- API ----------
   const api = {
-    live, slug, key, device, reduce, esc, wait, store, rpc, event, look, T,
+    live, slug, key, device, tamuKode, kameraKode, ingat, reduce, esc, wait, store, rpc, event, look, T,
     get lang() { return lang; },
     // Pilihan bahasa untuk tamu bila acara memakai dua bahasa. Elemen [data-t] diterjemahkan dari teks Indonesianya.
     bahasa() { if (qs.get('lang')) return [lang]; const b = ev?.guestbook?.bahasa || 'id'; return b === 'id+en' ? ['id', 'en'] : [b]; },
@@ -211,7 +217,7 @@ window.BT = (() => {
     blocked(msg) { const f = document.querySelector('#failed'); document.querySelector('#loading').hidden = true; if (f) { f.querySelector('p').textContent = msg; f.hidden = false; } },
 
     async submit(b) {
-      if (live) return rpc('submit_wish', { p_slug: slug, p_code: null, p_name: b.name, p_text: b.text, p_anon: b.anon, p_trap: b.trap || null });
+      if (live) return rpc('submit_wish', { p_slug: slug, p_code: tamuKode, p_name: b.name, p_text: b.text, p_anon: b.anon, p_trap: b.trap || null });
       await wait(400);
       if (b.trap) return;
       const list = store.get(K.mine, []);
@@ -435,6 +441,18 @@ window.BT = (() => {
       if (!window.qrcode) return `<span class="qr-fallback">${esc(text)}</span>`;
       const q = window.qrcode(0, 'M'); q.addData(text); q.make();
       return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    },
+    // Serah Terima (kenangan lengkap) untuk pengantin: alamatnya bila sudah siap. Isinya tetap dikunci PIN.
+    async serah() {
+      if (!live) return ev?.is_sample ? 'contoh-jawa' : null;
+      return rpc('gb_serah', { p_slug: slug, p_key: key }).catch(() => null);
+    },
+    // QR Digicam acara ini (?dc= dari dasbor): alamat kamera tamu, atau null bila paket/kode tidak ada. Contoh: kamera mode contoh.
+    kamera() {
+      if (!(ev?.paket?.['qr-digicam'] || ev?.is_sample) || !(kameraKode || !live)) return null;
+      const u = new URL('../../qr-digicam/index.html', location.href);
+      u.search = new URLSearchParams({ e: slug, ...(kameraKode ? { k: kameraKode } : {}), ...(demoParam ? { demo: '1' } : {}) }).toString();
+      return u.href;
     },
     url(page, params = {}) {
       const u = new URL(`../${page}/index.html`, location.href);

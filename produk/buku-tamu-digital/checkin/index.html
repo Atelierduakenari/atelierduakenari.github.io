@@ -30,6 +30,8 @@
 <script src="../bersama/data.js" defer></script>
 <script src="../bersama/rasa.js" defer></script>
 <script src="../bersama/avatar.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz" crossorigin="anonymous" defer></script>
+<script src="../bersama/pindai.js" defer></script>
 <script src="checkin.js" defer></script>
 <link rel="stylesheet" href="../../bersama/sentuh.css">
 <script src="../../bersama/sentuh.js" defer></script>
@@ -63,6 +65,7 @@
   <canvas id="avatar" width="10" height="14" aria-hidden="true"></canvas>
   <h2 id="hello"></h2>
   <p class="muted" id="hello-sub"></p>
+  <div class="kamera-qr" id="kamera" hidden><div class="kamera-qr-kode" id="kamera-qr"></div><p>Mau foto? Pindai dengan HP Anda untuk memakai <b>kamera acara</b>.</p></div>
 </section>
 <span class="contoh" id="contoh" hidden>CONTOH</span>
 </body>
