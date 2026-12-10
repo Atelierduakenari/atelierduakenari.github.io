@@ -92,9 +92,18 @@
   function tombolDress(main, ev) {
     const guide = main.querySelector('.sec.guide');
     if (!ev.dress_code || !guide || guide.hidden || document.querySelector('.ad-dress')) return;
-    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ad-dress', textContent: 'Dress code' });
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'ad-dress ad-dress-tunggu', textContent: 'Dress code' }); // starts hidden; shown once the names scroll away
     b.onclick = () => guide.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     document.body.appendChild(b);
+    // waits while the opening names or the closing (names, share buttons) are on screen, so it never sits on them
+    const jaga = [main.querySelector('.sec.hero'), main.querySelector('.sec.share')].filter(Boolean), tampak = new Set();
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((l) => {
+        l.forEach((e) => (e.isIntersecting ? tampak.add(e.target) : tampak.delete(e.target)));
+        b.classList.toggle('ad-dress-tunggu', tampak.size > 0);
+      }, { threshold: .15 });
+      jaga.forEach((x) => io.observe(x));
+    } else b.classList.remove('ad-dress-tunggu');
   }
 
   // Hiasan yang bergerak terus (kelopak, burung, bunga bergoyang) harus bisa dihentikan tamu.

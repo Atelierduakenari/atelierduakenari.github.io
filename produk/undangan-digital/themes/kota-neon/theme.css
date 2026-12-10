@@ -238,3 +238,5 @@ body.theme-kota-neon .wish-list p{font:400 16px/1.5 var(--font-body);letter-spac
 /* tap: a neon ring instead of a soft ripple */
 .theme-kota-neon .sentuh-riak{background:none;border:2px solid var(--teal);box-shadow:0 0 14px var(--teal),inset 0 0 12px rgba(62,240,217,.6)}
 .theme-kota-neon .btn-primary .sentuh-riak{border-color:#FFF1F7;box-shadow:0 0 14px #fff}
+/* stacked neon names are tall: a smaller photo keeps the date clear of the radio button and the bottom nav */
+body.theme-kota-neon.ada-nav-bawah .sec.hero .hero-foto{height:46vh;width:min(100%,calc(46vh * .72));height:46svh;width:min(100%,calc(46svh * .72))}

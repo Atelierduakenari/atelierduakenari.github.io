@@ -27,7 +27,8 @@ const send = (method, params = {}) => new Promise((ok) => { const id = ++seq; wa
 const ev = async (expr) => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result?.value;
 await send('Runtime.enable'); await send('Log.enable'); await send('Page.enable');
 await send('Fetch.enable', { patterns: [{ urlPattern: '*config.js*' }] });
-await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: +dpr, mobile: true });
+const LEBAR = +(process.env.LEBAR || 375), TINGGI = +(process.env.TINGGI || 812); // LEBAR=390 / 430 for other phones
+await send('Emulation.setDeviceMetricsOverride', { width: LEBAR, height: TINGGI, deviceScaleFactor: +dpr, mobile: true });
 await send('Page.navigate', { url: `http://127.0.0.1:8790/undangan-digital/u/?e=${slug}&u=${u}` });
 await sleep(4500);
 const shot = async (name) => { const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); writeFileSync(join(out, name + '.jpg'), Buffer.from(r.data, 'base64')); };
@@ -38,14 +39,30 @@ await ev(`document.querySelectorAll('.dlg-next,button').forEach(b=>{if(/Lanjut|L
 await shot('01-pembuka');
 const secs = await ev(`[...document.querySelectorAll('main .sec')].filter(s=>!s.hidden&&s.offsetHeight).map(s=>s.className.split(' ').slice(1,2)[0])`);
 let i = 2;
+// Corner and floating controls (sound, pause, CONTOH, dress code, music) must not sit on visible text or buttons, and
+// centred items (credit chip, share buttons, dress code) must really be centred (owner, 10 Des: "ada mereng").
+const TINDIH = `(()=>{const W=innerWidth,H=innerHeight,ok=(e)=>{const c=getComputedStyle(e);return c.visibility!=='hidden'&&+c.opacity>0.05&&e.offsetParent!==null||c.position==='fixed'&&c.visibility!=='hidden'&&+c.opacity>0.05};
+  const kotak=(e)=>e.getBoundingClientRect(),kena=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+  const atas=[...document.querySelectorAll('.bunyi-u,.ad-gerak,.contoh,.ad-dress,.music')].filter(e=>!e.hidden&&ok(e)&&kotak(e).width);
+  const isi=[...document.querySelectorAll('main h1,main h2,main h3,main p,main label,main a.btn,main button,main img,.credit-isi')].filter(e=>{const r=kotak(e);return r.width&&r.bottom>0&&r.top<H&&ok(e)&&!e.closest('.sb-dek,[aria-hidden="true"],.nav-bawah')});
+  // text: the glyphs' own boxes (a centred heading's element box spans the whole width); images and buttons: their box
+  const bentuk=(e)=>{if(!e.matches('h1,h2,h3,p,label'))return [kotak(e)];const r=document.createRange();r.selectNodeContents(e);return [...r.getClientRects()].filter(x=>x.width>1)};
+  const out=[];for(const a of atas)for(const b of isi)if(bentuk(b).some(x=>kena(kotak(a),x)))out.push('menimpa: '+a.className.split(' ')[0]+' di atas '+b.tagName+' '+(b.textContent||b.alt||'').trim().slice(0,24));
+  for(const e of document.querySelectorAll('.credit-isi,.sec.share .btn,.ad-dress')){const r=kotak(e);if(!r.width||r.bottom<0||r.top>H||!ok(e))continue;const d=Math.round((r.left+r.right)/2-W/2);if(Math.abs(d)>2)out.push('tidak di tengah: '+e.className.split(' ')[0]+' geser '+d+'px')}
+  return [...new Set(out)].slice(0,6)})()`;
+const tindih = (await ev(TINDIH)).map((t) => `pembuka: ${t}`); // top of the page, controls showing
 for (const c of secs.slice(1)) {
   await ev(`(()=>{const s=document.querySelector('main .sec.${c}');s.classList.add('ad-in');s.scrollIntoView({block:'start'})})()`); await sleep(2200);
   await shot(String(i++).padStart(2, '0') + '-' + c);
+  tindih.push(...(await ev(TINDIH)).map((t) => `${c}: ${t}`));
 }
-const over = await ev(`[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>376||r.left<-1)&&!e.closest('.ad-partikel,.ad-buka-scene,.jw-hias,.jw-buket,.sl-tekan,.lk-bunga,.hk-buket,.hk-ronce,.tm-mawar,.tm-walet,.bu-laut,.bu-kilap-w,.bu-udara,.bu-merak,.bu-sudut,.bu-hujan,.bu-kupu-lapis,.bu-taman,.bu-merak-sampul,.bu-sela,.bu-rumah-tutup,.bu-panggung,.kebun,.pk-sampul,.pk-panggung,.pk-lampion-baris,.pk-gerbang,.pk-sudut,.pk-hujan,.pk-kupu-lapis,.pk-ronce,.pk-awan,.jw-sela,.pk-sela,.pk-naskah,.pk-tutup-bebek,.pk-tutup-rumah,.pk-langit,.pk-kilau,.pk-serpih,.bu-sl,.jw-tutup-merak,.jw-tutup-rumah,.jw-serpih,.jw-pojok,.jw-naskah,.kn-latar,.lightbox,.sb-dek,.cover,.skip,.hp')}).slice(0,8).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))`);
+// bottom of the page: the credit chip and the share buttons sit exactly in the middle
+await ev(`scrollTo(0, document.body.scrollHeight)`); await sleep(1200);
+tindih.push(...(await ev(TINDIH)).map((t) => `bawah: ${t}`));
+const over = await ev(`[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>${LEBAR + 1}||r.left<-1)&&!e.closest('.ad-partikel,.ad-buka-scene,.jw-hias,.jw-buket,.sl-tekan,.lk-bunga,.hk-buket,.hk-ronce,.tm-mawar,.tm-walet,.bu-laut,.bu-kilap-w,.bu-udara,.bu-merak,.bu-sudut,.bu-hujan,.bu-kupu-lapis,.bu-taman,.bu-merak-sampul,.bu-sela,.bu-rumah-tutup,.bu-panggung,.kebun,.pk-sampul,.pk-panggung,.pk-lampion-baris,.pk-gerbang,.pk-sudut,.pk-hujan,.pk-kupu-lapis,.pk-ronce,.pk-awan,.jw-sela,.pk-sela,.pk-naskah,.pk-tutup-bebek,.pk-tutup-rumah,.pk-langit,.pk-kilau,.pk-serpih,.bu-sl,.jw-tutup-merak,.jw-tutup-rumah,.jw-serpih,.jw-pojok,.jw-naskah,.kn-latar,.lightbox,.sb-dek,.cover,.skip,.hp')}).slice(0,8).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))`);
 const sw = await ev(`document.documentElement.scrollWidth`);
 const galat = errs.filter((e) => !/favicon|adegan\/latar\.webp/.test(e));
-const gagal = [...galat.map((e) => `error: ${e}`), ...over.map((o) => `melebar: ${o}`), ...(sw > 375 ? [`scrollWidth ${sw}`] : []),
+const gagal = [...galat.map((e) => `error: ${e}`), ...over.map((o) => `melebar: ${o}`), ...tindih, ...(sw > LEBAR ? [`scrollWidth ${sw}`] : []),
   ...(sampul.foto && sampul.lencana ? ['lencana di atas sampul berfoto'] : [])];
 console.log(gagal.length ? `GAGAL ${slug}: ${gagal.join(' | ')}` : `OK ${slug}: ${secs.length} bagian, foto di ${out}`);
 chrome.kill(); process.exit(gagal.length ? 1 : 0);

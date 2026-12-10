@@ -15,13 +15,15 @@ body.theme-strip[data-sb-warna="hitam"]{--muted:#BDB3A8;--line:rgba(243,238,230,
 .sb-mesin-atas{display:flex;align-items:center;gap:10px;font:700 12px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase}
 .sb-no{margin-left:auto;opacity:.7}
 .sb-lampu{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(0,0,0,.25)}
-.sb-cetak .sb-lampu{animation:sb-kedip .5s steps(2) 5}
-.sb-celah{height:10px;margin:18px 22px 0;border-radius:6px;background:#0B0909;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
-.sb-keluar{position:relative;z-index:1;width:min(46vw,190px);height:min(62vh,570px);margin-top:-12px;overflow:hidden}
+.sb-celah{position:relative;z-index:3;height:10px;margin:18px 22px 0;border-radius:6px;background:#0B0909;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.sb-keluar{position:relative;z-index:1;width:min(46vw,190px);height:min(66vh,600px);margin-top:-12px;overflow:hidden;padding:0 14px;box-sizing:content-box}
+/* the strip hangs from the slot: it swings around its top edge once released (theme.js, Web Animations) */
+.sb-gantung{position:relative;transform-origin:50% 0;overflow:hidden}
 .sb-kertas{display:block;width:100%;height:auto;transform:translateY(-101%);box-shadow:0 8px 18px rgba(0,0,0,.25)}
-.sb-cetak .sb-kertas{animation:sb-keluar 2.8s cubic-bezier(.45,.05,.3,1) .2s forwards}
-@keyframes sb-keluar{0%{transform:translateY(-101%)}18%{transform:translateY(-82%)}24%{transform:translateY(-80%)}70%{transform:translateY(-14%)}100%{transform:translateY(0)}}
-@keyframes sb-kedip{to{opacity:.25}}
+.sb-kilau{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 48%,transparent 66%)}
+.sb-kilat{position:absolute;inset:0;z-index:5;background:#fff;opacity:0;pointer-events:none}
+.sb-lewati{position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom));margin:0;text-align:center;font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
 
 /* schedule, RSVP and gift: strips side by side */
 .sb-dek-wadah{margin:8px 0 28px}
@@ -45,7 +47,7 @@ body.theme-strip[data-sb-warna="hitam"]{--muted:#BDB3A8;--line:rgba(243,238,230,
 /* closing: the first strip of the album, ready to save */
 .sb-akhir{margin:10px auto 26px;display:grid;justify-items:center;gap:14px;max-width:320px}
 .sb-akhir-strip{width:min(48vw,180px);aspect-ratio:1/3;background:var(--card);border-radius:2px;box-shadow:0 12px 28px rgba(0,0,0,.22);rotate:-2.5deg}
-.sb-akhir-strip img{display:block;width:100%;height:100%}
+.sb-akhir-strip img{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s ease-out}.sb-akhir-strip img.siap{opacity:1}
 .sb-akhir figcaption{font-size:17px;line-height:1.5;text-align:center}
 
 /* sample only: colour buttons under the names */
@@ -55,7 +57,7 @@ body.theme-strip[data-sb-warna="hitam"]{--muted:#BDB3A8;--line:rgba(243,238,230,
   background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50% 100%)}
 .sb-warna button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent)}
 
-@media (prefers-reduced-motion:reduce){.sb-kertas{transform:none}.sb-cetak .sb-kertas,.sb-cetak .sb-lampu{animation:none}.sb-titik i{transition:none}}
+@media (prefers-reduced-motion:reduce){.sb-kertas{transform:none}.sb-titik i{transition:none}.sb-dek .sb-strip{transform:none!important;opacity:1!important}}
 
 /* cover: one booth photo pinned on photo paper, names under it */
 .theme-strip .cover,.theme-strip .cover.ber-foto{background:var(--bg);color:var(--fg);align-content:center;align-items:center;gap:22px;padding-bottom:calc(40px + env(safe-area-inset-bottom))}

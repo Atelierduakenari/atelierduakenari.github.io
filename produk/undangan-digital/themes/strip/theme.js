@@ -34,6 +34,7 @@
   }
   const tunggu = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(() => ok(null), ms))]);
   let stripTerakhir = null;
+  let siapStrip = null; // promise of the strip drawn ahead of time (siap)
 
   function pasangWarna(ev, kunci) {
     const w = WARNA[kunci]; if (!w) return;
@@ -55,12 +56,12 @@
       sec.insertBefore(fig, sec.querySelector('h2')?.nextSibling || sec.firstChild);
     }
     const kotak = fig.querySelector('.sb-akhir-strip'), simpan = fig.querySelector('.sb-simpan');
-    const cv = await tunggu(cetakStrip(ev).catch(() => null), 8000);
+    const cv = await tunggu((!ev._warna && siapStrip) || cetakStrip(ev).catch(() => null), 8000); // reuse the opening strip unless the colours changed
     kotak.removeAttribute('aria-busy');
     if (!cv) { fig.hidden = true; return; }
     stripTerakhir = cv;
     const url = cv.toDataURL('image/jpeg', 0.88);
-    kotak.innerHTML = `<img src="${url}" alt="Strip foto ${esc(ev.names.join(' dan '))} dengan nama di kaki strip" width="300" height="900">`;
+    kotak.innerHTML = `<img src="${url}" alt="Strip foto ${esc(ev.names.join(' dan '))} dengan nama di kaki strip" width="300" height="900">`; const im = kotak.querySelector('img'); im.decode?.().catch(() => {}).finally(() => im.classList.add('siap'));
     simpan.href = url; simpan.hidden = false; fig.hidden = false;
   }
 
@@ -81,6 +82,15 @@
     const ke = () => Math.round(d.scrollLeft / Math.max(1, isi[0].offsetWidth + 14));
     const tandai = () => titik.forEach((t, i) => t.classList.toggle('aktif', i === ke()));
     d.addEventListener('scroll', tandai, { passive: true }); tandai();
+    // depth while swiping: the strip in the middle is full size, its neighbours recede a little (follows the finger 1:1,
+    // native scroll-snap supplies the momentum). Skipped on reduced motion and on low-end phones.
+    const pelan = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.hardwareConcurrency || 8) <= 4;
+    if (!pelan) {
+      const dalam = () => { const dr = d.getBoundingClientRect(), c = dr.left + dr.width / 2;
+        isi.forEach((x) => { const r = x.getBoundingClientRect(), k = Math.min(1, Math.abs(r.left + r.width / 2 - c) / r.width);
+          x.style.transform = `scale(${(1 - k * 0.05).toFixed(3)})`; x.style.opacity = (1 - k * 0.25).toFixed(3); }); };
+      let raf = 0; d.addEventListener('scroll', () => { raf ||= requestAnimationFrame(() => { raf = 0; dalam(); }); }, { passive: true }); dalam();
+    }
     wadah.querySelectorAll('.sb-geser').forEach((b) => b.addEventListener('click', () => {
       const i = Math.min(isi.length - 1, Math.max(0, ke() + +b.dataset.arah));
       isi[i].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
@@ -106,18 +116,59 @@
     fonts: 'https://fonts.googleapis.com/css2?family=Young+Serif&family=Jost:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap',
     openLabel: 'Cetak strip',
     pemutar: 'piringan',
+    adegan: { partikel: null }, // photo paper, no falling petals (they landed on buttons)
+    // Draw the strip while the guest is still on the cover (idle time), so the machine starts printing the moment they tap.
+    siap(ev) {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const mulai = () => { siapStrip ||= cetakStrip(ev).catch(() => null); };
+      setTimeout(mulai, 400); // just after the cover has painted; idle callbacks may never fire on a busy phone
+    },
     open(stage, ev) {
       return new Promise(async (done) => {
-        stage.innerHTML = `<div class="sb-panggung"><div class="sb-mesin" role="img" aria-label="Mesin photobooth mencetak strip foto ${esc(ev.names.join(' dan '))}">
+        stage.innerHTML = `<div class="sb-panggung"><div class="sb-kilat" aria-hidden="true"></div>
+          <div class="sb-mesin" role="img" aria-label="Mesin photobooth mencetak strip foto ${esc(ev.names.join(' dan '))}">
           <div class="sb-mesin-atas"><i class="sb-lampu"></i><span>photobooth</span><span class="sb-no">No. 001</span></div>
-          <div class="sb-celah"></div></div><div class="sb-keluar"></div></div>`;
+          <div class="sb-celah"></div></div><div class="sb-keluar"><div class="sb-gantung"></div></div>
+          <p class="sb-lewati">Ketuk untuk lewati</p></div>`;
         const s = stage.firstElementChild;
-        const cv = await tunggu(cetakStrip(ev).catch(() => null), 6000);
+        const cv = await tunggu(siapStrip || cetakStrip(ev).catch(() => null), 6000);
         if (!cv) return setTimeout(done, 400);
         stripTerakhir = cv;
-        cv.className = 'sb-kertas'; s.querySelector('.sb-keluar').append(cv);
-        requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('sb-cetak')));
-        setTimeout(done, 3600);
+        cv.className = 'sb-kertas';
+        const gantung = s.querySelector('.sb-gantung');
+        gantung.append(cv, Object.assign(document.createElement('i'), { className: 'sb-kilau' }));
+        const mesin = s.querySelector('.sb-mesin'), lampu = s.querySelector('.sb-lampu'), kilat = s.querySelector('.sb-kilat');
+        // Light mode on low-end phones (few cores / little memory): no shake, no sheen, one smooth feed.
+        const ringan = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 2;
+        const umpan = (j, g) => { window.DK_BUNYI?.main(j); if (g) window.DK_SENTUH?.getar(g); };
+        const anim = [];
+        const A = (el, k, o) => { const a = el.animate(k, { fill: 'forwards', ...o }); anim.push(a); return a; };
+        // 1) the booth flash (the four photos were "just taken"), shutter sound
+        A(kilat, [{ opacity: 0 }, { opacity: .85, offset: .12 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' });
+        umpan('jepret');
+        // 2) printing: the paper is fed in steps (motor pulls, pauses, pulls), each pull speeds up then slows; the machine hums
+        const langkah = ringan ? [[-101, 0, 0]] : [[-101, -78, 520], [-78, -46, 560], [-46, -14, 560], [-14, 0, 420]];
+        let t = 460;
+        for (const [dari, ke, lama] of ringan ? [[-101, 0, 1700]] : langkah) {
+          A(cv, [{ transform: `translateY(${dari}%)` }, { transform: `translateY(${ke}%)` }], { duration: lama, delay: t, easing: 'cubic-bezier(.55,0,.25,1)' });
+          if (!ringan) setTimeout(() => umpan('ketuk', 6), t);
+          t += lama + (ringan ? 0 : 140);
+        }
+        if (!ringan) A(mesin, [0, 1, -1, 1, 0].map((x, i) => ({ transform: `translate(${x * .6}px, ${i % 2 ? .5 : 0}px)` })), { duration: 140, delay: 460, iterations: Math.ceil((t - 460) / 140) });
+        A(lampu, [{ opacity: 1 }, { opacity: .25 }], { duration: 260, delay: 460, iterations: Math.ceil((t - 460) / 260), direction: 'alternate', fill: 'none' });
+        // 3) release: the strip drops free and swings to rest on a spring (it had momentum, so a little overshoot)
+        A(gantung, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(16px) rotate(-3deg)', offset: .45 },
+          { transform: 'translateY(10px) rotate(1.4deg)', offset: .72 }, { transform: 'translateY(12px) rotate(-1.2deg)' }],
+          { duration: 900, delay: t, easing: 'cubic-bezier(.3,.7,.4,1)' });
+        // 4) light catches the fresh glossy paper once
+        if (!ringan) A(gantung.querySelector('.sb-kilau'), [{ transform: 'translateX(-130%) skewX(-18deg)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'translateX(130%) skewX(-18deg)', opacity: 0 }],
+          { duration: 900, delay: t + 380, easing: 'cubic-bezier(.4,0,.2,1)' });
+        const akhir = t + 1500;
+        // Interruptible: a tap jumps every animation to its end state, then the invitation opens at once.
+        let selesai = false;
+        const tutup = () => { if (selesai) return; selesai = true; anim.forEach((a) => { try { a.finish(); } catch {} }); setTimeout(done, 180); };
+        s.addEventListener('pointerdown', tutup, { once: true });
+        setTimeout(tutup, akhir);
       });
     },
     decorate(main, ev) {

@@ -654,6 +654,8 @@
     stage.hidden = true; stage.innerHTML = '';
     $('#cover').hidden = true; $('#main').hidden = false;
     theme.decorate?.($('#main'), ev);
+    // corner controls step aside while scrolling down (they sat on headings and text), return on scroll up or near the top
+    let yLama = scrollY; addEventListener('scroll', () => { const y = scrollY; if (Math.abs(y - yLama) > 6) { document.body.classList.toggle('kendali-minggir', y > yLama && y > 140); yLama = y; } }, { passive: true });
     if (theme.hias) hiasKit(theme.hias);
     if (theme.tabur?.length && !reduce) tabur(theme.tabur);
     $('#main').focus({ preventScroll: true }); scrollTo(0, 0); pasNama();
@@ -864,6 +866,7 @@
       await load('link', { rel: 'stylesheet', href: `../themes/${ev.style}/theme.css` });
       await load('script', { src: `../themes/${ev.style}/theme.js` });
       theme = window.UNDANGAN_THEME || {};
+      theme.siap?.(ev); // optional: a theme may prepare heavy work (e.g. drawing the strip) while the guest reads the cover
       await racik();
       // Layered scenes, particles, scroll reveal (engine/adegan.js); styles without pictures keep their look.
       if (window.DK_ADEGAN) await window.DK_ADEGAN.pasang(ev, theme).catch((e) => console.warn(e));

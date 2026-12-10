@@ -173,7 +173,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 .bingkai-garis path{fill:none;stroke:var(--bingkai-warna);stroke-width:1.5}
 
 /* hero: big couple photo (about 70% of the screen), names large, date one bold line */
-.hero{min-height:auto;padding-top:28px;gap:10px}
+.hero{min-height:auto;padding-top:calc(68px + env(safe-area-inset-top));gap:10px} /* starts below the sound/pause buttons and the iPhone notch */
 .hero-foto{width:min(100%,calc(66svh * .72));height:66svh;max-height:640px}
 .hero-foto{animation:bingkai-buka 1.4s cubic-bezier(.2,.7,.2,1) both}
 .hero .names{margin-top:14px}
@@ -549,4 +549,14 @@ body.hk-kertas .sec:not(.hero):not(.pita-gelap):not(.quote):not(.countdown):not(
 .di-acara{display:grid;gap:10px;justify-items:center;margin:0 auto 22px;max-width:360px;text-align:center}
 .di-acara-judul{margin:0;font-weight:600;letter-spacing:.04em}
 /* the credit pill is a link to the atelier ("Pakai di acara Anda") */
-a.credit-isi{text-decoration:none;flex-wrap:wrap;justify-content:center;max-width:100%;row-gap:2px}a.credit-isi>*{min-width:0;overflow-wrap:anywhere}.credit{padding-right:76px} /* keep the link clear of the round music button at the bottom right */a.credit-isi u{text-underline-offset:3px}
+a.credit-isi{text-decoration:none;flex-wrap:wrap;justify-content:center;max-width:100%;row-gap:2px}a.credit-isi>*{min-width:0;overflow-wrap:anywhere}.credit{padding-left:76px;padding-right:76px} /* centred, and clear of the round music button at the bottom right */a.credit-isi u{text-underline-offset:3px}
+/* monogram band above the credit: whole tiles only, never a tile cut at the screen edge */
+.credit{background-repeat:space no-repeat}
+/* share buttons: same width, one column */
+.sec.share .btn{width:min(100%,280px);justify-content:center}
+/* corner and floating controls (sound, motion pause, CONTOH badge, music, dress code) step aside while the guest scrolls down, come back on scroll up */
+:is(.bunyi-u,.ad-gerak,.contoh,.music){transition:opacity .2s,visibility .2s}
+body.kendali-minggir :is(.bunyi-u,.ad-gerak,.contoh,.music,.ad-dress):not(:focus-visible){opacity:0;visibility:hidden}
+@media (prefers-reduced-motion:reduce){:is(.bunyi-u,.ad-gerak,.contoh,.music){transition:none}}
+/* the bottom nav must not cover the second name on the opening section: the photo arch shrinks so both names fit on the first screen */
+body.ada-nav-bawah .sec.hero .hero-foto{width:min(100%,calc(56vh * .72));height:56vh;width:min(100%,calc(56svh * .72));height:56svh}
