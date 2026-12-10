@@ -65,3 +65,7 @@ kbd{border:1px solid var(--line);border-radius:4px;padding:0 6px;font:600 13px m
 .tv-sambut-msg:not([hidden]){animation:tv-letup .6s cubic-bezier(.34,1.56,.64,1) both;transform-origin:left bottom}
 @keyframes tv-letup{0%{transform:scale(.6) translateY(1vh);opacity:0}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.tv-card:not(.out) .tv-from,.tv-sambut-msg:not([hidden]){animation:none}}
+/* second QR: event camera (QR Digicam), side by side with the wish QR (stacking would cover the wish card) */
+.ada-kamera .tv-qr p{width:14vh}
+.tv-qr-kamera{right:calc(3vw + 34vh + 1.6vw)}
+@media (orientation:portrait){.tv-qr-kamera{display:none}}

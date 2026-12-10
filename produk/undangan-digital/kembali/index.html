@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kembali ke undangan</title>
+<!-- Shared "back to the invitation" address for every Dua Kenari product: kembali/?e=<slug>.
+     Opens the guest's own personal link when this phone opened it before (engine.js keeps dk-tamu:<slug>; Pintu Tamu keeps dk-pintu:<slug>),
+     otherwise the general invitation. Only a same-site relative path is ever built (no open redirect). -->
+<script>
+  (() => {
+    const q = new URLSearchParams(location.search);
+    const e = (q.get('e') || '').toLowerCase();
+    const mentah = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+    // dk-tamu is JSON (engine store.set), dk-pintu is the raw code; strip quotes instead of JSON.parse ("12e5" must stay a code)
+    const u = (mentah(`dk-tamu:${e}`) || mentah(`dk-pintu:${e}`)).replace(/[^a-z0-9]/gi, '').slice(0, 16);
+    if (!/^[a-z0-9-]{3,60}$/.test(e)) { location.replace('../'); return; }
+    location.replace(`../u/?e=${e}${u ? `&u=${u}` : ''}`);
+  })();
+</script>
+</head>
+<body><p><a href="../">Buka undangan</a></p></body>
+</html>

@@ -252,10 +252,10 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 
 /* ---------- Layar tersimpan: kartu + QR berdampingan ---------- */
 .share { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: center; }
-.qr-box { display: grid; justify-items: center; gap: 8px; max-width: 200px; }
-#qr { width: 168px; aspect-ratio: 1; background: #fff; border-radius: 8px; }
+.qr-box { display: grid; grid-template-columns: auto 1fr; align-items: center; justify-items: start; gap: 12px; max-width: 280px; opacity: .85; } /* QR bawa pulang: kecil, bukan ajakan utama */
+#qr { width: 96px; aspect-ratio: 1; background: #fff; border-radius: 6px; }
 #qr svg { display: block; width: 100%; height: 100%; }
-.qr-box .small { font-size: 16px; text-align: center; }
+.qr-box .small { font-size: 14px; text-align: left; }
 .field {
   min-height: 64px; padding: 12px 20px; border-radius: 14px;
   border: 2px solid color-mix(in srgb, var(--tema-fg) 30%, transparent);
