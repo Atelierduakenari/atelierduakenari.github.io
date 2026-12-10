@@ -93,7 +93,7 @@ body.podcast label.hanya-podcast{display:grid}
 body.mengudara .onair{color:#fff;border-color:#E0313F;background:#E0313F;box-shadow:0 0 18px rgba(224,49,63,.8)}
 body.podcast .prompter{padding-right:120px;padding-left:120px}
 .nomor{display:block;font:600 13px/1 var(--fb);letter-spacing:.1em;color:var(--emas);margin-bottom:8px}
-.papan{position:absolute;left:0;right:0;bottom:calc(150px + env(safe-area-inset-bottom));pointer-events:none}
+.papan{position:absolute;left:0;right:0;bottom:calc(175px + env(safe-area-inset-bottom));pointer-events:none}
 body.podcast .papan{display:flex;justify-content:space-between;padding:0 18px}
 .papan span{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(31,27,24,.85);border-left:4px solid var(--ac);
   border-radius:0 10px 10px 0;padding:8px 14px;font:400 clamp(18px,3.2vw,30px)/1.1 var(--fd);color:var(--fg)}

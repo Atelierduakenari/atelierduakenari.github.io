@@ -125,25 +125,28 @@ Yang tidak berubah: upload (antrean offline ke R2), izin pengantin wajib, izin p
 
 ## (e) Alat (perkiraan harga Shopee/Tokopedia, Des 2026; cek ulang sebelum beli)
 
-**Colokan iPad kita belum tercatat di dokumen mana pun.** Cek dulu di Pengaturan > Umum > Mengenai:
-- iPad generasi 10 ke atas, iPad Air 4+, iPad Pro 2018+, dan iPad mini 6+ memakai **USB-C**.
-- iPad generasi 9 ke bawah memakai **Lightning**.
-- Beli penerima mic yang sesuai colokan itu. Jangan pakai adaptor tambahan, karena mudah longgar.
+**iPad booth: iPad generasi 11 (A16)** (rencana pemilik, 10 Des 2026).
+- Colokannya **USB-C**, jadi semua alat di bawah versi USB-C. Opsi Lightning dihapus.
+- Kamera depannya ada di sisi panjang, pas untuk rekaman mendatar 2 tamu.
+- Tata letak sudah diuji di 1180×820 (mendatar) dan 820×1180 (tegak, muncul pesan "putar iPad").
+
+**Daftar beli final:** mic wireless dual **USB-C** + hub USB-C PD, ditambah alat lain di tabel. Hub tetap dibeli walau mic punya cas tembus. Gunanya sebagai cadangan cas, dan supaya mic dan kabel cas terpasang tanpa adaptor tambahan yang mudah longgar.
 
 | Alat | Fungsi | Pilihan bagus | Alternatif murah |
 |---|---|---|---|
-| Mic wireless dual (2 pemancar, 1 penerima) **dengan cas tembus** | Suara jernih di resepsi ramai | ±Rp450–600 rb (merek yang ada garansi resmi, pemancar bisa dijepit) | ±Rp250–350 rb (no-brand dual mic dengan cas tembus; uji jangkauan dan desis) |
+| Mic wireless dual **USB-C** (2 pemancar, 1 penerima) **dengan cas tembus** | Suara jernih di resepsi ramai | ±Rp450–600 rb (merek yang ada garansi resmi, pemancar bisa dijepit) | ±Rp250–350 rb (no-brand dual mic dengan cas tembus; uji jangkauan dan desis) |
 | 2 stand mic meja kecil / tripod mini + penjepit | Pemancar berdiri seperti mic podcast | ±Rp150 rb (stand mic desktop logam) | ±Rp60 rb (tripod mini + klip) |
-| Hub USB-C PD (hanya kalau mic tanpa cas tembus) | iPad tetap dicas | ±Rp250 rb | ±Rp100 rb |
+| Hub USB-C PD (minimal 1 USB-C data + 1 PD 30 W) | iPad tetap dicas, cadangan cas tembus | ±Rp250 rb | ±Rp100 rb |
 | Stand iPad meja/lantai, bisa diputar mendatar | Bingkai setinggi mata | ±Rp350 rb (lantai, kokoh) | ±Rp150 rb (meja) |
 | Lampu ring 10" + klip | Wajah terang | ±Rp150 rb | ±Rp80 rb |
 | Papan nama akrilik 2 buah + papan ON AIR | Properti meja dan merek | ±Rp150 rb (cetak UV) | ±Rp60 rb (stiker di akrilik polos) |
 | Rol kabel 3 lubang 5 m | Listrik | ±Rp80 rb | (mungkin sudah punya) |
-| **Total** | | **±Rp1,6 jt** | **±Rp600–750 rb** |
+| **Total** | | **±Rp1,6 jt** | **±Rp700–800 rb** |
+| *Opsional nanti:* Apple Pencil (USB-C) | Ide "coret-coret foto" (tamu menggambar di atas foto booth). Belum dibangun. Cocok dengan iPad gen 11 | ±Rp1,2–1,4 jt (resmi) | Stylus kapasitif ±Rp50–150 rb (tanpa tekanan, cukup untuk coretan) |
 
 **Sudah dipastikan cocok**
 - Printer thermal booth memakai Bluetooth, jadi tidak berebut colokan.
-- Mic USB-C/Lightning dikenali Safari sebagai mikrofon tanpa aplikasi.
+- Mic USB-C dikenali Safari di iPad sebagai mikrofon tanpa aplikasi (USB Audio Class).
 
 **Belum dipastikan:** beberapa mic murah perlu tombol "mode iPhone/iPad" atau tidak terdeteksi di Safari. Uji di toko atau minta video ke penjual sebelum bayar.
 
