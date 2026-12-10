@@ -7,7 +7,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // bg / fg / accent / card / text on accent. Ivory first; the sample shows the other three as colour buttons.
   const WARNA = {
-    ivory: { nama: 'Ivory', bg: '#F6F1E7', fg: '#2B2421', accent: '#B08D57', card: '#FFFDF8', 'on-accent': '#2B2421' },
+    ivory: { nama: 'Ivory', bg: '#F6F1E7', fg: '#2B2421', accent: '#856536', card: '#FFFDF8', 'on-accent': '#FFFDF8' }, // gold dark enough for text (4.8:1)
     biru: { nama: 'Dusty blue', bg: '#E8EEF2', fg: '#2E3D4F', accent: '#4F6D8A', card: '#F8FAFC', 'on-accent': '#FFFFFF' },
     marun: { nama: 'Marun', bg: '#F4F0E2', fg: '#5E1C26', accent: '#5E1C26', card: '#FBF8EE', 'on-accent': '#F4F0E2' },
     hitam: { nama: 'Hitam film', bg: '#151313', fg: '#F3EEE6', accent: '#C9A86A', card: '#201C1B', 'on-accent': '#151313' },
@@ -20,7 +20,7 @@
   const siapkanBooth = () => (boothSiap ||= muat(`${BOOTH}inti.js`).then(() => muat(`${BOOTH}acara.js`)).then(() => muat(`${BOOTH}komposisi.js`)));
 
   // The couple's strip, drawn by the booth: same layout, colours, fonts, pattern and monogram as on the day.
-  async function cetakStrip(ev, skala = 0.5) {
+  async function cetakStrip(ev, skala = Math.min(1, Math.max(0.5, (devicePixelRatio || 1) / 2))) { // sharp on 2x/3x screens, light on 1x
     await siapkanBooth();
     const t = window.BoothAcara.temaDariAcara({ ...ev, theme: { ...(ev.theme || {}), ...(ev._warna || {}) } });
     const K = window.BoothKomposisi;
@@ -50,7 +50,7 @@
     let fig = sec.querySelector('.sb-akhir');
     if (!fig) {
       fig = document.createElement('figure'); fig.className = 'sb-akhir';
-      fig.innerHTML = `<div class="sb-akhir-strip" aria-busy="true"></div>
+      fig.innerHTML = `<div class="sb-akhir-strip" aria-busy="true"><p class="sb-memuat" role="status">Mencetak strip…</p></div>
         <figcaption>Ini strip pertama album ${esc(ev.names.join(' & '))}. Strip berikutnya menunggu Anda di booth foto pada hari acara.</figcaption>
         <a class="btn btn-ghost sb-simpan" download="strip-${esc(ev.names.join('-').toLowerCase())}.jpg" hidden>Simpan strip</a>`;
       sec.insertBefore(fig, sec.querySelector('h2')?.nextSibling || sec.firstChild);
@@ -74,21 +74,22 @@
     wadah.innerHTML = `<p class="sb-dek-petunjuk">Geser strip ke samping</p>
       <div class="sb-dek" tabindex="0" role="region" aria-label="Strip ${isi.map((s) => judul[s.classList[1]]).join(', ')}"></div>
       <div class="sb-kendali"><button type="button" class="sb-geser" data-arah="-1" aria-label="Strip sebelumnya">‹</button>
-      <span class="sb-titik" aria-hidden="true">${isi.map(() => '<i></i>').join('')}</span>
+      <span class="sb-titik" aria-hidden="true">${isi.map(() => '<i></i>').join('')}</span><span class="sb-baca" aria-live="polite"></span>
       <button type="button" class="sb-geser" data-arah="1" aria-label="Strip berikutnya">›</button></div>`;
     isi[0].before(wadah);
     const d = wadah.querySelector('.sb-dek'), titik = [...wadah.querySelectorAll('.sb-titik i')];
     isi.forEach((s, i) => { s.classList.add('sb-strip'); s.dataset.no = String(i + 1).padStart(2, '0'); s.dataset.judul = judul[s.classList[1]]; d.append(s); });
     const ke = () => Math.round(d.scrollLeft / Math.max(1, isi[0].offsetWidth + 14));
-    const tandai = () => titik.forEach((t, i) => t.classList.toggle('aktif', i === ke()));
+    const baca = wadah.querySelector('.sb-baca');
+    const tandai = () => { const n = ke(); titik.forEach((t, i) => t.classList.toggle('aktif', i === n)); const teks = `Strip ${n + 1} dari ${isi.length}: ${isi[n]?.dataset.judul || ''}`; if (baca.textContent !== teks) baca.textContent = teks; };
     d.addEventListener('scroll', tandai, { passive: true }); tandai();
     // depth while swiping: the strip in the middle is full size, its neighbours recede a little (follows the finger 1:1,
     // native scroll-snap supplies the momentum). Skipped on reduced motion and on low-end phones.
     const pelan = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.hardwareConcurrency || 8) <= 4;
     if (!pelan) {
       const dalam = () => { const dr = d.getBoundingClientRect(), c = dr.left + dr.width / 2;
-        isi.forEach((x) => { const r = x.getBoundingClientRect(), k = Math.min(1, Math.abs(r.left + r.width / 2 - c) / r.width);
-          x.style.transform = `scale(${(1 - k * 0.05).toFixed(3)})`; x.style.opacity = (1 - k * 0.25).toFixed(3); }); };
+        const k = isi.map((x) => { const r = x.getBoundingClientRect(); return Math.min(1, Math.abs(r.left + r.width / 2 - c) / r.width); }); // read all, then write
+        isi.forEach((x, i) => { x.style.transform = `scale(${(1 - k[i] * 0.05).toFixed(3)})`; x.style.opacity = (1 - k[i] * 0.25).toFixed(3); }); };
       let raf = 0; d.addEventListener('scroll', () => { raf ||= requestAnimationFrame(() => { raf = 0; dalam(); }); }, { passive: true }); dalam();
     }
     wadah.querySelectorAll('.sb-geser').forEach((b) => b.addEventListener('click', () => {
@@ -167,7 +168,7 @@
         // Interruptible: a tap jumps every animation to its end state, then the invitation opens at once.
         let selesai = false;
         const tutup = () => { if (selesai) return; selesai = true; anim.forEach((a) => { try { a.finish(); } catch {} }); setTimeout(done, 180); };
-        s.addEventListener('pointerdown', tutup, { once: true });
+        s.addEventListener('pointerdown', tutup, { once: true }); addEventListener('keydown', tutup, { once: true });
         setTimeout(tutup, akhir);
       });
     },

@@ -1,6 +1,6 @@
 /* Strip Photobooth: warm photo paper, ink, a little gold. The strip itself is drawn by the iPadBooth code (theme.js). */
 .theme-strip{
-  --bg:#F6F1E7; --fg:#2B2421; --muted:#6B5F57; --accent:#B08D57; --on-accent:#2B2421; --card:#FFFDF8; --line:rgba(43,36,33,.16);
+  --bg:#F6F1E7; --fg:#2B2421; --muted:#6B5F57; --accent:#856536; --on-accent:#FFFDF8; --card:#FFFDF8; --line:rgba(43,36,33,.16);
   --radius:6px; --font-display:'Young Serif',Georgia,serif; --font-body:'Jost',system-ui,sans-serif; --display-size:clamp(42px,12vw,64px);
   --mono:'Space Mono',ui-monospace,monospace;
 }
@@ -12,7 +12,7 @@ body.theme-strip[data-sb-warna="hitam"]{--muted:#BDB3A8;--line:rgba(243,238,230,
 .sb-panggung{position:absolute;inset:0;display:grid;justify-items:center;align-content:start;padding-top:max(8vh,24px);background:var(--bg);overflow:hidden}
 .sb-mesin{position:relative;z-index:2;width:min(78vw,320px);padding:16px 18px 20px;border-radius:22px 22px 14px 14px;background:var(--fg);color:var(--bg);
   box-shadow:0 18px 40px rgba(0,0,0,.28)}
-.sb-mesin-atas{display:flex;align-items:center;gap:10px;font:700 12px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase}
+.sb-mesin-atas{display:flex;align-items:center;gap:10px;font:700 13px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase}
 .sb-no{margin-left:auto;opacity:.7}
 .sb-lampu{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(0,0,0,.25)}
 .sb-celah{position:relative;z-index:3;height:10px;margin:18px 22px 0;border-radius:6px;background:#0B0909;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
@@ -22,12 +22,12 @@ body.theme-strip[data-sb-warna="hitam"]{--muted:#BDB3A8;--line:rgba(243,238,230,
 .sb-kertas{display:block;width:100%;height:auto;transform:translateY(-101%);box-shadow:0 8px 18px rgba(0,0,0,.25)}
 .sb-kilau{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 48%,transparent 66%)}
 .sb-kilat{position:absolute;inset:0;z-index:5;background:#fff;opacity:0;pointer-events:none}
-.sb-lewati{position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom));margin:0;text-align:center;font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sb-lewati{position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom));margin:0;text-align:center;font:700 13px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 
 
 /* schedule, RSVP and gift: strips side by side */
 .sb-dek-wadah{margin:8px 0 28px}
-.sb-dek-petunjuk{margin:0 0 10px;text-align:center;font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sb-dek-petunjuk{margin:0 0 10px;text-align:center;font:700 13px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .sb-dek{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding:6px 7% 16px;scrollbar-width:none;align-items:flex-start}
 .sb-dek::-webkit-scrollbar{display:none}
 .sb-dek:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px}
@@ -35,7 +35,7 @@ body.theme-strip[data-sb-warna="hitam"]{--muted:#BDB3A8;--line:rgba(243,238,230,
   box-shadow:0 10px 24px rgba(43,36,33,.12);padding-top:52px;position:relative}
 /* strip number + a torn perforation along the top, like a booth print */
 .theme-strip .sb-strip::before{content:"No. " attr(data-no) " · " attr(data-judul);position:absolute;top:18px;left:0;right:0;text-align:center;
-  font:700 12px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  font:700 13px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
 .theme-strip .sb-strip::after{content:"";position:absolute;top:-6px;left:10px;right:10px;height:12px;
   background:radial-gradient(circle at 6px 6px,var(--bg) 0 4px,transparent 4.5px) 0 0/16px 12px repeat-x}
 .sb-kendali{display:flex;align-items:center;justify-content:center;gap:16px}
@@ -52,7 +52,7 @@ body.theme-strip[data-sb-warna="hitam"]{--muted:#BDB3A8;--line:rgba(243,238,230,
 
 /* sample only: colour buttons under the names */
 .sb-warna{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:22px}
-.sb-warna span{width:100%;text-align:center;font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sb-warna span{width:100%;text-align:center;font:700 13px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .sb-warna button{width:44px;height:44px;border-radius:50%;cursor:pointer;border:2px solid var(--line);
   background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50% 100%)}
 .sb-warna button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent)}
@@ -67,3 +67,7 @@ body.theme-strip[data-sb-warna="hitam"]{--muted:#BDB3A8;--line:rgba(243,238,230,
 .theme-strip .cover.ber-foto .cover-kicker{color:var(--accent)}
 .theme-strip .cover.ber-foto .cover-names{color:var(--fg)}
 .theme-strip .cover.ber-foto .cover-to{color:var(--muted)}.theme-strip .cover.ber-foto .cover-to b{color:var(--fg)}
+/* closing strip loading line, hover states, screen-reader strip counter */
+.sb-memuat{margin:0;padding:40% 10px 0;text-align:center;font-size:15px;color:var(--muted)}
+@media (hover:hover){.sb-geser:hover{border-color:var(--accent);color:var(--accent)}.sb-warna button:hover{border-color:var(--fg)}}
+.sb-baca{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
