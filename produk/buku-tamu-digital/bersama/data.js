@@ -449,7 +449,7 @@ window.BT = (() => {
     },
     // QR Digicam acara ini (?dc= dari dasbor): alamat kamera tamu, atau null bila paket/kode tidak ada. Contoh: kamera mode contoh.
     kamera() {
-      if (!(ev?.paket?.['qr-digicam'] || ev?.is_sample) || !(kameraKode || !live)) return null;
+      if (!(ev?.paket?.['qr-digicam'] || ev?.is_sample) || !kameraKode) return null; // needs the camera code from the dashboard link
       const u = new URL('../../qr-digicam/index.html', location.href);
       u.search = new URLSearchParams({ e: slug, ...(kameraKode ? { k: kameraKode } : {}), ...(demoParam ? { demo: '1' } : {}) }).toString();
       return u.href;

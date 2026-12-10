@@ -56,15 +56,24 @@ tiruan = false;
 
 // 2. QR kamera acara (contoh: kamera mode contoh)
 await buka('tv/?e=contoh-jawa&demo=1&auto=1&sim=0&dc=qrmeja99', 1280, 720);
-ok(await ev(`!document.querySelector('#qr-kamera').hidden && !!document.querySelector('#qr-kamera svg')`), 'TV: QR kamera acara tampil di atas QR ucapan');
+ok(await ev(`!document.querySelector('#qr-kamera').hidden && !!document.querySelector('#qr-kamera svg') && document.querySelector('#qr').hidden`), 'TV (Peta QR): satu QR saja, kamera acara');
 await shot('eko-tv');
+await buka('tv/?e=contoh-jawa&demo=1&auto=1&sim=0', 1280, 720);
+ok(await ev(`!document.querySelector('#qr').hidden && document.querySelector('#qr-kamera').hidden`), 'TV tanpa kamera acara: QR ucapan tetap ada');
 await buka('meja/?e=contoh-jawa&demo=1&d=demo&dc=qrmeja99', 820, 1180);
-ok(await ev(`!document.querySelector('#kamera-btn').hidden`), 'meja: tombol QR kamera untuk tamu');
-await ev(`document.querySelector('#kamera-btn').click()`); await sleep(900);
-ok(await ev(`document.querySelector('#kamera-dlg').open && !!document.querySelector('#kamera-qr svg')`), 'meja: dialog QR kamera terbuka');
-await shot('eko-meja');
+ok(await ev(`!document.querySelector('#kamera-btn') && !document.querySelector('#kamera-dlg')`), 'meja (Peta QR): tanpa QR kamera, antrean tidak tertahan');
 await buka('checkin/?e=contoh-jawa&demo=1&d=demo&dc=qrmeja99', 820, 1180);
-ok(await ev(`!document.querySelector('#kamera').hidden`), 'check-in: QR kamera di layar selamat datang');
+ok(await ev(`!document.querySelector('#kamera')`), 'check-in (Peta QR): tanpa QR kamera');
+// pemindai QR USB/Bluetooth: mengetik sangat cepat lalu Enter, kolom pencarian sedang terfokus
+await ev(`(()=>{const q=document.querySelector('#q');q.focus();q.value='';window.__kode=null;return 1})()`);
+const ketik = async (teks, jeda) => { for (const ch of teks) { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch }); if (jeda) await sleep(jeda); }
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); };
+await ketik('https://x.test/u/?e=contoh-jawa&u=zz9tidakada', 0); await sleep(1500);
+const setelah = await ev(`[document.querySelector('#q').value, document.querySelector('#err').hidden ? '' : document.querySelector('#err').textContent, document.querySelector('#welcome').hidden].join('|')`);
+ok(/^\|.+\|true$/.test(setelah || ''), `check-in: pemindai USB terbaca tanpa mengetuk kolom (${setelah})`);
+await buka('checkin/?e=contoh-jawa&demo=1&d=demo', 820, 1180);
+await ev(`document.querySelector('#q').focus()`); await ketik('rahman', 120); await sleep(800);
+ok(await ev(`document.querySelector('#q').value`) === 'rahman', 'check-in: ketikan kru biasa tidak dianggap pemindai');
 await buka('tulis/?e=contoh-jawa&demo=1&dc=qrmeja99');
 await ev(`(()=>{document.querySelector('#name').value='Budi';document.querySelector('textarea').value='Selamat menempuh hidup baru.';document.querySelector('#form').requestSubmit();return 1})()`); await sleep(1500);
 ok(await ev(`!document.querySelector('#ke-kamera').hidden && document.querySelector('#ke-kamera').href.includes('qr-digicam/index.html?e=contoh-jawa&k=qrmeja99')`), 'tulis: tautan Foto pakai kamera acara');
@@ -95,6 +104,7 @@ await shot('eko-moderasi');
 await buka('checkin/?e=contoh-jawa&demo=1&d=demo', 820, 1180);
 const hasil = await ev(`(async () => {
   delete window.BarcodeDetector; window.BarcodeDetector = undefined; delete window.BarcodeDetector;
+  if (!window.qrcode) await new Promise((ok) => document.head.appendChild(Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js', onload: ok }))); // test-only: draw a QR to read
   const img = new Image(); img.src = 'data:image/svg+xml;base64,' + btoa(BT.qr('https://atelierduakenari.github.io/produk/undangan-digital/u/?e=contoh-jawa&u=k7x2')); await img.decode();
   const c = Object.assign(document.createElement('canvas'), { width: 400, height: 400 }), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 400); g.drawImage(img, 20, 20, 360, 360);
   Object.defineProperty(c, 'videoWidth', { value: 400 }); Object.defineProperty(c, 'videoHeight', { value: 400 });

@@ -42,8 +42,8 @@
   const formUrl = BT.url('tulis');
   $('#qr-code').innerHTML = BT.qr(formUrl);
   const kamera = BT.kamera(); // QR Digicam acara (?dc=): tamu juga bisa langsung memotret
-  if (kamera) { $('#qr-kamera-code').innerHTML = BT.qr(kamera); $('#qr-kamera').hidden = false; document.body.classList.add('ada-kamera'); }
-  for (const id of ['#head', '#qr', '#card']) $(id).hidden = false;
+  if (kamera) { $('#qr-kamera-code').innerHTML = BT.qr(kamera); $('#qr-kamera').hidden = false; } // Peta QR: one QR on the TV, the camera
+  for (const id of kamera ? ['#head', '#card'] : ['#head', '#qr', '#card']) $(id).hidden = false;
   $('#card').classList.add('out');
 
   // ---------- data ----------

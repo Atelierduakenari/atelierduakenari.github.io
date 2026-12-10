@@ -53,3 +53,25 @@ Widget di undangan (menunggu tema Vinyl undangan dari chat Undangan; pemutar mus
 node --test produk/vinyl-player/supabase/tes/uji.mjs
 cd produk/bersama/supabase/tes && node --test uji-r2-sign.mjs
 ```
+
+## Kartu kru: Lagu Acara (10 Des 2026)
+
+**Disiapkan pemilik sebelum hari H (sekali):**
+1. Di kelola, buat kode perangkat lalu ketuk **Pemutar kru (1 tombol)**.
+2. Di iPad/laptop pemutar, ketik kode itu sekali. Kode tersimpan di perangkat tersebut.
+3. Simpan halamannya ke layar utama (Bagikan → Tambahkan ke Layar Utama).
+4. Sambungkan speaker (kabel aux lebih aman dari Bluetooth) dan remote/clicker Bluetooth.
+5. Kalau perlu, iPad dikunci di halaman ini dengan Akses Terpandu.
+
+**Kru di lokasi:**
+1. Nyalakan speaker dan iPad, lalu buka ikon Lagu Acara.
+2. Tekan tombol remote sekali (atau ketuk layar di mana saja). Musik langsung jalan.
+3. Selama acara, pakai remote: tombol tengah/spasi = putar atau jeda, tombol kanan/PageDown = lagu berikutnya.
+
+**Kalau mati atau di-restart:** buka ikon lagi lalu tekan remote sekali. Lagu lanjut dari posisi terakhir; kode tidak perlu diketik ulang.
+
+**Catatan alat:**
+- Browser tidak mengizinkan musik bunyi tanpa satu tekan. Satu tekan itu adalah tombol remote.
+- Supaya benar-benar nol tekan, pemutar dijalankan di app pembungkus Android (seperti ALAT/piringan-tv) dengan izin putar otomatis.
+- Clicker presentasi (PageDown/PageUp) paling andal. Remote "media" Bluetooth bekerja lewat tombol media sistem.
+- Uji: `node produk/vinyl-player/uji-kru.mjs <server>`.

@@ -1,8 +1,9 @@
 // Remote WO: membaca keadaan ruang tiap detik, mengirim perintah dengan versi (anti bentrok) dan cmd_id (anti ketuk ganda).
-import { rpc, urlFile, keadaan, posisiRuang, slug, siap, bacaKode, simpanKode, uuid, $, esc, fmtWaktu, kabar } from '../bersama/api.js';
+import { rpc, urlFile, keadaan, posisiRuang, slug, siap, contoh, bacaKode, simpanKode, uuid, $, esc, fmtWaktu, kabar } from '../bersama/api.js';
 import { proses, tanda, goyang } from '../bersama/interaksi.js';
 
-let kode = bacaKode('remote'), label = (() => { try { return localStorage.getItem(`vinyl-label-${slug}`) || 'Remote'; } catch { return 'Remote'; } })();
+// Halaman contoh langsung terpasang: tamu demo tidak perlu tahu kode contoh01.
+let kode = bacaKode('remote') || (contoh ? 'contoh01' : ''), label = (() => { try { return localStorage.getItem(`vinyl-label-${slug}`) || 'Remote'; } catch { return 'Remote'; } })();
 let paket, ackMaks = 0, menggeser = false, daftarSidik = '';
 
 // el = tombol yang ditekan: spinner selama menunggu, cincin saat berhasil, goyang saat ditolak.

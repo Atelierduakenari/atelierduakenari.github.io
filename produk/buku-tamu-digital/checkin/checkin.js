@@ -52,8 +52,6 @@
       fail(/tamu/.test(e.message) ? 'Kode tamu tidak ditemukan. Coba cari dengan nama.' : /perangkat/.test(e.message) ? 'Kode perangkat salah. Hubungi kru Dua Kenari.' : 'Check-in belum tersimpan. Periksa sinyal lalu coba lagi.');
     }
   }
-  const kamera = BT.kamera();
-  if (kamera) { $('#kamera-qr').innerHTML = BT.qr(kamera); $('#kamera').hidden = false; }
   function welcome(r) {
     const [a] = BT_AVATAR.sprites(r.name), c = $('#avatar').getContext('2d');
     c.clearRect(0, 0, 10, 14); c.drawImage(a, 0, 0);
@@ -63,10 +61,11 @@
     setTimeout(() => {
       $('#welcome').hidden = true; $('#main').hidden = false;
       $('#q').value = ''; $('#code').value = ''; $('#results').innerHTML = ''; $('#q').focus();
-    }, kamera ? 8000 : 4000); // time to scan the camera QR
+    }, 4000);
   }
 
   // ---------- pindai QR undangan (browser yang mendukung BarcodeDetector, mis. Chrome Android) ----------
+  BT_PINDAI.alat((code) => { window.BT_RASA?.getar(15); window.BT_RASA?.ding(); go(code); }); // pemindai QR USB/Bluetooth
   if (BT_PINDAI.bisa) {   // BarcodeDetector, atau jsQR di iPad/iPhone (bersama/pindai.js)
     $('#scan-btn').hidden = false;
     let stream, timer;
@@ -81,8 +80,7 @@
           const teks = await baca($('#video')).catch(() => null);
           if (!teks) return;
           // QR berisi link undangan (…?e=slug&u=kode) atau kode saja.
-          let code = teks.trim();
-          try { code = new URL(code).searchParams.get('u') || code; } catch {}
+          const code = BT_PINDAI.kode(teks);
           window.BT_RASA?.getar(15); window.BT_RASA?.ding();   // QR terbaca: getar + ding seketika
           stop(); go(code);
         }, 400);
