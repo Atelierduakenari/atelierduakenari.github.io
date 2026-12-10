@@ -42,7 +42,7 @@ details[open] summary::after{content:"\2212"}
 .kartu:active{background:var(--ac2)}
 
 /* izin */
-.tanya-kecil{font:400 22px/1.25 var(--fd);margin:4px 0 14px}
+.tanya-kecil{font:400 22px/1.25 var(--fd);margin:4px 0 14px;white-space:pre-line}
 .ingat{background:#3A3020;border:1px solid #6B5A33;border-radius:14px;padding:12px 16px;margin:0 0 16px}
 .ingat b{color:var(--emas)}
 .ingat ul{margin:6px 0 0;padding-left:20px}
@@ -82,3 +82,27 @@ legend{font-weight:500;margin-bottom:6px}
 .pesan{position:fixed;left:16px;right:16px;bottom:max(20px,env(safe-area-inset-bottom));z-index:20;margin:0 auto;max-width:520px;
   background:var(--fg);color:var(--bg);border-radius:14px;padding:12px 16px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 @media (prefers-reduced-motion:reduce){.rekam::after{transition:none}}
+
+/* ---------- Mode Podcast (?mode=podcast atau paket tambahan "podcast"): kulit ON AIR, papan nama 2 orang, 3 kartu acak, hitung mundur.
+   Layar iPad dicerminkan ke TV lewat kabel USB-C→HDMI / AirPlay, jadi tata letaknya juga harus enak di layar lebar. */
+.hanya-podcast{display:none}
+body.podcast .hanya-podcast{display:revert}
+body.podcast label.hanya-podcast{display:grid}
+.tiga{list-style:none;counter-reset:k;margin:0;padding:0;display:grid;gap:10px}
+.tiga li{counter-increment:k;display:flex;gap:14px;align-items:flex-start;background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:14px 16px;font:500 17px/1.35 var(--fb)}
+.tiga li::before{content:counter(k);flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ac2);color:var(--emas);font:400 18px var(--fd)}
+.onair{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 4px);right:16px;z-index:2;padding:6px 14px;border-radius:8px;
+  border:2px solid #6b2a31;color:#6b2a31;background:rgba(0,0,0,.55);font:700 15px/1 var(--fb);letter-spacing:.12em;transition:color .3s,border-color .3s,box-shadow .3s}
+body.mengudara .onair{color:#fff;border-color:#E0313F;background:#E0313F;box-shadow:0 0 18px rgba(224,49,63,.8)}
+body.podcast .prompter{padding-right:120px;padding-left:120px}
+.nomor{display:block;font:600 13px/1 var(--fb);letter-spacing:.1em;color:var(--emas);margin-bottom:8px}
+.papan{position:absolute;left:0;right:0;bottom:calc(150px + env(safe-area-inset-bottom));pointer-events:none}
+body.podcast .papan{display:flex;justify-content:space-between;padding:0 18px}
+.papan span{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(31,27,24,.85);border-left:4px solid var(--ac);
+  border-radius:0 10px 10px 0;padding:8px 14px;font:400 clamp(18px,3.2vw,30px)/1.1 var(--fd);color:var(--fg)}
+.papan span:empty{visibility:hidden}
+.hitung{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(0,0,0,.45);font:400 min(40vw,40vh)/1 var(--fd);color:#fff}
+.hitung.tik{animation:tik 1s ease-out}
+@keyframes tik{from{transform:scale(1.25);opacity:0}25%{opacity:1}to{transform:scale(1);opacity:.85}}
+@media (orientation:landscape){body.podcast .waktu{bottom:calc(110px + env(safe-area-inset-bottom))}body.podcast .papan{bottom:calc(160px + env(safe-area-inset-bottom))}}
+@media (prefers-reduced-motion:reduce){.onair{transition:none}.hitung.tik{animation:none}}

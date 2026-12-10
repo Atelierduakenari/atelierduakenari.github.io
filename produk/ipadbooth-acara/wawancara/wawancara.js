@@ -6,7 +6,7 @@
 const $=id=>document.getElementById(id),CFG=window.BOOTH_CONFIG||{},KR=window.BoothKirim;
 const AKTIF=KR.aktif(CFG),KUNCI="dk.wawancara.pasang",BATAS=60;
 const q=new URLSearchParams(location.search);
-const S={pasang:null,config:null,tanya:"",hadap:"environment",stream:null,rec:null,potong:[],mulai:0,blob:null,ext:"webm",durasi:0,url:null,detak:null};
+const S={pasang:null,config:null,tanya:"",tiga:[],ke:0,hitung:null,hadap:"environment",stream:null,rec:null,potong:[],mulai:0,blob:null,ext:"webm",durasi:0,url:null,detak:null};
 const baca=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
 const tulis=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
@@ -23,12 +23,17 @@ async function masuk(slug,code){
   S.pasang={slug,code};S.config=ev.config||{};tulis(KUNCI,{slug,code,config:S.config}); // config disimpan untuk dipakai saat offline
 }
 const paket=()=>(S.config&&S.config.paket||{})["wawancara-tamu"]||null;
+/* Mode Podcast: pratinjau lewat ?mode=podcast, nanti dinyalakan admin lewat paket tambahan "podcast". Hanya mengubah tampilan;
+   upload, izin, dan batas 60 detik tetap sama. */
+const podcast=()=>q.get("mode")==="podcast"||((paket()||{}).tambahan||[]).includes("podcast");
 
 function siap(){
   const n=S.config.names;$("acara").textContent=(AKTIF?"":"MODE UJI · ")+(Array.isArray(n)?n.join(" & "):S.pasang.slug);
   if(!paket()){layar("s-masuk");
     return galatMasuk("Wawancara Tamu tidak termasuk paket acara ini. Hubungi admin Dua Kenari bila ini keliru.")}
   if(!baca(kunciSewa()))tulis(kunciSewa(),Date.now()); // sewa mulai saat kru pertama kali masuk
+  const pod=podcast();document.body.classList.toggle("podcast",pod);
+  if(pod){S.hadap="user";$("l-nama").textContent="Nama tamu kiri, untuk papan nama (boleh kosong)";$("t-nama").maxLength=40}
   isiKartu();layar("s-kartu");segarkan();
 }
 function galatMasuk(t){const g=$("galat-masuk");g.textContent=t;g.hidden=false}
@@ -39,6 +44,10 @@ function isiKartu(){
   const p=paket(),khusus=((S.config.wawancara||{}).pertanyaan||[]).filter(t=>typeof t==="string"&&t.trim());
   const grup=[...window.WAWANCARA_BANK];
   if((p.tambahan||[]).includes("pertanyaan-khusus")&&khusus.length)grup.unshift({grup:"Dari pengantin",saran:"pertanyaan khusus",isi:khusus});
+  const pod=podcast();$("podcast-kartu").hidden=!pod;wadah.hidden=pod;
+  document.querySelector("#s-kartu h1").textContent=pod?"3 kartu podcast":"Pilih kartu pertanyaan";
+  document.querySelector("#s-kartu .sub").textContent=pod?"Kartu diambil acak. Kocok lagi kalau kurang cocok untuk tamu ini.":"Tamu boleh memilih sendiri atau melewati pertanyaan.";
+  if(pod){S.kolam=[...new Set(grup.flatMap(g=>g.isi))];return kocok()}
   for(const g of grup){
     const d=document.createElement("details");d.open=g===grup[0];
     const s=document.createElement("summary");s.innerHTML=`<b></b><span></span>`;s.firstChild.textContent=g.grup;s.lastChild.textContent=g.saran;d.append(s);
@@ -46,8 +55,15 @@ function isiKartu(){
     wadah.append(d);
   }
 }
+function kocok(){
+  const k=[...S.kolam];for(let i=k.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[k[i],k[j]]=[k[j],k[i]]}
+  S.tiga=k.slice(0,3);const ol=$("tiga");ol.textContent="";
+  for(const t of S.tiga){const li=document.createElement("li");li.textContent=t;ol.append(li)}
+}
+$("kocok").onclick=kocok;
+$("pakai-tiga").onclick=()=>pilih(S.tiga.join(" | "));
 function pilih(t){
-  S.tanya=t.slice(0,300);$("tanya-izin").textContent=S.tanya;
+  S.tanya=t.slice(0,300);$("tanya-izin").textContent=podcast()?S.tiga.map((x,i)=>`${i+1}. ${x}`).join("\n"):S.tanya;
   $("f-izin").reset();$("ke-rekam").disabled=true;layar("s-izin");
 }
 $("izin-pengantin").onchange=e=>$("ke-rekam").disabled=!e.target.checked;
@@ -73,11 +89,27 @@ async function bukaKamera(){
 $("f-izin").onsubmit=async e=>{
   e.preventDefault();if(!$("izin-pengantin").checked)return;
   if(mime()===null){pesan("Browser ini tidak bisa merekam video. Pakai Safari (iPhone) atau Chrome terbaru.");return}
-  $("prompter").textContent=S.tanya;$("waktu").textContent="0:00 / 1:00";layar("s-rekam");await bukaKamera();
+  siapPrompter();$("waktu").textContent="0:00 / 1:00";layar("s-rekam");await bukaKamera();
 };
+function siapPrompter(){
+  S.ke=0;tulisKartu();
+  $("papan1").textContent=$("t-nama").value.trim();$("papan2").textContent=$("t-nama2").value.trim();
+}
+function tulisKartu(){
+  const p=$("prompter");if(!podcast()){p.textContent=S.tanya;return}
+  p.textContent="";const n=document.createElement("span");n.className="nomor";n.textContent=`KARTU ${S.ke+1} DARI 3 · ketuk untuk lanjut`;
+  p.append(n,document.createTextNode(S.tiga[S.ke]||""));
+}
+$("prompter").onclick=()=>{if(podcast()&&S.ke<S.tiga.length-1){S.ke++;tulisKartu()}};
 $("tukar").onclick=()=>{if(S.rec)return;S.hadap=S.hadap==="user"?"environment":"user";bukaKamera()};
-$("batal-rekam").onclick=()=>{berhenti(true);tutupKamera();layar("s-izin")};
-$("rekam").onclick=()=>S.rec?berhenti(false):mulaiRekam();
+$("batal-rekam").onclick=()=>{batalHitung();berhenti(true);tutupKamera();layar("s-izin")};
+$("rekam").onclick=()=>S.rec?berhenti(false):S.hitung?null:podcast()?hitungMundur():mulaiRekam();
+function hitungMundur(){
+  if(!S.stream)return;const h=$("hitung");let n=3;$("rekam").disabled=true;$("tukar").disabled=true;
+  const tampil=()=>{h.textContent=n;h.hidden=false;h.classList.remove("tik");void h.offsetWidth;h.classList.add("tik")};
+  tampil();S.hitung=setInterval(()=>{n--;if(n>0)return tampil();batalHitung();mulaiRekam()},1000);
+}
+function batalHitung(){clearInterval(S.hitung);S.hitung=null;$("hitung").hidden=true;$("rekam").disabled=false;$("tukar").disabled=false}
 
 function mulaiRekam(){
   if(!S.stream)return;
@@ -86,12 +118,14 @@ function mulaiRekam(){
   S.ext=/mp4/.test(S.rec.mimeType||m)?"mp4":"webm";
   S.rec.ondataavailable=e=>{if(e.data&&e.data.size)S.potong.push(e.data)};
   S.rec.onstop=selesaiRekam;S.rec.start(1000);S.mulai=performance.now();
-  $("rekam").classList.add("jalan");$("rekam").setAttribute("aria-label","Berhenti merekam");$("tukar").disabled=true;
+  document.body.classList.add("mengudara");$("rekam").classList.add("jalan");$("rekam").setAttribute("aria-label","Berhenti merekam");$("tukar").disabled=true;
   S.detak=setInterval(()=>{const d=(performance.now()-S.mulai)/1000;$("waktu").textContent=`${mmss(d)} / 1:00`;
-    $("waktu").classList.toggle("hampir",d>=BATAS-10);if(d>=BATAS)berhenti(false)},250);
+    $("waktu").classList.toggle("hampir",d>=BATAS-10);
+    if(podcast()){const ke=Math.min(S.tiga.length-1,Math.floor(d/(BATAS/3)));if(ke>S.ke){S.ke=ke;tulisKartu()}} // 20 dtk per kartu bila tidak diketuk
+    if(d>=BATAS)berhenti(false)},250);
 }
 function berhenti(buang){
-  clearInterval(S.detak);$("rekam").classList.remove("jalan");$("rekam").setAttribute("aria-label","Mulai merekam");$("tukar").disabled=false;
+  clearInterval(S.detak);document.body.classList.remove("mengudara");$("rekam").classList.remove("jalan");$("rekam").setAttribute("aria-label","Mulai merekam");$("tukar").disabled=false;
   if(!S.rec)return;S.durasi=Math.min(BATAS,(performance.now()-S.mulai)/1000);S.buang=buang;
   if(S.rec.state!=="inactive")S.rec.stop();
 }
@@ -103,15 +137,16 @@ function selesaiRekam(){
   const u=$("unduh-uji");u.hidden=AKTIF;u.href=S.url;u.download=`wawancara-${Date.now()}.${S.ext}`;
   layar("s-tinjau");
 }
-$("ulang").onclick=async()=>{$("hasil").pause();layar("s-rekam");$("waktu").textContent="0:00 / 1:00";await bukaKamera()};
+$("ulang").onclick=async()=>{$("hasil").pause();siapPrompter();layar("s-rekam");$("waktu").textContent="0:00 / 1:00";await bukaKamera()};
 
 /* ---------- Simpan ---------- */
+const namaTamu=()=>podcast()?[$("t-nama").value.trim(),$("t-nama2").value.trim()].filter(Boolean).join(" & ").slice(0,80):$("t-nama").value.trim();
 $("simpan").onclick=async()=>{
   if(!S.blob)return;$("simpan").disabled=true;$("hasil").pause();
   try{
     const hub=(document.querySelector('[name="hub"]:checked')||{}).value||"";
     if(AKTIF)await KR.tambah({slug:S.pasang.slug,code:S.pasang.code,blob:S.blob,kind:"video",layout:"wawancara",ext:S.ext,catat:"wawancara_add",
-      args:{p_pertanyaan:S.tanya,p_nama:$("t-nama").value.trim(),p_hubungan:hub,p_durasi:Math.round(S.durasi*10)/10,
+      args:{p_pertanyaan:S.tanya,p_nama:namaTamu(),p_hubungan:hub,p_durasi:Math.round(S.durasi*10)/10,
             p_izin_pengantin:true,p_izin_promosi:$("izin-promosi").checked}});
     const k=kunciKlip();tulis(k,(baca(k)||0)+1);
     S.blob=null;pesan(AKTIF?"Tersimpan. Video dikirim otomatis saat ada sinyal.":"Tersimpan (mode uji, hanya di alat ini).");

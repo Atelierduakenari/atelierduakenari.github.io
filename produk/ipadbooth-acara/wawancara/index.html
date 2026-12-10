@@ -38,6 +38,13 @@
   <h1>Pilih kartu pertanyaan</h1>
   <p class="sub">Tamu boleh memilih sendiri atau melewati pertanyaan.</p>
   <div id="kartu"></div>
+  <div id="podcast-kartu" hidden>
+    <ol class="tiga" id="tiga"></ol>
+    <div class="aksi">
+      <button class="tombol" type="button" id="kocok">Kocok lagi</button>
+      <button class="tombol utama" type="button" id="pakai-tiga">Pakai 3 kartu ini</button>
+    </div>
+  </div>
   <button class="kecil" id="keluar" type="button">Keluar dari acara</button>
 </section>
 
@@ -53,7 +60,8 @@
     </ul>
   </div>
   <form id="f-izin">
-    <label>Nama panggilan tamu (boleh kosong)<input id="t-nama" maxlength="80" autocomplete="off"></label>
+    <label><span id="l-nama">Nama panggilan tamu (boleh kosong)</span><input id="t-nama" maxlength="80" autocomplete="off"></label>
+    <label class="hanya-podcast">Nama tamu kanan, untuk papan nama (boleh kosong)<input id="t-nama2" maxlength="40" autocomplete="off"></label>
     <fieldset class="hubungan"><legend>Hubungan dengan pengantin (boleh kosong)</legend>
       <label><input type="radio" name="hub" value="keluarga">Keluarga</label>
       <label><input type="radio" name="hub" value="teman">Teman</label>
@@ -76,6 +84,9 @@
 <section id="s-rekam" class="penuh" hidden>
   <video id="kamera" playsinline muted autoplay></video>
   <p class="prompter" id="prompter"></p>
+  <div class="onair hanya-podcast" aria-hidden="true">ON AIR</div>
+  <div class="papan hanya-podcast" aria-hidden="true"><span id="papan1"></span><span id="papan2"></span></div>
+  <div class="hitung" id="hitung" aria-live="assertive" hidden></div>
   <div class="waktu" id="waktu" aria-live="polite">0:00 / 1:00</div>
   <div class="bawah">
     <button class="bulat kecil-bulat" id="tukar" type="button" aria-label="Tukar kamera depan/belakang">⟲</button>
