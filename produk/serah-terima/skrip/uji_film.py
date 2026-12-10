@@ -28,6 +28,7 @@ RESEP = [
     ("iphone-hevc-60", 1080, 1920, 60, "libx265", "mov", True, 0, 2.5),
     ("iphone-diputar", 1920, 1080, 30, "libx264", "mov", True, 90, 3),  # direkam miring, metadata putar 90
     ("android-miring", 1920, 1080, 30, "libx264", "mp4", True, 0, 3),
+    ("podcast-ipad-lanskap", 1920, 1080, 30, "libx264", "mp4", True, 0, 3),  # mode Podcast: 2 tamu sebingkai, mendatar
     ("android-webm", 1280, 720, 25, "libvpx-vp9", "webm", True, 0, 2.5),
     ("android-tegak-720", 720, 1280, 30, "libx264", "mp4", True, 0, 2),
     ("tanpa-suara", 1080, 1920, 30, "libx264", "mp4", False, 0, 2),
@@ -111,8 +112,8 @@ def main():
     gagal = []
     if (v["width"], v["height"]) != (1920, 1080): gagal.append("ukuran salah")
     if not ada_suara: gagal.append("tanpa suara")
-    if sorted(lewat) != ["09-sangat-pendek.mp4", "19-sangat-pendek.mp4", "29-sangat-pendek.mp4", "39-sangat-pendek.mp4",
-                         "49-sangat-pendek.mp4", "51-rusak.mp4"]:
+    harus_lewat = [f"{i + 1:02}-sangat-pendek.mp4" for i in range(50) if RESEP[i % len(RESEP)][0] == "sangat-pendek"] + ["51-rusak.mp4"]
+    if sorted(lewat) != sorted(harus_lewat):  # dihitung dari RESEP, supaya resep baru tidak merusak uji
         gagal.append(f"yang dilewati tidak sesuai: {lewat}")
     if t_kedua > 10: gagal.append("jalan kedua membuat ulang klip")
     if dur < sum(min(film.probe(k["path"])[0], 90) for k in sah) * 0.95: gagal.append("durasi terlalu pendek")

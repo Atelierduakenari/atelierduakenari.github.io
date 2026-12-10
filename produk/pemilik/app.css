@@ -263,3 +263,5 @@ main > section:not([hidden]) { animation: dk-naik .32s cubic-bezier(.2, .8, .2, 
   main > section:not([hidden]), .daftar-acara > li, .grid > *, .ringkas > * { animation: none; }
   .daftar-acara a:hover, .kartu-piringan:hover, .kartu-piringan:hover .panah { transform: none; }
 }
+.perangkat li.bahaya { border-left: 6px solid var(--merah); padding-left: .6rem; color: var(--merah); }
+.perangkat .galat-kecil { color: var(--pudar); font-size: .85rem; overflow-wrap: anywhere; }

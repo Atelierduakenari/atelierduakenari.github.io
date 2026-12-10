@@ -33,7 +33,11 @@ async function kirimSatu(rec){
     rec.r2_key=key;await taruh(rec); // file sudah di R2; jangan unggah ulang bila langkah 3 gagal
   }
   // 3: catat di database. rec.catat = RPC lain (mis. wawancara_add) dengan argumen tambahan rec.args.
-  if(rec.catat)await rpc(rec.catat,Object.assign({p_slug:rec.slug,p_code:rec.code,p_id:rec.id,p_r2_key:rec.r2_key,p_taken_at:rec.taken_at},rec.args));
+  if(rec.catat){const a=Object.assign({p_slug:rec.slug,p_code:rec.code,p_id:rec.id,p_r2_key:rec.r2_key,p_taken_at:rec.taken_at},rec.args);
+    try{await rpc(rec.catat,a)}
+    catch(e){ // database versi lama belum kenal argumen baru: catat tanpa argumen opsional (bawaannya selalu pilihan yang paling aman)
+      if(!(rec.argsOpsional||[]).length||!/could not find the function|PGRST202/i.test(e.message))throw e;
+      for(const k of rec.argsOpsional)delete a[k];await rpc(rec.catat,a)}}
   else await rpc("booth_photo_add",{p_slug:rec.slug,p_code:rec.code,p_id:rec.id,p_share:rec.share,p_r2_key:rec.r2_key,
     p_kind:rec.kind,p_layout:rec.layout,p_taken_at:rec.taken_at});
   rec.terkirim=Date.now();delete rec.blob;await taruh(rec); // blob dilepas supaya penyimpanan tablet tidak penuh
@@ -51,8 +55,8 @@ async function putar(){
   const sisa=(await semua()).some(r=>!r.terkirim);
   if(sisa)setTimeout(putar,tunda||5000);
 }
-async function status(){const a=await semua();return {menunggu:a.filter(r=>!r.terkirim).length,terkirim:a.filter(r=>r.terkirim).length,
-  galat:(a.find(r=>!r.terkirim&&r.galat)||{}).galat||null}}
+async function status(){const a=await semua(),b=a.filter(r=>!r.terkirim);return {menunggu:b.length,terkirim:a.length-b.length,
+  galat:(b.find(r=>r.galat)||{}).galat||null,gagal:b.filter(r=>r.galat).length,tertua:b.length?Math.min(...b.map(r=>r.t)):null}}
 async function kabar(){const s=await status();for(const f of dengar)try{f(s)}catch(e){}}
 
 /* Kode bagikan untuk QR tamu: 24 karakter acak (url-safe). */

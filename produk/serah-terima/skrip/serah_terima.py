@@ -40,6 +40,18 @@ SEMUA_LAYANAN = ["film", "guestbook", "album", "voice", "poster", "interview", "
 SIMPAN_LAMA = ("buku-tamu-digital/kapsul/",)
 
 
+
+def baris_kartu(tanya):
+    """Kartu pertanyaan di film wawancara (maks. 6 baris). Mode Podcast menyimpan 3 kartu sebagai "A | B | C":
+    tiap pertanyaan bernomor mendapat 2 baris, sisanya dipendekkan, supaya ketiganya terbaca utuh di kartu."""
+    if " | " in tanya:
+        baris = []
+        for i, t in enumerate(tanya.split(" | ")[:3], 1):
+            w = textwrap.wrap(f"{i}. {t}", 30)
+            baris += w[:1] + ([textwrap.shorten(" ".join(w[1:]), 30, placeholder="…")] if len(w) > 1 else [])
+        return baris[:6]
+    return textwrap.wrap(tanya, 30)[:6]
+
 def lapor(*a):
     print(*a, flush=True)
 
@@ -532,7 +544,7 @@ def siapkan(ctx, slug, musik=None, hari=None, tegak=False):
         for o in sorted(wawancara, key=lambda o: (info_wawancara[o["key"]].get("tanya") or "", o["waktu"])):
             w = info_wawancara[o["key"]]
             if w.get("tanya") and w["tanya"] != tanya_lalu:
-                klip_w.append({"jenis": "kartu", "baris": textwrap.wrap(w["tanya"], 30)[:6]})
+                klip_w.append({"jenis": "kartu", "baris": baris_kartu(w["tanya"])})
                 tanya_lalu = w["tanya"]
             klip_w.append({"path": o["path"], "jenis": "video", "nama": w.get("nama")})  # webm/mp4 dijadikan mp4 oleh ffmpeg
         film_w, dur_w, _ = film.buat_film(klip_w, hasil / "Film Wawancara.mp4", folder / "kerja-film", tema_acara(ev),

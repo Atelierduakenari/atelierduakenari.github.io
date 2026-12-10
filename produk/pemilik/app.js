@@ -319,6 +319,18 @@ select email || ' sekarang pemilik' as hasil from auth.users where id = '${id}';
       ambil(`/rest/v1/booth_interviews?${q}&select=*&order=created_at.desc&limit=120`),
       ambil(`/rest/v1/gift_confirms?${q}&select=*&order=created_at.desc&limit=300`),
     ]);
+    // Detak iPad kru (podcast.sql): merah bila ada klip belum terkirim > 10 menit atau iPad lama tidak melapor saat antrean berisi.
+    const perangkat = await ambil(`/rest/v1/booth_device_status?${q}&select=*,event_devices(label)&order=seen_at.desc`);
+    $('#perangkat-blok').hidden = perangkat === null;
+    isiDaftar('perangkat', perangkat, (d) => {
+      const menit = (t) => (Date.now() - new Date(t)) / 60000, tertahan = d.menunggu > 0 && d.tertua_at && menit(d.tertua_at) > 10;
+      const diam = menit(d.seen_at) > 10;
+      return el('li', { className: tertahan || (diam && d.menunggu > 0) ? 'bahaya' : '' }, el('b', { textContent: d.event_devices?.label || 'iPad kru' }),
+        ` · ${d.menunggu ? `${d.menunggu} menunggu dikirim${d.gagal ? `, ${d.gagal} sempat gagal` : ''}` : 'semua terkirim'}`,
+        tertahan ? el('strong', { textContent: ' · tertahan lebih dari 10 menit' }) : '',
+        d.galat && d.menunggu ? el('span', { className: 'galat-kecil', textContent: ` (${d.galat})` }) : '',
+        el('span', { className: 'waktu', textContent: ` terakhir online ${jam(d.seen_at)}` }));
+    });
     const lihatLalu = bacaLokal(`dk-lihat:${a.id}`, 0);
     simpanLokal(`dk-lihat:${a.id}`, Date.now());
     const namaTamu = Object.fromEntries((tamu || []).map((x) => [x.id, x.guests?.name || x.nama || 'Tamu']));

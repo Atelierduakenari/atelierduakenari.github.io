@@ -34,7 +34,7 @@ function siap(){
   if(!baca(kunciSewa()))tulis(kunciSewa(),Date.now()); // sewa mulai saat kru pertama kali masuk
   const pod=podcast();document.body.classList.toggle("podcast",pod);
   if(pod){S.hadap="user";$("l-nama").textContent="Nama tamu kiri, untuk papan nama (boleh kosong)";$("t-nama").maxLength=40}
-  isiKartu();layar("s-kartu");segarkan();
+  isiKartu();layar("s-kartu");segarkan();detak();
 }
 function galatMasuk(t){const g=$("galat-masuk");g.textContent=t;g.hidden=false}
 
@@ -168,7 +168,8 @@ $("simpan").onclick=async()=>{
     const hub=(document.querySelector('[name="hub"]:checked')||{}).value||"";
     if(AKTIF)await KR.tambah({slug:S.pasang.slug,code:S.pasang.code,blob:S.blob,kind:"video",layout:"wawancara",ext:S.ext,catat:"wawancara_add",
       args:{p_pertanyaan:S.tanya,p_nama:namaTamu(),p_hubungan:hub,p_durasi:Math.round(S.durasi*10)/10,
-            p_izin_pengantin:true,p_izin_promosi:$("izin-promosi").checked}});
+            p_izin_pengantin:true,p_izin_promosi:$("izin-promosi").checked,p_izin_tv:$("izin-tv").checked,p_mode:podcast()?"podcast":"biasa"},
+      argsOpsional:["p_izin_tv","p_mode"]}); // sebelum podcast.sql dijalankan: dicatat tanpa keduanya (izin TV = tidak, aman)
     const k=kunciKlip();tulis(k,(baca(k)||0)+1);
     S.blob=null;pesan(AKTIF?"Tersimpan. Video dikirim otomatis saat ada sinyal.":"Tersimpan (mode uji, hanya di alat ini).");
     layar("s-kartu");segarkan();
@@ -196,6 +197,13 @@ async function segarkan(){
   tampilStatus();
 }
 KR.dengar(s=>{antre=s;tampilStatus()});
+/* Detak ke dasbor pemilik tiap menit: isi antrean kirim, supaya klip yang tertahan terlihat tanpa membuka iPad. */
+async function detak(){
+  if(!AKTIF||!S.pasang||!navigator.onLine)return;
+  try{const s=await KR.status();await KR.rpc("booth_detak",{p_slug:S.pasang.slug,p_code:S.pasang.code,p_alat:"wawancara",
+    p_menunggu:s.menunggu,p_gagal:s.gagal||0,p_galat:s.galat,p_tertua:s.tertua?new Date(s.tertua).toISOString():null})}catch(e){} // belum ada podcast.sql: diam saja
+}
+setInterval(detak,60000);addEventListener("online",detak);
 addEventListener("online",segarkan);addEventListener("offline",tampilStatus);
 setInterval(tampilStatus,30000);setInterval(segarkan,60000);
 

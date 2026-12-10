@@ -20,7 +20,9 @@
   .print.on { opacity: 1; transform: rotate(var(--r, -2deg)) scale(1); }
   .print img { width: 100%; height: 100%; object-fit: cover; display: block; background: #111; }
   .print.strip img { object-fit: contain; background: var(--bg); } /* strip booth tegak & sempit: utuh, tidak dipotong */
-  .print.booth::after { content: 'Photobooth'; position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font: 600 clamp(14px, 1.6vh, 22px)/1 var(--teks); color: #2a241f; opacity: .7; }
+  .print video { width: 100%; height: 100%; object-fit: contain; display: block; background: #111; } /* podcast lanskap: utuh */
+  .print.vid::after { content: attr(data-label); position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font: 600 clamp(14px, 1.6vh, 22px)/1.2 var(--teks); color: #2a241f; opacity: .8; padding: 0 4%; }
+  .print.booth:not(.vid)::after { content: 'Photobooth'; position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font: 600 clamp(14px, 1.6vh, 22px)/1 var(--teks); color: #2a241f; opacity: .7; }
   .side { display: grid; gap: 3vh; align-content: center; }
   .names { font: 400 clamp(32px, 5vw, 84px)/1.05 var(--judul); margin: 0; text-wrap: balance; }
   .count { font: 600 clamp(18px, 2vw, 30px)/1.3 var(--teks); margin: 0; }
@@ -54,8 +56,8 @@
 <p id="contoh" class="contoh" hidden>CONTOH</p>
 <main class="stage" id="stage" hidden>
   <div class="frame">
-    <figure class="print" id="pa"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Foto tamu"></figure>
-    <figure class="print" id="pb"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Foto tamu"></figure>
+    <figure class="print" id="pa"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Foto tamu"><video muted playsinline preload="auto" hidden></video></figure>
+    <figure class="print" id="pb"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Foto tamu"><video muted playsinline preload="auto" hidden></video></figure>
   </div>
   <aside class="side">
     <h1 class="names" id="names"></h1>

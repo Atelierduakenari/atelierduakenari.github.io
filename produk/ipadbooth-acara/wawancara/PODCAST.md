@@ -4,9 +4,15 @@ Pratinjau: buka `wawancara/?mode=podcast`. Setelah disetujui, admin menyalakanny
 
 Asal ide: booth podcast di resepsi (`BELAJAR/Referensi Memorae WCC (10 Des 2026).md`).
 
-Dokumen ini disusun mengikuti aturan "Pikir matang sebelum membangun" (6 hal, 10 Des 2026). Koreksi PUSAT tetap berlaku: mic dipasang di stand meja, cas tembus, tanpa cermin TV, dan cek suara 3 detik.
+Dokumen ini disusun mengikuti aturan "Pikir matang sebelum membangun" (7 hal, 10 Des 2026). Koreksi PUSAT tetap berlaku: mic dipasang di stand meja, cas tembus, tanpa cermin TV, dan cek suara 3 detik.
 
 Yang tidak berubah: upload (antrean offline ke R2), izin pengantin wajib, izin promosi opsional, batas 60 detik.
+
+**Keputusan bawaan PUSAT (10 Des), pemilik boleh membatalkan. Semua sudah dibangun di cabang ini:**
+- Centang "Boleh diputar di TV acara". Bawaannya tidak dicentang. Klip yang dicentang ikut diputar bergantian di TV acara (tanpa suara, label "Podcast Tamu").
+- Penanda mode `podcast` di database (kolom `mode`).
+- Detak antrean dari iPad ke dasbor. Tanda merah muncul kalau ada klip belum terkirim lebih dari 10 menit.
+- SQL `supabase/podcast.sql` disiapkan, **belum dijalankan**. PUSAT yang menjalankan setelah pemilik ketik "oke naik". Kalau kode naik sebelum SQL, klip tetap tercatat tanpa izin TV (pilihan paling aman, sudah diuji).
 
 ---
 
@@ -14,7 +20,7 @@ Yang tidak berubah: upload (antrean offline ke R2), izin pengantin wajib, izin p
 
 1. **Duduk.** Ada 2 kursi berdampingan. Di depan masing-masing ada stand mic kecil yang sudah terjepit pemancar. Tamu tidak menyentuh kabel atau baju.
 2. **Tekan "Mulai podcast".** Tombolnya besar, tingginya 120 px, jadi mudah untuk lansia dan jari besar.
-3. **Layar izin.** Isinya 3 kartu acak di atas dan 2 centang izin. Tamu sendiri yang mencentang. Kru boleh mengetik nama untuk papan nama, dan boleh dikosongkan.
+3. **Layar izin.** Isinya 3 kartu acak di atas dan 3 centang izin (pengantin wajib; IG dan TV boleh tidak). Tamu sendiri yang mencentang. Kru boleh mengetik nama untuk papan nama, dan boleh dikosongkan.
 4. **Buka kamera.** Kamera depan, posisi mendatar. Tamu melihat dirinya sendiri, kartu pertanyaan, dan papan nama.
 5. **Cek suara 3 detik.** Tamu diminta bilang "halo" bergantian, sambil melihat meteran naik.
 6. **Hitung mundur 3-2-1**, lalu lampu ON AIR menyala.
@@ -82,10 +88,12 @@ Yang tidak berubah: upload (antrean offline ke R2), izin pengantin wajib, izin p
 - Label "tamu minta hapus" dan "disembunyikan".
 - Jumlah klip dan jumlah izin promosi (`wawancara_jumlah`), juga tampil di layar kru.
 
-**Belum ada (usul, perlu keputusan)**
-1. **Gagal upload.** Klip yang belum terkirim hanya terlihat di iPad kru ("X menunggu dikirim"). Dasbor tidak tahu. Usul: iPad mengirim "detak" berisi jumlah antrean tiap 1 menit, dan dasbor menampilkan peringatan kalau ada klip tertahan lebih dari 30 menit.
-2. **Penanda Podcast.** Klip podcast belum dibedakan dari wawancara biasa. Usul: `layout` diisi "podcast". Ini perubahan kecil di upload, jadi butuh oke.
-3. **Notifikasi masalah ke WA atau email**, misalnya saat mic gagal cek suara 3 kali berturut-turut. Belum ada.
+**Baru di cabang ini**
+- Blok **"Perangkat kru"**: tiap iPad melapor tiap menit. Isinya jumlah menunggu dikirim, yang sempat gagal, pesan galat, dan "terakhir online". Baris jadi merah kalau ada klip tertahan lebih dari 10 menit, atau iPad diam lebih dari 10 menit padahal antreannya berisi.
+- Klip podcast ditandai `mode = podcast`, dan izin TV tersimpan per klip.
+
+**Belum ada**
+- Notifikasi ke WA atau email saat ada masalah. Untuk sekarang pemilik melihat dasbor.
 
 ---
 
@@ -145,9 +153,36 @@ Yang tidak berubah: upload (antrean offline ke R2), izin pengantin wajib, izin p
 
 | Risiko | Pengaman |
 |---|---|
-| **Keamanan** | Vibesec sudah dijalankan. Nama tamu ditulis sebagai teks, bukan HTML (sudah diuji dengan `<img onerror>`). Parameter `?mode=podcast` hanya mengubah tampilan dan tidak bisa melewati izin (diuji). Upload dan RPC tidak berubah. |
-| **Privasi & izin wajah** | Izin pengantin tetap wajib. Izin IG terpisah dengan bawaan tidak. Tamu bisa minta hapus. Anak dilarang. **Belum ada izin "putar di TV acara"**, jadi klip podcast TIDAK masuk loop TV sampai centang izin itu dibuat dan disetujui pemilik. |
-| **Biaya hadiah** | Tidak ada hadiah dan tidak ada HPP. Biayanya hanya alat (sekali beli) dan waktu kru. Harga jual tambahan paket podcast belum ditentukan (usul: lihat skill pricing saat menyusun paket). |
-| **Tabrakan fitur live** | Mode biasa tidak berubah (diuji). Booth foto, TV, dan antrean kirim tidak disentuh. **Risiko:** sejauh ini video wawancara selalu tegak. Podcast merekam mendatar. Serah Terima memutar video lewat Google Drive (aman untuk mendatar), tetapi gambar sampul 1080×1350 dan film gabungan perlu dicek dengan video mendatar sebelum mode ini dipakai di acara asli. |
+| **Keamanan** | Vibesec sudah dijalankan. Nama tamu di layar dan dasbor ditulis sebagai teks (diuji dengan `<img onerror>`). `?mode=podcast` tidak bisa melewati izin (diuji). `booth_detak` hanya untuk kode perangkat yang sah, angkanya dijepit, galat dipotong 200 huruf, dan tabelnya hanya terbaca oleh pemilik acara (diuji). **Temuan yang sudah diperbaiki:** `booth_slideshow` bisa dibuka siapa saja yang tahu slug, jadi nama tamu **tidak** dikirim ke TV (diuji: nama tidak bocor). |
+| **Privasi & izin wajah** | Izin pengantin wajib. Izin IG dan izin TV terpisah, bawaannya tidak. TV berhenti memutar klip yang disembunyikan atau diminta hapus (diuji). Anak dilarang. |
+| **Biaya hadiah** | Tidak ada hadiah dan tidak ada HPP. Biayanya hanya alat (sekali beli) dan waktu kru. Harga jual paket diusulkan PUSAT ke pemilik, tidak ditulis di repo. |
+| **Tabrakan fitur live** | Mode biasa tidak berubah (diuji). Foto booth di TV tetap sama (uji booth 10/10 dengan SQL baru). Antrean kirim: panggilan lama tetap jalan, dan status mendapat 2 data baru (`gagal`, `tertua`). **Film Serah Terima:** klip mendatar 1920×1080 masuk film utuh dengan latar blur, tidak dipotong (uji film LOLOS). Kartu pertanyaan podcast di film menampilkan 3 pertanyaan bernomor. **Urutan naik:** jalankan `podcast.sql` dulu. Kalau terbalik, klip tetap tercatat tanpa izin TV. |
 | **Teknis** | Mic murah tidak terdeteksi (uji dulu). Baterai iPad habis kalau cas tembus tidak jalan (cek ikon cas saat setup). Klip hilang kalau kru menghapus data Safari sebelum terkirim (SOP: tunggu "semua terkirim"). |
 | **Suara** | Ambang cek suara (RMS 0,05) baru diuji dengan mic palsu. Perlu dikalibrasi sekali dengan mic asli di ruangan ramai. |
+
+---
+
+## (g) Masalah & solusi: murah vs sedang tapi worth it
+
+Harga adalah perkiraan Shopee/Tokopedia Des 2026, cek ulang sebelum beli. ★ = rekomendasi.
+
+| # | Masalah | Siapa kena | Solusi MURAH | Solusi SEDANG TAPI WORTH IT | Rekomendasi |
+|---|---|---|---|---|---|
+| 1 | Suara tamu tenggelam (musik, MC, gamelan) | tamu, pengantin | Mic dual no-brand ±Rp250–350 rb + stand ±20 cm | Mic dual bergaransi dengan peredam bising ±Rp450–600 rb | ★ Sedang: suara adalah inti podcast, dan mic rusak di acara tidak bisa diulang |
+| 2 | Baterai pemancar mic habis | kru | Cas penuh sebelum acara + power bank yang sudah punya (Rp0) | Mic dengan kotak cas ±+Rp100 rb, atau 1 set cadangan ±Rp250 rb | ★ Murah untuk acara ≤4 jam. Sedang kalau sering acara panjang |
+| 3 | iPad tidak mengecas saat mic terpasang | kru, alat | Penerima mic yang ada cas tembus (sudah di daftar alat) | Hub USB-C PD ±Rp100–250 rb, cadangan kalau cas tembus rusak | ★ Murah + uji ikon cas saat setup |
+| 4 | Listrik jauh / colokan rebutan | kru | Rol kabel 5 m ±Rp80 rb | Power bank 20.000 mAh PD ±Rp250–350 rb (iPad + lampu tanpa colokan) | ★ Sedang: meja bisa ditaruh di mana saja, tidak bergantung gedung |
+| 5 | Sinyal gedung buruk | dasbor, tamu | Tidak perlu beli: klip antre di iPad, terkirim saat ada sinyal | Modem MiFi + kuota ±Rp300–400 rb | ★ Murah: sistem sudah offline-dulu. Pantau tanda merah di dasbor |
+| 6 | Klip tertahan, kru lupa / menghapus data | pemilik, pengantin | SOP: bongkar hanya setelah "semua terkirim" (Rp0) | Detak ke dasbor dengan tanda merah >10 menit (sudah dibangun, Rp0) | ★ Keduanya: sudah ada |
+| 7 | Wajah gelap / backlight | tamu | Taruh meja menghadap lampu gedung (Rp0) | Lampu ring 10" ±Rp80–150 rb | ★ Sedang: murah dan hasilnya jauh lebih bagus |
+| 8 | Antre panjang | tamu | Kru menawarkan photobooth dulu, papan contoh kartu (Rp0) | Kursi antre + standee "Podcast Tamu" A3 ±Rp50–100 rb | ★ Murah dulu. Standee kalau antre sering lebih dari 5 pasangan |
+| 9 | Tamu malu / bingung menjawab | tamu | Kartu "Ringan & cepat" + tombol Kocok (Rp0) | Kru dilatih 10 menit memancing jawaban (biaya waktu) | ★ Murah, sudah ada di aplikasi |
+| 10 | Lansia kesulitan | tamu | Tombol besar, mic di stand, kru membacakan kartu (Rp0) | (tidak perlu) | ★ Murah |
+| 11 | Anak ikut duduk / terekam | privasi | Kotak aturan di layar izin + kru menolak dengan sopan (Rp0) | (tidak perlu) | ★ Murah |
+| 12 | Salah pencet | tamu | Batal tanpa rekaman, rekam ulang, kocok tanpa hapus izin (Rp0, sudah ada) | (tidak perlu) | ★ Sudah ada |
+| 13 | Tamu menyesal setelah tayang di TV | tamu, pemilik | Pemilik menyembunyikan klip di dasbor. TV berhenti memutar dalam ±8 detik (Rp0) | (tidak perlu) | ★ Sudah ada |
+| 14 | Mic murah tidak terdeteksi di Safari | alat | Minta video uji ke penjual sebelum bayar (Rp0) | Beli di toko offline/resmi yang bisa dicoba ±+Rp50–100 rb | ★ Sedang untuk pembelian pertama |
+| 15 | iPad terjatuh / stand goyah | alat | Stand meja ±Rp150 rb + karet anti-selip ±Rp15 rb | Stand lantai berkaki tiga yang berat ±Rp350 rb | ★ Sedang kalau meja kecil atau sering tersenggol |
+| 16 | Cuaca (acara outdoor, angin/hujan) | alat, suara | Busa penahan angin mic ±Rp20 rb + plastik penutup | Tenda/payung meja ±Rp150–300 rb (atau minta vendor dekor) | ★ Murah. Untuk outdoor, minta posisi di bawah tenda sejak deal |
+| 17 | Kru sakit / tidak datang | layanan | Satu kru photobooth merangkap (meja bersebelahan), SOP 1 halaman (Rp0) | Kru cadangan dilatih (biaya per acara) | ★ Murah: alurnya memang untuk 1 kru |
+| 18 | Ruangan terlalu ramai untuk cek suara | kru | "Tetap rekam" + minta tamu bicara dekat mic (Rp0) | Mic dengan peredam bising (lihat #1) | ★ Ikut #1 |

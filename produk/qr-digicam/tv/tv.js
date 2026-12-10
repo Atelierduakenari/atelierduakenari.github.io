@@ -24,6 +24,7 @@
   // Dinding "Baru tiba": hanya 4 <img> kecil, dipakai ulang, supaya TV tetap ringan berjam-jam.
   const WALL = 4;
   function tiba(x) {
+    if (x.kind === 'video') return; // dinding kecil hanya foto
     const li = document.createElement('li'), img = document.createElement('img');
     img.src = x.url; img.alt = ''; img.decoding = 'async';
     li.style.setProperty('--r', `${(Math.random() * 6 - 3).toFixed(1)}deg`); li.append(img);
@@ -43,7 +44,8 @@
     const masuk = (d.items || []).filter((x) => !antre.some((y) => y.id === x.id));
     if (masuk.length) {
       const u = await D.urls(key, masuk.map((x) => x.r2_key), product);
-      for (const x of masuk) if (u[x.r2_key]) baru.push({ id: x.id, key: x.r2_key, url: u[x.r2_key], t: Date.now(), product, strip: x.layout && x.layout !== 'single' });
+      for (const x of masuk) if (u[x.r2_key]) baru.push({ id: x.id, key: x.r2_key, url: u[x.r2_key], t: Date.now(), product, kind: x.kind || 'foto', mode: x.layout,
+        strip: x.kind !== 'video' && x.layout && x.layout !== 'single' });
     }
     return d;
   }
@@ -86,14 +88,29 @@
     else if (antre.length) { idx = (idx + 1) % antre.length; x = antre[idx]; }
     if (x) {
       await perbaruiUrl(x);
-      const nx = aktif === 'pa' ? 'pb' : 'pa', el = $('#' + nx), img = el.querySelector('img');
-      img.src = x.url;
-      try { await img.decode(); } catch { antre = antre.filter((y) => y !== x); setTimeout(putar, 500); return; }
+      const nx = aktif === 'pa' ? 'pb' : 'pa', el = $('#' + nx), img = el.querySelector('img'), vid = el.querySelector('video');
+      const video = x.kind === 'video';
+      img.hidden = video; vid.hidden = !video;
+      // Video wawancara/podcast (tamu mengizinkan TV): tanpa suara (resepsi ramai), diputar sampai habis, maks. 65 detik.
+      let selesai = null;
+      if (video) {
+        vid.src = x.url;
+        try { await vid.play(); } catch { vid.removeAttribute('src'); vid.load(); antre = antre.filter((y) => y !== x); setTimeout(putar, 500); return; }
+        selesai = new Promise((ok) => { vid.onended = ok; vid.onerror = ok; setTimeout(ok, 65000); });
+        el.dataset.label = x.mode === 'podcast' ? 'Podcast Tamu' : 'Wawancara Tamu';
+      } else {
+        img.src = x.url;
+        try { await img.decode(); } catch { antre = antre.filter((y) => y !== x); setTimeout(putar, 500); return; }
+      }
+      el.classList.toggle('vid', video);
       el.style.setProperty('--r', `${(Math.random() * 5 - 2.5).toFixed(1)}deg`);
       el.classList.toggle('strip', !!x.strip); el.classList.toggle('booth', x.product === 'ipadbooth-acara');
-      el.classList.add('on'); $('#' + aktif).classList.remove('on'); aktif = nx;
+      const lama = $('#' + aktif);
+      el.classList.add('on'); lama.classList.remove('on'); aktif = nx;
+      const v0 = lama.querySelector('video'); if (v0 && v0 !== vid && v0.src) { v0.pause(); setTimeout(() => { if (!lama.classList.contains('on')) { v0.removeAttribute('src'); v0.load(); } }, 1500); }
       if (segar) tiba(x);
       $('#empty').hidden = true; $('#stage').hidden = false;
+      if (selesai) { await selesai; setTimeout(putar, 300); return; }
     }
     setTimeout(putar, GANTI);
   }
