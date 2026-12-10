@@ -85,6 +85,8 @@ begin
 end $$;
 drop trigger if exists dk_pemilik_pertama on auth.users;
 create trigger dk_pemilik_pertama after insert on auth.users for each row execute function public.pemilik_pertama();
+-- KEAMANAN: fungsi pemicu tidak perlu bisa dipanggil lewat API (pemicu tetap jalan).
+revoke all on function public.pemilik_pertama() from public, anon, authenticated;
 -- Samples seeded later (owner kosong) are taken over by a pemilik from the dashboard.
 create or replace function public.klaim_acara_contoh() returns int language plpgsql security definer set search_path = public as $$
 declare n int;

@@ -147,6 +147,8 @@ begin
 end $$;
 drop trigger if exists pintu_jaga on public.rsvps;
 create trigger pintu_jaga before insert or update on public.rsvps for each row execute function public.pintu_jaga();
+-- KEAMANAN: fungsi pemicu tidak perlu bisa dipanggil lewat API (pemicu tetap jalan).
+revoke all on function public.pintu_jaga() from public, anon, authenticated;
 drop trigger if exists pintu_jaga on public.wishes;
 create trigger pintu_jaga before insert on public.wishes for each row execute function public.pintu_jaga();
 drop trigger if exists pintu_jaga on public.gift_confirms;

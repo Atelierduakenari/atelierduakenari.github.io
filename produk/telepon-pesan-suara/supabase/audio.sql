@@ -95,13 +95,13 @@ create or replace function public.audio__sha(p text) returns text language sql i
 set search_path = public, extensions as $$ select encode(digest(coalesce(p, ''), 'sha256'), 'hex') $$;
 
 create or replace function public.audio__key_ok(p_slug text, p_key text) returns boolean
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   -- KONVENSI: events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext> (id dibuat r2-sign, bukan id pesan)
   select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(weba|webm|m4a|mp4|ogg|mp3)$')
 $$;
 
 create or replace function public.audio__photo_key_ok(p_slug text, p_key text) returns boolean
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.jpg$')
 $$;
 
@@ -126,6 +126,8 @@ end $$;
 drop trigger if exists audio_messages_log on public.audio_messages;
 create trigger audio_messages_log after insert or update or delete on public.audio_messages
   for each row execute function public.audio__log_trg();
+-- KEAMANAN: fungsi pemicu tidak perlu bisa dipanggil lewat API (pemicu tetap jalan).
+revoke all on function public.audio__log_trg() from public, anon, authenticated;
 
 -- ---------- Tablet telepon ----------
 -- Cek kode perangkat saat kru memasang tablet (supaya salah ketik ketahuan sebelum tamu merekam).

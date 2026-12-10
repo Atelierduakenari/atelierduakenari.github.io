@@ -104,6 +104,8 @@ begin
   return new;
 end $$;
 drop trigger if exists dk_pemilik_pertama on auth.users;
+-- KEAMANAN: fungsi pemicu tidak perlu bisa dipanggil lewat API (pemicu tetap jalan).
+revoke all on function kenari.pemilik_pertama() from public, anon, authenticated;
 -- Samples seeded later (owner kosong) are taken over by a pemilik from the dashboard.
 create or replace function kenari.klaim_acara_contoh() returns int language plpgsql security definer set search_path = kenari as $$
 declare n int;
@@ -476,6 +478,8 @@ begin
 end $$;
 drop trigger if exists pintu_jaga on kenari.rsvps;
 create trigger pintu_jaga before insert or update on kenari.rsvps for each row execute function kenari.pintu_jaga();
+-- KEAMANAN: fungsi pemicu tidak perlu bisa dipanggil lewat API (pemicu tetap jalan).
+revoke all on function kenari.pintu_jaga() from public, anon, authenticated;
 drop trigger if exists pintu_jaga on kenari.wishes;
 create trigger pintu_jaga before insert on kenari.wishes for each row execute function kenari.pintu_jaga();
 drop trigger if exists pintu_jaga on kenari.gift_confirms;
@@ -1160,7 +1164,7 @@ create policy owner_gb_delreq on kenari.guestbook_delete_requests for all to aut
 
 -- 165. Filter kata kasar: ucapan yang cocok tidak tampil di TV sampai disetujui/disorot pengantin.
 -- shortcut: daftar kata sederhana (Indonesia + daerah umum); tambah kata di sini bila ada yang lolos.
-create or replace function kenari.gb_kasar(p text) returns boolean language sql immutable as $$
+create or replace function kenari.gb_kasar(p text) returns boolean language sql immutable set search_path = kenari as $$
   select lower(coalesce(p, '')) ~ '(^|[^a-z])(anjing|anjir|anjay|bangsat|bajingan|brengsek|kontol|memek|ngentot|entot|jancok|jancuk|cuk|asu|goblok|goblog|tolol|bego|idiot|babi|tai|taik|kampret|keparat|setan|sialan|pelacur|lonte|perek|fuck|shit|bitch)([^a-z]|$)';
 $$;
 
@@ -1517,7 +1521,7 @@ create table if not exists kenari.deliveries (
   updated_at timestamptz not null default now()
 );
 
-create or replace function kenari.deliveries_touch() returns trigger language plpgsql as $$
+create or replace function kenari.deliveries_touch() returns trigger language plpgsql set search_path = kenari as $$
 begin
   new.updated_at := now();
   if new.ready_at is not null then new.purge_after := new.ready_at + make_interval(days => new.retention_days); end if;
@@ -1749,13 +1753,13 @@ create or replace function kenari.audio__sha(p text) returns text language sql i
 set search_path = kenari, extensions as $$ select encode(digest(coalesce(p, ''), 'sha256'), 'hex') $$;
 
 create or replace function kenari.audio__key_ok(p_slug text, p_key text) returns boolean
-language sql immutable as $$
+language sql immutable set search_path = kenari as $$
   -- KONVENSI: events/<slug>/<produk>/<tahun-bulan-tanggal>/<id>.<ext> (id dibuat r2-sign, bukan id pesan)
   select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(weba|webm|m4a|mp4|ogg|mp3)$')
 $$;
 
 create or replace function kenari.audio__photo_key_ok(p_slug text, p_key text) returns boolean
-language sql immutable as $$
+language sql immutable set search_path = kenari as $$
   select p_key ~ ('^events/' || p_slug || '/telepon-pesan-suara/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.jpg$')
 $$;
 
@@ -1780,6 +1784,8 @@ end $$;
 drop trigger if exists audio_messages_log on kenari.audio_messages;
 create trigger audio_messages_log after insert or update or delete on kenari.audio_messages
   for each row execute function kenari.audio__log_trg();
+-- KEAMANAN: fungsi pemicu tidak perlu bisa dipanggil lewat API (pemicu tetap jalan).
+revoke all on function kenari.audio__log_trg() from public, anon, authenticated;
 
 -- ---------- Tablet telepon ----------
 -- Cek kode perangkat saat kru memasang tablet (supaya salah ketik ketahuan sebelum tamu merekam).
@@ -2106,7 +2112,7 @@ create trigger digicam_photos_catat after update of hidden, approved on kenari.d
   for each row execute function kenari.digicam__catat();
 
 -- ---------- Bantuan internal ----------
-create or replace function kenari.digicam__paket(p_config jsonb) returns text language sql immutable as $$
+create or replace function kenari.digicam__paket(p_config jsonb) returns text language sql immutable set search_path = kenari as $$
   select case when p_config #>> '{paket,qr-digicam,pilihan}' in ('album', 'album-tv') then p_config #>> '{paket,qr-digicam,pilihan}' end
 $$;
 
@@ -2367,17 +2373,17 @@ create policy owner_vinyl_room_state on kenari.vinyl_room_state for select to au
   using (exists (select 1 from kenari.events e where e.id = event_id and e.owner = auth.uid()));
 
 -- ---------- Bantuan internal ----------
-create or replace function kenari.vinyl__aktif(p_config jsonb) returns boolean language sql immutable as $$
+create or replace function kenari.vinyl__aktif(p_config jsonb) returns boolean language sql immutable set search_path = kenari as $$
   select coalesce(p_config -> 'paket' ? 'vinyl-player', false)
 $$;
-create or replace function kenari.vinyl__venue(p_class text) returns boolean language sql immutable as $$
+create or replace function kenari.vinyl__venue(p_class text) returns boolean language sql immutable set search_path = kenari as $$
   select p_class in ('private_event','commercial_licensed','original_artist_owned','royalty_free_certified')
 $$;
 -- Link tamu: lagu milik sendiri / bebas royalti selalu; lagu umum (private_event) hanya selama acara + masa kenangan.
-create or replace function kenari.vinyl__publik(p_class text) returns boolean language sql immutable as $$
+create or replace function kenari.vinyl__publik(p_class text) returns boolean language sql immutable set search_path = kenari as $$
   select p_class in ('private_event','original_artist_owned','royalty_free_certified')
 $$;
-create or replace function kenari.vinyl__fase(p_config jsonb) returns text language sql stable as $$
+create or replace function kenari.vinyl__fase(p_config jsonb) returns text language sql stable set search_path = kenari as $$
   select case
     when (p_config #>> '{vinyl,kenangan_sampai}') is not null and now() > (p_config #>> '{vinyl,kenangan_sampai}')::timestamptz then 'ended'
     when (p_config #>> '{vinyl,selesai}') is not null and now() > (p_config #>> '{vinyl,selesai}')::timestamptz then 'keepsake'
@@ -2385,7 +2391,7 @@ create or replace function kenari.vinyl__fase(p_config jsonb) returns text langu
 $$;
 create or replace function kenari.vinyl__sha(p text) returns text language sql immutable
 set search_path = kenari, extensions as $$ select encode(digest(coalesce(p, ''), 'sha256'), 'hex') $$;
-create or replace function kenari.vinyl__key_ok(p_slug text, p_key text, p_ext text) returns boolean language sql immutable as $$
+create or replace function kenari.vinyl__key_ok(p_slug text, p_key text, p_ext text) returns boolean language sql immutable set search_path = kenari as $$
   select p_key ~ ('^events/' || p_slug || '/vinyl-player/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(' || p_ext || ')$')
 $$;
 
@@ -2395,12 +2401,12 @@ language sql stable security definer set search_path = kenari, extensions as $$
   select e.id from events e where e.id = device_event(p_slug, p_code, 'vinyl-player') and vinyl__aktif(e.config)
 $$;
 
-create or replace function kenari.vinyl__posisi(s kenari.vinyl_room_state) returns int language sql stable as $$
+create or replace function kenari.vinyl__posisi(s kenari.vinyl_room_state) returns int language sql stable set search_path = kenari as $$
   select greatest(0, case when s.status = 'playing' and s.started_at is not null
     then s.offset_ms + (extract(epoch from (clock_timestamp() - s.started_at)) * 1000)::int else s.offset_ms end)
 $$;
 
-create or replace function kenari.vinyl__lagu(t kenari.vinyl_tracks) returns jsonb language sql stable as $$
+create or replace function kenari.vinyl__lagu(t kenari.vinyl_tracks) returns jsonb language sql stable set search_path = kenari as $$
   select jsonb_build_object('id', t.id, 'title', t.title, 'artist', t.artist, 'duration_ms', t.duration_ms,
     'moment', t.moment, 'r2_key', t.r2_key, 'cover_key', t.cover_key)
 $$;

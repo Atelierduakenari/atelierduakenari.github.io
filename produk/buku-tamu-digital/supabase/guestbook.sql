@@ -352,7 +352,7 @@ create policy owner_gb_delreq on public.guestbook_delete_requests for all to aut
 
 -- 165. Filter kata kasar: ucapan yang cocok tidak tampil di TV sampai disetujui/disorot pengantin.
 -- shortcut: daftar kata sederhana (Indonesia + daerah umum); tambah kata di sini bila ada yang lolos.
-create or replace function public.gb_kasar(p text) returns boolean language sql immutable as $$
+create or replace function public.gb_kasar(p text) returns boolean language sql immutable set search_path = public as $$
   select lower(coalesce(p, '')) ~ '(^|[^a-z])(anjing|anjir|anjay|bangsat|bajingan|brengsek|kontol|memek|ngentot|entot|jancok|jancuk|cuk|asu|goblok|goblog|tolol|bego|idiot|babi|tai|taik|kampret|keparat|setan|sialan|pelacur|lonte|perek|fuck|shit|bitch)([^a-z]|$)';
 $$;
 

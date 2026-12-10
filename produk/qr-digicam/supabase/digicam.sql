@@ -91,7 +91,7 @@ create trigger digicam_photos_catat after update of hidden, approved on public.d
   for each row execute function public.digicam__catat();
 
 -- ---------- Bantuan internal ----------
-create or replace function public.digicam__paket(p_config jsonb) returns text language sql immutable as $$
+create or replace function public.digicam__paket(p_config jsonb) returns text language sql immutable set search_path = public as $$
   select case when p_config #>> '{paket,qr-digicam,pilihan}' in ('album', 'album-tv') then p_config #>> '{paket,qr-digicam,pilihan}' end
 $$;
 

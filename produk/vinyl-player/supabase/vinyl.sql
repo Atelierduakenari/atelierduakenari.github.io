@@ -79,17 +79,17 @@ create policy owner_vinyl_room_state on public.vinyl_room_state for select to au
   using (exists (select 1 from public.events e where e.id = event_id and e.owner = auth.uid()));
 
 -- ---------- Bantuan internal ----------
-create or replace function public.vinyl__aktif(p_config jsonb) returns boolean language sql immutable as $$
+create or replace function public.vinyl__aktif(p_config jsonb) returns boolean language sql immutable set search_path = public as $$
   select coalesce(p_config -> 'paket' ? 'vinyl-player', false)
 $$;
-create or replace function public.vinyl__venue(p_class text) returns boolean language sql immutable as $$
+create or replace function public.vinyl__venue(p_class text) returns boolean language sql immutable set search_path = public as $$
   select p_class in ('private_event','commercial_licensed','original_artist_owned','royalty_free_certified')
 $$;
 -- Link tamu: lagu milik sendiri / bebas royalti selalu; lagu umum (private_event) hanya selama acara + masa kenangan.
-create or replace function public.vinyl__publik(p_class text) returns boolean language sql immutable as $$
+create or replace function public.vinyl__publik(p_class text) returns boolean language sql immutable set search_path = public as $$
   select p_class in ('private_event','original_artist_owned','royalty_free_certified')
 $$;
-create or replace function public.vinyl__fase(p_config jsonb) returns text language sql stable as $$
+create or replace function public.vinyl__fase(p_config jsonb) returns text language sql stable set search_path = public as $$
   select case
     when (p_config #>> '{vinyl,kenangan_sampai}') is not null and now() > (p_config #>> '{vinyl,kenangan_sampai}')::timestamptz then 'ended'
     when (p_config #>> '{vinyl,selesai}') is not null and now() > (p_config #>> '{vinyl,selesai}')::timestamptz then 'keepsake'
@@ -97,7 +97,7 @@ create or replace function public.vinyl__fase(p_config jsonb) returns text langu
 $$;
 create or replace function public.vinyl__sha(p text) returns text language sql immutable
 set search_path = public, extensions as $$ select encode(digest(coalesce(p, ''), 'sha256'), 'hex') $$;
-create or replace function public.vinyl__key_ok(p_slug text, p_key text, p_ext text) returns boolean language sql immutable as $$
+create or replace function public.vinyl__key_ok(p_slug text, p_key text, p_ext text) returns boolean language sql immutable set search_path = public as $$
   select p_key ~ ('^events/' || p_slug || '/vinyl-player/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f-]{36}\.(' || p_ext || ')$')
 $$;
 
@@ -107,12 +107,12 @@ language sql stable security definer set search_path = public, extensions as $$
   select e.id from events e where e.id = device_event(p_slug, p_code, 'vinyl-player') and vinyl__aktif(e.config)
 $$;
 
-create or replace function public.vinyl__posisi(s public.vinyl_room_state) returns int language sql stable as $$
+create or replace function public.vinyl__posisi(s public.vinyl_room_state) returns int language sql stable set search_path = public as $$
   select greatest(0, case when s.status = 'playing' and s.started_at is not null
     then s.offset_ms + (extract(epoch from (clock_timestamp() - s.started_at)) * 1000)::int else s.offset_ms end)
 $$;
 
-create or replace function public.vinyl__lagu(t public.vinyl_tracks) returns jsonb language sql stable as $$
+create or replace function public.vinyl__lagu(t public.vinyl_tracks) returns jsonb language sql stable set search_path = public as $$
   select jsonb_build_object('id', t.id, 'title', t.title, 'artist', t.artist, 'duration_ms', t.duration_ms,
     'moment', t.moment, 'r2_key', t.r2_key, 'cover_key', t.cover_key)
 $$;

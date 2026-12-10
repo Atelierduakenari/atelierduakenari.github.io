@@ -26,7 +26,7 @@ create table if not exists public.deliveries (
   updated_at timestamptz not null default now()
 );
 
-create or replace function public.deliveries_touch() returns trigger language plpgsql as $$
+create or replace function public.deliveries_touch() returns trigger language plpgsql set search_path = public as $$
 begin
   new.updated_at := now();
   if new.ready_at is not null then new.purge_after := new.ready_at + make_interval(days => new.retention_days); end if;
