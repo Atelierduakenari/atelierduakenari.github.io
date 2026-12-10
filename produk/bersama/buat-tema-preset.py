@@ -10,7 +10,7 @@ themes = root / 'produk/undangan-digital/themes'
 NAMA = {
     'pixel': 'Pixel Kenangan', 'jawa': 'Keraton Jawa', 'bugis': 'Bugis Makassar', 'banjar': 'Banjar Sasirangan',
     'kutai-dayak': 'Kutai & Dayak', 'peranakan': 'Peranakan', 'surat': 'Surat & Perangko', 'bioskop': 'Tiket Bioskop',
-    'scrapbook': 'Scrapbook Polaroid', 'vinyl': 'Vinyl & Kaset', 'minimal': 'Modern Minimal', 'cat-air': 'Taman Cat Air',
+    'scrapbook': 'Scrapbook Polaroid', 'vinyl': 'Vinyl & Kaset', 'strip': 'Strip Photobooth', 'minimal': 'Modern Minimal', 'cat-air': 'Taman Cat Air',
     'islami': 'Islami Elegan', 'segel-lilin': 'Segel Lilin', 'pusaka-senja': 'Pusaka Senja', 'lukis': 'Lukis Nusantara', 'taman': 'Taman Mawar', 'ruang-teduh': 'Ruang Teduh', 'komik': 'Komik Pahlawan', 'ulang-tahun-anak': 'Ulang Tahun Anak', 'pesta': 'Pesta & Sweet Seventeen', 'kota-neon': 'Kota Neon',
 }
 

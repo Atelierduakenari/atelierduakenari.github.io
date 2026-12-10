@@ -102,6 +102,16 @@
     "font_body": "Jost",
     "motif": "vinyl"
   },
+  "strip": {
+    "nama": "Strip Photobooth",
+    "bg": "#F6F1E7",
+    "fg": "#2B2421",
+    "accent": "#856536",
+    "card": "#FFFDF8",
+    "font_display": "Young Serif",
+    "font_body": "Jost",
+    "motif": "strip"
+  },
   "minimal": {
     "nama": "Modern Minimal",
     "bg": "#FAFAF7",
