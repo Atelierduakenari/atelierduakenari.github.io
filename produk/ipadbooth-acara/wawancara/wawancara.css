@@ -88,9 +88,6 @@ legend{font-weight:500;margin-bottom:6px}
 .hanya-podcast{display:none}
 body.podcast .hanya-podcast{display:revert}
 body.podcast label.hanya-podcast{display:grid}
-.tiga{list-style:none;counter-reset:k;margin:0;padding:0;display:grid;gap:10px}
-.tiga li{counter-increment:k;display:flex;gap:14px;align-items:flex-start;background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:14px 16px;font:500 17px/1.35 var(--fb)}
-.tiga li::before{content:counter(k);flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ac2);color:var(--emas);font:400 18px var(--fd)}
 .onair{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 4px);right:16px;z-index:2;padding:6px 14px;border-radius:8px;
   border:2px solid #6b2a31;color:#6b2a31;background:rgba(0,0,0,.55);font:700 15px/1 var(--fb);letter-spacing:.12em;transition:color .3s,border-color .3s,box-shadow .3s}
 body.mengudara .onair{color:#fff;border-color:#E0313F;background:#E0313F;box-shadow:0 0 18px rgba(224,49,63,.8)}
@@ -106,3 +103,13 @@ body.podcast .papan{display:flex;justify-content:space-between;padding:0 18px}
 @keyframes tik{from{transform:scale(1.25);opacity:0}25%{opacity:1}to{transform:scale(1);opacity:.85}}
 @media (orientation:landscape){body.podcast .waktu{bottom:calc(110px + env(safe-area-inset-bottom))}body.podcast .papan{bottom:calc(160px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){.onair{transition:none}.hitung.tik{animation:none}}
+.mulai-besar{display:block;width:100%;min-height:120px;font:400 32px/1.1 var(--fd);border-radius:24px;margin-top:8px}
+.cek-suara{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;width:min(92vw,520px);background:rgba(31,27,24,.94);
+  border:1px solid var(--garis);border-radius:18px;padding:20px;text-align:center}
+.cek-suara b{font:400 24px/1.2 var(--fd)}
+.meter{height:18px;margin:16px 0 10px;border-radius:999px;background:#3a332d;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#5FA35A,#D9B46A 70%,#E0313F);transform-origin:left;transform:scaleX(0)}
+.cek-suara p{margin:0;color:var(--redup)}
+.putar{position:absolute;left:16px;right:16px;top:45%;z-index:2;text-align:center;background:rgba(0,0,0,.7);border-radius:12px;padding:10px 14px;margin:0}
+@media (orientation:landscape){body.podcast .putar{display:none}}
+body.podcast .bukan-podcast{display:none}

@@ -39,11 +39,7 @@
   <p class="sub">Tamu boleh memilih sendiri atau melewati pertanyaan.</p>
   <div id="kartu"></div>
   <div id="podcast-kartu" hidden>
-    <ol class="tiga" id="tiga"></ol>
-    <div class="aksi">
-      <button class="tombol" type="button" id="kocok">Kocok lagi</button>
-      <button class="tombol utama" type="button" id="pakai-tiga">Pakai 3 kartu ini</button>
-    </div>
+    <button class="tombol utama mulai-besar" type="button" id="pakai-tiga">Mulai podcast</button>
   </div>
   <button class="kecil" id="keluar" type="button">Keluar dari acara</button>
 </section>
@@ -74,7 +70,8 @@
       <span>Video saya <b>boleh juga</b> dipakai di Instagram/TikTok Atelier Dua Kenari. <em>(boleh tidak dicentang)</em></span></label>
     <p class="kecil-teks">Tamu boleh minta videonya dihapus kapan saja lewat kru atau admin Dua Kenari.</p>
     <div class="aksi">
-      <button class="tombol" type="button" id="kembali-kartu">Ganti pertanyaan</button>
+      <button class="tombol bukan-podcast" type="button" id="kembali-kartu">Ganti pertanyaan</button>
+      <button class="tombol hanya-podcast" type="button" id="kocok">Kocok kartu</button>
       <button class="tombol utama" id="ke-rekam" disabled>Buka kamera</button>
     </div>
   </form>
@@ -87,6 +84,16 @@
   <div class="onair hanya-podcast" aria-hidden="true">ON AIR</div>
   <div class="papan hanya-podcast" aria-hidden="true"><span id="papan1"></span><span id="papan2"></span></div>
   <div class="hitung" id="hitung" aria-live="assertive" hidden></div>
+  <div class="cek-suara" id="cek-suara" role="dialog" aria-labelledby="cs-judul" hidden>
+    <b id="cs-judul">Cek suara: bilang “halo” bergantian</b>
+    <div class="meter" role="meter" aria-label="Level suara" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="meter"></i></div>
+    <p id="cs-pesan" aria-live="polite">Mendengarkan 3 detik…</p>
+    <div class="aksi" id="cs-aksi" hidden>
+      <button class="tombol" type="button" id="cs-ulang">Cek lagi</button>
+      <button class="tombol utama" type="button" id="cs-lanjut">Tetap rekam</button>
+    </div>
+  </div>
+  <p class="putar hanya-podcast" aria-hidden="true">Putar iPad mendatar supaya 2 tamu masuk satu bingkai.</p>
   <div class="waktu" id="waktu" aria-live="polite">0:00 / 1:00</div>
   <div class="bawah">
     <button class="bulat kecil-bulat" id="tukar" type="button" aria-label="Tukar kamera depan/belakang">⟲</button>

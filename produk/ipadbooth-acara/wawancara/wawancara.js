@@ -6,7 +6,7 @@
 const $=id=>document.getElementById(id),CFG=window.BOOTH_CONFIG||{},KR=window.BoothKirim;
 const AKTIF=KR.aktif(CFG),KUNCI="dk.wawancara.pasang",BATAS=60;
 const q=new URLSearchParams(location.search);
-const S={pasang:null,config:null,tanya:"",tiga:[],ke:0,hitung:null,hadap:"environment",stream:null,rec:null,potong:[],mulai:0,blob:null,ext:"webm",durasi:0,url:null,detak:null};
+const S={pasang:null,config:null,tanya:"",tiga:[],ke:0,hitung:null,suaraOk:false,hadap:"environment",stream:null,rec:null,potong:[],mulai:0,blob:null,ext:"webm",durasi:0,url:null,detak:null};
 const baca=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
 const tulis=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
@@ -45,8 +45,8 @@ function isiKartu(){
   const grup=[...window.WAWANCARA_BANK];
   if((p.tambahan||[]).includes("pertanyaan-khusus")&&khusus.length)grup.unshift({grup:"Dari pengantin",saran:"pertanyaan khusus",isi:khusus});
   const pod=podcast();$("podcast-kartu").hidden=!pod;wadah.hidden=pod;
-  document.querySelector("#s-kartu h1").textContent=pod?"3 kartu podcast":"Pilih kartu pertanyaan";
-  document.querySelector("#s-kartu .sub").textContent=pod?"Kartu diambil acak. Kocok lagi kalau kurang cocok untuk tamu ini.":"Tamu boleh memilih sendiri atau melewati pertanyaan.";
+  document.querySelector("#s-kartu h1").textContent=pod?"Podcast Tamu":"Pilih kartu pertanyaan";
+  document.querySelector("#s-kartu .sub").textContent=pod?"Tamu duduk berdua, lalu tekan tombol. 3 kartu pertanyaan diambil acak.":"Tamu boleh memilih sendiri atau melewati pertanyaan.";
   if(pod){S.kolam=[...new Set(grup.flatMap(g=>g.isi))];return kocok()}
   for(const g of grup){
     const d=document.createElement("details");d.open=g===grup[0];
@@ -57,17 +57,18 @@ function isiKartu(){
 }
 function kocok(){
   const k=[...S.kolam];for(let i=k.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[k[i],k[j]]=[k[j],k[i]]}
-  S.tiga=k.slice(0,3);const ol=$("tiga");ol.textContent="";
-  for(const t of S.tiga){const li=document.createElement("li");li.textContent=t;ol.append(li)}
+  S.tiga=k.slice(0,3);S.tanya=S.tiga.join(" | ").slice(0,300);
+  $("tanya-izin").textContent=S.tiga.map((x,i)=>`${i+1}. ${x}`).join("\n");
 }
 $("kocok").onclick=kocok;
-$("pakai-tiga").onclick=()=>pilih(S.tiga.join(" | "));
+$("pakai-tiga").onclick=()=>{kocok();pilih(S.tanya)};
 function pilih(t){
   S.tanya=t.slice(0,300);$("tanya-izin").textContent=podcast()?S.tiga.map((x,i)=>`${i+1}. ${x}`).join("\n"):S.tanya;
   $("f-izin").reset();$("ke-rekam").disabled=true;layar("s-izin");
 }
 $("izin-pengantin").onchange=e=>$("ke-rekam").disabled=!e.target.checked;
 $("kembali-kartu").onclick=()=>layar("s-kartu");
+// podcast: izin dulu, lalu 3 kartu di layar yang sama (kocok tanpa menghapus centang izin)
 
 /* ---------- Rekam ---------- */
 function mime(){
@@ -80,7 +81,7 @@ function tutupKamera(){if(S.stream){for(const t of S.stream.getTracks())t.stop()
 async function bukaKamera(){
   tutupKamera();$("galat-rekam").hidden=true;
   try{S.stream=await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:{ideal:S.hadap},width:{ideal:1080},height:{ideal:1920},frameRate:{ideal:30}},
+      video:{facingMode:{ideal:S.hadap},width:{ideal:podcast()?1920:1080},height:{ideal:podcast()?1080:1920},frameRate:{ideal:30}}, // podcast: lanskap, 2 tamu sebingkai
       audio:{echoCancellation:true,noiseSuppression:true}})}
   catch(e){const g=$("galat-rekam");g.hidden=false;
     g.textContent=e&&e.name==="NotAllowedError"?"Izinkan kamera dan mikrofon di pengaturan browser, lalu coba lagi.":"Kamera tidak bisa dibuka: "+(e.message||e);return}
@@ -92,7 +93,7 @@ $("f-izin").onsubmit=async e=>{
   siapPrompter();$("waktu").textContent="0:00 / 1:00";layar("s-rekam");await bukaKamera();
 };
 function siapPrompter(){
-  S.ke=0;tulisKartu();
+  S.ke=0;S.suaraOk=false;tulisKartu();
   $("papan1").textContent=$("t-nama").value.trim();$("papan2").textContent=$("t-nama2").value.trim();
 }
 function tulisKartu(){
@@ -102,8 +103,28 @@ function tulisKartu(){
 }
 $("prompter").onclick=()=>{if(podcast()&&S.ke<S.tiga.length-1){S.ke++;tulisKartu()}};
 $("tukar").onclick=()=>{if(S.rec)return;S.hadap=S.hadap==="user"?"environment":"user";bukaKamera()};
-$("batal-rekam").onclick=()=>{batalHitung();berhenti(true);tutupKamera();layar("s-izin")};
-$("rekam").onclick=()=>S.rec?berhenti(false):S.hitung?null:podcast()?hitungMundur():mulaiRekam();
+$("batal-rekam").onclick=()=>{batalCek();batalHitung();berhenti(true);tutupKamera();layar("s-izin")};
+$("rekam").onclick=()=>S.rec?berhenti(false):S.hitung||S.cek?null:!podcast()?mulaiRekam():S.suaraOk?hitungMundur():cekSuara();
+/* Cek suara 3 detik sebelum podcast: resepsi ramai, jadi pastikan mic wireless benar-benar terdengar. */
+const AMBANG=0.05; // puncak RMS; suara bicara dekat mic jauh di atas ini, mic mati/jauh di bawahnya
+function cekSuara(){
+  if(!S.stream)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC){S.suaraOk=true;return hitungMundur()}
+  const ctx=new AC(),an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(S.stream).connect(an);
+  const buf=new Float32Array(an.fftSize),t0=performance.now();let puncak=0;
+  S.cek={ctx};$("cek-suara").hidden=false;$("cs-aksi").hidden=true;$("cs-pesan").textContent="Mendengarkan 3 detik…";$("rekam").disabled=true;
+  const m=$("meter"),mm=m.parentNode;
+  (function ukur(){
+    if(!S.cek)return;an.getFloatTimeDomainData(buf);let j=0;for(const v of buf)j+=v*v;const rms=Math.sqrt(j/buf.length);puncak=Math.max(puncak,rms);
+    const persen=Math.min(100,Math.round(rms/0.25*100));m.style.transform=`scaleX(${persen/100})`;mm.setAttribute("aria-valuenow",persen);
+    if(performance.now()-t0<3000){S.cek.raf=requestAnimationFrame(ukur);return}
+    ctx.close();S.cek=null;$("rekam").disabled=false;
+    if(puncak>=AMBANG){S.suaraOk=true;$("cek-suara").hidden=true;hitungMundur()}
+    else{$("cs-pesan").textContent="Suara terlalu pelan. Cek mic wireless menyala dan dekatkan stand mic ±20 cm dari mulut tamu.";$("cs-aksi").hidden=false}
+  })();
+}
+function batalCek(){if(S.cek){cancelAnimationFrame(S.cek.raf);S.cek.ctx.close();S.cek=null}$("cek-suara").hidden=true;$("rekam").disabled=false}
+$("cs-ulang").onclick=cekSuara;
+$("cs-lanjut").onclick=()=>{S.suaraOk=true;$("cek-suara").hidden=true;hitungMundur()};
 function hitungMundur(){
   if(!S.stream)return;const h=$("hitung");let n=3;$("rekam").disabled=true;$("tukar").disabled=true;
   const tampil=()=>{h.textContent=n;h.hidden=false;h.classList.remove("tik");void h.offsetWidth;h.classList.add("tik")};
