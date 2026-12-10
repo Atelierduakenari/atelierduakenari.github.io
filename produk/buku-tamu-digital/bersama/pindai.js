@@ -1,6 +1,26 @@
 // Pindai QR dari <video>: BarcodeDetector bila ada (Chrome Android), selain itu jsQR (iPad/iPhone Safari tidak punya BarcodeDetector).
 // Pakai: const baca = await BT_PINDAI.detektor(); const teks = await baca(video);  // null = belum ada QR di gambar
 window.BT_PINDAI = {
+  // QR undangan berisi link (…?e=slug&u=kode) atau kode saja
+  kode(teks) { const t = String(teks || '').trim(); try { return new URL(t).searchParams.get('u') || t; } catch { return t; } },
+  // Pemindai QR USB/Bluetooth = "keyboard" yang mengetik sangat cepat lalu Enter. Ditangkap di mana pun fokusnya,
+  // jadi kru cukup menyorotkan pemindai ke HP tamu. Ketikan manusia (>60 ms per huruf) tidak ikut tertangkap.
+  alat(onKode) {
+    let buf = '', last = 0, el = null;
+    addEventListener('keydown', (e) => {
+      if (e.timeStamp - last > 60) { buf = ''; el = e.target; } // a pause starts a new burst
+      last = e.timeStamp;
+      if (e.key === 'Enter') {
+        if (buf.length >= 4) {
+          e.preventDefault(); e.stopPropagation();
+          if (el && typeof el.value === 'string' && el.value.endsWith(buf)) el.value = el.value.slice(0, -buf.length); // undo its typing in a field
+          onKode(BT_PINDAI.kode(buf));
+        }
+        buf = ''; return;
+      }
+      if (e.key.length === 1) buf += e.key;
+    }, true);
+  },
   bisa: !!navigator.mediaDevices?.getUserMedia,
   async detektor() {
     if ('BarcodeDetector' in window) {

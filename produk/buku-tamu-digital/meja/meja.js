@@ -26,8 +26,6 @@
   const JENIS = { amplop: 'Amplop', kado: 'Kado', transfer: 'Transfer', lainnya: 'Lainnya' };
   const uuid = () => crypto.randomUUID?.() || '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
   const net = (x) => x instanceof TypeError || !navigator.onLine;
-  const kamera = BT.kamera();
-  if (kamera) { $('#kamera-qr').innerHTML = BT.qr(kamera); $('#kamera-btn').hidden = false; $('#kamera-btn').onclick = () => $('#kamera-dlg').showModal(); }
   const show = (id) => ['#s-cari', '#s-tamu', '#s-ok'].forEach((s) => { $(s).hidden = s !== id; });
   const fail = (el, m) => { $(el).textContent = m || ''; $(el).hidden = !m; };
   const pesan = (x) => /perangkat/.test(x.message) ? 'Kode perangkat salah. Hubungi kru Dua Kenari.'
@@ -83,6 +81,7 @@
   $('#kode-form').addEventListener('submit', (e) => { e.preventDefault(); const c = $('#kode').value.trim(); if (c) dariKode(c); });
   $('#walkin').onclick = () => buka({ id: uuid(), code: null, nama: '', asal: null, pax: 1, lama: 0 });
 
+  BT_PINDAI.alat((code) => { window.BT_RASA?.getar(15); window.BT_RASA?.ding(); dariKode(code); }); // pemindai QR USB/Bluetooth
   if (BT_PINDAI.bisa) {   // BarcodeDetector, atau jsQR di iPad/iPhone (bersama/pindai.js)
     $('#scan-btn').hidden = false;
     let stream, timer;
@@ -96,8 +95,7 @@
         timer = setInterval(async () => {
           const teks = await baca($('#video')).catch(() => null);
           if (!teks) return;
-          let code = teks.trim();   // QR undangan berisi link (…?e=slug&u=kode) atau kode saja
-          try { code = new URL(code).searchParams.get('u') || code; } catch {}
+          const code = BT_PINDAI.kode(teks);
           window.BT_RASA?.getar(15); window.BT_RASA?.ding();   // QR terbaca: getar + ding seketika
           stop(); dariKode(code);
         }, 400);

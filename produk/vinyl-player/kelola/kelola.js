@@ -52,7 +52,7 @@ function render() {
   const aktif = cfg.paket && 'vinyl-player' in cfg.paket;
   $('#peringatan-paket').hidden = aktif && ev.status === 'live';
   $('#peringatan-paket').textContent = !aktif ? 'Lagu Acara belum aktif untuk acara ini. Tambahkan layanan "vinyl-player" di paket acara (dasbor pemilik), lalu muat ulang halaman ini.' : 'Acara belum berstatus tayang (live). Pemutar, remote, dan unggah lagu baru bisa dipakai setelah acara tayang.';
-  for (const [id, p] of [['#ke-pemutar', 'pemutar/'], ['#ke-layar', 'pemutar/'], ['#ke-remote', 'remote/']]) $(id).href = `../${p}?acara=${slug}${id === '#ke-layar' ? '&layar=1' : ''}${contoh ? '&contoh=1' : ''}`;
+  for (const [id, p, x] of [['#ke-pemutar', 'pemutar/', ''], ['#ke-kru', 'pemutar/', '&kru=1'], ['#ke-layar', 'pemutar/', '&layar=1'], ['#ke-remote', 'remote/', '']]) $(id).href = `../${p}?e=${slug}${x}${contoh ? '&contoh=1' : ''}`;
   try { const l = localStorage.getItem(`vinyl-link-${slug}`); if (l) { $('#tautan-tamu').textContent = l; $('#salin-link').disabled = false; } } catch {}
   if ($('#form-atur').dataset.kotor !== '1') {
     const lokal = (iso) => { if (!iso) return ''; const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16); };
