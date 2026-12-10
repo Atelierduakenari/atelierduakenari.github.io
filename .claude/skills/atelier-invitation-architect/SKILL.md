@@ -32,7 +32,7 @@ Next.js atau server sendiri **tidak dipakai**: GitHub Pages tidak menjalankan se
 
 - `events` dan `guests` hanya dibuat oleh `produk/undangan-digital/supabase/schema.sql`. **Kolom tabel inti tidak diubah tanpa izin pemilik.** Data baru masuk ke `events.config.<kunci>`.
 - Fitur baru yang butuh tabel: buat tabel sendiri di file SQL produknya, rujuk `events.id`/`guests.id`, RLS aktif, tamu menulis hanya lewat RPC dengan batas laju dan honeypot (pola `rsvp`/`wishes`).
-- Setelah SQL berubah: commit, `python supabase/gabung.py`, `node supabase/uji.mjs` harus OK, lalu pemilik menjalankan `supabase/PERBARUI.sql`.
+- Setelah SQL berubah: commit, `python supabase/gabung.py`, `node supabase/uji.mjs` harus OK, lalu `node supabase/uji-usaha.mjs`. Database live = project Usaha, schema `kenari` (lihat `supabase/USAHA.md`): yang dijalankan `supabase/JALANKAN-DI-USAHA.sql` atau potongan SQL dengan `public.` diganti `kenari.`, lewat PUSAT setelah pemilik oke. **Jangan** suruh pemilik menjalankan `PERBARUI.sql`/`JALANKAN-PERTAMA.sql` di project Usaha: itu membuat tabel Kenari di schema `public` milik Koi.
 - Jenis acara: `events.config.jenis` = `wedding | birthday | religious_family | milestone | corporate_community`. Tanpa nilai = `wedding`. Label (Mempelai, Yang berulang tahun, Penyelenggara), bagian yang tampil, dan pertanyaan RSVP mengikuti jenis ini, bukan mengikuti tema.
 - Mengganti tema = mengganti `events.style` dan `config.theme`. Tamu, RSVP, ucapan, dan isi lain tidak boleh ikut hilang.
 
