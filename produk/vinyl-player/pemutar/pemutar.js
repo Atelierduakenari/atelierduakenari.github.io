@@ -2,7 +2,7 @@
 // memegang audio, melapor ack / lagu habis, dan menyinkronkan ulang setelah offline (pemutar menang).
 // ?layar=1 → layar tanpa suara (proyektor), ?kios=1 → tombol disembunyikan.
 // ?kru=1 → mode kru awam: satu tekan (ketuk layar atau tombol remote Bluetooth) = nyalakan + musik jalan; tombol disembunyikan.
-import { rpc, urlFile, keadaan, posisiRuang, slug, qs, siap, bacaKode, simpanKode, uuid, $, esc, fmtWaktu, jagaLayar } from '../bersama/api.js';
+import { rpc, urlFile, keadaan, posisiRuang, slug, qs, siap, contoh, bacaKode, simpanKode, uuid, $, esc, fmtWaktu, jagaLayar } from '../bersama/api.js';
 import { Turntable } from '../bersama/vinyl.js';
 import { Pemutar, sesiMedia } from '../bersama/audio.js';
 import { proses, goyang } from '../bersama/interaksi.js';
@@ -11,7 +11,8 @@ const layarSaja = qs.get('layar') === '1';
 const modeKru = qs.get('kru') === '1';
 if (qs.get('kios') === '1' || modeKru) document.body.classList.add('kios');
 const pemutar = layarSaja ? null : new Pemutar('studio');
-let kode = bacaKode('pemutar'), paket = null, versi = -1, tt, online = false, pernahOffline = false, lokal = false, dilaporAkhir = null, antre = Promise.resolve();
+// Halaman contoh langsung terpasang: tamu demo tidak perlu tahu kode contoh01.
+let kode = bacaKode('pemutar') || (contoh ? 'contoh01' : ''), paket = null, versi = -1, tt, online = false, pernahOffline = false, lokal = false, dilaporAkhir = null, antre = Promise.resolve();
 const cadangan = new Map(); // id lagu → blob: URL lagu berikutnya, supaya tetap jalan saat Wi-Fi gedung putus
 
 const playlist = () => paket?.playlist || [];

@@ -16,8 +16,8 @@ const tekan = async (key, code = key) => { for (const type of ['keyDown', 'keyUp
 const status = () => ev(`JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/contoh/.test(k)&&!/kode/.test(k)))||'{}').status`);
 await send('Page.enable'); await send('Runtime.enable'); await send('Fetch.enable', { patterns: [{ urlPattern: '*config.js*' }] });
 let gagal = 0; const cek = (n, ok) => { console.log(ok ? 'LULUS' : 'GAGAL', n); if (!ok) gagal++; };
-await send('Page.navigate', { url: `${base}/vinyl-player/pemutar/?contoh=1&kru=1` }); await sleep(1200);
-await ev(`localStorage.setItem('vinyl-kode-pemutar-contoh','contoh01')`);
+await send('Page.navigate', { url: `${base}/vinyl-player/pemutar/?contoh=1&kru=1` }); await sleep(2200);
+cek('contoh tanpa ketik kode → langsung layar mulai', await ev(`document.querySelector('#pasang').hidden && !document.querySelector('#mulai').hidden`));
 await send('Page.navigate', { url: `${base}/vinyl-player/pemutar/?contoh=1&kru=1` }); await sleep(1800);
 cek('layar mulai tampil dengan teks kru', (await ev(`!document.querySelector('#mulai').hidden && /tombol remote/.test(document.querySelector('#mulai-ket').textContent)`)) === true);
 cek('tombol di layar panggung disembunyikan (kios)', await ev(`document.body.classList.contains('kios')`));
